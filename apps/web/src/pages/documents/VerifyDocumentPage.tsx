@@ -41,7 +41,7 @@ export default function VerifyDocumentPage() {
     <Box sx={{ minHeight: '100vh', bgcolor: '#f3f5f8', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, color: '#12263a' }}>
       <Paper sx={{ p: { xs: 2, sm: 4 }, width: '100%', maxWidth: 520, minWidth: 0 }}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
-          <Box component="img" src="/logo.png" alt="شعار جامعة المعالي" sx={{ height: 80 }} />
+          <Box component="img" src="/logo-v2-lg.png" alt="شعار جامعة المعالي" sx={{ height: 80 }} />
           <Typography variant="h5" sx={{ fontWeight: 800 }}>التحقق من وثيقة</Typography>
           <Typography color="text.secondary" variant="body2">أدخل رمز التحقق المطبوع على الوثيقة، أو امسح رمز QR.</Typography>
           <Stack direction="row" spacing={1} sx={{ width: '100%' }}>

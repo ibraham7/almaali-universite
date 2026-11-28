@@ -38,7 +38,7 @@ export function Cover({ mediaId, height, ratio, label }: { mediaId?: string | nu
       <Box sx={{ position: 'absolute', width: '55%', aspectRatio: '1', borderRadius: '50%', bgcolor: 'rgba(255,255,255,.12)', bottom: '-30%', insetInlineStart: '-8%' }} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
         {label ? <Typography sx={{ color: 'rgba(255,255,255,.92)', fontWeight: 800, fontSize: 22, px: 2, textAlign: 'center' }}>{label}</Typography>
-          : <Box component="img" src="/logo-white.png" alt="" sx={{ height: '46%', width: 'auto', opacity: 0.3 }} />}
+          : <Box component="img" src="/logo-v2-white.png" alt="" sx={{ height: '46%', width: 'auto', opacity: 0.3 }} />}
       </Box>
     </Box>
   );
