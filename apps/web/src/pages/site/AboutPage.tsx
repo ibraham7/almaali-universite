@@ -37,7 +37,7 @@ export default function AboutPage() {
             )}
             {s.presidentWord && (
               <Split reverse image={s.presidentPhotoId ? <SplitImage portrait mediaId={s.presidentPhotoId} alt={s.presidentName ? `صورة ${s.presidentName}` : 'رئيس الجامعة'} /> : undefined}>
-                <Box data-rv="" sx={{ bgcolor: '#fff', borderRadius: '26px', p: { xs: 2.5, md: '26px 30px' }, boxShadow: '0 10px 30px rgba(18,72,154,.08)', border: '1px solid rgba(211,154,61,.3)', borderInlineStart: `5px solid ${T.gold}` }}>
+                <Box data-rv="" sx={{ bgcolor: '#fff', borderRadius: '26px', p: { xs: 2.5, md: '26px 30px' }, boxShadow: '0 10px 30px rgba(4,62,105,.08)', border: '1px solid rgba(4,62,105,.14)', borderInlineStart: `5px solid ${T.gold}` }}>
                   <Typography component="h2" data-rv-line="" sx={heading}>كلمة رئيس الجامعة</Typography>
                   <Expandable><Typography sx={{ fontSize: 17, whiteSpace: 'pre-line' }}>{s.presidentWord}</Typography></Expandable>
                   {s.presidentName && <Typography sx={{ mt: 1.5, fontWeight: 700, color: T.goldDark }}>— {s.presidentName}</Typography>}
@@ -60,7 +60,7 @@ export default function AboutPage() {
             <>
               <Typography component="h3" data-rv="" sx={{ ...heading, mt: 5, fontSize: { xs: 22, md: 26 } }}>القيم</Typography>
               <Box data-rv="" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {values.map((value) => <Box key={value.title} component="span" title={value.text || undefined} sx={{ px: 2, py: 0.6, borderRadius: 30, fontWeight: 600, fontSize: 15, bgcolor: '#fbefd6', color: '#7d521a', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{value.title}</Box>)}
+                {values.map((value) => <Box key={value.title} component="span" title={value.text || undefined} sx={{ px: 2, py: 0.6, borderRadius: 30, fontWeight: 600, fontSize: 15, bgcolor: '#e9f0f9', color: '#1d4f86', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{value.title}</Box>)}
               </Box>
             </>
           )}
@@ -83,7 +83,7 @@ export default function AboutPage() {
           {milestones.length > 0 && (
             <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, borderInlineStart: '3px solid #e8cf9c', paddingInlineStart: 2.25, display: 'grid', gap: 1.75 }}>
               {milestones.map((stage) => (
-                <Box component="li" data-rv="side" key={`${stage.extra}-${stage.title}`} sx={{ position: 'relative', bgcolor: '#fff', borderRadius: '14px', px: 2, py: 1.25, boxShadow: '0 4px 14px rgba(18,72,154,.07)', '&::before': { content: '""', position: 'absolute', insetInlineStart: -34, top: 18, width: 14, height: 14, borderRadius: '50%', bgcolor: T.navy, border: '3px solid #fff', boxShadow: `0 0 0 2px ${T.gold}` } }}>
+                <Box component="li" data-rv="side" key={`${stage.extra}-${stage.title}`} sx={{ position: 'relative', bgcolor: '#fff', borderRadius: '14px', px: 2, py: 1.25, boxShadow: '0 4px 14px rgba(4,62,105,.07)', '&::before': { content: '""', position: 'absolute', insetInlineStart: -34, top: 18, width: 14, height: 14, borderRadius: '50%', bgcolor: T.navy, border: '3px solid #fff', boxShadow: `0 0 0 2px ${T.gold}` } }}>
                   <Typography sx={{ color: T.ink }}>{stage.extra && <Box component="b" sx={{ color: T.goldDark }}>{stage.extra} — </Box>}<Box component="span" sx={{ fontWeight: 700 }}>{stage.title}</Box></Typography>
                   {stage.text && <Typography sx={{ color: T.muted, fontSize: 15 }}>{stage.text}</Typography>}
                 </Box>

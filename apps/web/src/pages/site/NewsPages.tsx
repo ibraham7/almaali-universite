@@ -37,7 +37,7 @@ export function NewsListPage() {
   const chooseCategory = (name: string) => { setPage(1); setData(null); setCategory(name); };
   const choose = (next: 'NEWS' | 'ANNOUNCEMENT') => { setPage(1); setData(null); setParams(next === 'NEWS' ? {} : { type: next }); };
   const toggle = (value: 'NEWS' | 'ANNOUNCEMENT', label: string) => (
-    <Button key={value} role="tab" aria-selected={type === value} onClick={() => choose(value)} sx={{ px: 3.25, py: 1, borderRadius: 30, fontWeight: 700, fontSize: 16, transition: 'background-color .2s, color .2s', ...(type === value ? { background: T.navyGrad, color: T.goldText, boxShadow: `0 6px 16px rgba(18,72,154,.28), inset 0 -3px 0 ${T.gold}` } : { color: T.navy }) }}>{label}</Button>
+    <Button key={value} role="tab" aria-selected={type === value} onClick={() => choose(value)} sx={{ px: 3.25, py: 1, borderRadius: 30, fontWeight: 700, fontSize: 16, transition: 'background-color .2s, color .2s', ...(type === value ? { background: T.navyGrad, color: T.goldText, boxShadow: `0 6px 16px rgba(4,62,105,.28), inset 0 -3px 0 ${T.gold}` } : { color: T.navy }) }}>{label}</Button>
   );
 
   return (
@@ -45,7 +45,7 @@ export function NewsListPage() {
       <Wrap sx={{ pt: { xs: 4, md: 5 } }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
           <Stack direction="row" spacing={0.5} role="tablist" aria-label="النوع" sx={{ bgcolor: '#f8ecd6', borderRadius: 30, p: 0.6, alignSelf: 'flex-start' }}>{toggle('NEWS', '📰 الأخبار')}{toggle('ANNOUNCEMENT', '📢 الإعلانات')}</Stack>
-          <TextField size="small" type="search" label="بحث" value={query} onChange={(event) => setQuery(event.target.value)} sx={{ minWidth: { sm: 320 }, '& .MuiOutlinedInput-root': { borderRadius: '30px', bgcolor: '#fff', boxShadow: '0 4px 14px rgba(18,72,154,.06)', '& fieldset': { borderColor: 'rgba(211,154,61,.45)' } } }} slotProps={{ htmlInput: { maxLength: 80 } }} />
+          <TextField size="small" type="search" label="بحث" value={query} onChange={(event) => setQuery(event.target.value)} sx={{ minWidth: { sm: 320 }, '& .MuiOutlinedInput-root': { borderRadius: '30px', bgcolor: '#fff', boxShadow: '0 4px 14px rgba(4,62,105,.06)', '& fieldset': { borderColor: 'rgba(4,62,105,.14)' } } }} slotProps={{ htmlInput: { maxLength: 80 } }} />
         </Stack>
         {categories.length > 0 && (
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 2 }} role="tablist" aria-label="التصنيف">
@@ -78,11 +78,11 @@ export function NewsListPage() {
 
 export function NewsCard({ item }: { item: SiteNewsCard }) {
   return (
-    <Box data-rv="" data-tilt="" component="article" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column', '&:hover img': { transform: 'scale(1.05)' } }}>
+    <Box data-rv="" component="article" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column', '&:hover img': { transform: 'scale(1.05)' } }}>
       <Box sx={{ overflow: 'hidden', height: 170 }}><Cover mediaId={item.coverMediaId} /></Box>
       <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', flex: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
-          <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#f6ecd0', color: '#7a5a12' }} />
+          <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86' }} />
           {item.category && <Chip size="small" variant="outlined" label={item.category} />}
           <Typography sx={{ fontSize: 13, color: T.muted }}>{day(item.publishedAt)}</Typography>
         </Stack>
@@ -111,7 +111,7 @@ export function NewsDetailPage() {
         {item && (
           <Box data-rv="" component="article" sx={{ ...goldCard, p: { xs: 2.5, md: 4 }, '&:hover': { transform: 'none' } }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-              <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#f6ecd0', color: '#7a5a12' }} />
+              <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86' }} />
               {item.category && <Chip size="small" variant="outlined" label={item.category} />}
               <Typography sx={{ fontSize: 14, color: T.muted }}>{day(item.publishedAt)}</Typography>
             </Stack>

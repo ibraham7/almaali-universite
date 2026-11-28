@@ -195,6 +195,39 @@ export const theme = createTheme({
       },
     },
 
+    // القوائم المنسدلة بنفس ارتفاع حقول النص (40px) حتى تتناسق الحقول المتجاورة.
+    MuiFormControl: {
+      defaultProps: {
+        size: 'small',
+      },
+    },
+
+    MuiSelect: {
+      defaultProps: {
+        size: 'small',
+      },
+      // السهم يسارًا والنص يمينًا (MUI تضع السهم يمينًا افتراضيًا فيتراكب مع النص والتسمية)
+      styleOverrides: {
+        select: { paddingRight: '14px !important', paddingLeft: '32px !important' },
+        icon: { right: 'auto', left: 7 },
+      },
+    },
+
+    // تباعد موحد: Stack يستخدم gap (يعمل بالاتجاهين) بدل الهوامش الفيزيائية التي تنكسر مع RTL.
+    MuiStack: {
+      defaultProps: {
+        useFlexGap: true,
+      },
+    },
+
+    MuiFormHelperText: {
+      styleOverrides: {
+        root: {
+          textAlign: 'right',
+        },
+      },
+    },
+
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
@@ -203,6 +236,7 @@ export const theme = createTheme({
 
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: universityColors.border,
+            textAlign: 'right',
           },
 
           '&:hover .MuiOutlinedInput-notchedOutline': {
@@ -233,7 +267,15 @@ export const theme = createTheme({
     MuiInputLabel: {
       styleOverrides: {
         root: {
+          // التسمية العائمة: نثبّتها يمينًا ونعكس إزاحتها (MUI بدون RTL cache تثبّتها يسارًا)
+          left: 'auto',
+          right: 0,
           transformOrigin: 'top right',
+          '&.MuiInputLabel-outlined': {
+            transform: 'translate(-14px, 16px) scale(1)',
+            '&.MuiInputLabel-sizeSmall': { transform: 'translate(-14px, 9px) scale(1)' },
+            '&.MuiInputLabel-shrink, &[data-shrink="true"]': { transform: 'translate(-14px, -9px) scale(0.75)' },
+          },
         },
       },
     },
