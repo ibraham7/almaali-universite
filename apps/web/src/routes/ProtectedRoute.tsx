@@ -1,7 +1,10 @@
 import {
   Navigate,
   Outlet,
+  useLocation,
 } from 'react-router-dom';
+
+import { canSeeAffairs, isAffairsOnly, isPathAllowedForAffairsOnly } from '../auth/affairsStaff';
 
 import {
   useAuth,
@@ -18,6 +21,7 @@ export default function ProtectedRoute({
     isAuthenticated,
     user,
   } = useAuth();
+  const { pathname } = useLocation();
 
   if (!isAuthenticated) {
     return (
@@ -26,6 +30,16 @@ export default function ProtectedRoute({
         replace
       />
     );
+  }
+
+  // موظف شؤون الطلاب (دور مستقل) يُحصر بلوحة الشؤون: أي مسار آخر يعيده إليها.
+  if (isAffairsOnly(user) && !isPathAllowedForAffairsOnly(pathname)) {
+    return <Navigate to="/affairs" replace />;
+  }
+
+  // وحدة الشؤون لمن يملك صلاحيتها فقط (المشرف بلا صلاحية يعود للرئيسية).
+  if ((pathname === '/affairs' || pathname.startsWith('/affairs/')) && !canSeeAffairs(user)) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   if (

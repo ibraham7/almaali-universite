@@ -8,6 +8,7 @@ import {
 
 import ProtectedRoute from './routes/ProtectedRoute';
 import { useAuth } from './auth/AuthContext';
+import { isAffairsOnly } from './auth/affairsStaff';
 import DashboardLayout from './layouts/DashboardLayout';
 import GlobalSuccessToast from './components/GlobalSuccessToast';
 import RegistrationCountdown from './components/RegistrationCountdown';
@@ -40,6 +41,7 @@ const StudentRequestsPage = lazy(() => import('./pages/student/StudentRequestsPa
 const DocumentPrintPage = lazy(() => import('./pages/documents/DocumentPrintPage'));
 const VerifyDocumentPage = lazy(() => import('./pages/documents/VerifyDocumentPage'));
 const AffairsPage = lazy(() => import('./pages/affairs/AffairsPage'));
+const AdvisorAffairsPage = lazy(() => import('./pages/advisor/AdvisorAffairsPage'));
 const AdvisorRegistrationsPage = lazy(() => import('./pages/advisor/AdvisorRegistrationsPage'));
 const AdvisorStudentRegistrationPage = lazy(() => import('./pages/advisor/AdvisorStudentRegistrationPage'));
 const StudyPlanPage = lazy(() => import('./pages/supervisor/StudyPlanPage'));
@@ -59,6 +61,7 @@ const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
 function DashboardHome() {
   const { user } = useAuth();
   if (user?.role === 'SITE_EDITOR') return <Navigate to="/site-admin" replace />;
+  if (isAffairsOnly(user)) return <Navigate to="/affairs" replace />;
   return <DashboardPage />;
 }
 
@@ -134,12 +137,18 @@ function App() {
 
         <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN']} />}>
           <Route element={<DashboardLayout />}>
+          </Route>
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF']} />}>
+          <Route element={<DashboardLayout />}>
             <Route path="/affairs" element={<AffairsPage />} />
           </Route>
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['ADVISOR']} />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/advisor/affairs" element={<AdvisorAffairsPage />} />
             <Route
               path="/advisor/registrations"
               element={<AdvisorRegistrationsPage />}

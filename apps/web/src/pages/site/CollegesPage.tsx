@@ -6,7 +6,7 @@ import { EmptyNote, SitePage, Wrap } from './siteTheme';
 import { CollegeCard, Split, SplitImage } from './siteParts';
 import { T, goldCard } from './siteStyles';
 
-const searchSx = { flex: '1 1 260px', maxWidth: 420, '& .MuiOutlinedInput-root': { borderRadius: '30px', bgcolor: '#fff', boxShadow: '0 4px 14px rgba(18,72,154,.06)', '& fieldset': { borderColor: 'rgba(211,154,61,.45)' } } };
+const searchSx = { flex: '1 1 260px', maxWidth: 420, '& .MuiOutlinedInput-root': { borderRadius: '30px', bgcolor: '#fff', boxShadow: '0 4px 14px rgba(4,62,105,.06)', '& fieldset': { borderColor: 'rgba(4,62,105,.14)' } } };
 
 // الكليات: بحث وشبكة بطاقات. الأسماء من الهيكل الأكاديمي، والنبذة والصورة من لوحة الموقع. كلية بلا قرار ظهور لا تظهر.
 export default function CollegesPage() {
@@ -56,7 +56,7 @@ export function CollegeDetailPage() {
                     <Typography component="h3" sx={{ fontWeight: 700, color: T.navy, mb: 1.5, fontSize: 18 }}>🏷️ {department.nameAr}</Typography>
                     {department.summary && <Typography sx={{ color: T.muted, fontSize: 14.5, mb: 1 }}>{department.summary}</Typography>}
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                      {department.programs.map((program) => <Box key={program.nameAr} component="span" title={program.summary || undefined} sx={{ px: 2, py: 0.5, borderRadius: 30, fontWeight: 600, fontSize: 14.5, bgcolor: '#fbefd6', color: '#7d521a', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{program.nameAr}</Box>)}
+                      {department.programs.map((program) => <Box key={program.nameAr} component="span" title={program.summary || undefined} sx={{ px: 2, py: 0.5, borderRadius: 30, fontWeight: 600, fontSize: 14.5, bgcolor: '#e9f0f9', color: '#1d4f86', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{program.nameAr}</Box>)}
                     </Box>
                   </Box>
                 ))}

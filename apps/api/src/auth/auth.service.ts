@@ -128,6 +128,8 @@ export class AuthService {
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
+    // هل تظهر له لوحة وحدة شؤون الطلاب؟ المدير وموظف الشؤون والمسجّل. (المشرف له مساحة مستقلة محصورة بكليته.) للواجهة فقط؛ الخادم يفرض الصلاحيات.
+    const affairsAccess = ['SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'REGISTRAR'].includes(user.role.code);
 
     return {
       access_token: accessToken,
@@ -135,6 +137,7 @@ export class AuthService {
         id: user.id,
         email: studentLogin?.user?.email ? username.trim() : user.username ?? user.email,
         role: user.role.code,
+        affairsAccess,
       },
     };
   }

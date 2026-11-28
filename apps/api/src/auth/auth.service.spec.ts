@@ -18,6 +18,7 @@ describe('AuthService', () => {
     },
     student: { findUnique: vi.fn(), update: vi.fn() },
     role: { findUnique: vi.fn(), upsert: vi.fn() },
+    affairsStaff: { findFirst: vi.fn().mockResolvedValue(null) },
     signupAttempt: { deleteMany: vi.fn(), count: vi.fn().mockResolvedValue(0), create: vi.fn() },
     $transaction: vi.fn(),
     auditLog: { create: vi.fn() },
@@ -150,6 +151,16 @@ describe('AuthService', () => {
       access_token: 'token',
     });
     expect(usersService.findByUsername).toHaveBeenCalledWith('advisor01');
+  });
+
+  it('tells the UI who gets the student affairs panel: admin, affairs staff and registrars; advisors have their own workspace', async () => {
+    const login = async (role: string) => {
+      usersService.findByUsername.mockResolvedValue({ id: 'u-1', username: 'u1', email: 'u1@staff.local', status: 'ACTIVE', passwordHash: await argon2.hash('a-strong-password'), role: { code: role } });
+      prisma.student.findUnique.mockResolvedValue(null);
+      return service.login('u1', 'a-strong-password');
+    };
+    for (const role of ['AFFAIRS_STAFF', 'SYSTEM_ADMIN', 'REGISTRAR']) expect((await login(role)).user.affairsAccess, role).toBe(true);
+    for (const role of ['ADVISOR', 'SITE_EDITOR']) expect((await login(role)).user.affairsAccess, role).toBe(false);
   });
 
   it('blocks short test logins in production even if the flag is set', async () => {

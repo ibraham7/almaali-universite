@@ -47,7 +47,7 @@ export default function ContactPage() {
                 </Box>
               ))}
               <SocialLinks settings={s} />
-              {/^https:\/\/((www\.)?google\.[a-z.]+\/maps\/embed|www\.openstreetmap\.org\/export\/embed\.html)/i.test(s.contactMapUrl ?? '') && <Box component="iframe" title="خريطة الموقع" src={s.contactMapUrl} loading="lazy" referrerPolicy="no-referrer" sx={{ width: '100%', height: 260, border: '2px solid rgba(211,154,61,.55)', borderRadius: '22px', boxShadow: T.shadow }} />}
+              {/^https:\/\/((www\.)?google\.[a-z.]+\/maps\/embed|www\.openstreetmap\.org\/export\/embed\.html)/i.test(s.contactMapUrl ?? '') && <Box component="iframe" title="خريطة الموقع" src={s.contactMapUrl} loading="lazy" referrerPolicy="no-referrer" sx={{ width: '100%', height: 260, border: '2px solid rgba(4,62,105,.14)', borderRadius: '22px', boxShadow: T.shadow }} />}
               {s.contactMapUrl && <Link href={s.contactMapUrl} target="_blank" rel="noopener noreferrer" underline="hover" sx={{ fontWeight: 700, color: T.goldDark }}>عرض الموقع على الخريطة ←</Link>}
             </Stack>
           </Box>

@@ -1,3 +1,4 @@
+import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
 import {
   useMemo,
   useState,
@@ -71,7 +72,7 @@ interface NavigationItem {
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
-  { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs'] },
+  { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -123,7 +124,14 @@ const navigationItems: NavigationItem[] = [
     label: 'شؤون الطلاب',
     path: '/affairs',
     icon: <SupportAgentRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN'],
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF'],
+  },
+
+  {
+    label: 'شؤون الطلاب (المحالة إليّ)',
+    path: '/advisor/affairs',
+    icon: <SupportAgentRoundedIcon />,
+    roles: ['ADVISOR'],
   },
 
   {
@@ -259,6 +267,9 @@ function getRoleLabel(
     case 'SYSTEM_ADMIN':
       return 'مدير النظام';
 
+    case 'AFFAIRS_STAFF':
+      return 'موظف شؤون الطلاب';
+
     case 'SITE_EDITOR':
       return 'محرر الموقع';
 
@@ -322,6 +333,9 @@ export default function DashboardLayout() {
   const userRole =
     user?.role ?? '';
 
+  // موظف شؤون الطلاب: قائمته بنود الشؤون فقط (بلا بنود المسجّل أو الأكاديمية أو إدارة النظام)، بلا مجموعات.
+  const staffOnly = isAffairsOnly(user);
+
   const visibleItems =
     useMemo(
       () =>
@@ -329,15 +343,16 @@ export default function DashboardLayout() {
           (item) =>
             item.roles.includes(
               userRole,
-            ),
+            ) && (!staffOnly || item.path.startsWith('/affairs')) && (item.path !== '/affairs' || canSeeAffairs(user)),
         ),
-      [userRole],
+      [userRole, staffOnly, user],
     );
 
   // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
 
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
+    if (staffOnly) return <>{visibleItems.map(renderItem)}</>;
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
     const loose = visibleItems.filter((item) => !grouped.has(item.path));
     return (
@@ -935,7 +950,7 @@ export default function DashboardLayout() {
               </Typography>
             </Box>
 
-            {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN'].includes(userRole) && <NotificationsBell role={userRole} />}
+            {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR'].includes(userRole) && <NotificationsBell role={userRole} />}
 
             <Tooltip title="تسجيل الخروج">
               <IconButton
