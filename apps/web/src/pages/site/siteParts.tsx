@@ -10,15 +10,15 @@ export function BlueButton({ to, children, small }: { to: string; children: Reac
   return (
     <Button
       component={RouterLink} to={to}
-      sx={{ px: small ? 2.25 : 3.25, py: small ? 0.8 : 1.2, borderRadius: '14px', fontWeight: 700, fontSize: small ? 14.5 : 16, background: T.navyGrad, color: T.goldText, boxShadow: '0 6px 16px rgba(18,72,154,.25)', transition: 'transform .2s, box-shadow .2s, filter .2s', '&:hover': { background: T.navyGrad, transform: 'translateY(-2px)', boxShadow: '0 10px 22px rgba(18,72,154,.32)' }, ...calm }}
+      sx={{ px: small ? 2.25 : 3.25, py: small ? 0.8 : 1.2, borderRadius: '10px', fontWeight: 700, fontSize: small ? 14.5 : 16, bgcolor: T.navy, color: '#fff', boxShadow: 'none', transition: 'background-color .2s, transform .2s', '&:hover': { bgcolor: T.navyDark, transform: 'translateY(-1px)' }, ...calm }}
     >{children}</Button>
   );
 }
 
-// زر أبيض بحدّ ذهبي (روابط ثانوية)
+// زر أبيض بحدّ رفيع (روابط ثانوية)
 export function GhostLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Button component={RouterLink} to={to} sx={{ px: 3, py: 1.1, borderRadius: '14px', fontWeight: 700, bgcolor: '#fff', color: T.navy, border: '1px solid rgba(211,154,61,.55)', transition: 'background-color .2s, transform .2s', '&:hover': { bgcolor: '#fbefd6', transform: 'translateY(-2px)' }, ...calm }}>{children}</Button>
+    <Button component={RouterLink} to={to} sx={{ px: 3, py: 1.1, borderRadius: '10px', fontWeight: 700, bgcolor: '#fff', color: T.navy, border: `1.5px solid ${T.navy}`, transition: 'background-color .2s, transform .2s', '&:hover': { bgcolor: T.cream2, transform: 'translateY(-1px)' }, ...calm }}>{children}</Button>
   );
 }
 
@@ -33,30 +33,30 @@ export function Cover({ mediaId, height, ratio, label }: { mediaId?: string | nu
   // صورة مؤرشفة أو غير موجودة: نعرض البديل المتدرج بدل صندوق فارغ
   if (mediaId && failed !== mediaId) return <Box component="img" src={siteMediaUrl(mediaId)} alt="" loading="lazy" onError={() => setFailed(mediaId)} sx={{ ...box, transition: 'transform .5s' }} />;
   return (
-    <Box aria-hidden sx={{ ...box, position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg,#0b2f68,#2c5aa7 60%,#6f98d6)' }}>
+    <Box aria-hidden sx={{ ...box, position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg,#032c4b,#2d5d92 60%,#5d83c1)' }}>
       <Box sx={{ position: 'absolute', width: '42%', aspectRatio: '1', borderRadius: '50%', bgcolor: 'rgba(255,255,255,.1)', top: '-12%', insetInlineStart: '58%' }} />
       <Box sx={{ position: 'absolute', width: '55%', aspectRatio: '1', borderRadius: '50%', bgcolor: 'rgba(255,255,255,.12)', bottom: '-30%', insetInlineStart: '-8%' }} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
         {label ? <Typography sx={{ color: 'rgba(255,255,255,.92)', fontWeight: 800, fontSize: 22, px: 2, textAlign: 'center' }}>{label}</Typography>
-          : <Box component="img" src="/logo-md.png" alt="" sx={{ height: '46%', width: 'auto', filter: 'brightness(0) invert(1)', opacity: 0.28 }} />}
+          : <Box component="img" src="/logo-white.png" alt="" sx={{ height: '46%', width: 'auto', opacity: 0.3 }} />}
       </Box>
     </Box>
   );
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <Chip size="small" label={children} sx={{ bgcolor: '#fbefd6', color: '#7d521a', fontWeight: 600, borderRadius: '30px', height: 24 }} />;
+  return <Chip size="small" label={children} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86', fontWeight: 600, borderRadius: '30px', height: 24 }} />;
 }
 
 // أيقونة مربعة (إيموجي) مثل الرؤية والرسالة والأهداف
 export function IconTile({ children }: { children: ReactNode }) {
-  return <Box className="gi" aria-hidden sx={{ display: 'grid', placeItems: 'center', width: 58, height: 58, borderRadius: '18px', fontSize: 28, background: 'linear-gradient(135deg,#fdf3df,#f5d79a)', transition: 'transform .4s, background .4s' }}>{children}</Box>;
+  return <Box className="gi" aria-hidden sx={{ display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '14px', fontSize: 26, bgcolor: '#e9f0f9', transition: 'transform .3s, background-color .3s' }}>{children}</Box>;
 }
 
 // بطاقة (رؤية/رسالة/هدف): أيقونة وعنوان ونص، بحدّ علوي ذهبي
 export function InfoCard({ icon, title, text }: { icon: string; title: string; text?: string }) {
   return (
-    <Box data-rv="" data-tilt="" sx={{ ...goldCard, p: 3.25, borderTop: `4px solid ${T.gold}`, '&:hover .gi': { background: T.navyGrad, transform: 'rotate(-8deg) scale(1.1)' } }}>
+    <Box data-rv="" sx={{ ...goldCard, p: 3.25, '&:hover .gi': { bgcolor: '#d8e5f5', transform: 'scale(1.06)' } }}>
       <IconTile>{icon}</IconTile>
       <Typography component="h3" sx={{ fontSize: 19, fontWeight: 700, color: T.navy, mt: 1.5, mb: 0.5 }}>{title}</Typography>
       {text && <Typography sx={{ color: T.muted, fontSize: 15.5, whiteSpace: 'pre-line' }}>{text}</Typography>}
@@ -67,8 +67,8 @@ export function InfoCard({ icon, title, text }: { icon: string; title: string; t
 // صورة جانبية مؤطّرة (نبذة/رئيس/كلية)
 export function SplitImage({ mediaId, portrait, alt }: { mediaId: string; portrait?: boolean; alt?: string }) {
   return (
-    <Box data-rv="zoom" sx={{ '&:hover img': { transform: 'scale(1.03) rotate(-1deg)' } }}>
-      <Box component="img" src={siteMediaUrl(mediaId)} alt={alt ?? ''} loading="lazy" sx={{ width: '100%', display: 'block', borderRadius: '28px', border: '3px solid #fff', boxShadow: '0 20px 44px rgba(18,72,154,.22), 0 0 0 3px rgba(211,154,61,.5)', aspectRatio: portrait ? '4 / 5' : '4 / 3', maxWidth: portrait ? 340 : undefined, mx: 'auto', objectFit: 'cover', transition: 'transform .5s' }} />
+    <Box data-rv="zoom" sx={{ '&:hover img': { transform: 'scale(1.03)' } }}>
+      <Box component="img" src={siteMediaUrl(mediaId)} alt={alt ?? ''} loading="lazy" sx={{ width: '100%', display: 'block', borderRadius: '20px', boxShadow: '0 18px 44px rgba(4,62,105,.16)', aspectRatio: portrait ? '4 / 5' : '4 / 3', maxWidth: portrait ? 340 : undefined, mx: 'auto', objectFit: 'cover', transition: 'transform .5s' }} />
     </Box>
   );
 }
@@ -90,12 +90,12 @@ export function EventCard({ item }: { item: { id: string; category: string; titl
   const upcoming = Boolean(item.startsAt && (new Date(item.startsAt) >= new Date() || (item.endsAt && new Date(item.endsAt) >= new Date())));
   return (
     <Box
-      data-rv="" data-tilt="" component={RouterLink} to={`/events/${item.id}`}
+      data-rv="" component={RouterLink} to={`/events/${item.id}`}
       sx={{ ...goldCard, position: 'relative', display: 'block', minHeight: 340, overflow: 'hidden', border: 0, color: '#fff', textDecoration: 'none', bgcolor: T.navy, '&:hover img': { transform: 'scale(1.05)' } }}
     >
       <Box sx={{ position: 'absolute', inset: 0 }}><Cover mediaId={item.coverMediaId} /></Box>
-      <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(11,47,104,0) 25%,rgba(11,47,104,.94) 100%)' }} />
-      <Box sx={{ position: 'absolute', top: 16, insetInlineStart: 16, zIndex: 2, px: 1.75, py: 0.25, borderRadius: 30, fontWeight: 700, fontSize: 13, ...(upcoming ? { background: T.goldGrad, color: T.ink } : { bgcolor: 'rgba(255,255,255,.92)', color: T.navy }) }}>{upcoming ? 'قادمة' : 'أرشيف'}</Box>
+      <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(3,44,75,0) 25%,rgba(3,44,75,.94) 100%)' }} />
+      <Box sx={{ position: 'absolute', top: 16, insetInlineStart: 16, zIndex: 2, px: 1.75, py: 0.25, borderRadius: 30, fontWeight: 700, fontSize: 13, ...(upcoming ? { bgcolor: '#fff', color: T.navy } : { bgcolor: 'rgba(255,255,255,.92)', color: T.navy }) }}>{upcoming ? 'قادمة' : 'أرشيف'}</Box>
       <Box sx={{ position: 'absolute', insetInline: 0, bottom: 0, zIndex: 2, p: 2.75 }}>
         {item.category && <Box component="span" sx={{ display: 'inline-block', px: 1.5, borderRadius: 30, fontSize: 12.5, fontWeight: 600, bgcolor: 'rgba(255,255,255,.2)', backdropFilter: 'blur(6px)' }}>{item.category}</Box>}
         <Typography component="h3" sx={{ fontSize: 21, fontWeight: 700, my: 0.75, color: '#fff' }}>{item.title}</Typography>
@@ -109,7 +109,7 @@ export function EventCard({ item }: { item: { id: string; category: string; titl
 // بطاقة كلية: صورة أو بديل، اسم، نبذة (3 أسطر)، وزر «عرض التخصصات».
 export function CollegeCard({ college }: { college: { id: string; nameAr: string; summary: string; mediaId: string | null } }) {
   return (
-    <Box data-rv="" data-tilt="" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column', borderTop: `4px solid ${T.gold}`, '&:hover img': { transform: 'scale(1.05)' } }}>
+    <Box data-rv="" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column', '&:hover img': { transform: 'scale(1.05)' } }}>
       <Box sx={{ overflow: 'hidden', aspectRatio: '16 / 10' }}><Cover mediaId={college.mediaId} label={college.nameAr} /></Box>
       <Box sx={{ p: 2.5, flex: 1 }}>
         <Typography component="h3" sx={{ fontSize: 18.5, fontWeight: 700, color: T.navy, mb: 0.5 }}>{college.nameAr}</Typography>
