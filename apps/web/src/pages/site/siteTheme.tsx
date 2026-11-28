@@ -70,7 +70,6 @@ export function SiteHeader() {
   const primary = nav.filter((item) => !item.secondary);
   const more = nav.filter((item) => item.secondary);
   const moreActive = more.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
-  useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -114,7 +113,7 @@ export function SiteHeader() {
           <Wrap>
             <Stack component="nav" aria-label="التنقل (جوال)" sx={{ py: 1 }}>
               {nav.map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.end} style={{ textDecoration: 'none' }}>
+                <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setOpen(false)} style={{ textDecoration: 'none' }}>
                   {({ isActive }) => <Box component="span" sx={{ display: 'block', px: 1, py: 1.4, fontWeight: isActive ? 800 : 500, color: isActive ? T.navy : T.muted, borderBottom: `1px solid ${T.cream2}`, borderInlineStart: `3px solid ${isActive ? T.blue : 'transparent'}`, paddingInlineStart: 1.5 }}>{item.label}</Box>}
                 </NavLink>
               ))}
