@@ -82,7 +82,7 @@ export function NewsCard({ item }: { item: SiteNewsCard }) {
       <Box sx={{ overflow: 'hidden', height: 170 }}><Cover mediaId={item.coverMediaId} /></Box>
       <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', flex: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
-          <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86' }} />
+          <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#f7efd6', color: '#7a5a10' }} />
           {item.category && <Chip size="small" variant="outlined" label={item.category} />}
           <Typography sx={{ fontSize: 13, color: T.muted }}>{day(item.publishedAt)}</Typography>
         </Stack>
@@ -111,7 +111,7 @@ export function NewsDetailPage() {
         {item && (
           <Box data-rv="" component="article" sx={{ ...goldCard, p: { xs: 2.5, md: 4 }, '&:hover': { transform: 'none' } }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-              <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86' }} />
+              <Chip size="small" label={typeLabel(item.type)} sx={{ bgcolor: '#f7efd6', color: '#7a5a10' }} />
               {item.category && <Chip size="small" variant="outlined" label={item.category} />}
               <Typography sx={{ fontSize: 14, color: T.muted }}>{day(item.publishedAt)}</Typography>
             </Stack>

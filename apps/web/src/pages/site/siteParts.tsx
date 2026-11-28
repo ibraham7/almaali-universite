@@ -45,7 +45,7 @@ export function Cover({ mediaId, height, ratio, label }: { mediaId?: string | nu
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <Chip size="small" label={children} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86', fontWeight: 600, borderRadius: '30px', height: 24 }} />;
+  return <Chip size="small" label={children} sx={{ bgcolor: '#f7efd6', color: '#7a5a10', fontWeight: 600, borderRadius: '30px', height: 24 }} />;
 }
 
 // أيقونة مربعة (إيموجي) مثل الرؤية والرسالة والأهداف

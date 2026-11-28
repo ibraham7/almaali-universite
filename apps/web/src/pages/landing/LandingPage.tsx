@@ -21,17 +21,17 @@ function AnnouncementRow({ item }: { item: SiteNewsCard }) {
   return (
     <Box
       component={RouterLink} to={`/news/${item.id}`} data-rv=""
-      sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.75, borderRadius: '14px', bgcolor: '#fff', textDecoration: 'none', color: T.ink, border: `1px solid ${T.line}`, transition: 'transform .25s ease-out, border-color .25s, box-shadow .25s', '&:hover': { borderColor: T.blue, boxShadow: '0 10px 26px rgba(4,62,105,.1)' }, '&:hover .arrow': { transform: 'translateX(-4px)' }, ...calm }}
+      sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.75, borderRadius: '14px', bgcolor: '#fff', textDecoration: 'none', color: T.ink, border: `1px solid ${T.line}`, transition: 'transform .25s ease-out, border-color .25s, box-shadow .25s', '&:hover': { borderColor: T.gold, boxShadow: '0 10px 26px rgba(4,62,105,.1)' }, '&:hover .arrow': { transform: 'translateX(-4px)' }, ...calm }}
     >
       <Box sx={{ flex: 'none', width: 60, textAlign: 'center', py: 0.75, borderRadius: '12px', bgcolor: T.navy, color: '#fff' }}>
         <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1 }}>{day}</Typography>
         <Typography sx={{ fontSize: 12.5, color: '#c3d4e8' }}>{month}</Typography>
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box component="span" sx={{ display: 'inline-block', px: 1.25, borderRadius: 20, fontSize: 12, bgcolor: '#e9f0f9', color: '#1d4f86', mb: 0.25 }}>إعلان</Box>
+        <Box component="span" sx={{ display: 'inline-block', px: 1.25, borderRadius: 20, fontSize: 12, bgcolor: '#f7efd6', color: '#7a5a10', mb: 0.25 }}>إعلان</Box>
         <Typography component="h3" sx={{ fontSize: 17, fontWeight: 700, color: T.navy }}>{item.title}</Typography>
       </Box>
-      <Box className="arrow" aria-hidden sx={{ fontSize: 22, color: T.blue, transition: 'transform .25s' }}>←</Box>
+      <Box className="arrow" aria-hidden sx={{ fontSize: 22, color: T.goldDark, transition: 'transform .25s' }}>←</Box>
     </Box>
   );
 }
@@ -67,13 +67,13 @@ export default function LandingPage() {
         <PageTransition>
           {/* ---------- الهيرو ---------- */}
           <Box id="top" component="section" sx={{ position: 'relative', overflow: 'hidden', bgcolor: T.cream, borderBottom: `1px solid ${T.line}` }}>
-            <Box aria-hidden sx={{ position: 'absolute', width: 620, height: 620, borderRadius: '50%', bgcolor: '#e4edf8', top: -260, insetInlineStart: -200, pointerEvents: 'none' }} />
+            <Box aria-hidden sx={{ position: 'absolute', width: 620, height: 620, borderRadius: '50%', bgcolor: '#f1ead4', top: -260, insetInlineStart: -200, pointerEvents: 'none' }} />
             <Wrap sx={{ position: 'relative', display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.1fr 1fr' }, gap: { xs: 4, md: 7 }, alignItems: 'center', py: { xs: 5, md: 9 } }}>
               <Box sx={{ order: { xs: 2, md: 1 }, textAlign: { xs: 'center', md: 'start' } }}>
-                <Box component="span" sx={{ display: 'inline-block', px: 1.75, py: 0.4, mb: 2, borderRadius: 30, fontSize: 14, fontWeight: 600, bgcolor: '#e4edf8', color: T.navy, ...stagger(0.05) }}>أهلاً بك في</Box>
+                <Box component="span" sx={{ display: 'inline-block', px: 1.75, py: 0.4, mb: 2, borderRadius: 30, fontSize: 14, fontWeight: 600, bgcolor: '#f7efd6', color: '#7a5a10', border: `1px solid ${T.gold2}`, ...stagger(0.05) }}>أهلاً بك في</Box>
                 <Typography component="h1" sx={{ fontSize: { xs: 40, md: 60 }, fontWeight: 800, lineHeight: 1.2, mb: 2, color: T.navy, ...stagger(0.15) }}>
                   {UNIVERSITY.name}{' '}
-                  <Box component="span" sx={{ color: T.blue }}>{UNIVERSITY.suffix}</Box>
+                  <Box component="span" sx={{ color: T.gold }}>{UNIVERSITY.suffix}</Box>
                 </Typography>
                 {s.tagline && <Typography sx={{ fontSize: { xs: 18, md: 22 }, color: T.ink, mb: 1.5, fontWeight: 500, ...stagger(0.25) }}>{s.tagline}</Typography>}
                 {s.heroText && <Typography sx={{ fontSize: 16.5, color: T.muted, maxWidth: 540, lineHeight: 2, mb: 4, mx: { xs: 'auto', md: 0 }, ...stagger(0.3) }}>{s.heroText}</Typography>}
@@ -104,7 +104,7 @@ export default function LandingPage() {
             <Wrap sx={{ mt: { xs: 3, md: -4 }, position: 'relative', zIndex: 2 }}>
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', bgcolor: '#fff', borderRadius: '18px', border: `1px solid ${T.line}`, boxShadow: '0 14px 40px rgba(4,62,105,.1)', overflow: 'hidden' }}>
                 {stats.map((stat, i) => (
-                  <Box key={stat.title} data-rv="" sx={{ p: 2.5, textAlign: 'center', borderInlineStart: i > 0 ? `1px solid ${T.line}` : 0 }}>
+                  <Box key={stat.title} data-rv="" sx={{ p: 2.5, textAlign: 'center', borderTop: `3px solid ${T.gold}`, borderInlineStart: i > 0 ? `1px solid ${T.line}` : 0 }}>
                     <Typography sx={{ fontSize: 34, fontWeight: 800, color: T.navy, lineHeight: 1.2 }}>{stat.extra ? <CountUp value={stat.extra} /> : null}</Typography>
                     <Typography sx={{ color: T.muted, fontSize: 14.5 }}>{stat.title}</Typography>
                   </Box>
@@ -126,7 +126,7 @@ export default function LandingPage() {
                 )}
                 {word && (
                   <Split reverse image={s.presidentPhotoId ? <SplitImage portrait mediaId={s.presidentPhotoId} alt={s.presidentName ? `صورة ${s.presidentName}` : 'رئيس الجامعة'} /> : undefined}>
-                    <Box data-rv="" sx={{ bgcolor: T.cream, borderRadius: '20px', p: { xs: 2.5, md: 4 }, border: `1px solid ${T.line}`, borderInlineStart: `4px solid ${T.blue}` }}>
+                    <Box data-rv="" sx={{ bgcolor: T.cream, borderRadius: '20px', p: { xs: 2.5, md: 4 }, border: `1px solid ${T.line}`, borderInlineStart: `4px solid ${T.gold}` }}>
                       <SectionTitle>كلمة رئيس الجامعة</SectionTitle>
                       <Expandable><Typography sx={{ fontSize: 17, whiteSpace: 'pre-line' }}>{word}</Typography></Expandable>
                       {s.presidentName && <Typography sx={{ mt: 1.5, fontWeight: 700, color: T.navy }}>— {s.presidentName}</Typography>}

@@ -60,7 +60,7 @@ export default function AboutPage() {
             <>
               <Typography component="h3" data-rv="" sx={{ ...heading, mt: 5, fontSize: { xs: 22, md: 26 } }}>القيم</Typography>
               <Box data-rv="" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {values.map((value) => <Box key={value.title} component="span" title={value.text || undefined} sx={{ px: 2, py: 0.6, borderRadius: 30, fontWeight: 600, fontSize: 15, bgcolor: '#e9f0f9', color: '#1d4f86', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{value.title}</Box>)}
+                {values.map((value) => <Box key={value.title} component="span" title={value.text || undefined} sx={{ px: 2, py: 0.6, borderRadius: 30, fontWeight: 600, fontSize: 15, bgcolor: '#f7efd6', color: '#7a5a10', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{value.title}</Box>)}
               </Box>
             </>
           )}

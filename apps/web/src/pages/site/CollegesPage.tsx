@@ -56,7 +56,7 @@ export function CollegeDetailPage() {
                     <Typography component="h3" sx={{ fontWeight: 700, color: T.navy, mb: 1.5, fontSize: 18 }}>🏷️ {department.nameAr}</Typography>
                     {department.summary && <Typography sx={{ color: T.muted, fontSize: 14.5, mb: 1 }}>{department.summary}</Typography>}
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                      {department.programs.map((program) => <Box key={program.nameAr} component="span" title={program.summary || undefined} sx={{ px: 2, py: 0.5, borderRadius: 30, fontWeight: 600, fontSize: 14.5, bgcolor: '#e9f0f9', color: '#1d4f86', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{program.nameAr}</Box>)}
+                      {department.programs.map((program) => <Box key={program.nameAr} component="span" title={program.summary || undefined} sx={{ px: 2, py: 0.5, borderRadius: 30, fontWeight: 600, fontSize: 14.5, bgcolor: '#f7efd6', color: '#7a5a10', transition: 'background-color .2s, color .2s, transform .2s', '&:hover': { bgcolor: T.navy, color: T.goldText, transform: 'translateY(-2px)' } }}>{program.nameAr}</Box>)}
                     </Box>
                   </Box>
                 ))}

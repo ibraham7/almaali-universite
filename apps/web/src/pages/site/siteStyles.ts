@@ -4,12 +4,12 @@ import type { SiteContent } from '../../api/site';
 // الهوية البصرية للموقع التعريفي (الشكل النهائي): أزرق ملكي من بوستر مركز المعالي مع ذهبي دافئ (نحاسي) حاضر بكل قسم،
 // على خلفية كريمية. تحترم prefers-reduced-motion.
 export const T = {
-  // ألوان الشعار: كحلي عميق وأزرق هادئ. المفاتيح القديمة (gold...) صارت تحمل لون التمييز الأزرق كي تتبدّل كل الصفحات معًا.
+  // ألوان الشعار: كحلي عميق وأزرق هادئ، مع ذهبي دافئ كلمسة تمييز (خطوط، شارات، أزرار الدعوة).
   navy: '#043e69', navyDark: '#032c4b', blue: '#5d83c1', sky: '#8fb0dc',
-  gold: '#5d83c1', gold2: '#dbe6f5', goldDark: '#2f5e9e', goldText: '#ffffff',
-  cream: '#f6f8fb', cream2: '#edf2f8', ink: '#13263a', muted: '#586a7e',
-  line: '#e2e9f1',
-  goldGrad: '#dbe6f5',
+  gold: '#c9a24a', gold2: '#ecdcae', goldDark: '#8a6612', goldText: '#f3dfa5',
+  cream: '#f8f7f3', cream2: '#efede5', ink: '#13263a', muted: '#586a7e',
+  line: '#e6e8ec',
+  goldGrad: 'linear-gradient(135deg,#f0dca0,#c9a24a)',
   navyGrad: '#043e69',
   shadow: '0 1px 2px rgba(4,62,105,.05), 0 6px 20px rgba(4,62,105,.06)',
   ease: 'cubic-bezier(.2,.7,.2,1)',
@@ -35,7 +35,7 @@ export const UNIVERSITY = { name: 'جامعة المعالي', suffix: 'الخا
 
 
 // الانتقال (transition) تتحكم به قواعد الظهور العامة في SiteFx، لذا لا يوضع هنا.
-export const goldCard = { bgcolor: '#fff', borderRadius: '16px', boxShadow: T.shadow, border: `1px solid ${T.line}`, transition: 'transform .25s ease-out, box-shadow .25s ease-out, border-color .25s', '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 34px rgba(4,62,105,.12)', borderColor: '#c9d6e6' }, '@media (prefers-reduced-motion: reduce)': { transform: 'none !important' } };
+export const goldCard = { bgcolor: '#fff', borderRadius: '16px', boxShadow: T.shadow, border: `1px solid ${T.line}`, transition: 'transform .25s ease-out, box-shadow .25s ease-out, border-color .25s', '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 34px rgba(4,62,105,.12)', borderColor: '#d9bd78' }, '@media (prefers-reduced-motion: reduce)': { transform: 'none !important' } };
 
 
 // صفحات الموقع الداخلية: صفحة تظهر في القائمة فقط إن كان لها محتوى، وإلا تُخفى.

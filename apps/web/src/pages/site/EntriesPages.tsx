@@ -38,7 +38,7 @@ export function EntryCard({ item }: { item: SiteEntryCard }) {
       <Box sx={{ overflow: 'hidden', height: 170 }}><Cover mediaId={item.coverMediaId} /></Box>
       <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', flex: 1 }}>
         <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap' }}>
-          {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86' }} />}
+          {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#f7efd6', color: '#7a5a10' }} />}
           <Typography sx={{ fontSize: 13, color: T.muted }}>{day(item.publishedAt)}</Typography>
         </Stack>
         <Typography component="h3" sx={{ fontSize: 18, fontWeight: 700, color: T.navy, mb: 0.5 }}>{item.title}</Typography>
@@ -212,7 +212,7 @@ export function EntryDetailPage() {
           <Box data-rv="" component="article" sx={{ ...goldCard, p: { xs: 2.5, md: 4 }, '&:hover': { transform: 'none' } }}>
             <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
               {item.kind === 'EVENT' && <Chip size="small" label={upcoming ? 'قادمة' : 'أرشيف'} sx={upcoming ? { background: T.goldGrad, color: T.ink, fontWeight: 700 } : { bgcolor: T.navy, color: '#fff', fontWeight: 700 }} />}
-              {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#e9f0f9', color: '#1d4f86' }} />}
+              {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#f7efd6', color: '#7a5a10' }} />}
               <Typography sx={{ fontSize: 14, color: T.muted }}>{item.kind === 'EVENT' ? when(item) : day(item.publishedAt)}</Typography>
             </Stack>
             {item.location && <Typography sx={{ fontSize: 16, color: T.navy, fontWeight: 700, mb: 2 }}>📍 {item.location}</Typography>}
