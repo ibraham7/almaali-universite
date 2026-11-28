@@ -15,7 +15,7 @@ export function Wrap({ children, sx }: { children: ReactNode; sx?: object }) {
 // عنوان قسم: نص كحلي بسيط وشريط أزرق قصير تحته (بالمنتصف حين يكون centered).
 export function SectionTitle({ children, dark, centered }: { children: ReactNode; dark?: boolean; centered?: boolean }) {
   return (
-    <Typography component="h2" data-rv="" sx={{ fontSize: { xs: 26, md: 34 }, fontWeight: 800, lineHeight: 1.3, color: dark ? '#fff' : T.navy, mb: { xs: 3, md: 4.5 }, textAlign: centered ? 'center' : 'start', '&::after': { content: '""', display: 'block', width: 48, height: 4, borderRadius: 4, mt: 1.25, mx: centered ? 'auto' : 0, bgcolor: dark ? T.sky : T.blue } }}>{children}</Typography>
+    <Typography component="h2" data-rv="" sx={{ fontSize: { xs: 26, md: 34 }, fontWeight: 800, lineHeight: 1.3, color: dark ? '#fff' : T.navy, mb: { xs: 3, md: 4.5 }, textAlign: centered ? 'center' : 'start', '&::after': { content: '""', display: 'block', width: 48, height: 4, borderRadius: 4, mt: 1.25, mx: centered ? 'auto' : 0, bgcolor: T.gold } }}>{children}</Typography>
   );
 }
 
@@ -42,7 +42,7 @@ export function GoldButton({ to, href, children, outline, onClick, type, disable
   const sx = outline
     ? { ...common, color: light ? '#fff' : T.navy, border: `1.5px solid ${light ? 'rgba(255,255,255,.55)' : T.navy}`, '&:hover': { bgcolor: light ? 'rgba(255,255,255,.12)' : 'rgba(4,62,105,.06)' } }
     : light
-      ? { ...common, bgcolor: '#fff', color: T.navy, '&:hover': { bgcolor: '#eaf1fa', transform: 'translateY(-1px)' } }
+      ? { ...common, background: T.goldGrad, color: T.navyDark, '&:hover': { filter: 'brightness(1.06)', transform: 'translateY(-1px)' } }
       : { ...common, bgcolor: T.navy, color: '#fff', '&:hover': { bgcolor: T.navyDark, transform: 'translateY(-1px)' } };
   if (to) return <Button component={RouterLink} to={to} sx={{ ...sx, ...calm }}>{children}</Button>;
   if (href) return <Button component="a" href={href} sx={{ ...sx, ...calm }}>{children}</Button>;
@@ -76,16 +76,16 @@ export function SiteHeader() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  const linkSx = (active: boolean) => ({ position: 'relative', display: 'inline-block', px: 1.6, py: 1, fontSize: 15, fontWeight: active ? 700 : 500, whiteSpace: 'nowrap', color: active ? T.navy : T.muted, transition: 'color .2s', '&::after': { content: '""', position: 'absolute', insetInline: 12, bottom: 2, height: 2.5, borderRadius: 2, bgcolor: T.blue, transform: active ? 'scaleX(1)' : 'scaleX(0)', transition: `transform .25s ${T.ease}` }, '&:hover': { color: T.navy }, '&:hover::after': { transform: 'scaleX(1)' } });
+  const linkSx = (active: boolean) => ({ position: 'relative', display: 'inline-block', px: 1.6, py: 1, fontSize: 15, fontWeight: active ? 700 : 500, whiteSpace: 'nowrap', color: active ? T.navy : T.muted, transition: 'color .2s', '&::after': { content: '""', position: 'absolute', insetInline: 12, bottom: 2, height: 2.5, borderRadius: 2, bgcolor: T.gold, transform: active ? 'scaleX(1)' : 'scaleX(0)', transition: `transform .25s ${T.ease}` }, '&:hover': { color: T.navy }, '&:hover::after': { transform: 'scaleX(1)' } });
   return (
-    <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 20, bgcolor: 'rgba(255,255,255,.94)', backdropFilter: 'blur(14px)', borderBottom: `1px solid ${scrolled ? T.line : 'transparent'}`, boxShadow: scrolled ? '0 4px 24px rgba(4,62,105,.07)' : 'none', transition: 'box-shadow .3s, border-color .3s' }}>
+    <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 20, bgcolor: 'rgba(255,255,255,.94)', backdropFilter: 'blur(14px)', borderBottom: `1px solid ${scrolled ? '#e8dcb8' : 'transparent'}`, boxShadow: scrolled ? '0 4px 24px rgba(4,62,105,.07)' : 'none', transition: 'box-shadow .3s, border-color .3s' }}>
       <Wrap>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: { xs: 64, md: 76 } }}>
           <Stack component={RouterLink} to="/" direction="row" spacing={1.5} sx={{ alignItems: 'center', textDecoration: 'none', color: T.navy, flex: 'none' }} aria-label={`${UNIVERSITY.name} ${UNIVERSITY.suffix}`}>
             <Box component="img" src="/logo-md.png" alt="" sx={{ height: { xs: 44, md: 54 }, width: 'auto' }} />
             <Box sx={{ lineHeight: 1.2, display: { xs: 'none', sm: 'block' } }}>
               <Typography sx={{ fontWeight: 800, fontSize: 18, color: T.navy, whiteSpace: 'nowrap' }}>{UNIVERSITY.name}</Typography>
-              <Typography sx={{ fontSize: 12, letterSpacing: '.12em', color: T.blue, fontWeight: 700, direction: 'ltr', textAlign: 'start' }}>ALMAALI UNIVERSITY</Typography>
+              <Typography sx={{ fontSize: 12, letterSpacing: '.12em', color: T.goldDark, fontWeight: 700, direction: 'ltr', textAlign: 'start' }}>ALMAALI UNIVERSITY</Typography>
             </Box>
           </Stack>
           <Stack component="nav" aria-label="التنقل الرئيسي" direction="row" spacing={0.25} sx={{ flex: 1, justifyContent: 'center', display: { xs: 'none', lg: 'flex' } }}>
@@ -96,7 +96,7 @@ export function SiteHeader() {
             ))}
             {more.length > 0 && (
               <>
-                <Button aria-haspopup="menu" aria-expanded={Boolean(moreAnchor)} onClick={(event) => setMoreAnchor(event.currentTarget)} endIcon={<KeyboardArrowDownRoundedIcon sx={{ marginInlineStart: -0.5 }} />} sx={{ ...linkSx(moreActive), display: 'inline-flex', minWidth: 0, borderRadius: 0, '&:hover': { bgcolor: 'transparent', color: T.navy } }}>المزيد</Button>
+                <Button aria-haspopup="menu" aria-expanded={Boolean(moreAnchor)} onClick={(event) => setMoreAnchor(event.currentTarget)} endIcon={<KeyboardArrowDownRoundedIcon />} sx={{ ...linkSx(moreActive), display: 'inline-flex', minWidth: 0, borderRadius: 0, '&:hover': { bgcolor: 'transparent', color: T.navy } }}>المزيد</Button>
                 <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)} slotProps={{ paper: { sx: { borderRadius: '12px', border: `1px solid ${T.line}`, boxShadow: '0 14px 34px rgba(4,62,105,.14)', mt: 1, minWidth: 190 } } }}>
                   {more.map((item) => <MenuItem key={item.to} component={RouterLink} to={item.to} onClick={() => setMoreAnchor(null)} sx={{ fontWeight: 600, color: T.navy }}>{item.label}</MenuItem>)}
                 </Menu>
@@ -114,7 +114,7 @@ export function SiteHeader() {
             <Stack component="nav" aria-label="التنقل (جوال)" sx={{ py: 1 }}>
               {nav.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setOpen(false)} style={{ textDecoration: 'none' }}>
-                  {({ isActive }) => <Box component="span" sx={{ display: 'block', px: 1, py: 1.4, fontWeight: isActive ? 800 : 500, color: isActive ? T.navy : T.muted, borderBottom: `1px solid ${T.cream2}`, borderInlineStart: `3px solid ${isActive ? T.blue : 'transparent'}`, paddingInlineStart: 1.5 }}>{item.label}</Box>}
+                  {({ isActive }) => <Box component="span" sx={{ display: 'block', px: 1, py: 1.4, fontWeight: isActive ? 800 : 500, color: isActive ? T.navy : T.muted, borderBottom: `1px solid ${T.cream2}`, borderInlineStart: `3px solid ${isActive ? T.gold : 'transparent'}`, paddingInlineStart: 1.5 }}>{item.label}</Box>}
                 </NavLink>
               ))}
             </Stack>
@@ -145,10 +145,10 @@ export function SiteFooter() {
   const s = content?.settings ?? {};
   const nav = siteNav(content);
   const lines = [s.contactAddress && `العنوان: ${s.contactAddress}`, s.contactPhone && `الهاتف: ${s.contactPhone}`, s.contactEmail && `البريد: ${s.contactEmail}`, s.contactHours && `ساعات الدوام: ${s.contactHours}`].filter(Boolean) as string[];
-  const heading = { color: '#fff', fontWeight: 700, fontSize: 16, mb: 1.5 };
+  const heading = { color: T.goldText, fontWeight: 700, fontSize: 16, mb: 1.5 };
   const linkSx = { color: '#c3d4e8', fontSize: 15, '&:hover': { color: '#fff' } };
   return (
-    <Box component="footer" id="contact" sx={{ bgcolor: T.navyDark, color: '#c3d4e8', pt: { xs: 6, md: 8 }, pb: 3, scrollMarginTop: '88px', mt: 'auto' }}>
+    <Box component="footer" id="contact" sx={{ bgcolor: T.navyDark, color: '#c3d4e8', borderTop: `3px solid ${T.gold}`, pt: { xs: 6, md: 8 }, pb: 3, scrollMarginTop: '88px', mt: 'auto' }}>
       <Wrap>
         <Box sx={{ display: 'grid', gap: { xs: 4, md: 6 }, gridTemplateColumns: { xs: '1fr', md: '1.4fr 1fr 1.2fr' } }}>
           <Stack spacing={1.5}>
@@ -187,10 +187,10 @@ export function SitePage({ title, subtitle, children }: { title: string; subtitl
       <SiteHeader />
       <Box component="main" sx={{ flex: 1 }}>
         <PageTransition>
-          <Box sx={{ bgcolor: T.cream, borderBottom: `1px solid ${T.line}`, position: 'relative', overflow: 'hidden' }}>
+          <Box sx={{ bgcolor: T.cream, borderBottom: `3px solid ${T.gold}`, position: 'relative', overflow: 'hidden' }}>
             <Box aria-hidden component="img" src="/logo-md.png" alt="" sx={{ position: 'absolute', insetInlineEnd: { xs: -60, md: 40 }, top: '50%', transform: 'translateY(-50%)', height: { xs: 200, md: 260 }, opacity: 0.06, pointerEvents: 'none' }} />
             <Wrap sx={{ position: 'relative', py: { xs: 5, md: 7 } }}>
-              <Typography component="h1" sx={{ fontSize: { xs: 32, md: 44 }, fontWeight: 800, color: T.navy, lineHeight: 1.3, '&::after': { content: '""', display: 'block', width: 56, height: 4, borderRadius: 4, mt: 1.5, bgcolor: T.blue } }}>{title}</Typography>
+              <Typography component="h1" sx={{ fontSize: { xs: 32, md: 44 }, fontWeight: 800, color: T.navy, lineHeight: 1.3, '&::after': { content: '""', display: 'block', width: 56, height: 4, borderRadius: 4, mt: 1.5, bgcolor: T.gold } }}>{title}</Typography>
               {subtitle && <Typography sx={{ mt: 2, fontSize: { xs: 16, md: 18 }, color: T.muted, maxWidth: 720, lineHeight: 1.9 }}>{subtitle}</Typography>}
             </Wrap>
           </Box>
