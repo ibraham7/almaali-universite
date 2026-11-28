@@ -147,7 +147,7 @@ export default function LoginPage() {
         >
           <Box
             component="img"
-            src="/logo.png"
+            src="/logo-white.png"
             alt="جامعة المعالي"
             sx={{
               width: 72,

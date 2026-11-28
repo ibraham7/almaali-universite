@@ -80,9 +80,9 @@ export function SiteHeader() {
   return (
     <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 20, bgcolor: 'rgba(255,255,255,.94)', backdropFilter: 'blur(14px)', borderBottom: `1px solid ${scrolled ? '#e8dcb8' : 'transparent'}`, boxShadow: scrolled ? '0 4px 24px rgba(4,62,105,.07)' : 'none', transition: 'box-shadow .3s, border-color .3s' }}>
       <Wrap>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: scrolled ? { xs: 64, md: 78 } : { xs: 84, md: 120 }, transition: 'min-height .3s' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: { xs: 76, md: 104 } }}>
           <Stack component={RouterLink} to="/" direction="row" spacing={1.5} sx={{ alignItems: 'center', textDecoration: 'none', color: T.navy, flex: 'none' }} aria-label={`${UNIVERSITY.name} ${UNIVERSITY.suffix}`}>
-            <Box component="img" src="/logo-md.png" alt="" sx={{ height: scrolled ? { xs: 54, md: 66 } : { xs: 72, md: 104 }, width: 'auto', display: 'block', py: 0.5, transition: 'height .3s' }} />
+            <Box component="img" src="/logo-md.png" alt="" sx={{ height: { xs: 64, md: 88 }, width: 'auto', display: 'block', py: 0.5 }} />
           </Stack>
           <Stack component="nav" aria-label="التنقل الرئيسي" direction="row" spacing={0.25} sx={{ flex: 1, justifyContent: 'center', display: { xs: 'none', lg: 'flex' } }}>
             {primary.map((item) => (

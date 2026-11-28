@@ -87,14 +87,9 @@ export default function LandingPage() {
                 {heroImage ? (
                   <Box sx={{ position: 'relative' }}>
                     <Box component="img" src={heroImage} alt="" sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block', borderRadius: '24px', boxShadow: '0 24px 60px rgba(4,62,105,.2)' }} />
-                    <Box sx={{ position: 'absolute', bottom: -22, insetInlineStart: -14, bgcolor: '#fff', borderRadius: '16px', p: 1.25, boxShadow: '0 12px 30px rgba(4,62,105,.18)' }}>
-                      <Box component="img" src="/logo-md.png" alt="شعار جامعة المعالي" sx={{ height: { xs: 64, md: 84 }, width: 'auto', display: 'block' }} />
-                    </Box>
                   </Box>
                 ) : (
-                  <Box sx={{ bgcolor: '#fff', borderRadius: '28px', p: { xs: 3, md: 5 }, boxShadow: '0 24px 60px rgba(4,62,105,.12)', border: `1px solid ${T.line}` }}>
-                    <Box component="img" src="/logo-md.png" alt="شعار جامعة المعالي" sx={{ width: '100%', maxWidth: 340, height: 'auto', display: 'block', mx: 'auto' }} />
-                  </Box>
+                  <Box component="img" src="/logo-md.png" alt="شعار جامعة المعالي" sx={{ width: '100%', maxWidth: 380, height: 'auto', display: 'block', mx: 'auto' }} />
                 )}
               </Box>
             </Wrap>
