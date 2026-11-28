@@ -84,7 +84,7 @@ export default function DocumentPrintPage() {
             </Box>
           )}
           <Stack spacing={0.5} sx={{ alignItems: 'center', textAlign: 'center', mb: 3 }}>
-            <Box component="img" src="/logo.png" alt="شعار جامعة المعالي" sx={{ height: 90 }} />
+            <Box component="img" src="/logo-v2-lg.png" alt="شعار جامعة المعالي" sx={{ height: 90 }} />
             <Typography sx={{ fontSize: 24, fontWeight: 800, color: '#073763' }}>جامعة المعالي</Typography>
             <Typography sx={{ color: '#566a7e' }}>{doc.payload.type.issuingBody}</Typography>
           </Stack>

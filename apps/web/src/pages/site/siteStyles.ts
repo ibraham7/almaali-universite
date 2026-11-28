@@ -29,6 +29,9 @@ export const wordIn = keyframes`from { opacity: 0; transform: translateY(10px); 
 export const pageIn = keyframes`from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; }`;
 export const wiggle = keyframes`0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(6deg); }`;
 export const bob = keyframes`50% { transform: translateY(-6px); }`;
+export const slideDown = keyframes`from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; }`;
+export const navIn = keyframes`from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; }`;
+export const sheen = keyframes`0% { background-position: 160% 0; } 55%, 100% { background-position: -60% 0; }`;
 export const calm = { '@media (prefers-reduced-motion: reduce)': { animation: 'none !important', opacity: '1 !important', transform: 'none !important', translate: 'none !important' } };
 
 export const UNIVERSITY = { name: 'جامعة المعالي', suffix: 'الخاصة' };

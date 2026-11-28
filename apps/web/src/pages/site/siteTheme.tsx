@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link as RouterLink, NavLink, useLocation } from 'react-router-dom';
 import { Box, Button, Link, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
@@ -6,7 +6,7 @@ import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useSiteContent } from '../../api/site';
 import { PageTransition, SiteChrome, SiteFx } from './siteFx';
-import { T, UNIVERSITY, calm, goldCard, siteNav } from './siteStyles';
+import { T, UNIVERSITY, calm, goldCard, navIn, sheen, siteNav, slideDown } from './siteStyles';
 
 export function Wrap({ children, sx }: { children: ReactNode; sx?: object }) {
   return <Box sx={{ width: 'min(1160px, 100% - 40px)', mx: 'auto', ...sx }}>{children}</Box>;
@@ -70,29 +70,53 @@ export function SiteHeader() {
   const primary = nav.filter((item) => !item.secondary);
   const more = nav.filter((item) => item.secondary);
   const moreActive = more.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+  // مؤشر ذهبي ينزلق بين عناصر القائمة: يتبع المؤشر عند المرور ويعود للصفحة الحالية عند الخروج (يُحرَّك مباشرة بلا إعادة رسم).
+  const navRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  const moveBar = useCallback((el: Element | null) => {
+    const navEl = navRef.current;
+    const bar = barRef.current;
+    if (!navEl || !bar) return;
+    if (!el) { bar.style.opacity = '0'; return; }
+    const n = navEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    bar.style.opacity = '1';
+    bar.style.width = `${Math.max(r.width - 24, 8)}px`;
+    bar.style.transform = `translateX(${r.left - n.left + 12}px)`;
+  }, []);
+  const settle = useCallback(() => moveBar(navRef.current?.querySelector('[data-active="true"]') ?? null), [moveBar]);
+  useEffect(() => {
+    settle();
+    window.addEventListener('resize', settle);
+    void document.fonts?.ready.then(settle);
+    return () => window.removeEventListener('resize', settle);
+  }, [settle, pathname, nav.length]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  const linkSx = (active: boolean) => ({ position: 'relative', display: 'inline-block', px: 1.6, py: 1, fontSize: 15, fontWeight: active ? 700 : 500, whiteSpace: 'nowrap', color: active ? T.navy : T.muted, transition: 'color .2s', '&::after': { content: '""', position: 'absolute', insetInline: 12, bottom: 2, height: 2.5, borderRadius: 2, bgcolor: T.gold, transform: active ? 'scaleX(1)' : 'scaleX(0)', transition: `transform .25s ${T.ease}` }, '&:hover': { color: T.navy }, '&:hover::after': { transform: 'scaleX(1)' } });
+  const linkSx = (active: boolean) => ({ position: 'relative', display: 'inline-block', px: 1.6, py: 1, fontSize: 15, fontWeight: active ? 700 : 500, whiteSpace: 'nowrap', color: active ? T.navy : T.muted, transition: 'color .2s', '&:hover': { color: T.navy } });
   return (
-    <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 20, bgcolor: 'rgba(255,255,255,.94)', backdropFilter: 'blur(14px)', borderBottom: `1px solid ${scrolled ? '#e8dcb8' : 'transparent'}`, boxShadow: scrolled ? '0 4px 24px rgba(4,62,105,.07)' : 'none', transition: 'box-shadow .3s, border-color .3s' }}>
+    <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 20, bgcolor: '#fff', animation: `${slideDown} .6s ${T.ease} both`, ...calm, borderBottom: `1px solid ${scrolled ? '#e8dcb8' : 'transparent'}`, boxShadow: scrolled ? '0 4px 24px rgba(4,62,105,.07)' : 'none', transition: 'box-shadow .3s, border-color .3s' }}>
       <Wrap>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: { xs: 76, md: 104 } }}>
           <Stack component={RouterLink} to="/" direction="row" spacing={1.5} sx={{ alignItems: 'center', textDecoration: 'none', color: T.navy, flex: 'none' }} aria-label={`${UNIVERSITY.name} ${UNIVERSITY.suffix}`}>
-            <Box component="img" src="/logo-md.png" alt="" sx={{ height: { xs: 64, md: 88 }, width: 'auto', display: 'block', py: 0.5 }} />
+            <Box component="span" sx={{ position: 'relative', display: 'block', transition: 'transform .35s', '&:hover': { transform: 'scale(1.04)' }, '&::after': { content: '""', position: 'absolute', inset: 0, maskImage: 'url(/logo-v2.png)', WebkitMaskImage: 'url(/logo-v2.png)', maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center', backgroundImage: 'linear-gradient(105deg, transparent 38%, rgba(214,176,86,.95) 50%, transparent 62%)', backgroundSize: '250% 100%', backgroundRepeat: 'no-repeat', animation: `${sheen} 6s ease-in-out 1.2s infinite`, pointerEvents: 'none' }, ...calm }}>
+              <Box component="img" src="/logo-v2.png" alt="" sx={{ height: { xs: 64, md: 88 }, width: 'auto', display: 'block', py: 0.5 }} />
+            </Box>
           </Stack>
-          <Stack component="nav" aria-label="التنقل الرئيسي" direction="row" spacing={0.25} sx={{ flex: 1, justifyContent: 'center', display: { xs: 'none', lg: 'flex' } }}>
-            {primary.map((item) => (
+          <Stack component="nav" ref={navRef} onMouseOver={(event) => { const el = (event.target as Element).closest('[data-navitem]'); if (el) moveBar(el); }} onMouseLeave={settle} aria-label="التنقل الرئيسي" direction="row" spacing={0.25} sx={{ position: 'relative', flex: 1, justifyContent: 'center', display: { xs: 'none', lg: 'flex' } }}>
+            <Box component="span" ref={barRef} aria-hidden sx={{ position: 'absolute', left: 0, bottom: -3, height: 3, width: 0, opacity: 0, borderRadius: 3, bgcolor: T.gold, pointerEvents: 'none', transition: `transform .4s ${T.ease}, width .4s ${T.ease}, opacity .3s` }} />
+            {primary.map((item, index) => (
               <NavLink key={item.to} to={item.to} end={item.end} style={{ textDecoration: 'none' }}>
-                {({ isActive }) => <Box component="span" aria-current={isActive ? 'page' : undefined} sx={linkSx(isActive)}>{item.label}</Box>}
+                {({ isActive }) => <Box component="span" data-navitem="" data-active={isActive} aria-current={isActive ? 'page' : undefined} sx={{ ...linkSx(isActive), animation: `${navIn} .5s ${T.ease} both`, animationDelay: `${0.25 + index * 0.06}s`, ...calm }}>{item.label}</Box>}
               </NavLink>
             ))}
             {more.length > 0 && (
               <>
-                <Button aria-haspopup="menu" aria-expanded={Boolean(moreAnchor)} onClick={(event) => setMoreAnchor(event.currentTarget)} endIcon={<KeyboardArrowDownRoundedIcon />} sx={{ ...linkSx(moreActive), display: 'inline-flex', minWidth: 0, borderRadius: 0, '&:hover': { bgcolor: 'transparent', color: T.navy } }}>المزيد</Button>
+                <Button data-navitem="" data-active={moreActive} aria-haspopup="menu" aria-expanded={Boolean(moreAnchor)} onClick={(event) => setMoreAnchor(event.currentTarget)} endIcon={<KeyboardArrowDownRoundedIcon />} sx={{ ...linkSx(moreActive), display: 'inline-flex', minWidth: 0, borderRadius: 0, '&:hover': { bgcolor: 'transparent', color: T.navy } }}>المزيد</Button>
                 <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)} slotProps={{ paper: { sx: { borderRadius: '12px', border: `1px solid ${T.line}`, boxShadow: '0 14px 34px rgba(4,62,105,.14)', mt: 1, minWidth: 190 } } }}>
                   {more.map((item) => <MenuItem key={item.to} component={RouterLink} to={item.to} onClick={() => setMoreAnchor(null)} sx={{ fontWeight: 600, color: T.navy }}>{item.label}</MenuItem>)}
                 </Menu>
@@ -149,7 +173,7 @@ export function SiteFooter() {
         <Box sx={{ display: 'grid', gap: { xs: 4, md: 6 }, gridTemplateColumns: { xs: '1fr', md: '1.4fr 1fr 1.2fr' } }}>
           <Stack spacing={1.5}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Box component="img" src="/logo-white.png" alt="" sx={{ height: 64, width: 'auto' }} />
+              <Box component="img" src="/logo-v2-white.png" alt="" sx={{ height: 64, width: 'auto' }} />
               <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 20 }}>{UNIVERSITY.name} {UNIVERSITY.suffix}</Typography>
             </Stack>
             {s.tagline && <Typography sx={{ fontSize: 15, maxWidth: 340, lineHeight: 1.9 }}>{s.tagline}</Typography>}
@@ -184,7 +208,7 @@ export function SitePage({ title, subtitle, children }: { title: string; subtitl
       <Box component="main" sx={{ flex: 1 }}>
         <PageTransition>
           <Box sx={{ bgcolor: T.cream, borderBottom: `3px solid ${T.gold}`, position: 'relative', overflow: 'hidden' }}>
-            <Box aria-hidden component="img" src="/logo-md.png" alt="" sx={{ position: 'absolute', insetInlineEnd: { xs: -60, md: 40 }, top: '50%', transform: 'translateY(-50%)', height: { xs: 200, md: 260 }, opacity: 0.06, pointerEvents: 'none' }} />
+            <Box aria-hidden component="img" src="/logo-v2.png" alt="" sx={{ position: 'absolute', insetInlineEnd: { xs: -60, md: 40 }, top: '50%', transform: 'translateY(-50%)', height: { xs: 200, md: 260 }, opacity: 0.06, pointerEvents: 'none' }} />
             <Wrap sx={{ position: 'relative', py: { xs: 5, md: 7 } }}>
               <Typography component="h1" sx={{ fontSize: { xs: 32, md: 44 }, fontWeight: 800, color: T.navy, lineHeight: 1.3, '&::after': { content: '""', display: 'block', width: 56, height: 4, borderRadius: 4, mt: 1.5, bgcolor: T.gold } }}>{title}</Typography>
               {subtitle && <Typography sx={{ mt: 2, fontSize: { xs: 16, md: 18 }, color: T.muted, maxWidth: 720, lineHeight: 1.9 }}>{subtitle}</Typography>}

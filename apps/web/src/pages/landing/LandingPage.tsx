@@ -89,7 +89,7 @@ export default function LandingPage() {
                     <Box component="img" src={heroImage} alt="" sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block', borderRadius: '24px', boxShadow: '0 24px 60px rgba(4,62,105,.2)' }} />
                   </Box>
                 ) : (
-                  <Box component="img" src="/logo-md.png" alt="شعار جامعة المعالي" sx={{ width: '100%', maxWidth: 380, height: 'auto', display: 'block', mx: 'auto' }} />
+                  <Box component="img" src="/logo-v2.png" alt="شعار جامعة المعالي" sx={{ width: '100%', maxWidth: 380, height: 'auto', display: 'block', mx: 'auto' }} />
                 )}
               </Box>
             </Wrap>
@@ -179,7 +179,7 @@ export default function LandingPage() {
           <Box component="section" sx={{ py: { xs: 5, md: 8 } }}>
             <Wrap>
               <Box data-rv="" sx={{ position: 'relative', overflow: 'hidden', borderRadius: '24px', p: { xs: '32px 24px', md: '52px 56px' }, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3, flexWrap: 'wrap', bgcolor: T.navy }}>
-                <Box component="img" aria-hidden src="/logo-white.png" alt="" sx={{ position: 'absolute', insetInlineStart: { xs: -50, md: 30 }, top: '50%', transform: 'translateY(-50%)', height: 260, opacity: 0.07, pointerEvents: 'none' }} />
+                <Box component="img" aria-hidden src="/logo-v2-white.png" alt="" sx={{ position: 'absolute', insetInlineStart: { xs: -50, md: 30 }, top: '50%', transform: 'translateY(-50%)', height: 260, opacity: 0.07, pointerEvents: 'none' }} />
                 <Box sx={{ position: 'relative', flex: '1 1 320px' }}>
                   <Typography component="h2" sx={{ fontSize: { xs: 26, md: 36 }, fontWeight: 800, mb: 1, lineHeight: 1.3 }}>جاهز تبدأ رحلتك الجامعية؟</Typography>
                   <Typography sx={{ color: '#c3d4e8', fontSize: 17 }}>استكمل تسجيلك إلكترونياً أو تواصل معنا لأي استفسار.</Typography>
