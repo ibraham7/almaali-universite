@@ -1,121 +1,181 @@
-import { useState, type ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Chip, Typography } from '@mui/material';
-import { siteMediaUrl } from '../../api/site';
-import { T, calm, goldCard } from './siteStyles';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { siteMediaUrl, type SiteCollege, type SiteEntryCard, type SiteNewsCard } from '../../api/site';
+import { Expand } from './siteFx';
+import { dayParts, fmtDate } from './siteStyles';
 
+import { PATH_OF, isUpcoming } from './siteUtil';
 
-// زر أزرق متدرج بنص ذهبي (زر الموقع الأساسي). to داخلي أو href خارجي.
-export function BlueButton({ to, children, small }: { to: string; children: ReactNode; small?: boolean }) {
-  return (
-    <Button
-      component={RouterLink} to={to}
-      sx={{ px: small ? 2.25 : 3.25, py: small ? 0.8 : 1.2, borderRadius: '14px', fontWeight: 700, fontSize: small ? 14.5 : 16, background: T.navyGrad, color: T.goldText, boxShadow: '0 6px 16px rgba(18,72,154,.25)', transition: 'transform .2s, box-shadow .2s, filter .2s', '&:hover': { background: T.navyGrad, transform: 'translateY(-2px)', boxShadow: '0 10px 22px rgba(18,72,154,.32)' }, ...calm }}
-    >{children}</Button>
-  );
-}
-
-// زر أبيض بحدّ ذهبي (روابط ثانوية)
-export function GhostLink({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <Button component={RouterLink} to={to} sx={{ px: 3, py: 1.1, borderRadius: '14px', fontWeight: 700, bgcolor: '#fff', color: T.navy, border: '1px solid rgba(211,154,61,.55)', transition: 'background-color .2s, transform .2s', '&:hover': { bgcolor: '#fbefd6', transform: 'translateY(-2px)' }, ...calm }}>{children}</Button>
-  );
-}
-
-export function MoreRow({ children }: { children: ReactNode }) {
-  return <Box data-rv="" sx={{ textAlign: 'center', mt: 3.25 }}>{children}</Box>;
-}
-
-// غلاف بطاقة: صورة أو بديل متدرج (دوائر شفافة وشعار باهت) حين لا توجد صورة.
-export function Cover({ mediaId, height, ratio, label }: { mediaId?: string | null; height?: number; ratio?: string; label?: string }) {
+export function CardImg({ id }: { id?: string | null }) {
   const [failed, setFailed] = useState<string | null>(null);
-  const box = { width: '100%', height: height ?? '100%', aspectRatio: ratio, display: 'block', objectFit: 'cover' as const };
-  // صورة مؤرشفة أو غير موجودة: نعرض البديل المتدرج بدل صندوق فارغ
-  if (mediaId && failed !== mediaId) return <Box component="img" src={siteMediaUrl(mediaId)} alt="" loading="lazy" onError={() => setFailed(mediaId)} sx={{ ...box, transition: 'transform .5s' }} />;
+  if (id && failed !== id) return <img className="img" src={siteMediaUrl(id)} alt="" loading="lazy" onError={() => setFailed(id)} />;
+  return <div className="img" />;
+}
+
+export function EventCard({ item }: { item: SiteEntryCard }) {
+  const up = isUpcoming(item);
   return (
-    <Box aria-hidden sx={{ ...box, position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg,#0b2f68,#2c5aa7 60%,#6f98d6)' }}>
-      <Box sx={{ position: 'absolute', width: '42%', aspectRatio: '1', borderRadius: '50%', bgcolor: 'rgba(255,255,255,.1)', top: '-12%', insetInlineStart: '58%' }} />
-      <Box sx={{ position: 'absolute', width: '55%', aspectRatio: '1', borderRadius: '50%', bgcolor: 'rgba(255,255,255,.12)', bottom: '-30%', insetInlineStart: '-8%' }} />
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        {label ? <Typography sx={{ color: 'rgba(255,255,255,.92)', fontWeight: 800, fontSize: 22, px: 2, textAlign: 'center' }}>{label}</Typography>
-          : <Box component="img" src="/logo-md.png" alt="" sx={{ height: '46%', width: 'auto', filter: 'brightness(0) invert(1)', opacity: 0.28 }} />}
-      </Box>
-    </Box>
+    <Link className="card ov" to={`/events/${item.id}`}>
+      <CardImg id={item.coverMediaId} />
+      <span className={`badge${up ? ' up' : ''}`}>{up ? 'قادمة' : 'أرشيف'}</span>
+      <div className="body">
+        {item.category && <span className="tag">{item.category}</span>}
+        <h3>{item.title}</h3>
+        <div className="meta">📅 {fmtDate(item.startsAt)}{item.location ? ` · 📍 ${item.location}` : ''}</div>
+        {(item.imageCount > 0 || item.videoCount > 0) && <div className="meta">📷 {item.imageCount}{item.videoCount > 0 ? ` · 🎬 ${item.videoCount}` : ''}</div>}
+      </div>
+    </Link>
   );
 }
 
-export function Tag({ children }: { children: ReactNode }) {
-  return <Chip size="small" label={children} sx={{ bgcolor: '#fbefd6', color: '#7d521a', fontWeight: 600, borderRadius: '30px', height: 24 }} />;
-}
-
-// أيقونة مربعة (إيموجي) مثل الرؤية والرسالة والأهداف
-export function IconTile({ children }: { children: ReactNode }) {
-  return <Box className="gi" aria-hidden sx={{ display: 'grid', placeItems: 'center', width: 58, height: 58, borderRadius: '18px', fontSize: 28, background: 'linear-gradient(135deg,#fdf3df,#f5d79a)', transition: 'transform .4s, background .4s' }}>{children}</Box>;
-}
-
-// بطاقة (رؤية/رسالة/هدف): أيقونة وعنوان ونص، بحدّ علوي ذهبي
-export function InfoCard({ icon, title, text }: { icon: string; title: string; text?: string }) {
+export function CollegeCard({ college }: { college: Pick<SiteCollege, 'id' | 'nameAr' | 'summary' | 'mediaId'> }) {
   return (
-    <Box data-rv="" data-tilt="" sx={{ ...goldCard, p: 3.25, borderTop: `4px solid ${T.gold}`, '&:hover .gi': { background: T.navyGrad, transform: 'rotate(-8deg) scale(1.1)' } }}>
-      <IconTile>{icon}</IconTile>
-      <Typography component="h3" sx={{ fontSize: 19, fontWeight: 700, color: T.navy, mt: 1.5, mb: 0.5 }}>{title}</Typography>
-      {text && <Typography sx={{ color: T.muted, fontSize: 15.5, whiteSpace: 'pre-line' }}>{text}</Typography>}
-    </Box>
+    <div className="card ccard">
+      <CardImg id={college.mediaId} />
+      <div className="body"><h3>{college.nameAr}</h3>{college.summary && <p className="meta clamp3">{college.summary}</p>}</div>
+      <div className="cfoot"><Link className="btn sm" to={`/colleges/${college.id}`}>عرض التخصصات ←</Link></div>
+    </div>
   );
 }
 
-// صورة جانبية مؤطّرة (نبذة/رئيس/كلية)
-export function SplitImage({ mediaId, portrait, alt }: { mediaId: string; portrait?: boolean; alt?: string }) {
+export function NewsCard({ item }: { item: SiteNewsCard }) {
   return (
-    <Box data-rv="zoom" sx={{ '&:hover img': { transform: 'scale(1.03) rotate(-1deg)' } }}>
-      <Box component="img" src={siteMediaUrl(mediaId)} alt={alt ?? ''} loading="lazy" sx={{ width: '100%', display: 'block', borderRadius: '28px', border: '3px solid #fff', boxShadow: '0 20px 44px rgba(18,72,154,.22), 0 0 0 3px rgba(211,154,61,.5)', aspectRatio: portrait ? '4 / 5' : '4 / 3', maxWidth: portrait ? 340 : undefined, mx: 'auto', objectFit: 'cover', transition: 'transform .5s' }} />
-    </Box>
+    <Link className="card" to={`/news/${item.id}`}>
+      {item.coverMediaId && <CardImg id={item.coverMediaId} />}
+      <div className="body">
+        {item.category && <span className="tag">{item.category}</span>}
+        <h3>{item.title}</h3>
+        {item.summary && <p className="meta clamp3">{item.summary}</p>}
+        <div className="meta">{fmtDate(item.publishedAt)}</div>
+      </div>
+    </Link>
   );
 }
 
-// قسم نص وصورة: الصورة في العمود الأول (يمين في RTL)، أو معكوسة للكلمة.
-export function Split({ image, children, reverse }: { image?: ReactNode; children: ReactNode; reverse?: boolean }) {
+// بطاقة مادة (بحث علمي / حياة جامعية / خريجون): نفس بطاقة الخبر.
+export function EntryCard({ item }: { item: SiteEntryCard }) {
+  if (item.kind === 'EVENT') return <EventCard item={item} />;
   return (
-    <Box sx={{ display: 'grid', gap: { xs: 2.5, md: 4.5 }, alignItems: 'center', mb: { xs: 4, md: 6 }, gridTemplateColumns: { xs: '1fr', md: !image ? '1fr' : reverse ? '1.2fr minmax(200px,.6fr)' : 'minmax(240px,.8fr) 1.2fr' }, '& > .img': { order: { xs: 0, md: reverse ? 2 : 0 } } }}>
-      {image && <Box className="img">{image}</Box>}
-      <Box>{children}</Box>
-    </Box>
+    <Link className="card" to={`${PATH_OF[item.kind]}/${item.id}`}>
+      {item.coverMediaId && <CardImg id={item.coverMediaId} />}
+      <div className="body">
+        {item.category && <span className="tag">{item.category}</span>}
+        <h3>{item.title}</h3>
+        {item.summary && <p className="meta clamp3">{item.summary}</p>}
+        <div className="meta">{item.location ? `📍 ${item.location} · ` : ''}{fmtDate(item.publishedAt)}</div>
+      </div>
+    </Link>
   );
 }
 
-const shortDate = (value: string | null) => (value ? new Date(value).toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }) : '');
-
-// بطاقة فعالية بصورة كاملة وتدرّج كحلي سفلي: شارة قادمة/أرشيف، تصنيف، عنوان، تاريخ ومكان، عدد الصور والفيديوهات.
-export function EventCard({ item }: { item: { id: string; category: string; title: string; location: string; startsAt: string | null; endsAt: string | null; coverMediaId: string | null; imageCount: number; videoCount: number } }) {
-  const upcoming = Boolean(item.startsAt && (new Date(item.startsAt) >= new Date() || (item.endsAt && new Date(item.endsAt) >= new Date())));
+export function AnnRow({ item }: { item: SiteNewsCard }) {
+  const { day, month } = dayParts(item.publishedAt);
   return (
-    <Box
-      data-rv="" data-tilt="" component={RouterLink} to={`/events/${item.id}`}
-      sx={{ ...goldCard, position: 'relative', display: 'block', minHeight: 340, overflow: 'hidden', border: 0, color: '#fff', textDecoration: 'none', bgcolor: T.navy, '&:hover img': { transform: 'scale(1.05)' } }}
-    >
-      <Box sx={{ position: 'absolute', inset: 0 }}><Cover mediaId={item.coverMediaId} /></Box>
-      <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(11,47,104,0) 25%,rgba(11,47,104,.94) 100%)' }} />
-      <Box sx={{ position: 'absolute', top: 16, insetInlineStart: 16, zIndex: 2, px: 1.75, py: 0.25, borderRadius: 30, fontWeight: 700, fontSize: 13, ...(upcoming ? { background: T.goldGrad, color: T.ink } : { bgcolor: 'rgba(255,255,255,.92)', color: T.navy }) }}>{upcoming ? 'قادمة' : 'أرشيف'}</Box>
-      <Box sx={{ position: 'absolute', insetInline: 0, bottom: 0, zIndex: 2, p: 2.75 }}>
-        {item.category && <Box component="span" sx={{ display: 'inline-block', px: 1.5, borderRadius: 30, fontSize: 12.5, fontWeight: 600, bgcolor: 'rgba(255,255,255,.2)', backdropFilter: 'blur(6px)' }}>{item.category}</Box>}
-        <Typography component="h3" sx={{ fontSize: 21, fontWeight: 700, my: 0.75, color: '#fff' }}>{item.title}</Typography>
-        <Typography sx={{ fontSize: 14, color: '#d3e1f7' }}>📅 {shortDate(item.startsAt)}{item.location ? ` · 📍 ${item.location}` : ''}</Typography>
-        {(item.imageCount > 0 || item.videoCount > 0) && <Typography sx={{ fontSize: 14, color: '#d3e1f7' }}>{item.imageCount > 0 ? `📷 ${item.imageCount}` : ''}{item.videoCount > 0 ? ` · 🎬 ${item.videoCount}` : ''}</Typography>}
-      </Box>
-    </Box>
+    <Link className="annrow" to={`/news/${item.id}`}>
+      <span className="ad-d"><b>{day}</b>{month}</span>
+      <span className="ad-t">{item.category && <span className="tag">{item.category}</span>}<strong>{item.title}</strong></span>
+      <span className="ad-go">←</span>
+    </Link>
   );
 }
 
-// بطاقة كلية: صورة أو بديل، اسم، نبذة (3 أسطر)، وزر «عرض التخصصات».
-export function CollegeCard({ college }: { college: { id: string; nameAr: string; summary: string; mediaId: string | null } }) {
+// نبذة / كلمة الرئيس: عمودان (صورة + نص) تنعكسان.
+export function AboutSplit({ image, portrait, rev, pres, children }: { image?: string; portrait?: boolean; rev?: boolean; pres?: boolean; children: ReactNode }) {
   return (
-    <Box data-rv="" data-tilt="" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column', borderTop: `4px solid ${T.gold}`, '&:hover img': { transform: 'scale(1.05)' } }}>
-      <Box sx={{ overflow: 'hidden', aspectRatio: '16 / 10' }}><Cover mediaId={college.mediaId} label={college.nameAr} /></Box>
-      <Box sx={{ p: 2.5, flex: 1 }}>
-        <Typography component="h3" sx={{ fontSize: 18.5, fontWeight: 700, color: T.navy, mb: 0.5 }}>{college.nameAr}</Typography>
-        {college.summary && <Typography sx={{ color: T.muted, fontSize: 15, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{college.summary}</Typography>}
-      </Box>
-      <Box sx={{ px: 2.5, pb: 2.5 }}><BlueButton to={`/colleges/${college.id}`} small>عرض التخصصات ←</BlueButton></Box>
-    </Box>
+    <div className={`about-split${rev ? ' rev' : ''}${pres ? ' pres' : ''}`}>
+      {image && <div className={`sp-img${portrait ? ' portrait' : ''}`}><img src={image} alt="" loading="lazy" /></div>}
+      <div className="sp-txt">{children}</div>
+    </div>
+  );
+}
+
+export function AboutBlocks({ s }: { s: Record<string, string> }) {
+  const word = (s.presidentWord ?? '').trim();
+  return (
+    <>
+      {s.aboutIntro && (
+        <AboutSplit image={siteMediaUrl(s.aboutImageId)}><h2>نبذة عن الجامعة</h2><Expand text={s.aboutIntro} limit={260} /></AboutSplit>
+      )}
+      {word && (
+        <AboutSplit rev pres portrait image={siteMediaUrl(s.presidentPhotoId)}>
+          <h2>كلمة رئيس الجامعة</h2><Expand text={word} limit={220} />{s.presidentName && <p className="pname">— {s.presidentName}</p>}
+        </AboutSplit>
+      )}
+    </>
+  );
+}
+
+export function SectionH2({ children }: { children: ReactNode }) {
+  return <h2>{children}</h2>;
+}
+
+// نصوص لوحة الموقع: فقرات (سطر فارغ = فقرة جديدة) بدون أي HTML.
+export function Prose({ text }: { text: string }) {
+  return <>{text.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean).map((block, index) => <p key={index} style={{ whiteSpace: 'pre-line' }}>{block}</p>)}</>;
+}
+
+export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <p className="more">
+      <button className="btn ghost sm" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>السابق</button>
+      <span className="pg">{page} / {pages}</span>
+      <button className="btn ghost sm" type="button" disabled={page >= pages} onClick={() => onPage(page + 1)}>التالي</button>
+    </p>
+  );
+}
+
+// معرض صور بتكبير (lightbox): أسهم لوحة المفاتيح تتنقل، وEsc يغلق، وسحب باللمس.
+export function Gallery({ ids }: { ids: string[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const n = ids.length;
+  useEffect(() => {
+    if (open === null) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(null);
+      if (event.key === 'ArrowLeft') { setOpen((c) => (c === null ? c : (c + 1) % n)); setZoom(false); }
+      if (event.key === 'ArrowRight') { setOpen((c) => (c === null ? c : (c - 1 + n) % n)); setZoom(false); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, n]);
+  if (n === 0) return null;
+  const step = (d: number) => { setOpen((c) => (c === null ? c : (c + d + n) % n)); setZoom(false); };
+  return (
+    <>
+      <div className="gallery">{ids.map((id, index) => <img key={id} src={siteMediaUrl(id)} alt={`صورة ${index + 1}`} loading="lazy" onClick={() => { setOpen(index); setZoom(false); }} />)}</div>
+      {open !== null && (
+        <div
+          className="lb" role="dialog" aria-label="عرض الصور" onClick={(event) => { if (event.target === event.currentTarget) setOpen(null); }}
+          onTouchStart={(event) => { touchX.current = event.touches[0].clientX; }}
+          onTouchEnd={(event) => { if (touchX.current === null) return; const d = event.changedTouches[0].clientX - touchX.current; touchX.current = null; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); }}
+        >
+          <button className="x" type="button" aria-label="إغلاق" onClick={() => setOpen(null)}>×</button>
+          {n > 1 && <button className="nx" type="button" aria-label="التالية" onClick={(event) => { event.stopPropagation(); step(1); }}>‹</button>}
+          {n > 1 && <button className="pv" type="button" aria-label="السابقة" onClick={(event) => { event.stopPropagation(); step(-1); }}>›</button>}
+          <span className="cnt">{open + 1} / {n}</span>
+          <img className={zoom ? 'zoom' : ''} src={siteMediaUrl(ids[open])} alt="" onClick={(event) => { event.stopPropagation(); setZoom(!zoom); }} />
+        </div>
+      )}
+    </>
+  );
+}
+
+const youtubeId = (url: string) => /(?:youtu\.be\/|v=|embed\/)([\w-]{11})/.exec(url)?.[1] ?? null;
+
+// فيديوهات: يوتيوب تُضمَّن بدون تتبع، وملف مباشر يُشغَّل بمشغّل المتصفح.
+export function Videos({ links }: { links: string[] }) {
+  if (links.length === 0) return null;
+  return (
+    <div className="videos">
+      {links.map((link) => {
+        const id = youtubeId(link);
+        return id
+          ? <div key={link}><iframe title="فيديو" src={`https://www.youtube-nocookie.com/embed/${id}`} allowFullScreen loading="lazy" /></div>
+          : <div key={link}><video controls preload="metadata" src={link} /></div>;
+      })}
+    </div>
   );
 }
