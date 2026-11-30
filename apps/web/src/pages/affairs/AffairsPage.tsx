@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import AffairsHomeTab from './AffairsHomeTab';
@@ -14,40 +14,22 @@ import AffairsReportsTab from './AffairsReportsTab';
 import AffairsSettingsTab from './AffairsSettingsTab';
 import AffairsStuckTab from './AffairsStuckTab';
 import { getAffairsMe } from '../../api/affairs';
-
-// The ten sections of the student-affairs dashboard.
-const SECTIONS = [
-  { id: 'home', label: 'الرئيسية' },
-  { id: 'files', label: 'ملفات الطلاب' },
-  { id: 'requests', label: 'طلبات الطلاب' },
-  { id: 'services', label: 'الخدمات الطلابية' },
-  { id: 'documents', label: 'الوثائق والإفادات' },
-  { id: 'referrals', label: 'المعاملات والإحالات' },
-  { id: 'stuck', label: 'المعاملات المتعثرة' },
-  { id: 'staff', label: 'الموظفون وتوزيع المهام' },
-  { id: 'reports', label: 'التقارير والإحصائيات' },
-  { id: 'operations', label: 'سجل العمليات' },
-  { id: 'settings', label: 'الإعدادات والصلاحيات' },
-] as const;
+import { affairsSectionsFor } from './affairsSections';
 
 export default function AffairsPage() {
   const { user } = useAuth();
   const role = user?.role ?? '';
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   // «المعاملات المتعثرة» لمدير النظام ومدير الوحدة فقط.
   const [canManage, setCanManage] = useState(role === 'SYSTEM_ADMIN');
   useEffect(() => { getAffairsMe().then((me) => setCanManage(me.canManage)).catch(() => undefined); }, []);
-  const sections = SECTIONS.filter((s) => s.id !== 'stuck' || canManage);
+  const sections = affairsSectionsFor(canManage);
   const current = sections.find((s) => s.id === params.get('tab')) ?? sections[0];
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" sx={{ fontWeight: 800 }}>شؤون الطلاب</Typography>
-      <Paper variant="outlined">
-        <Tabs value={current.id} onChange={(_, value: string) => setParams({ tab: value })} variant="scrollable" scrollButtons="auto" aria-label="أقسام شؤون الطلاب">
-          {sections.map((s) => <Tab key={s.id} value={s.id} label={s.label} />)}
-        </Tabs>
-      </Paper>
+      {/* التنقل بين الأقسام صار من القائمة الجانبية (تحت «شؤون الطلاب»)، فالعنوان هنا اسم القسم الحالي */}
+      <Typography variant="h5" component="h1" sx={{ fontWeight: 800 }}>{current.label}</Typography>
       <Box>
         {current.id === 'home' && <AffairsHomeTab />}
         {current.id === 'files' && <AffairsFilesTab />}

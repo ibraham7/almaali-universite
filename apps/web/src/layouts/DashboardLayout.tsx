@@ -1,5 +1,6 @@
 import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
 import {
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -52,6 +53,8 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
+import { getAffairsMe } from '../api/affairs';
+import { affairsSectionsFor } from '../pages/affairs/affairsSections';
 
 import {
   useAuth,
@@ -348,6 +351,17 @@ export default function DashboardLayout() {
       [userRole, staffOnly, user],
     );
 
+  // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
+  const [canManageAffairs, setCanManageAffairs] = useState(userRole === 'SYSTEM_ADMIN');
+  useEffect(() => {
+    if (!canSeeAffairs(user)) return;
+    getAffairsMe().then((me) => setCanManageAffairs(me.canManage)).catch(() => undefined);
+  }, [user]);
+  const affairsSections = affairsSectionsFor(canManageAffairs);
+  const onAffairs = location.pathname.startsWith('/affairs');
+  const affairsTab = new URLSearchParams(location.search).get('tab');
+  const currentAffairs = affairsSections.find((section) => section.id === affairsTab)?.id ?? 'home';
+
   // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
 
@@ -541,7 +555,7 @@ export default function DashboardLayout() {
                     item.path,
                   );
 
-              return (
+              const button = (
                 <ListItemButton
                   key={item.path}
                   selected={
@@ -663,6 +677,38 @@ export default function DashboardLayout() {
                     />
                   )}
                 </ListItemButton>
+              );
+
+              if (item.path !== '/affairs') return button;
+              // أقسام شؤون الطلاب: وسيلة التنقل الرئيسية بين صفحات الوحدة (بدل الشريط الأفقي العلوي)
+              return (
+                <Box key={item.path}>
+                  {button}
+                  <Collapse in={onAffairs} timeout="auto" unmountOnExit>
+                    <List disablePadding aria-label="أقسام شؤون الطلاب" sx={{ mr: 2.5, mb: 0.8, pr: 1, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+                      {affairsSections.map((section) => {
+                        const active = onAffairs && currentAffairs === section.id;
+                        return (
+                          <ListItemButton
+                            key={section.id}
+                            selected={active}
+                            aria-current={active ? 'page' : undefined}
+                            onClick={() => handleNavigate(`/affairs?tab=${section.id}`)}
+                            sx={{
+                              minHeight: 38, mb: 0.3, px: 1.5, borderRadius: 2,
+                              color: active ? '#FFFFFF' : 'rgba(255,255,255,0.78)',
+                              '&.Mui-selected': { bgcolor: 'rgba(255,255,255,0.11)' },
+                              '&.Mui-selected:hover': { bgcolor: 'rgba(255,255,255,0.14)' },
+                              '&:hover': { bgcolor: 'rgba(255,255,255,0.07)', color: '#FFFFFF' },
+                            }}
+                          >
+                            <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, color: active ? universityColors.goldLight : 'inherit' } }} />
+                          </ListItemButton>
+                        );
+                      })}
+                    </List>
+                  </Collapse>
+                </Box>
               );
             },
           )}
