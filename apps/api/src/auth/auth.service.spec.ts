@@ -126,7 +126,7 @@ describe('AuthService', () => {
     }
   });
 
-  it('authenticates without writing to the optional lastLoginAt column', async () => {
+  it('records lastLoginAt after a successful login', async () => {
     usersService.findByEmail.mockResolvedValue({
       id: 'student-1', email: 'student@example.edu', status: 'ACTIVE',
       passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
@@ -136,6 +136,26 @@ describe('AuthService', () => {
       user: { email: 'student@example.edu', role: 'STUDENT' },
       access_token: 'token',
     });
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'student-1' }, data: { lastLoginAt: expect.any(Date) } }));
+  });
+
+  it('still logs in when writing lastLoginAt fails (schema repair, DB hiccup)', async () => {
+    usersService.findByEmail.mockResolvedValue({
+      id: 'student-1', email: 'student@example.edu', status: 'ACTIVE',
+      passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
+    });
+    prisma.user.update.mockRejectedValueOnce(new Error('column does not exist'));
+
+    await expect(service.login('student@example.edu', 'valid-password')).resolves.toMatchObject({ access_token: 'token' });
+  });
+
+  it('does not record lastLoginAt for a failed login', async () => {
+    usersService.findByEmail.mockResolvedValue({
+      id: 'student-1', email: 'student@example.edu', status: 'ACTIVE',
+      passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
+    });
+
+    await expect(service.login('student@example.edu', 'wrong-password')).rejects.toThrow();
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
