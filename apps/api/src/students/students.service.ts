@@ -13,6 +13,7 @@ import { ApproveRegistrationAutoDto, ApproveRegistrationDto, BulkDeleteStudentsD
 import { assertSelectable } from '../academic-structure/active-structure.js';
 import { pickPlanForAdmission } from '../study-plans/plan-selection.js';
 import { admissionYearOf } from './student-admission.js';
+import { advisorStudentWhere } from '../affairs/advisor-scope.js';
 import { STUDENT_STATUS_LABEL, parseStudentStatus, transitionRule, type StudentStatus } from './student-status.js';
 import { digitVariants, isDigitsOnly, isPersonName, isPlaceName, isSyrianMobile, isSyrianNationalId, normalizeDigits, normalizeGender, normalizeText } from './student-data-validation.js';
 
@@ -20,6 +21,8 @@ interface FindStudentsOptions {
   search?: string;
   status?: string;
   accountStatus?: string;
+  // المشرف الأكاديمي: يرى طلاب الكليات/البرامج المسندة إليه فقط
+  advisorId?: string;
 }
 
 @Injectable()
@@ -626,9 +629,11 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       options.status?.trim();
     const accountStatus = options.accountStatus?.trim();
     await this.returnDueDeferred().catch(() => 0);
+    const scope = options.advisorId ? await advisorStudentWhere(this.prisma, options.advisorId) : null;
 
     return this.prisma.student.findMany({
       where: {
+        ...(scope ? { AND: [scope] } : {}),
         ...(status
           ? {
               status,
@@ -733,7 +738,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async findById(id: string) {
+  async findById(id: string, advisorId?: string) {
     const student =
       await this.prisma.student.findUnique({
         where: {
@@ -786,6 +791,11 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException(
         'Student not found',
       );
+    }
+
+    // المشرف لا يفتح ملف طالب خارج نطاقه (نفس رسالة «غير موجود» حتى لا نكشف وجوده)
+    if (advisorId && (await this.prisma.student.count({ where: { id, ...(await advisorStudentWhere(this.prisma, advisorId)) } })) === 0) {
+      throw new NotFoundException('Student not found');
     }
 
     return student;

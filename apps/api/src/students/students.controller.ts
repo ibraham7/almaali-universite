@@ -133,11 +133,15 @@ export class StudentsController {
 
     @Query('accountStatus')
     accountStatus?: string,
+
+    @Req()
+    request?: AuthenticatedRequest,
   ) {
     return this.studentsService.findAll({
       search,
       status,
       accountStatus,
+      advisorId: request?.user?.role === 'ADVISOR' ? request.user.id : undefined,
     });
   }
 
@@ -150,9 +154,13 @@ export class StudentsController {
   findById(
     @Param('id')
     id: string,
+
+    @Req()
+    request?: AuthenticatedRequest,
   ) {
     return this.studentsService.findById(
       id,
+      request?.user?.role === 'ADVISOR' ? request.user.id : undefined,
     );
   }
 }
