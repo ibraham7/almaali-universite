@@ -11,17 +11,17 @@ const reducedQuery = '(prefers-reduced-motion: reduce)';
 const prefersReduced = () => typeof window !== 'undefined' && window.matchMedia(reducedQuery).matches;
 
 const fxCss = `
-:where(html.site-fx) [data-rv] { opacity: 0; transform: translateY(18px); transition: opacity .7s ${T.ease}, transform .7s ${T.ease}; transition-delay: var(--d, 0ms); }
-:where(html.site-fx) [data-rv="side"] { transform: translateX(18px); }
-:where(html.site-fx) [data-rv="zoom"] { transform: scale(.96); }
+:where(html.site-fx) [data-rv] { opacity: 0; transform: translateY(28px); transition: opacity .7s ${T.ease}, transform .7s ${T.ease}; transition-delay: var(--d, 0ms); }
+:where(html.site-fx) [data-rv="side"] { transform: translateX(34px); }
+:where(html.site-fx) [data-rv="zoom"] { transform: scale(.88); }
 :where(html.site-fx) [data-rv].in { opacity: 1; transform: none; }
 :where(html.site-fx) [data-rv].in.done { transition: transform .25s ease-out, box-shadow .25s ease-out, opacity .2s; transition-delay: 0ms; }
 :where(html.site-fx) [data-rv-line]::after { width: 0; transition: width .8s ${T.ease} .35s; }
-:where(html.site-fx) [data-rv-line].in::after { width: 48px; }
+:where(html.site-fx) [data-rv-line].in::after { width: 70px; }
 [data-tilt], [data-tilt3d], [data-magnet] { will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
   :where(html.site-fx) [data-rv] { opacity: 1 !important; transform: none !important; transition: none !important; }
-  :where(html.site-fx) [data-rv-line]::after { width: 48px !important; transition: none !important; }
+  :where(html.site-fx) [data-rv-line]::after { width: 70px !important; transition: none !important; }
 }
 `;
 
@@ -123,13 +123,16 @@ export function SiteFx() {
   return <GlobalStyles styles={fxCss} />;
 }
 
-// زر ↑ (يظهر بعد 600px بانزلاق وتكبير)
+// شريط تقدّم التمرير الذهبي (يبدأ من اليمين) + زر ↑ (يظهر بعد 600px بانزلاق وتكبير)
 export function SiteChrome() {
+  const [progress, setProgress] = useState(0);
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
       setShowTop(window.scrollY > 600);
     };
     const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
@@ -140,10 +143,13 @@ export function SiteChrome() {
   }, []);
   return (
     <>
+      <Box aria-hidden sx={{ position: 'fixed', top: 0, insetInline: 0, height: 4, zIndex: 40, pointerEvents: 'none' }}>
+        <Box sx={{ height: '100%', background: T.goldGrad, transformOrigin: 'right center', transform: `scaleX(${progress})`, willChange: 'transform' }} />
+      </Box>
       <IconButton
         aria-label="إلى أعلى الصفحة" tabIndex={showTop ? 0 : -1}
         onClick={() => window.scrollTo({ top: 0, behavior: prefersReduced() ? 'auto' : 'smooth' })}
-        sx={{ position: 'fixed', bottom: 20, insetInlineStart: 20, zIndex: 30, bgcolor: T.navy, color: '#fff', boxShadow: '0 6px 18px rgba(4,62,105,.3)', opacity: showTop ? 1 : 0, transform: showTop ? 'none' : 'translateY(24px) scale(.6)', pointerEvents: showTop ? 'auto' : 'none', transition: `opacity .3s, transform .35s ${T.ease}`, '&:hover': { bgcolor: T.navyDark }, ...calm }}
+        sx={{ position: 'fixed', bottom: 20, insetInlineStart: 20, zIndex: 30, background: T.navyGrad, color: T.goldText, border: `2px solid ${T.gold}`, opacity: showTop ? 1 : 0, transform: showTop ? 'none' : 'translateY(24px) scale(.6)', pointerEvents: showTop ? 'auto' : 'none', transition: `opacity .3s, transform .35s ${T.ease}`, '&:hover': { background: T.gold, color: T.ink }, ...calm }}
       >
         <ArrowUpwardRoundedIcon />
       </IconButton>
@@ -267,7 +273,7 @@ export function TestimonialSlider({ items }: { items: Testimonial[] }) {
           return (
             <Box
               key={`${item.name}-${i}`} aria-hidden={!active} onClick={() => { if (!active) go(i); }}
-              sx={{ position: 'absolute', top: 0, insetInline: 0, mx: 'auto', width: { xs: '100%', md: 'min(560px, 70%)' }, p: { xs: 3, md: 3.5 }, borderRadius: '24px', bgcolor: 'rgba(255,255,255,.13)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,.4)', transition: `transform .7s ${T.ease}, opacity .7s ${T.ease}, filter .7s`, ...slideSx(offset), ...calm }}
+              sx={{ position: 'absolute', top: 0, insetInline: 0, mx: 'auto', width: { xs: '100%', md: 'min(560px, 70%)' }, p: { xs: 3, md: 3.5 }, borderRadius: '24px', bgcolor: 'rgba(255,255,255,.13)', backdropFilter: 'blur(12px)', border: '1px solid rgba(246,213,148,.55)', transition: `transform .7s ${T.ease}, opacity .7s ${T.ease}, filter .7s`, ...slideSx(offset), ...calm }}
             >
               <FormatQuoteRoundedIcon sx={{ position: 'absolute', top: 6, insetInlineStart: 14, fontSize: 64, color: T.gold2, opacity: 0.4 }} />
               <Typography sx={{ fontSize: { xs: 17, md: 19 }, lineHeight: 1.9, mt: 2.5, mb: 2.5, minHeight: { sm: 110 } }}>
@@ -275,7 +281,7 @@ export function TestimonialSlider({ items }: { items: Testimonial[] }) {
               </Typography>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                 <Box sx={{ width: 46, height: 46, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, background: T.goldGrad, color: T.ink, ...(active ? { animation: `${ringPulse} 2.4s infinite` } : {}), ...calm }}>{item.name.slice(0, 1)}</Box>
-                <Box><Typography sx={{ fontWeight: 700 }}>{item.name}</Typography>{item.role && <Typography sx={{ fontSize: 13.5, color: '#dbe6f5' }}>{item.role}</Typography>}</Box>
+                <Box><Typography sx={{ fontWeight: 700 }}>{item.name}</Typography>{item.role && <Typography sx={{ fontSize: 13.5, color: '#f2dfae' }}>{item.role}</Typography>}</Box>
               </Stack>
             </Box>
           );
@@ -287,13 +293,13 @@ export function TestimonialSlider({ items }: { items: Testimonial[] }) {
             <Box key={index} sx={{ height: '100%', background: T.goldGrad, transformOrigin: 'right center', transform: reduced ? 'scaleX(1)' : undefined, animation: reduced ? 'none' : 'sliderFill 6s linear forwards', animationPlayState: paused ? 'paused' : 'running', '@keyframes sliderFill': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } } }} />
           </Box>
           <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'center', alignItems: 'center', mt: 2 }}>
-            <Button aria-label="الشهادة السابقة" onClick={() => go(index - 1)} sx={{ color: '#fff', border: '1px solid rgba(255,255,255,.4)', minWidth: 44, borderRadius: '50%', height: 44 }}>→</Button>
+            <Button aria-label="الشهادة السابقة" onClick={() => go(index - 1)} sx={{ color: '#fff', border: '1px solid rgba(246,213,148,.6)', minWidth: 44, borderRadius: '50%', height: 44 }}>→</Button>
             <Stack direction="row" spacing={0.75} role="tablist" aria-label="اختيار شهادة" sx={{ alignItems: 'center' }}>
               {items.map((item, i) => (
                 <Box component="button" type="button" key={`dot-${item.name}-${i}`} role="tab" aria-selected={i === index} aria-label={`الشهادة ${i + 1}`} onClick={() => go(i)} sx={{ all: 'unset', cursor: 'pointer', height: 10, width: i === index ? 30 : 10, borderRadius: 10, bgcolor: i === index ? T.gold2 : 'rgba(255,255,255,.4)', transition: `width .35s ${T.ease}, background-color .3s`, '&:focus-visible': { outline: `2px solid ${T.gold2}`, outlineOffset: 3 }, ...calm }} />
               ))}
             </Stack>
-            <Button aria-label="الشهادة التالية" onClick={() => go(index + 1)} sx={{ color: '#fff', border: '1px solid rgba(255,255,255,.4)', minWidth: 44, borderRadius: '50%', height: 44 }}>←</Button>
+            <Button aria-label="الشهادة التالية" onClick={() => go(index + 1)} sx={{ color: '#fff', border: '1px solid rgba(246,213,148,.6)', minWidth: 44, borderRadius: '50%', height: 44 }}>←</Button>
           </Stack>
         </>
       )}

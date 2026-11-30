@@ -4,14 +4,12 @@ import type { SiteContent } from '../../api/site';
 // الهوية البصرية للموقع التعريفي (الشكل النهائي): أزرق ملكي من بوستر مركز المعالي مع ذهبي دافئ (نحاسي) حاضر بكل قسم،
 // على خلفية كريمية. تحترم prefers-reduced-motion.
 export const T = {
-  // ألوان الشعار: كحلي عميق وأزرق هادئ، مع ذهبي دافئ كلمسة تمييز (خطوط، شارات، أزرار الدعوة).
-  navy: '#043e69', navyDark: '#032c4b', blue: '#5d83c1', sky: '#8fb0dc',
-  gold: '#c9a24a', gold2: '#ecdcae', goldDark: '#8a6612', goldText: '#f3dfa5',
-  cream: '#f8f7f3', cream2: '#efede5', ink: '#13263a', muted: '#586a7e',
-  line: '#e6e8ec',
-  goldGrad: 'linear-gradient(135deg,#f0dca0,#c9a24a)',
-  navyGrad: '#043e69',
-  shadow: '0 1px 2px rgba(4,62,105,.05), 0 6px 20px rgba(4,62,105,.06)',
+  navy: '#12489a', navyDark: '#0b2f68', blue: '#2f6fd0', sky: '#5f95e8',
+  gold: '#d39a3d', gold2: '#f6d594', goldDark: '#a8702a', goldText: '#f8d99a',
+  cream: '#f8f6f1', cream2: '#f1ecdf', ink: '#14263a', muted: '#5a6b7d',
+  goldGrad: 'linear-gradient(135deg,#f6d594,#d9a04a 50%,#a8702a)',
+  navyGrad: 'linear-gradient(135deg,#2f74e0,#1a55af 45%,#0d3767)',
+  shadow: '0 4px 18px rgba(11,47,104,.10)',
   ease: 'cubic-bezier(.2,.7,.2,1)',
 };
 
@@ -24,21 +22,18 @@ export const drift = keyframes`50% { transform: translate(18px,-22px) scale(1.12
 export const rise = keyframes`from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; }`;
 export const shift = keyframes`50% { background-position: 100% 0; }`;
 export const pulse = keyframes`0% { box-shadow: 0 0 0 0 rgba(246,213,148,.75); } 70% { box-shadow: 0 0 0 18px rgba(246,213,148,0); } 100% { box-shadow: 0 0 0 0 rgba(246,213,148,0); }`;
-export const ringPulse = keyframes`0% { box-shadow: 0 0 0 0 rgba(4,62,105,.14); } 70% { box-shadow: 0 0 0 14px rgba(211,154,61,0); } 100% { box-shadow: 0 0 0 0 rgba(211,154,61,0); }`;
+export const ringPulse = keyframes`0% { box-shadow: 0 0 0 0 rgba(211,154,61,.55); } 70% { box-shadow: 0 0 0 14px rgba(211,154,61,0); } 100% { box-shadow: 0 0 0 0 rgba(211,154,61,0); }`;
 export const wordIn = keyframes`from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; }`;
 export const pageIn = keyframes`from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; }`;
 export const wiggle = keyframes`0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(6deg); }`;
 export const bob = keyframes`50% { transform: translateY(-6px); }`;
-export const slideDown = keyframes`from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; }`;
-export const navIn = keyframes`from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; }`;
-export const sheen = keyframes`0% { background-position: 160% 0; } 55%, 100% { background-position: -60% 0; }`;
 export const calm = { '@media (prefers-reduced-motion: reduce)': { animation: 'none !important', opacity: '1 !important', transform: 'none !important', translate: 'none !important' } };
 
 export const UNIVERSITY = { name: 'جامعة المعالي', suffix: 'الخاصة' };
 
 
 // الانتقال (transition) تتحكم به قواعد الظهور العامة في SiteFx، لذا لا يوضع هنا.
-export const goldCard = { bgcolor: '#fff', borderRadius: '16px', boxShadow: T.shadow, border: `1px solid ${T.line}`, transition: 'transform .25s ease-out, box-shadow .25s ease-out, border-color .25s', '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 34px rgba(4,62,105,.12)', borderColor: '#d9bd78' }, '@media (prefers-reduced-motion: reduce)': { transform: 'none !important' } };
+export const goldCard = { bgcolor: '#fff', borderRadius: '22px', boxShadow: T.shadow, border: '1px solid rgba(211,154,61,.28)', '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 16px 38px rgba(11,47,104,.18), 0 0 0 2px rgba(211,154,61,.5)' }, '@media (prefers-reduced-motion: reduce)': { transform: 'none !important' } };
 
 
 // صفحات الموقع الداخلية: صفحة تظهر في القائمة فقط إن كان لها محتوى، وإلا تُخفى.
