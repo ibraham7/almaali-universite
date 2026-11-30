@@ -347,6 +347,17 @@ export class AffairsService {
     };
   }
 
+  // سبب منع موظف الشؤون من استلام طلب جديد غير مسند (أو إحالته): تطابق شروط الإسناد/الإحالة بالخادم. null = مسموح أو لا ينطبق.
+  private async takeBlockedReason(user: AffairsUser, request: { status: string; serviceId: string; assignedStaffId?: string | null }): Promise<string | null> {
+    if (!isAffairsStaffRole(user.role) || request.status !== 'NEW' || request.assignedStaffId) return null;
+    const manager = await isUnitManager(this.prisma, user);
+    if (!manager && !(await this.settings.get<boolean>('capTakeNewRequests'))) return 'استلام الطلبات الجديدة غير مفعّل لدورك. راجع مدير النظام.';
+    const me = await this.prisma.affairsStaff.findUnique({ where: { userId: user.id }, include: { services: { where: { isActive: true } } } });
+    if (!me || !me.isActive) return 'حسابك غير مضاف كموظف فعّال في دائرة شؤون الطلاب.';
+    if (!me.services.some((service: { serviceId: string }) => service.serviceId === request.serviceId)) return 'هذه الخدمة ليست ضمن اختصاصك. اطلب من مدير الوحدة إسنادها إليك أو إضافتها إلى اختصاصك.';
+    return null;
+  }
+
   async getRequest(id: string, user: AffairsUser) {
     const r = await this.prisma.studentRequest.findUnique({
       where: { id },
@@ -365,6 +376,7 @@ export class AffairsService {
     const actors = actorIds.length ? await this.prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
     const actorName = new Map(actors.map((a) => [a.id, a.displayName || a.username || a.email]));
     const canAct = user.role === 'SYSTEM_ADMIN' || (isAffairsStaffRole(user.role) && r.assignedStaff?.userId === user.id);
+    const takeBlockedReason = await this.takeBlockedReason(user, { status: r.status, serviceId: r.service.id, assignedStaffId: r.assignedStaff?.id ?? null });
     return {
       id: r.id, number: r.number, status: r.status, channel: r.channel, subject: r.subject, details: r.details, decisionReason: r.decisionReason,
       createdAt: r.createdAt, dueAt: r.dueAt, closedAt: r.closedAt, updatedAt: r.updatedAt,
@@ -379,7 +391,9 @@ export class AffairsService {
       student: { id: r.student.id, universityId: r.student.universityId, name: this.studentName(r.student), phone: r.student.phone, status: r.student.status, universityEmail: r.student.universityEmail },
       service: r.service,
       assignedStaff: r.assignedStaff ? { id: r.assignedStaff.id, name: r.assignedStaff.user.displayName || r.assignedStaff.user.username || r.assignedStaff.user.email } : null,
-      canAct, canTake: isAffairsStaffRole(user.role) && r.status === 'NEW' && !r.assignedStaff,
+      canAct, canTake: takeBlockedReason === null && isAffairsStaffRole(user.role) && r.status === 'NEW' && !r.assignedStaff,
+      // لماذا لا يستطيع هذا الموظف استلام/إحالة الطلب الجديد (تظهر بالواجهة بدل أن يفشل الزر بـ403)
+      takeBlockedReason,
       canAssign: (await canManage(this.prisma, user)) && !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(r.status),
       allowedStatuses: canAct ? TRANSITIONS[r.status as RequestStatus].filter((s) => s !== 'ASSIGNED' && s !== 'REFERRED' && !(r.status === 'REFERRED' && r.referrals.some((x) => x.status === 'PENDING'))) : [],
       events: r.events.map((e) => ({ id: e.id, type: e.type, fromStatus: e.fromStatus, toStatus: e.toStatus, note: e.note, visibleToStudent: e.visibleToStudent, createdAt: e.createdAt, actor: e.actorUserId ? actorName.get(e.actorUserId) ?? null : null })),

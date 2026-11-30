@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import { cancelReferral, createReferral, getAffairsAdvisorOptions, getAffairsCollegeOptions, respondReferral, type ReferralItem, type ReferralOutcome, type RequestDetails } from '../../api/affairs';
 import { MODE_LABEL, REFERRAL_OUTCOME_LABEL, REFERRAL_STATUS_LABEL, TARGET_LABEL, errorText, formatDate } from './affairsUi';
 
@@ -49,7 +49,8 @@ export default function ReferralPanel({ data, onChanged }: { data: RequestDetail
       <Typography sx={{ fontWeight: 700 }}>الإحالات</Typography>
       <Typography variant="body2" color="text.secondary">الإحالة لا تنقل ملكية المعاملة: يبقى {data.assignedStaff?.name ?? 'الموظف المسؤول'} مالكها الأساسي حتى إغلاقها.</Typography>
       {needsOwner && <Alert severity="info">أسند الطلب إلى موظف مسؤول أولاً، ثم يمكن إحالته.</Alert>}
-      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+      {data.takeBlockedReason && <Alert severity="info">لا يمكنك إحالة هذا الطلب: {data.takeBlockedReason}</Alert>}
+      {error && !form.open && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {data.referrals.length === 0 && <Typography variant="body2" color="text.secondary">لا توجد إحالات.</Typography>}
       {data.referrals.map((r) => (
         <Box key={r.id} sx={{ border: 1, borderColor: r.status === 'PENDING' ? 'secondary.main' : 'divider', borderRadius: 1, p: 1.5 }}>
@@ -78,9 +79,13 @@ export default function ReferralPanel({ data, onChanged }: { data: RequestDetail
         </Stack>
       )}
 
-      {canSend && !form.open && <Box><Button variant="outlined" onClick={() => setForm({ ...form, open: true })}>إحالة الطلب إلى جهة</Button></Box>}
-      {canSend && form.open && (
-        <Stack spacing={1} sx={{ bgcolor: 'action.hover', p: 1.5, borderRadius: 1 }}>
+      {canSend && <Box><Button variant="outlined" onClick={() => { setError(''); setForm({ ...form, open: true }); }}>إحالة الطلب إلى جهة</Button></Box>}
+      {/* نموذج الإحالة بنافذة منبثقة: لا يزاحم تفاصيل الطلب، وأخطاء الخادم تظهر بداخله */}
+      <Dialog open={canSend && form.open} onClose={busy ? undefined : () => setForm({ ...form, open: false })} fullWidth maxWidth="sm">
+        <DialogTitle>إحالة الطلب {data.number} إلى جهة</DialogTitle>
+        <DialogContent>
+        <Stack spacing={1.5} sx={{ pt: 1 }}>
+          {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
           <TextField select size="small" label="نوع الإحالة" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
             <MenuItem value="OPINION">{MODE_LABEL.OPINION} (تعود المعاملة إليّ بعد الرد)</MenuItem>
             <MenuItem value="EXECUTION" disabled={toCollege}>{MODE_LABEL.EXECUTION} (الجهة تتم الإجراء)</MenuItem>
@@ -105,17 +110,18 @@ export default function ReferralPanel({ data, onChanged }: { data: RequestDetail
           <TextField size="small" multiline minRows={2} label="سبب الإحالة (مطلوب)" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
           <TextField size="small" label="المطلوب من الجهة" value={form.requested} onChange={(e) => setForm({ ...form, requested: e.target.value })} />
           <TextField size="small" type="number" label="المدة المستهدفة (أيام، اختياري)" value={form.dueInDays} onChange={(e) => setForm({ ...form, dueInDays: e.target.value })} />
-          <Stack direction="row" spacing={1}>
-            <Button variant="contained" disabled={busy || !form.reason.trim() || (needsName && !form.targetName.trim()) || (toCollege && !form.collegeId)}
+        </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setForm({ ...form, open: false })}>إلغاء</Button>
+          <Button variant="contained" disabled={busy || !form.reason.trim() || (needsName && !form.targetName.trim()) || (toCollege && !form.collegeId)}
               onClick={() => run(() => createReferral(data.id, {
                 mode: form.mode, target: form.target, targetName: needsName ? form.targetName.trim() : undefined, reason: form.reason.trim(),
                 requested: form.requested.trim() || undefined, dueInDays: form.dueInDays ? Number(form.dueInDays) : undefined,
                 ...(toCollege ? { collegeId: form.collegeId, advisorUserId: form.advisorUserId || undefined, decisionAllowed: form.decisionAllowed } : {}),
               }), () => setForm({ open: false, mode: 'OPINION', target: 'ACADEMIC_AFFAIRS', targetName: '', reason: '', requested: '', dueInDays: '', collegeId: '', advisorUserId: '', decisionAllowed: true }))}>إرسال الإحالة</Button>
-            <Button onClick={() => setForm({ ...form, open: false })}>إلغاء</Button>
-          </Stack>
-        </Stack>
-      )}
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

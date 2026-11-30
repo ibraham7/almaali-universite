@@ -134,6 +134,7 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
             {data.canTake && (
               <Box><Button variant="contained" disabled={busy} onClick={() => run(() => assignAffairsRequest(data.id, {}))}>استلام الطلب</Button></Box>
             )}
+            {data.takeBlockedReason && <Alert severity="info">لا يمكنك استلام هذا الطلب: {data.takeBlockedReason}</Alert>}
 
             {data.canAct && data.allowedStatuses.length > 0 && (
               <Stack spacing={1}>
