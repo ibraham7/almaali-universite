@@ -40,7 +40,19 @@ export default function LandingPage() {
             {hasAdmission ? <Link className="btn" to="/admission">القبول والتسجيل</Link> : <Link className="btn" to="/login">بوابة الطالب</Link>}
             {hasAbout && <Link className="btn alt" to="/about">تعرّف علينا</Link>}
           </div>
-          <div className="hero-card"><img src={SITE_LOGO} alt="شعار الجامعة" /></div>
+          <div
+            className="hero-art"
+            onClick={(event) => { const art = event.currentTarget; art.classList.remove('burst'); void art.offsetWidth; art.classList.add('burst'); }}
+          >
+            <div className="halo" aria-hidden>
+              <div className="halo-in">
+                <i className="glow" /><i className="pl" /><i className="pl b" /><i className="bu" />
+                <i className="ring r1" /><i className="ring r2" />
+                <i className="orbit o1"><b /></i><i className="orbit o2"><b /></i><i className="orbit o3"><b /></i>
+              </div>
+            </div>
+            <div className="hero-card"><img src={SITE_LOGO} alt="شعار الجامعة" /></div>
+          </div>
         </div>
       </section>
 

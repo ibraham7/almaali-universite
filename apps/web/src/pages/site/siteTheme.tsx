@@ -26,8 +26,9 @@ export function SiteHeader() {
         <button className="burger" type="button" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>☰</button>
         <nav className={`menu${open ? ' open' : ''}`} aria-label="التنقل الرئيسي">
           {nav.map((item) => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'on' : '')} onClick={() => setOpen(false)}>{item.label}</NavLink>)}
-          <NavLink to="/login" className="login" onClick={() => setOpen(false)}>دخول الطلاب</NavLink>
+          <NavLink to="/login" className="login in-menu" onClick={() => setOpen(false)}>دخول الطلاب</NavLink>
         </nav>
+        <Link className="login hlogin" to="/login">دخول الطلاب</Link>
       </div>
     </header>
   );

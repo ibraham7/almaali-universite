@@ -59,6 +59,7 @@ export function useSiteEffects(root: { current: HTMLDivElement | null }) {
     // الهيرو: توهّج يتبع المؤشر + بارالاكس خفيف + ميلان الشعار
     const hero = el.querySelector<HTMLElement>('.hero');
     const card = hero?.querySelector<HTMLElement>('.hero-card') ?? null;
+    const art = hero?.querySelector<HTMLElement>('.hero-art') ?? null;
     const onHero = (event: MouseEvent) => {
       if (!hero) return;
       const r = hero.getBoundingClientRect();
@@ -68,8 +69,11 @@ export function useSiteEffects(root: { current: HTMLDivElement | null }) {
       hero.style.setProperty('--my', `${y * 100}%`);
       hero.style.backgroundPosition = `${50 + (x - 0.5) * 4}% ${50 + (y - 0.5) * 4}%`;
       if (card) card.style.transform = `perspective(900px) rotateY(${(0.5 - x) * 14}deg) rotateX(${(y - 0.5) * 12}deg)`;
+      // الحلقات تتحرك بعكس المؤشر (عمق)
+      art?.style.setProperty('--hx', String((x - 0.5) * 2));
+      art?.style.setProperty('--hy', String((y - 0.5) * 2));
     };
-    const onHeroLeave = () => { if (card) card.style.transform = ''; };
+    const onHeroLeave = () => { if (card) card.style.transform = ''; art?.style.setProperty('--hx', '0'); art?.style.setProperty('--hy', '0'); };
     if (hero && fine && !reduce) { hero.addEventListener('mousemove', onHero); hero.addEventListener('mouseleave', onHeroLeave); }
     const onOut = (event: MouseEvent) => {
       const c = (event.target as Element).closest?.<HTMLElement>('.card');
