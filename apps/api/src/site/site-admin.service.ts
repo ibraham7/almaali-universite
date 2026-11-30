@@ -222,7 +222,7 @@ export class SiteAdminService {
 
   // ---------- رسائل التواصل ----------
   listMessages(status?: string) {
-    return this.prisma.siteContactMessage.findMany({ where: status ? { status: status as 'NEW' } : {}, orderBy: { createdAt: 'desc' }, take: 300, select: { id: true, name: true, contact: true, subject: true, message: true, status: true, createdAt: true, handledAt: true } });
+    return this.prisma.siteContactMessage.findMany({ where: status ? { status: status as 'NEW' } : {}, orderBy: { createdAt: 'desc' }, take: 300, select: { id: true, name: true, contact: true, subject: true, message: true, status: true, createdAt: true, handledAt: true, replyText: true, repliedAt: true } });
   }
 
   async setMessageStatus(id: string, status: 'NEW' | 'READ' | 'ARCHIVED', userId: string) {
@@ -231,6 +231,19 @@ export class SiteAdminService {
       if (!found) throw new NotFoundException('الرسالة غير موجودة.');
       const row = await tx.siteContactMessage.update({ where: { id }, data: { status, handledById: status === 'NEW' ? null : userId, handledAt: status === 'NEW' ? null : new Date() }, select: { id: true, status: true } });
       await this.audit(tx, 'SITE_MESSAGE_STATUS', 'SiteContactMessage', id, userId, { from: found.status, to: status });
+      return row;
+    });
+  }
+
+  async replyToMessage(id: string, replyText: string, userId: string) {
+    const text = replyText.trim();
+    if (text.length < 2) throw new BadRequestException('اكتب نص الرد.');
+    return this.prisma.$transaction(async (tx) => {
+      const found = await tx.siteContactMessage.findUnique({ where: { id }, select: { id: true, status: true } });
+      if (!found) throw new NotFoundException('الرسالة غير موجودة.');
+      const now = new Date();
+      const row = await tx.siteContactMessage.update({ where: { id }, data: { status: 'REPLIED', replyText: text, repliedById: userId, repliedAt: now, handledById: userId, handledAt: now }, select: { id: true, status: true, repliedAt: true } });
+      await this.audit(tx, 'SITE_MESSAGE_REPLY', 'SiteContactMessage', id, userId, { from: found.status });
       return row;
     });
   }

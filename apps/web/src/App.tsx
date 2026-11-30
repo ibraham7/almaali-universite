@@ -29,6 +29,7 @@ const GraduatesPage = lazy(() => import('./pages/site/EntriesPages').then((m) =>
 const EntryDetailPage = lazy(() => import('./pages/site/EntriesPages').then((m) => ({ default: m.EntryDetailPage })));
 const TestimonialsPage = lazy(() => import('./pages/site/TestimonialsPage'));
 const ContactPage = lazy(() => import('./pages/site/ContactPage'));
+const SitemapPage = lazy(() => import('./pages/site/SitemapPage'));
 const SiteAdminPage = lazy(() => import('./pages/site-admin/SiteAdminPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const StudentSignupPage = lazy(() => import('./pages/auth/StudentSignupPage'));
@@ -93,6 +94,7 @@ function App() {
         <Route path="/graduates/:id" element={<EntryDetailPage />} />
         <Route path="/testimonials" element={<TestimonialsPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/sitemap" element={<SitemapPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<StudentSignupPage />} />
         <Route path="/verify/:code?" element={<VerifyDocumentPage />} />

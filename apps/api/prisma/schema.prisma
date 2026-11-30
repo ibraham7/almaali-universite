@@ -1122,6 +1122,7 @@ enum SiteProfileKind {
 enum SiteMessageStatus {
   NEW
   READ
+  REPLIED
   ARCHIVED
 }
 
@@ -1243,6 +1244,10 @@ model SiteContactMessage {
   ipHash      String?
   handledById String?
   handledAt   DateTime?
+  // رد الجهة المختصة (يُسجَّل هنا ويُرسَل لصاحب الرسالة عبر وسيلة التواصل التي تركها)
+  replyText   String?
+  repliedById String?
+  repliedAt   DateTime?
   createdAt   DateTime          @default(now())
 
   @@index([status, createdAt])

@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 const KINDS = ['STAT', 'VALUE', 'GOAL', 'MILESTONE', 'ADMISSION_STEP', 'FAQ', 'NEWS_CATEGORY', 'ORG_NODE', 'QUICK_LINK'] as const;
@@ -157,6 +157,11 @@ export class ContactMessageDto {
   // فخ للروبوتات: حقل مخفي بالنموذج، يجب أن يبقى فارغًا
   @IsOptional() @IsString() @MaxLength(200)
   website?: string;
+}
+
+export class MessageReplyDto {
+  @IsString() @MinLength(2) @MaxLength(4000)
+  replyText!: string;
 }
 
 export class MessageStatusDto {
