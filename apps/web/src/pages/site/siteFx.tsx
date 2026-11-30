@@ -61,13 +61,23 @@ export function TestimonialSlider({ items }: { items: Array<{ text: string; name
   const reduce = reducedMotion();
   const [cur, setCur] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const box = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const go = (i: number) => setCur(((i % n) + n) % n);
+  // لا نقلّب الشرائح والسلايدر خارج الشاشة
   useEffect(() => {
-    if (paused || reduce || n < 2) return undefined;
+    const node = box.current;
+    if (!node || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver((entries) => setVisible(entries[0].isIntersecting));
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (paused || !visible || reduce || n < 2) return undefined;
     const timer = window.setTimeout(() => setCur((c) => (c + 1) % n), DUR);
     return () => window.clearTimeout(timer);
-  }, [cur, paused, reduce, n]);
+  }, [cur, paused, visible, reduce, n]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') setCur((c) => (c + 1) % n);
@@ -78,7 +88,7 @@ export function TestimonialSlider({ items }: { items: Array<{ text: string; name
   }, [n]);
   return (
     <div
-      className="tslider" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      className="tslider" ref={box} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setPaused(true); }}
       onTouchEnd={(event) => {
         if (touchX.current !== null) { const d = event.changedTouches[0].clientX - touchX.current; if (Math.abs(d) > 40) go(cur + (d > 0 ? -1 : 1) * -1); }

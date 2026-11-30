@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import compression from 'compression';
 import { json, urlencoded } from 'express';
 
 import { AppModule } from './app.module.js';
@@ -11,6 +12,8 @@ async function bootstrap() {
       { bodyParser: false },
     );
 
+  // ضغط الردود النصية (JSON) فتصل أسرع؛ الصور والملفات المضغوطة أصلًا تُترك كما هي
+  app.use(compression());
   app.use(json({ limit: '512kb' }));
   app.use(urlencoded({ limit: '512kb', extended: true }));
 

@@ -3,8 +3,10 @@ import type { SiteContent } from '../../api/site';
 export const UNIVERSITY = { name: 'جامعة المعالي', suffix: 'الخاصة' };
 export const FULL_NAME = `${UNIVERSITY.name} ${UNIVERSITY.suffix}`;
 
-// شعار الموقع التعريفي (شفاف). الاسم مختلف عن logo-md.png القديم عمدًا حتى لا يبقى القديم محفوظًا بالمتصفح (nginx يحفظ الصور 7 أيام).
-export const SITE_LOGO = '/logo-site.png';
+// شعار الموقع التعريفي (شفاف) للهيرو (يُعرض بارتفاع 230px). بصيغة webp شفافة وخفيفة. الأسماء الجديدة عمدًا لأن nginx يحفظ الصور 7 أيام.
+export const SITE_LOGO = '/logo-site-md.webp';
+// نسخة صغيرة للهيدر والفوتر (يعرضان الشعار بارتفاع 46-64px فقط)
+export const SITE_LOGO_SM = '/logo-site-sm.webp';
 
 const dateFmt: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric' };
 export const fmtDate = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString('ar-EG-u-nu-latn', dateFmt) : '');
