@@ -152,6 +152,18 @@ export const theme = createTheme({
           textTransform: 'none',
         },
 
+        // أيقونات الأزرار: MUI بدون RTL cache يعطيها هوامش يمين/يسار مقلوبة فتلتصق بالنص. نستعمل هوامش منطقية (بداية/نهاية).
+        startIcon: {
+          '&&&': { marginLeft: 0, marginRight: 0, marginInlineStart: -4, marginInlineEnd: 8 },
+        },
+        endIcon: {
+          '&&&': { marginLeft: 0, marginRight: 0, marginInlineStart: 8, marginInlineEnd: -4 },
+        },
+        sizeSmall: {
+          '& .MuiButton-startIcon': { marginInlineStart: -2, marginInlineEnd: 6 },
+          '& .MuiButton-endIcon': { marginInlineStart: 6, marginInlineEnd: -2 },
+        },
+
         contained: {
           boxShadow: 'none',
 
@@ -328,6 +340,24 @@ export const theme = createTheme({
           fontWeight: 600,
           fontSize: 11,
         },
+        // هوامش الأيقونات بالاتجاه الصحيح (RTL)
+        icon: { marginLeft: 0, marginRight: 0, marginInlineStart: 5, marginInlineEnd: -6 },
+        deleteIcon: { marginLeft: 0, marginRight: 0, marginInlineStart: -6, marginInlineEnd: 5 },
+      },
+    },
+
+    MuiAlert: {
+      styleOverrides: {
+        // الأيقونة بداية السطر ومسافتها نحو النص، وزر الإجراء/الإغلاق بنهايته
+        icon: { marginRight: 0, marginInlineEnd: 12 },
+        action: { marginLeft: 0, marginRight: 0, paddingLeft: 0, paddingRight: 0, marginInlineStart: 'auto', marginInlineEnd: -8, paddingInlineStart: 16, paddingInlineEnd: 0 },
+      },
+    },
+
+    MuiInputAdornment: {
+      styleOverrides: {
+        positionStart: { marginRight: 0, marginInlineEnd: 8 },
+        positionEnd: { marginLeft: 0, marginInlineStart: 8 },
       },
     },
 

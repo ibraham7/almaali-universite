@@ -701,28 +701,30 @@ export default function StudyPlanPage() {
           </Typography>
         </Box>
 
-        <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/new')} sx={{ me: 1 }}>
-          إنشاء خطة جديدة
-        </Button>
+        <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/new')}>
+            إنشاء خطة جديدة
+          </Button>
 
-        <Button
-          variant="contained"
-          startIcon={
-            <AddRoundedIcon />
-          }
-          disabled={
-            !semesterId ||
-            actionLoading ||
-            availableCourses.length ===
-              0 ||
-            (selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT')
-          }
-          onClick={
-            handleOpenAddDialog
-          }
-        >
-          إضافة مقرر
-        </Button>
+          <Button
+            variant="contained"
+            startIcon={
+              <AddRoundedIcon />
+            }
+            disabled={
+              !semesterId ||
+              actionLoading ||
+              availableCourses.length ===
+                0 ||
+              (selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT')
+            }
+            onClick={
+              handleOpenAddDialog
+            }
+          >
+            إضافة مقرر
+          </Button>
+        </Stack>
       </Box>
 
       {error && (
