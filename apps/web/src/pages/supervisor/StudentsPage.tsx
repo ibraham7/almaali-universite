@@ -170,6 +170,8 @@ function exportStudentsCsv(items: StudentListItem[]) {
 export default function StudentsPage() {
     const { user } = useAuth();
     const canManage = user?.role === 'REGISTRAR' || user?.role === 'SYSTEM_ADMIN';
+    // المشرف الأكاديمي: الخادم يرجّع طلاب كلياته فقط، فلا معنى لفلتر الكلية؛ أقسام فلتره من كليات طلابه.
+    const isAdvisor = user?.role === 'ADVISOR';
     const navigate = useNavigate();
     const [formOpen, setFormOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
@@ -521,15 +523,17 @@ export default function StudentsPage() {
                             <MenuItem value="HAS_ACCOUNT">لديه حساب</MenuItem>
                         </TextField>}
 
-                        <TextField select label="الكلية" value={collegeId}
-                            onChange={(event) => { setCollegeId(event.target.value); setDepartmentId(''); setProgramId(''); }}>
-                            <MenuItem value="">جميع الكليات</MenuItem>
-                            {colleges.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
-                        </TextField>
-                        <TextField select label="القسم / التخصص" value={departmentId} disabled={!collegeId}
+                        {!isAdvisor && (
+                            <TextField select label="الكلية" value={collegeId}
+                                onChange={(event) => { setCollegeId(event.target.value); setDepartmentId(''); setProgramId(''); }}>
+                                <MenuItem value="">جميع الكليات</MenuItem>
+                                {colleges.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                            </TextField>
+                        )}
+                        <TextField select label="القسم / التخصص" value={departmentId} disabled={!isAdvisor && !collegeId}
                             onChange={(event) => { setDepartmentId(event.target.value); setProgramId(''); }}>
                             <MenuItem value="">جميع الأقسام</MenuItem>
-                            {departments.filter((item) => item.collegeId === collegeId).map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                            {departments.filter((item) => (isAdvisor ? students.some((student) => student.collegeId === item.collegeId) : item.collegeId === collegeId)).map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
                         </TextField>
                         <TextField select label="البرنامج (بكالوريوس، دبلوم...)" value={programId} disabled={!departmentId}
                             onChange={(event) => setProgramId(event.target.value)}>

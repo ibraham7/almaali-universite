@@ -6,6 +6,7 @@ import { RegistrationValidationService } from '../registration-validation/regist
 import { DropEnrollmentItemDto } from './dto/drop-enrollment-item.dto.js';
 import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
 import { findSoleAdvisorForStudent, isProgramAllowedForAdvisor } from '../advisors/advisor-scope.js';
+import { advisorStudentWhere } from '../affairs/advisor-scope.js';
 import { effectiveCredits, effectivePrerequisites } from '../study-plans/plan-course-rules.js';
 
 @Injectable()
@@ -1464,7 +1465,11 @@ export class StudentEnrollmentsService {
     });
   }
 
-  async findByStudent(studentId: string) {
+  async findByStudent(studentId: string, advisorId?: string) {
+    // المشرف يرى تسجيلات طلاب نطاقه فقط
+    if (advisorId && (await this.prisma.student.count({ where: { id: studentId, ...(await advisorStudentWhere(this.prisma, advisorId)) } })) === 0) {
+      throw new NotFoundException('Student not found');
+    }
     return this.prisma.studentEnrollment.findMany({
       where: {
         studentId,
