@@ -594,7 +594,7 @@ export class AffairsService {
     const student = await this.studentOf(user);
     return this.prisma.studentRequest.findMany({
       where: { studentId: student.id }, orderBy: { createdAt: 'desc' }, take: 200,
-      select: { id: true, number: true, status: true, subject: true, createdAt: true, closedAt: true, service: { select: { nameAr: true } } },
+      select: { id: true, number: true, status: true, subject: true, createdAt: true, closedAt: true, service: { select: { nameAr: true, code: true } } },
     });
   }
 
