@@ -1,3 +1,4 @@
+import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Pagination, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { createDocumentType, getDocumentTypes, getIssuedDocuments, revokeDocument, updateDocumentType, type DocumentTypeItem, type IssuedDocumentRow } from '../../api/affairs';
@@ -61,9 +62,11 @@ function IssuedList() {
                 <TableCell>{d.requestNumber ?? '—'}</TableCell>
                 <TableCell>{formatDate(d.issuedAt)}</TableCell>
                 <TableCell><Chip size="small" color={d.status === 'ACTIVE' ? 'success' : 'error'} label={DOCUMENT_STATUS_LABEL[d.status]} />{d.revokedReason && <><br /><small>{d.revokedReason}</small></>}</TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <Button size="small" component="a" href={`/documents/${d.id}`} target="_blank" rel="noopener noreferrer">عرض / طباعة</Button>
-                  {d.status === 'ACTIVE' && <Button size="small" color="warning" onClick={() => { setRevoking(d); setReason(''); }}>إلغاء</Button>}
+                <TableCell>
+                  <RowActions slots={[
+                    { key: 'print', label: 'عرض / طباعة', width: 92, href: `/documents/${d.id}` },
+                    { key: 'revoke', label: 'إلغاء', width: 56, color: 'warning', show: d.status === 'ACTIVE', onClick: () => { setRevoking(d); setReason(''); } },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))}

@@ -1,3 +1,4 @@
+import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import {
@@ -99,9 +100,11 @@ export function ItemsTab() {
                 <TableCell sx={{ fontWeight: 700 }}>{item.title}</TableCell>
                 <TableCell sx={{ maxWidth: 360 }}>{item.text || '—'}</TableCell>
                 <TableCell><Chip size="small" color={item.status === 'PUBLISHED' ? 'success' : 'default'} label={SITE_STATUS_LABEL[item.status]} /></TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <Button size="small" onClick={() => setForm({ id: item.id, title: item.title, text: item.text, extra: item.extra ?? '', sortOrder: String(item.sortOrder) })}>تعديل</Button>
-                  {item.status === 'ARCHIVED' ? <Button size="small" color="success" onClick={() => void status(item, 'PUBLISHED')}>استعادة</Button> : <Button size="small" color="warning" onClick={() => void status(item, 'ARCHIVED')}>أرشفة</Button>}
+                <TableCell>
+                  <RowActions slots={[
+                    { key: 'edit', label: 'تعديل', width: 52, onClick: () => setForm({ id: item.id, title: item.title, text: item.text, extra: item.extra ?? '', sortOrder: String(item.sortOrder) }) },
+                    { key: 'archive', label: item.status === 'ARCHIVED' ? 'استعادة' : 'أرشفة', width: 64, color: item.status === 'ARCHIVED' ? 'success' : 'warning', onClick: () => void status(item, item.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED') },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))}
@@ -163,10 +166,12 @@ export function MessagesTab() {
                   {row.replyText && <Box sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1, fontWeight: 400 }}><Typography variant="caption" color="text.secondary">الرد ({row.repliedAt?.slice(0, 10)}):</Typography><br />{row.replyText}</Box>}
                 </TableCell>
                 <TableCell><Chip size="small" color={row.status === 'NEW' ? 'warning' : row.status === 'REPLIED' ? 'success' : 'default'} label={label[row.status]} /></TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  {row.status !== 'ARCHIVED' && <Button size="small" variant="contained" onClick={() => { setReplying(row); setReplyText(row.replyText ?? ''); }}>{row.replyText ? 'تعديل الرد' : 'رد'}</Button>}
-                  {(row.status === 'NEW') && <Button size="small" onClick={() => void mark(row, 'READ')}>تمت القراءة</Button>}
-                  {row.status !== 'ARCHIVED' ? <Button size="small" color="warning" onClick={() => void mark(row, 'ARCHIVED')}>أرشفة</Button> : <Button size="small" onClick={() => void mark(row, 'NEW')}>إعادة كجديدة</Button>}
+                <TableCell>
+                  <RowActions slots={[
+                    { key: 'reply', label: row.replyText ? 'تعديل الرد' : 'رد', width: 84, variant: 'contained', show: row.status !== 'ARCHIVED', onClick: () => { setReplying(row); setReplyText(row.replyText ?? ''); } },
+                    { key: 'read', label: 'تمت القراءة', width: 84, show: row.status === 'NEW', onClick: () => void mark(row, 'READ') },
+                    { key: 'archive', label: row.status !== 'ARCHIVED' ? 'أرشفة' : 'إعادة كجديدة', width: 96, color: row.status !== 'ARCHIVED' ? 'warning' : 'primary', onClick: () => void mark(row, row.status !== 'ARCHIVED' ? 'ARCHIVED' : 'NEW') },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))}

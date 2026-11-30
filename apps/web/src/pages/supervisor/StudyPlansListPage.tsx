@@ -1,3 +1,4 @@
+import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell,
@@ -149,12 +150,14 @@ export default function StudyPlansListPage() {
                   <TableCell>{plan.coursesCount}</TableCell>
                   <TableCell>{plan.totalCredits}{plan.graduationCredits ? ` / ${plan.graduationCredits}` : ''}</TableCell>
                   <TableCell>{plan.studentsCount}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                    <Button size="small" onClick={() => void open(plan)}>عرض</Button>
-                    {plan.status === 'DRAFT' && <Button size="small" onClick={() => navigate(`/supervisor/study-plan/${plan.id}/edit`)}>متابعة الإنشاء</Button>}
-                    {plan.status === 'DRAFT' && canApprove && <Button size="small" color="success" onClick={() => void act('approve', plan)}>اعتماد</Button>}
-                    {plan.status === 'APPROVED' && canApprove && <Button size="small" color="warning" onClick={() => void act('version', plan)}>إصدار جديد</Button>}
-                    {canDelete && <Button size="small" color="error" onClick={() => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); }}>حذف</Button>}
+                  <TableCell>
+                    <RowActions slots={[
+                      { key: 'view', label: 'عرض', width: 44, onClick: () => void open(plan) },
+                      { key: 'continue', label: 'متابعة الإنشاء', width: 98, show: plan.status === 'DRAFT', onClick: () => navigate(`/supervisor/study-plan/${plan.id}/edit`) },
+                      { key: 'approve', label: 'اعتماد', width: 50, color: 'success', show: plan.status === 'DRAFT' && canApprove, onClick: () => void act('approve', plan) },
+                      { key: 'version', label: 'إصدار جديد', width: 80, color: 'warning', show: plan.status === 'APPROVED' && canApprove, onClick: () => void act('version', plan) },
+                      { key: 'delete', label: 'حذف', width: 44, color: 'error', show: canDelete, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } },
+                    ]} />
                   </TableCell>
                 </TableRow>
               ))}

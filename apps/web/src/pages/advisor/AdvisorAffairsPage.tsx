@@ -1,3 +1,4 @@
+import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -178,7 +179,7 @@ function RequestsTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <TableCell sx={{ fontWeight: 700 }}>{r.number}</TableCell><TableCell>{r.serviceName}</TableCell><TableCell>{r.studentName}<br /><small>{r.studentUniversityId}</small></TableCell>
                 <TableCell><StatusChip status={r.status} /></TableCell><TableCell>{r.owner ?? '—'}</TableCell>
                 <TableCell>{formatDate(r.dueAt)}{r.overdue && <Chip size="small" color="error" label="متأخرة" sx={{ ms: 1 }} />}</TableCell>
-                <TableCell>{r.pendingReferralId && <Button size="small" variant="outlined" onClick={() => onOpen(r.pendingReferralId!)}>الرد على الإحالة</Button>}</TableCell>
+                <TableCell><RowActions slots={[{ key: 'reply', label: 'الرد على الإحالة', width: 112, variant: 'outlined', show: Boolean(r.pendingReferralId), onClick: () => onOpen(r.pendingReferralId!) }]} /></TableCell>
               </TableRow>
             ))}
             {rows.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد معاملات.</TableCell></TableRow>}
