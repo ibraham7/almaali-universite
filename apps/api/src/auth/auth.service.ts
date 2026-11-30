@@ -121,6 +121,13 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // نسجّل وقت آخر دخول ناجح (يظهر بصفحة المستخدمين). فشل التسجيل لا يمنع الدخول.
+    try {
+      await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() }, select: { id: true } });
+    } catch {
+      // العمود اختياري تاريخيًا (أُصلح بهجرة ensure_last_login_at)؛ لا نمنع الدخول بسببه.
+    }
+
     const payload = {
       sub: user.id,
       email: user.email,
