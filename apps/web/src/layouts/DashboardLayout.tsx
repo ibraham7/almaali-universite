@@ -452,7 +452,7 @@ export default function DashboardLayout() {
       >
         <Box
           component="img"
-          src="/logo.png"
+          src="/logo-ui.webp"
           alt="جامعة المعالي"
           sx={{
             width: 58,

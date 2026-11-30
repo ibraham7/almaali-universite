@@ -83,6 +83,13 @@ export function useSiteEffects(root: { current: HTMLDivElement | null }) {
     };
     if (fine && !reduce) { el.addEventListener('mousemove', onMove); el.addEventListener('mouseout', onOut); }
 
+    // الأقسام ذات الحركة الدائمة (هيرو، دعوة، شهادات، عناوين متدرجة...) توقف حركتها حين تخرج من الشاشة: نفس الشكل بجهد أقل
+    let animIo: IntersectionObserver | null = null;
+    if (!reduce && 'IntersectionObserver' in window) {
+      animIo = new IntersectionObserver((entries) => entries.forEach((entry) => entry.target.classList.toggle('off', !entry.isIntersecting)), { rootMargin: '120px 0px' });
+      el.querySelectorAll('.hero,.floatstats,.page-title,section.block.dark,.cta,.hero-art').forEach((node) => animIo?.observe(node));
+    }
+
     // الظهور التدريجي: يُطبَّق على كل ما يُضاف للصفحة لاحقًا أيضًا (بعد وصول البيانات أو تغيير الفلتر).
     const main = el.querySelector<HTMLElement>('#app');
     let io: IntersectionObserver | null = null;
@@ -90,6 +97,7 @@ export function useSiteEffects(root: { current: HTMLDivElement | null }) {
     let index = 0;
     // WeakSet لا الصنف rv: في وضع التطوير (StrictMode) يُعاد تشغيل التأثير والعناصر تحمل rv مسبقًا
     const seen = new WeakSet<HTMLElement>();
+    const animSeen = new WeakSet<HTMLElement>();
     const reveal = () => {
       if (!main || !io) return;
       main.querySelectorAll<HTMLElement>(REVEAL).forEach((node) => {
@@ -102,6 +110,11 @@ export function useSiteEffects(root: { current: HTMLDivElement | null }) {
           node.style.transitionDelay = `${(index++ % 4) * 70}ms`;
         }
         if (!node.classList.contains('in')) io?.observe(node);
+      });
+      main.querySelectorAll<HTMLElement>('section.block.dark,.cta,.floatstats').forEach((node) => {
+        if (animSeen.has(node)) return;
+        animSeen.add(node);
+        animIo?.observe(node);
       });
     };
     let mo: MutationObserver | null = null;
@@ -127,6 +140,7 @@ export function useSiteEffects(root: { current: HTMLDivElement | null }) {
       hero?.removeEventListener('mouseleave', onHeroLeave);
       window.clearTimeout(timer);
       mo?.disconnect();
+      animIo?.disconnect();
       io?.disconnect();
     };
   }, [root]);

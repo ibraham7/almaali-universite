@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
 import { useSiteEffects } from './siteEffects';
-import { FULL_NAME, SITE_LOGO, siteNav } from './siteStyles';
+import { FULL_NAME, SITE_LOGO_SM, siteNav } from './siteStyles';
 import './refsite.css';
 
 const SOCIAL: Array<[string, string]> = [['socialFacebook', 'فيسبوك'], ['socialInstagram', 'إنستغرام'], ['socialYoutube', 'يوتيوب'], ['socialTelegram', 'تلغرام'], ['socialX', 'إكس'], ['socialLinkedin', 'لينكدإن']];
@@ -22,7 +22,7 @@ export function SiteHeader() {
   return (
     <header className="top">
       <div className="wrap">
-        <Link className="brand" to="/"><img src={SITE_LOGO} alt="شعار جامعة المعالي" /><span>{FULL_NAME}</span></Link>
+        <Link className="brand" to="/"><img src={SITE_LOGO_SM} alt="شعار جامعة المعالي" /><span>{FULL_NAME}</span></Link>
         <button className="burger" type="button" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>☰</button>
         <nav className={`menu${open ? ' open' : ''}`} aria-label="التنقل الرئيسي">
           {nav.map((item) => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'on' : '')} onClick={() => setOpen(false)}>{item.label}</NavLink>)}
@@ -42,7 +42,7 @@ export function SiteFooter() {
   return (
     <footer>
       <div className="wrap">
-        <img className="flogo" src={SITE_LOGO} alt="" /><br />
+        <img className="flogo" src={SITE_LOGO_SM} alt="" /><br />
         <b>{FULL_NAME}</b><br />
         {info.map((part, index) => <span key={index}>{index > 0 && ' · '}{part}</span>)}
         {s.contactHours && <><br />ساعات الدوام: {s.contactHours}</>}

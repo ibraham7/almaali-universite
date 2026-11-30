@@ -8,7 +8,7 @@ import { PATH_OF, isUpcoming } from './siteUtil';
 
 export function CardImg({ id }: { id?: string | null }) {
   const [failed, setFailed] = useState<string | null>(null);
-  if (id && failed !== id) return <img className="img" src={siteMediaUrl(id)} alt="" loading="lazy" onError={() => setFailed(id)} />;
+  if (id && failed !== id) return <img className="img" src={siteMediaUrl(id)} alt="" loading="lazy" decoding="async" onError={() => setFailed(id)} />;
   return <div className="img" />;
 }
 
@@ -83,7 +83,7 @@ export function AnnRow({ item }: { item: SiteNewsCard }) {
 export function AboutSplit({ image, portrait, rev, pres, children }: { image?: string; portrait?: boolean; rev?: boolean; pres?: boolean; children: ReactNode }) {
   return (
     <div className={`about-split${rev ? ' rev' : ''}${pres ? ' pres' : ''}`}>
-      {image && <div className={`sp-img${portrait ? ' portrait' : ''}`}><img src={image} alt="" loading="lazy" /></div>}
+      {image && <div className={`sp-img${portrait ? ' portrait' : ''}`}><img src={image} alt="" loading="lazy" decoding="async" /></div>}
       <div className="sp-txt">{children}</div>
     </div>
   );

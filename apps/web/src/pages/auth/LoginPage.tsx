@@ -147,7 +147,7 @@ export default function LoginPage() {
         >
           <Box
             component="img"
-            src="/logo.png"
+            src="/logo-ui.webp"
             alt="جامعة المعالي"
             sx={{
               width: 72,
@@ -277,7 +277,7 @@ export default function LoginPage() {
           >
             <Box
               component="img"
-              src="/logo.png"
+              src="/logo-ui.webp"
               alt="جامعة المعالي"
               sx={{
                 width: 100,

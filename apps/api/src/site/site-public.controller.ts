@@ -41,7 +41,8 @@ export class SitePublicController {
     const file = await this.media.serve(id);
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    // معرّف الملف لا يتغير محتواه أبدًا، فنسمح بحفظه يومًا كاملًا بالمتصفح (يُحمَّل مرة واحدة بدل كل ساعة)
+    res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.send(file.data);
