@@ -34,11 +34,11 @@ const PATH_OF: Record<EntryKind, string> = { EVENT: '/events', RESEARCH: '/resea
 export function EntryCard({ item }: { item: SiteEntryCard }) {
   if (item.kind === 'EVENT') return <EventCard item={item} />;
   return (
-    <Box data-rv="" component="article" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <Box data-rv="" data-tilt="" component="article" sx={{ ...goldCard, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ overflow: 'hidden', height: 170 }}><Cover mediaId={item.coverMediaId} /></Box>
       <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', flex: 1 }}>
         <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap' }}>
-          {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#f7efd6', color: '#7a5a10' }} />}
+          {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#f6ecd0', color: '#7a5a12' }} />}
           <Typography sx={{ fontSize: 13, color: T.muted }}>{day(item.publishedAt)}</Typography>
         </Stack>
         <Typography component="h3" sx={{ fontSize: 18, fontWeight: 700, color: T.navy, mb: 0.5 }}>{item.title}</Typography>
@@ -96,7 +96,7 @@ export function EntriesListPage({ section }: { section: 'events' | 'research' | 
       <Wrap sx={{ pt: { xs: 4, md: 5 } }}>
         {intro && <Box sx={{ mb: 3 }}><Prose text={intro} /></Box>}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', mb: 1.75 }}>
-          <TextField type="search" placeholder="🔍 ابحث..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="بحث" sx={{ flex: '1 1 260px', maxWidth: 420, '& .MuiOutlinedInput-root': { borderRadius: '30px', bgcolor: '#fff', boxShadow: '0 4px 14px rgba(4,62,105,.06)', '& fieldset': { borderColor: 'rgba(4,62,105,.14)' } } }} slotProps={{ htmlInput: { maxLength: 80 } }} />
+          <TextField type="search" placeholder="🔍 ابحث..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="بحث" sx={{ flex: '1 1 260px', maxWidth: 420, '& .MuiOutlinedInput-root': { borderRadius: '30px', bgcolor: '#fff', boxShadow: '0 4px 14px rgba(18,72,154,.06)', '& fieldset': { borderColor: 'rgba(211,154,61,.45)' } } }} slotProps={{ htmlInput: { maxLength: 80 } }} />
           {config.kind === 'EVENT' && (
             <Stack direction="row" spacing={1} role="tablist" aria-label="نوع الفعاليات">
               {(['upcoming', 'past'] as const).map((value) => <Button key={value} role="tab" aria-selected={period === value} onClick={() => pick(() => setPeriod(value))} sx={tabSx(period === value)}>{value === 'upcoming' ? 'القادمة' : 'الأرشيف'}</Button>)}
@@ -184,8 +184,8 @@ function Videos({ links }: { links: string[] }) {
         {links.map((link) => {
           const id = youtubeId(link);
           return id
-            ? <Box key={link} component="iframe" title="فيديو" src={`https://www.youtube-nocookie.com/embed/${id}`} allowFullScreen loading="lazy" sx={{ width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: '18px', bgcolor: '#000', boxShadow: '0 8px 24px rgba(4,62,105,.18)' }} />
-            : <Box key={link} component="video" controls preload="metadata" src={link} sx={{ width: '100%', aspectRatio: '16 / 9', borderRadius: '18px', bgcolor: '#000', boxShadow: '0 8px 24px rgba(4,62,105,.18)' }} />;
+            ? <Box key={link} component="iframe" title="فيديو" src={`https://www.youtube-nocookie.com/embed/${id}`} allowFullScreen loading="lazy" sx={{ width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: '18px', bgcolor: '#000', boxShadow: '0 8px 24px rgba(18,72,154,.18)' }} />
+            : <Box key={link} component="video" controls preload="metadata" src={link} sx={{ width: '100%', aspectRatio: '16 / 9', borderRadius: '18px', bgcolor: '#000', boxShadow: '0 8px 24px rgba(18,72,154,.18)' }} />;
         })}
       </Box>
     </Box>
@@ -212,7 +212,7 @@ export function EntryDetailPage() {
           <Box data-rv="" component="article" sx={{ ...goldCard, p: { xs: 2.5, md: 4 }, '&:hover': { transform: 'none' } }}>
             <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
               {item.kind === 'EVENT' && <Chip size="small" label={upcoming ? 'قادمة' : 'أرشيف'} sx={upcoming ? { background: T.goldGrad, color: T.ink, fontWeight: 700 } : { bgcolor: T.navy, color: '#fff', fontWeight: 700 }} />}
-              {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#f7efd6', color: '#7a5a10' }} />}
+              {item.category && <Chip size="small" label={item.category} sx={{ bgcolor: '#f6ecd0', color: '#7a5a12' }} />}
               <Typography sx={{ fontSize: 14, color: T.muted }}>{item.kind === 'EVENT' ? when(item) : day(item.publishedAt)}</Typography>
             </Stack>
             {item.location && <Typography sx={{ fontSize: 16, color: T.navy, fontWeight: 700, mb: 2 }}>📍 {item.location}</Typography>}

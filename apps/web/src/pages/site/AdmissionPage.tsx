@@ -13,7 +13,7 @@ function Checklist({ items }: { items: string[] }) {
         const colon = item.indexOf(':');
         const hasLabel = colon > 0 && colon < 40;
         return (
-          <Box component="li" key={`${index}-${item}`} data-rv="side" sx={{ position: 'relative', bgcolor: '#fff', borderRadius: '12px', py: 1.1, px: 2, paddingInlineStart: 5, boxShadow: '0 3px 10px rgba(4,62,105,.06)', '&::before': { content: '"✓"', position: 'absolute', insetInlineStart: 12, top: 12, width: 20, height: 20, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, background: T.goldGrad, color: T.ink } }}>
+          <Box component="li" key={`${index}-${item}`} data-rv="side" sx={{ position: 'relative', bgcolor: '#fff', borderRadius: '12px', py: 1.1, px: 2, paddingInlineStart: 5, boxShadow: '0 3px 10px rgba(18,72,154,.06)', '&::before': { content: '"✓"', position: 'absolute', insetInlineStart: 12, top: 12, width: 20, height: 20, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, background: T.goldGrad, color: T.ink } }}>
             {hasLabel ? <><b>{item.slice(0, colon)}:</b>{item.slice(colon + 1)}</> : item}
           </Box>
         );
@@ -59,7 +59,7 @@ export default function AdmissionPage() {
           {steps.length > 0 && (
             <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fit, minmax(220px, 1fr))' }, gap: 2.25 }}>
               {steps.map((step, index) => (
-                <Box data-rv="" component="li" key={step.title} sx={{ ...goldCard, p: 2.75, borderTop: `4px solid ${T.gold}` }}>
+                <Box data-rv="" data-tilt="" component="li" key={step.title} sx={{ ...goldCard, p: 2.75, borderTop: `4px solid ${T.gold}` }}>
                   <Box sx={{ width: 36, height: 36, borderRadius: '50%', display: 'grid', placeItems: 'center', mb: 1.25, fontWeight: 800, background: T.navyGrad, color: T.goldText, boxShadow: `0 0 0 2px ${T.gold}` }}>{index + 1}</Box>
                   <Typography component="h3" sx={{ fontSize: 17.5, fontWeight: 700, color: T.navy }}>{step.title}</Typography>
                   {step.text && <Typography sx={{ fontSize: 14.5, color: T.muted }}>{step.text}</Typography>}
