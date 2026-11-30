@@ -1,3 +1,4 @@
+import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import {
@@ -77,12 +78,13 @@ export default function EntriesTab() {
                 {categories.length > 0 && <TableCell>{row.category || '—'}</TableCell>}
                 {kind === 'EVENT' && <TableCell>{row.startsAt ? new Date(row.startsAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</TableCell>}
                 <TableCell><Chip size="small" color={chipColor(row.status)} label={SITE_STATUS_LABEL[row.status]} /></TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <Button size="small" onClick={() => setForm({ id: row.id, title: row.title, category: row.category, summary: row.summary, body: row.body, location: row.location, startsAt: toLocal(row.startsAt), endsAt: toLocal(row.endsAt), coverMediaId: row.coverMediaId, galleryIds: row.galleryIds, videos: row.videos.join('\n'), sortOrder: String(row.sortOrder) })}>تعديل</Button>
-                  {row.status !== 'PUBLISHED' && <Button size="small" color="success" onClick={() => void status(row, 'PUBLISHED')}>{row.status === 'ARCHIVED' ? 'استعادة ونشر' : 'نشر'}</Button>}
-                  {row.status === 'PUBLISHED' && <Button size="small" onClick={() => void status(row, 'DRAFT')}>إلغاء النشر</Button>}
-                  {row.status !== 'ARCHIVED' && <Button size="small" color="warning" onClick={() => void status(row, 'ARCHIVED')}>أرشفة</Button>}
-                  <Button size="small" color="error" onClick={() => setConfirmDelete(row)}>حذف</Button>
+                <TableCell>
+                  <RowActions slots={[
+                    { key: 'edit', label: 'تعديل', width: 52, onClick: () => setForm({ id: row.id, title: row.title, category: row.category, summary: row.summary, body: row.body, location: row.location, startsAt: toLocal(row.startsAt), endsAt: toLocal(row.endsAt), coverMediaId: row.coverMediaId, galleryIds: row.galleryIds, videos: row.videos.join('\n'), sortOrder: String(row.sortOrder) }) },
+                    { key: 'publish', label: row.status === 'PUBLISHED' ? 'إلغاء النشر' : row.status === 'ARCHIVED' ? 'استعادة ونشر' : 'نشر', width: 92, color: row.status === 'PUBLISHED' ? 'primary' : 'success', onClick: () => void status(row, row.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED') },
+                    { key: 'archive', label: 'أرشفة', width: 60, color: 'warning', show: row.status !== 'ARCHIVED', onClick: () => void status(row, 'ARCHIVED') },
+                    { key: 'delete', label: 'حذف', width: 52, color: 'error', onClick: () => setConfirmDelete(row) },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))}
