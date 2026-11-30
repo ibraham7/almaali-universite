@@ -156,6 +156,7 @@ export function SiteFooter() {
             <Link component={RouterLink} to="/signup" underline="hover" sx={{ color: T.goldText }}>إنشاء حساب</Link>
             <Link component={RouterLink} to="/verify" underline="hover" sx={{ color: T.goldText }}>التحقق من وثيقة</Link>
             <Link component={RouterLink} to="/contact" underline="hover" sx={{ color: T.goldText }}>اتصل بنا</Link>
+            <Link component={RouterLink} to="/sitemap" underline="hover" sx={{ color: T.goldText }}>خريطة الموقع</Link>
           </Stack>
           <Typography sx={{ fontSize: 13, color: '#9fb4d0', borderTop: '1px solid rgba(255,255,255,.14)', pt: 1.5, mt: 1 }}>© {UNIVERSITY.name} {UNIVERSITY.suffix}</Typography>
         </Stack>

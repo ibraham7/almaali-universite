@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import {
-  SITE_KIND_EXTRA, SITE_KIND_LABEL, SITE_STATUS_LABEL, createSiteItem, getSiteItems, getSiteMessages, getSiteSettings, saveSiteSettings, setSiteItemStatus, setSiteMessageStatus, updateSiteItem,
+  SITE_KIND_EXTRA, SITE_KIND_LABEL, SITE_STATUS_LABEL, createSiteItem, getSiteItems, getSiteMessages, getSiteSettings, replySiteMessage, saveSiteSettings, setSiteItemStatus, setSiteMessageStatus, updateSiteItem,
   type SettingDef, type SiteItemKind, type SiteItemRow, type SiteMessageRow, type SiteStatus,
 } from '../../api/siteAdmin';
 import { ImagePicker } from './shared';
@@ -141,7 +141,13 @@ export function MessagesTab() {
   async function mark(row: SiteMessageRow, status: 'NEW' | 'READ' | 'ARCHIVED') {
     try { await setSiteMessageStatus(row.id, status); await load(); } catch (cause) { setError(errorText(cause)); }
   }
-  const label = { NEW: 'جديدة', READ: 'مقروءة', ARCHIVED: 'مؤرشفة' } as const;
+  const [replying, setReplying] = useState<SiteMessageRow | null>(null);
+  const [replyText, setReplyText] = useState('');
+  async function sendReply() {
+    if (!replying) return;
+    try { await replySiteMessage(replying.id, replyText); setReplying(null); setReplyText(''); await load(); } catch (cause) { setError(errorText(cause)); }
+  }
+  const label = { NEW: 'جديدة', READ: 'مقروءة', REPLIED: 'تم الرد', ARCHIVED: 'مؤرشفة' } as const;
   return (
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -152,10 +158,14 @@ export function MessagesTab() {
             {rows.map((row) => (
               <TableRow key={row.id} sx={{ fontWeight: row.status === 'NEW' ? 700 : 400, opacity: row.status === 'ARCHIVED' ? 0.55 : 1 }}>
                 <TableCell>{row.createdAt.slice(0, 10)}</TableCell><TableCell>{row.name}</TableCell><TableCell dir="ltr">{row.contact}</TableCell><TableCell>{row.subject || '—'}</TableCell>
-                <TableCell sx={{ maxWidth: 380, whiteSpace: 'pre-line' }}>{row.message}</TableCell>
-                <TableCell><Chip size="small" color={row.status === 'NEW' ? 'warning' : 'default'} label={label[row.status]} /></TableCell>
+                <TableCell sx={{ maxWidth: 380, whiteSpace: 'pre-line' }}>
+                  {row.message}
+                  {row.replyText && <Box sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1, fontWeight: 400 }}><Typography variant="caption" color="text.secondary">الرد ({row.repliedAt?.slice(0, 10)}):</Typography><br />{row.replyText}</Box>}
+                </TableCell>
+                <TableCell><Chip size="small" color={row.status === 'NEW' ? 'warning' : row.status === 'REPLIED' ? 'success' : 'default'} label={label[row.status]} /></TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  {row.status !== 'READ' && <Button size="small" onClick={() => void mark(row, 'READ')}>تمت القراءة</Button>}
+                  {row.status !== 'ARCHIVED' && <Button size="small" variant="contained" onClick={() => { setReplying(row); setReplyText(row.replyText ?? ''); }}>{row.replyText ? 'تعديل الرد' : 'رد'}</Button>}
+                  {(row.status === 'NEW') && <Button size="small" onClick={() => void mark(row, 'READ')}>تمت القراءة</Button>}
                   {row.status !== 'ARCHIVED' ? <Button size="small" color="warning" onClick={() => void mark(row, 'ARCHIVED')}>أرشفة</Button> : <Button size="small" onClick={() => void mark(row, 'NEW')}>إعادة كجديدة</Button>}
                 </TableCell>
               </TableRow>
@@ -164,6 +174,15 @@ export function MessagesTab() {
           </TableBody>
         </Table>
       </TableContainer>
+      <Dialog open={Boolean(replying)} onClose={() => setReplying(null)} fullWidth maxWidth="sm">
+        <DialogTitle>الرد على {replying?.name}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1, whiteSpace: 'pre-line' }}>{replying?.message}</Typography>
+          <Typography variant="caption" color="text.secondary">يُحفظ الرد في السجل. أرسله لصاحب الرسالة عبر وسيلة التواصل التي تركها: <span dir="ltr">{replying?.contact}</span></Typography>
+          <TextField autoFocus multiline minRows={4} fullWidth label="نص الرد" value={replyText} onChange={(event) => setReplyText(event.target.value)} sx={{ mt: 2 }} />
+        </DialogContent>
+        <DialogActions><Button onClick={() => setReplying(null)}>إلغاء</Button><Button variant="contained" disabled={replyText.trim().length < 2} onClick={() => void sendReply()}>حفظ الرد</Button></DialogActions>
+      </Dialog>
     </Stack>
   );
 }

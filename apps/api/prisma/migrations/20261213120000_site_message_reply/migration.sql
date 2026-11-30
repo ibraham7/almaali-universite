@@ -1,0 +1,2 @@
+ALTER TYPE "SiteMessageStatus" ADD VALUE IF NOT EXISTS 'REPLIED';
+ALTER TABLE "SiteContactMessage" ADD COLUMN "replyText" TEXT, ADD COLUMN "repliedById" TEXT, ADD COLUMN "repliedAt" TIMESTAMP(3);

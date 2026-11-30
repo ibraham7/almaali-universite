@@ -14,7 +14,7 @@ export interface SiteItemRow { id: string; kind: SiteItemKind; title: string; te
 export interface SiteNewsRow { id: string; type: 'NEWS' | 'ANNOUNCEMENT'; category: string; title: string; summary: string; body: string; coverMediaId: string | null; publishedAt: string | null; status: SiteStatus; createdAt: string }
 export interface SiteTestimonialRow { id: string; text: string; name: string; role: string; sortOrder: number; status: SiteStatus }
 export interface SiteMediaRow { id: string; fileName: string; mimeType: string; sizeBytes: number; altText: string | null; isArchived: boolean; createdAt: string }
-export interface SiteMessageRow { id: string; name: string; contact: string; subject: string; message: string; status: 'NEW' | 'READ' | 'ARCHIVED'; createdAt: string; handledAt: string | null }
+export interface SiteMessageRow { id: string; name: string; contact: string; subject: string; message: string; status: 'NEW' | 'READ' | 'REPLIED' | 'ARCHIVED'; createdAt: string; handledAt: string | null; replyText: string | null; repliedAt: string | null }
 export interface ProfileFields { summary: string; details: string; mediaId: string | null; sortOrder: number; isVisible: boolean; saved: boolean }
 export interface AcademicNode extends ProfileFields {
   id: string; nameAr: string; departments?: AcademicNode[]; programs?: AcademicNode[];
@@ -58,6 +58,7 @@ export const archiveSiteMedia = (id: string) => post(`/site-admin/media/${id}/ar
 export const restoreSiteMedia = (id: string) => post(`/site-admin/media/${id}/restore`);
 
 export const getSiteMessages = () => get<SiteMessageRow[]>('/site-admin/messages');
+export const replySiteMessage = (id: string, replyText: string) => post(`/site-admin/messages/${id}/reply`, { replyText });
 export const setSiteMessageStatus = (id: string, status: 'NEW' | 'READ' | 'ARCHIVED') => post(`/site-admin/messages/${id}/status`, { status });
 
 export type EntryKind = 'EVENT' | 'RESEARCH' | 'GRADUATE_STORY' | 'GRADUATE_NEWS' | 'CAMPUS';

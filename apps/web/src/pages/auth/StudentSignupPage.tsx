@@ -51,7 +51,7 @@ export default function StudentSignupPage() {
     <Paper component="form" onSubmit={submit} elevation={0} sx={{ width: '100%', maxWidth: 600, p: { xs: 3, sm: 5 }, border: '1px solid', borderColor: 'divider' }}>
       <Typography variant="h4" sx={{ mb: 1 }}>إنشاء حساب طالب</Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>{verificationToken ? `تم التحقق من بياناتك. اختر كلمة مرور للرقم الجامعي ${data.universityId}.` : 'أدخل بياناتك كما هي في سجل الجامعة للتحقق من هويتك.'}</Typography>
-      {submitted ? <Alert severity="success">تم إنشاء الحساب. استخدم الرقم الجامعي وكلمة المرور لتسجيل الدخول.</Alert> : <>
+      {submitted ? <Alert severity="success">تم إنشاء الحساب. استخدم الرقم الجامعي وكلمة المرور لتسجيل الدخول، ثم قدّم طلب «إكمال التسجيل» من «طلباتي» وأرفق وثائقك.</Alert> : <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {verificationToken ? <>
           <TextField label="كلمة المرور (12 حرفًا على الأقل)" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required fullWidth sx={{ mb: 2 }} slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} />

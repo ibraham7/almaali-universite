@@ -66,6 +66,11 @@ export default function StudentRequestsPage() {
         <Button variant="contained" disabled={config?.onlineSubmissionEnabled === false} onClick={() => { setDialogError(''); setCreating(true); }}>طلب جديد</Button>
       </Stack>
       {config?.onlineSubmissionEnabled === false && <Alert severity="warning">تقديم الطلبات إلكترونياً متوقف مؤقتاً. راجع دائرة شؤون الطلاب مباشرة.</Alert>}
+      {services.some((item) => item.code === 'REGISTRATION_COMPLETION') && !rows.some((row) => row.service.code === 'REGISTRATION_COMPLETION') && (
+        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { const target = services.find((item) => item.code === 'REGISTRATION_COMPLETION'); if (target) { setServiceId(target.id); setSubject(target.nameAr); setDialogError(''); setCreating(true); } }}>إكمال التسجيل</Button>}>
+          لإكمال تسجيلك: قدّم طلب «إكمال التسجيل» وأرفق وثائقك. ستراجعها الجهة المختصة وتطلب منك أي نواقص، وتتابع الحالة من هنا.
+        </Alert>
+      )}
       {message && <Alert severity="success" onClose={() => setMessage('')}>{message}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
 

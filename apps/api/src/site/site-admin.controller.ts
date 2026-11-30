@@ -8,7 +8,7 @@ import { SiteAdminService } from './site-admin.service.js';
 import { MAX_MEDIA_BYTES } from './site.constants.js';
 import { SiteMediaService, type UploadedBinary } from './site-media.service.js';
 import {
-  ChangeStatusDto, CreateEntryDto, UpdateEntryDto, CreateItemDto, CreateNewsDto, CreateTestimonialDto, MessageStatusDto, UpdateItemDto, UpdateMediaDto, UpdateNewsDto,
+  ChangeStatusDto, CreateEntryDto, UpdateEntryDto, CreateItemDto, CreateNewsDto, CreateTestimonialDto, MessageReplyDto, MessageStatusDto, UpdateItemDto, UpdateMediaDto, UpdateNewsDto,
   UpdateSettingsDto, UpdateTestimonialDto, UpsertProfileDto,
 } from './dto/site.dto.js';
 
@@ -57,5 +57,6 @@ export class SiteAdminController {
   @Post('media/:id/restore') restoreMedia(@Param('id') id: string, @Req() req: AdminRequest) { return this.media.setArchived(id, false, req.user.id); }
 
   @Get('messages') messages(@Query('status') status?: string) { return this.admin.listMessages(status); }
+  @Post('messages/:id/reply') replyMessage(@Param('id') id: string, @Body() body: MessageReplyDto, @Req() req: AdminRequest) { return this.admin.replyToMessage(id, body.replyText, req.user.id); }
   @Post('messages/:id/status') messageStatus(@Param('id') id: string, @Body() body: MessageStatusDto, @Req() req: AdminRequest) { return this.admin.setMessageStatus(id, body.status, req.user.id); }
 }
