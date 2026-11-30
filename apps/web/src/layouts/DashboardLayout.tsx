@@ -1,5 +1,6 @@
 import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
 import {
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -52,6 +53,9 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
+import { getAffairsMe } from '../api/affairs';
+import { affairsSectionsFor } from '../pages/affairs/affairsSections';
+import { SITE_ADMIN_SECTIONS } from '../pages/site-admin/siteAdminSections';
 
 import {
   useAuth,
@@ -348,6 +352,20 @@ export default function DashboardLayout() {
       [userRole, staffOnly, user],
     );
 
+  // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
+  const [canManageAffairs, setCanManageAffairs] = useState(userRole === 'SYSTEM_ADMIN');
+  useEffect(() => {
+    if (!canSeeAffairs(user)) return;
+    getAffairsMe().then((me) => setCanManageAffairs(me.canManage)).catch(() => undefined);
+  }, [user]);
+  // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع
+  const subSectionsOf = (path: string): ReadonlyArray<{ id: string; label: string }> | null => {
+    if (path === '/affairs') return affairsSectionsFor(canManageAffairs);
+    if (path === '/site-admin') return SITE_ADMIN_SECTIONS;
+    return null;
+  };
+  const currentTab = new URLSearchParams(location.search).get('tab');
+
   // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
 
@@ -541,7 +559,7 @@ export default function DashboardLayout() {
                     item.path,
                   );
 
-              return (
+              const button = (
                 <ListItemButton
                   key={item.path}
                   selected={
@@ -663,6 +681,41 @@ export default function DashboardLayout() {
                     />
                   )}
                 </ListItemButton>
+              );
+
+              const subSections = subSectionsOf(item.path);
+              if (!subSections) return button;
+              // أقسام الوحدة: وسيلة التنقل الرئيسية بين صفحاتها (بدل الشريط الأفقي العلوي)
+              const onPath = location.pathname.startsWith(item.path);
+              const currentSection = subSections.find((section) => section.id === currentTab)?.id ?? subSections[0].id;
+              return (
+                <Box key={item.path}>
+                  {button}
+                  <Collapse in={onPath} timeout="auto" unmountOnExit>
+                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+                      {subSections.map((section) => {
+                        const active = onPath && currentSection === section.id;
+                        return (
+                          <ListItemButton
+                            key={section.id}
+                            selected={active}
+                            aria-current={active ? 'page' : undefined}
+                            onClick={() => handleNavigate(`${item.path}?tab=${section.id}`)}
+                            sx={{
+                              minHeight: 38, mb: 0.3, px: 1.5, borderRadius: 2,
+                              color: active ? '#FFFFFF' : 'rgba(255,255,255,0.78)',
+                              '&.Mui-selected': { bgcolor: 'rgba(255,255,255,0.11)' },
+                              '&.Mui-selected:hover': { bgcolor: 'rgba(255,255,255,0.14)' },
+                              '&:hover': { bgcolor: 'rgba(255,255,255,0.07)', color: '#FFFFFF' },
+                            }}
+                          >
+                            <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, color: active ? universityColors.goldLight : 'inherit' } }} />
+                          </ListItemButton>
+                        );
+                      })}
+                    </List>
+                  </Collapse>
+                </Box>
               );
             },
           )}
