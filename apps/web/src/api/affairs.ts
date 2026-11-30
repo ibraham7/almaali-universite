@@ -44,7 +44,7 @@ export interface RequestDetails extends Omit<RequestRow, 'student' | 'service'> 
   details: string | null; decisionReason: string | null;
   student: { id: string; universityId: string; name: string; phone: string | null; status: string; universityEmail: string | null };
   service: { id: string; code: string; nameAr: string; attachmentsNote: string | null; feeNote: string | null; workflowNote: string | null; requiredData?: string | null };
-  canAct: boolean; canTake: boolean; canAssign: boolean; allowedStatuses: RequestStatus[]; events: RequestEvent[];
+  canAct: boolean; canTake: boolean; takeBlockedReason?: string | null; canAssign: boolean; allowedStatuses: RequestStatus[]; events: RequestEvent[];
   attachments: AttachmentItem[]; referrals: ReferralItem[]; pendingReferral: ReferralItem | null;
   documents: RequestDocument[]; documentTypeName: string | null; canIssueDocument: boolean;
   delayReason: string | null; delayReasonAt: string | null; overdue: boolean; canNoteDelay: boolean;
