@@ -51,6 +51,17 @@ import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import ForumRoundedIcon from '@mui/icons-material/ForumRounded';
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
+import TextFieldsRoundedIcon from '@mui/icons-material/TextFieldsRounded';
+import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
+import ApartmentRoundedIcon from '@mui/icons-material/ApartmentRounded';
+import NewspaperRoundedIcon from '@mui/icons-material/NewspaperRounded';
+import EventRoundedIcon from '@mui/icons-material/EventRounded';
+import BiotechRoundedIcon from '@mui/icons-material/BiotechRounded';
+import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
+import LocalLibraryRoundedIcon from '@mui/icons-material/LocalLibraryRounded';
+import FormatQuoteRoundedIcon from '@mui/icons-material/FormatQuoteRounded';
+import PermMediaRoundedIcon from '@mui/icons-material/PermMediaRounded';
+import MarkEmailUnreadRoundedIcon from '@mui/icons-material/MarkEmailUnreadRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
 import { getAffairsMe } from '../api/affairs';
@@ -366,6 +377,12 @@ export default function DashboardLayout() {
   };
   const currentTab = new URLSearchParams(location.search).get('tab');
 
+  // أيقونة دلالية لكل قسم رئيسي في لوحة الموقع.
+  const siteSectionIcon: Record<string, ReactNode> = {
+    settings: <TextFieldsRoundedIcon />, items: <ViewListRoundedIcon />, academic: <ApartmentRoundedIcon />, news: <NewspaperRoundedIcon />,
+    events: <EventRoundedIcon />, research: <BiotechRoundedIcon />, graduates: <WorkspacePremiumRoundedIcon />, campus: <LocalLibraryRoundedIcon />,
+    testimonials: <FormatQuoteRoundedIcon />, media: <PermMediaRoundedIcon />, messages: <MarkEmailUnreadRoundedIcon />,
+  };
   // لوحة الموقع: أقسام رئيسية (أول ثلاثة تحت عنوان «إدارة المحتوى») يتفرع كل منها لأقسام فرعية تظهر للقسم الحالي.
   function renderSiteAdminSections(onPath: boolean) {
     const params = new URLSearchParams(location.search);
@@ -389,6 +406,7 @@ export default function DashboardLayout() {
               '&:hover': { bgcolor: 'rgba(255,255,255,0.07)', color: '#FFFFFF' },
             }}
           >
+            <ListItemIcon sx={{ minWidth: 30, color: active ? universityColors.goldLight : 'rgba(255,255,255,0.7)', '& svg': { fontSize: 19 } }}>{siteSectionIcon[section.id]}</ListItemIcon>
             <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 500, color: active ? universityColors.goldLight : 'inherit' } }} />
             <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: universityColors.gold, transform: active ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
           </ListItemButton>
