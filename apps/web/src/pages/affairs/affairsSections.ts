@@ -15,8 +15,24 @@ export const AFFAIRS_SECTIONS = [
 
 export type AffairsSectionId = (typeof AFFAIRS_SECTIONS)[number]['id'];
 
-// «المعاملات المتعثرة» لمدير النظام ومدير الوحدة فقط.
-export const affairsSectionsFor = (canManage: boolean) => AFFAIRS_SECTIONS.filter((section) => section.id !== 'stuck' || canManage);
+// «المعاملات المتعثرة» لمدير النظام ومدير الوحدة فقط. مدير النظام يرى ثمانية أقسام فقط (بلا الموظفين والإعدادات والمتعثرة).
+export const ADMIN_AFFAIRS_SECTION_IDS: ReadonlyArray<AffairsSectionId> = ['home', 'files', 'requests', 'services', 'documents', 'referrals', 'reports', 'operations'];
+export const affairsSectionsFor = (canManage: boolean, role?: string) =>
+  role === 'SYSTEM_ADMIN'
+    ? AFFAIRS_SECTIONS.filter((section) => ADMIN_AFFAIRS_SECTION_IDS.includes(section.id))
+    : AFFAIRS_SECTIONS.filter((section) => section.id !== 'stuck' || canManage);
+
+// وصف كل قسم (يظهر تحت العنوان).
+export const AFFAIRS_SECTION_DESCRIPTIONS: Partial<Record<AffairsSectionId, string>> = {
+  home: 'مؤشرات عامة عن أداء الوحدة وحجم المعاملات.',
+  files: 'الاطلاع على ملفات الطلاب ومعلوماتهم.',
+  requests: 'متابعة الطلبات وحالاتها.',
+  services: 'إدارة تعريف الخدمات ومتطلباتها وتفعيلها.',
+  documents: 'متابعة الوثائق وإدارة القوالب والإعدادات الخاصة بها.',
+  referrals: 'الاطلاع على المعاملات ومسارات الإحالة ومتابعتها.',
+  reports: 'تقارير أداء الوحدة وإنجاز المعاملات.',
+  operations: 'مراجعة العمليات التي تمت ضمن شؤون الطلاب.',
+};
 
 // تنظيم القائمة الجانبية: «الرئيسية» أولاً ثم أربع مجموعات (كما اعتمدتها الجامعة). القسم غير الظاهر للمستخدم لا يظهر، والمجموعة الفارغة تختفي.
 export const AFFAIRS_SECTION_GROUPS: ReadonlyArray<{ key: string; label: string; ids: ReadonlyArray<AffairsSectionId> }> = [

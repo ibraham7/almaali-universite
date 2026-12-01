@@ -360,7 +360,7 @@ export default function DashboardLayout() {
   }, [user]);
   // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع
   const subSectionsOf = (path: string): ReadonlyArray<{ id: string; label: string }> | null => {
-    if (path === '/affairs') return affairsSectionsFor(canManageAffairs);
+    if (path === '/affairs') return affairsSectionsFor(canManageAffairs, userRole);
     if (path === '/site-admin') return SITE_ADMIN_SECTIONS;
     return null;
   };
@@ -427,7 +427,7 @@ export default function DashboardLayout() {
 
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
-    if (staffOnly) return renderAffairsSections(affairsSectionsFor(canManageAffairs), true, false);
+    if (staffOnly) return renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole), true, false);
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
     const loose = visibleItems.filter((item) => !grouped.has(item.path));
     return (
@@ -750,7 +750,7 @@ export default function DashboardLayout() {
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
                     <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
-                      {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : subSections.map((section) => {
+                      {item.path === '/affairs' && userRole !== 'SYSTEM_ADMIN' ? renderAffairsSections(subSections, onPath, true) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
                           <ListItemButton
