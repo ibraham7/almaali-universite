@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
+import { useAuth } from '../../auth/AuthContext';
 import { useSiteEffects } from './siteEffects';
 import { FULL_NAME, SITE_LOGO_SM, siteNav } from './siteStyles';
 import './refsite.css';
@@ -17,6 +18,9 @@ export function SocialTags({ settings }: { settings: Record<string, string> }) {
 // الهيدر: شعار + اسم الجامعة على طرف، وقائمة الصفحات على الطرف الآخر (flex)، وزجاجي عائم فوق الهيرو.
 export function SiteHeader() {
   const { content } = useSiteContent();
+  // من سجّل دخوله يبقى بإمكانه تصفح الموقع التعريفي (لم نعد نحوّله تلقائيًا للنظام)، ويجد زر «لوحة التحكم» مكان «دخول الطلاب».
+  const { isAuthenticated } = useAuth();
+  const entry = isAuthenticated ? { to: '/dashboard', label: 'لوحة التحكم' } : { to: '/login', label: 'دخول الطلاب' };
   const [open, setOpen] = useState(false);
   const nav = siteNav(content).filter((item) => !item.secondary);
   return (
@@ -26,9 +30,9 @@ export function SiteHeader() {
         <button className="burger" type="button" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>☰</button>
         <nav className={`menu${open ? ' open' : ''}`} aria-label="التنقل الرئيسي">
           {nav.map((item) => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'on' : '')} onClick={() => setOpen(false)}>{item.label}</NavLink>)}
-          <NavLink to="/login" className="login in-menu" onClick={() => setOpen(false)}>دخول الطلاب</NavLink>
+          <NavLink to={entry.to} className="login in-menu" onClick={() => setOpen(false)}>{entry.label}</NavLink>
         </nav>
-        <Link className="login hlogin" to="/login">دخول الطلاب</Link>
+        <Link className="login hlogin" to={entry.to}>{entry.label}</Link>
       </div>
     </header>
   );
@@ -36,6 +40,7 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const { content } = useSiteContent();
+  const { isAuthenticated } = useAuth();
   const s = content?.settings ?? {};
   const secondary = siteNav(content).filter((item) => item.secondary);
   const info = [s.contactAddress, s.contactPhone && <span key="p" dir="ltr">{s.contactPhone}</span>, s.contactEmail && <a key="e" href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a>].filter(Boolean);
@@ -48,8 +53,8 @@ export function SiteFooter() {
         {s.contactHours && <><br />ساعات الدوام: {s.contactHours}</>}
         <div className="flinks">
           {secondary.map((item) => <Link key={item.to} to={item.to}>{item.label}</Link>)}
-          <Link to="/login">دخول الطلاب</Link>
-          <Link to="/signup">إنشاء حساب</Link>
+          <Link to={isAuthenticated ? '/dashboard' : '/login'}>{isAuthenticated ? 'لوحة التحكم' : 'دخول الطلاب'}</Link>
+          {!isAuthenticated && <Link to="/signup">إنشاء حساب</Link>}
           <Link to="/verify">التحقق من وثيقة</Link>
           <Link to="/sitemap">خريطة الموقع</Link>
         </div>

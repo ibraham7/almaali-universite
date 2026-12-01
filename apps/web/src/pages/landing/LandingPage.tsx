@@ -1,5 +1,4 @@
-import { Link, Navigate } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext';
+import { Link } from 'react-router-dom';
 import { siteMediaUrl, useSiteContent } from '../../api/site';
 import { SiteShell } from '../site/siteTheme';
 import { AboutBlocks, AnnRow, CollegeCard, EventCard, NewsCard } from '../site/siteParts';
@@ -9,9 +8,7 @@ import { FULL_NAME, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
 // الصفحة الرئيسية بنفس بنية التصميم المرجعي: هيرو، أرقام عائمة، نبذة وكلمة الرئيس، كليات، فعاليات قادمة، أخبار، إعلانات،
 // شهادات (سلايدر)، دعوة للتسجيل، روابط سريعة. كل ما يأتي من لوحة الموقع، والقسم بلا بيانات يُخفى.
 export default function LandingPage() {
-  const { isAuthenticated } = useAuth();
   const { content } = useSiteContent();
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
   const s = content?.settings ?? {};
   const stats = content?.stats ?? [];
