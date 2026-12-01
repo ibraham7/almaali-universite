@@ -54,7 +54,7 @@ import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
 import { getAffairsMe } from '../api/affairs';
-import { affairsSectionsFor } from '../pages/affairs/affairsSections';
+import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
 import { SITE_ADMIN_SECTIONS } from '../pages/site-admin/siteAdminSections';
 
 import {
@@ -368,9 +368,66 @@ export default function DashboardLayout() {
 
   // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
+  // مجموعات أقسام شؤون الطلاب مفتوحة افتراضيًا (اختيار المستخدم يغلب).
+  const [affairsGroupToggles, setAffairsGroupToggles] = useState<Record<string, boolean>>({});
+
+  // أقسام وحدة شؤون الطلاب: «الرئيسية» ثم المجموعات الأربع. nested = داخل بند «شؤون الطلاب» (مدير النظام والمسجّل)، وإلا في أعلى القائمة (موظف الشؤون).
+  function renderAffairsSections(sections: ReadonlyArray<{ id: string; label: string }>, onPath: boolean, nested: boolean) {
+    const currentSection = sections.find((section) => section.id === currentTab)?.id ?? 'home';
+    const sectionButton = (section: { id: string; label: string }, inGroup: boolean) => {
+      const active = onPath && currentSection === section.id;
+      return (
+        <ListItemButton
+          key={section.id}
+          selected={active}
+          aria-current={active ? 'page' : undefined}
+          onClick={() => handleNavigate(`/affairs?tab=${section.id}`)}
+          sx={{
+            minHeight: 38, mb: 0.3, px: 1.5, borderRadius: 2, ...(inGroup ? { pr: 2.5 } : {}),
+            color: active ? '#FFFFFF' : 'rgba(255,255,255,0.78)',
+            '&.Mui-selected': { bgcolor: 'rgba(255,255,255,0.11)' },
+            '&.Mui-selected:hover': { bgcolor: 'rgba(255,255,255,0.14)' },
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.07)', color: '#FFFFFF' },
+          }}
+        >
+          <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : (inGroup ? 400 : 600), color: active ? universityColors.goldLight : 'inherit' } }} />
+        </ListItemButton>
+      );
+    };
+    const home = sections.find((section) => section.id === 'home');
+    return (
+      <Box component="div" sx={nested ? undefined : { mt: 0.5 }}>
+        {home && sectionButton(home, false)}
+        {AFFAIRS_SECTION_GROUPS.map((group) => {
+          const items = group.ids.map((id) => sections.find((section) => section.id === id)).filter((section): section is { id: string; label: string } => Boolean(section));
+          if (!items.length) return null;
+          const hasActive = onPath && items.some((section) => section.id === currentSection);
+          const open = affairsGroupToggles[group.key] ?? true;
+          return (
+            <Box key={group.key} sx={{ mt: 1 }}>
+              <ListItemButton
+                onClick={() => setAffairsGroupToggles((current) => ({ ...current, [group.key]: !open }))}
+                aria-expanded={open}
+                sx={{ minHeight: 36, px: 1.5, borderRadius: 2, color: hasActive ? universityColors.goldLight : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: 'rgba(255,255,255,0.07)' } }}
+              >
+                <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13.5, fontWeight: 800 } }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: universityColors.gold, transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+              </ListItemButton>
+              <Collapse in={open} timeout="auto" unmountOnExit={false}>
+                <List disablePadding aria-label={group.label} sx={{ mr: 1.5, pr: 0.5, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+                  {items.map((section) => sectionButton(section, true))}
+                </List>
+              </Collapse>
+            </Box>
+          );
+        })}
+      </Box>
+    );
+  }
 
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
-    if (staffOnly) return <>{visibleItems.map(renderItem)}</>;
+    // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
+    if (staffOnly) return renderAffairsSections(affairsSectionsFor(canManageAffairs), true, false);
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
     const loose = visibleItems.filter((item) => !grouped.has(item.path));
     return (
@@ -693,7 +750,7 @@ export default function DashboardLayout() {
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
                     <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
-                      {subSections.map((section) => {
+                      {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
                           <ListItemButton
