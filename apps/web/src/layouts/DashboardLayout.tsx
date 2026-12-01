@@ -377,6 +377,8 @@ export default function DashboardLayout() {
   };
   const currentTab = new URLSearchParams(location.search).get('tab');
 
+  // الضغط على القسم المفتوح يسكّره (وفتح قسم آخر أو الضغط عليه من جديد يعيد فتحه).
+  const [siteCollapsed, setSiteCollapsed] = useState(false);
   // أيقونة دلالية لكل قسم رئيسي في لوحة الموقع.
   const siteSectionIcon: Record<string, ReactNode> = {
     settings: <TextFieldsRoundedIcon />, items: <ViewListRoundedIcon />, academic: <ApartmentRoundedIcon />, news: <NewspaperRoundedIcon />,
@@ -389,6 +391,7 @@ export default function DashboardLayout() {
     const { section: currentSite, sub: currentSub } = resolveSiteAdminPath(params.get('tab'), params.get('sub'));
     return SITE_ADMIN_SECTIONS.map((section, index) => {
       const active = onPath && currentSite.id === section.id;
+      const expanded = active && !siteCollapsed;
       const firstOfGroup = Boolean(section.group) && SITE_ADMIN_SECTIONS[index - 1]?.group !== section.group;
       return (
         <Box key={section.id}>
@@ -396,8 +399,8 @@ export default function DashboardLayout() {
           <ListItemButton
             selected={active}
             aria-current={active ? 'page' : undefined}
-            aria-expanded={active}
-            onClick={() => handleNavigate(`/site-admin?tab=${section.id}`)}
+            aria-expanded={expanded}
+            onClick={() => { if (active) { setSiteCollapsed((value) => !value); return; } setSiteCollapsed(false); handleNavigate(`/site-admin?tab=${section.id}`); }}
             sx={{
               minHeight: 38, mb: 0.3, px: 1.5, borderRadius: 2,
               color: active ? '#FFFFFF' : 'rgba(255,255,255,0.8)',
@@ -408,9 +411,9 @@ export default function DashboardLayout() {
           >
             <ListItemIcon sx={{ minWidth: 30, color: active ? universityColors.goldLight : 'rgba(255,255,255,0.7)', '& svg': { fontSize: 19 } }}>{siteSectionIcon[section.id]}</ListItemIcon>
             <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 500, color: active ? universityColors.goldLight : 'inherit' } }} />
-            <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: universityColors.gold, transform: active ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+            <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: universityColors.gold, transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
           </ListItemButton>
-          <Collapse in={active} timeout="auto" unmountOnExit>
+          <Collapse in={expanded} timeout="auto" unmountOnExit>
             <List disablePadding aria-label={section.label} sx={{ mr: 1.25, mb: 0.6, pr: 0.75, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
               {section.subs.map((sub) => {
                 const subActive = currentSub.id === sub.id;
