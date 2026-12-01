@@ -40,7 +40,7 @@ export const CATALOG: CatalogSource[] = [
   {
     id: 'documents', label: 'الوثائق الصادرة', dateLabel: 'تاريخ الإصدار',
     columns: [
-      { id: 'number', label: 'رقم الوثيقة' }, { id: 'type', label: 'النوع' }, { id: 'student', label: 'الطالب' }, { id: 'universityId', label: 'الرقم الجامعي' },
+      { id: 'number', label: 'رقم الوثيقة' }, { id: 'type', label: 'النوع' }, { id: 'student', label: 'الطالب' }, { id: 'universityId', label: 'الرقم الجامعي' }, { id: 'college', label: 'الكلية' },
       { id: 'status', label: 'الحالة' }, { id: 'issuedAt', label: 'تاريخ الإصدار' }, { id: 'revokedAt', label: 'تاريخ الإلغاء' },
     ],
     dimensions: [{ id: 'type', label: 'النوع' }, { id: 'status', label: 'الحالة' }, { id: 'month', label: 'الشهر' }],
