@@ -247,4 +247,18 @@ describe('AffairsReportsService', () => {
     expect(csv).toContain('"رقم الطلب","الرقم الجامعي"');
     expect(csv).toContain('"SR-1","27010001"');
   });
+
+  it('documents source: the college is a selectable column ("غير محدد" without one)', async () => {
+    const day = (d: string) => new Date(d + 'T10:00:00Z');
+    const docs = [
+      { number: 'D-1', status: 'ACTIVE', issuedAt: day('2026-11-01'), revokedAt: null, type: { nameAr: 'وثيقة قيد' }, student: { universityId: '27010001', fullName: 'سارة', firstName: 'سارة', middleName: null, familyName: 'ع', collegeId: 'c1' } },
+      { number: 'D-2', status: 'ACTIVE', issuedAt: day('2026-11-02'), revokedAt: null, type: { nameAr: 'وثيقة قيد' }, student: { universityId: '27010002', fullName: 'خالد', firstName: 'خالد', middleName: null, familyName: 'م', collegeId: null } },
+    ];
+    const prisma: any = { affairsStaff: { findUnique: vi.fn().mockResolvedValue(null) }, issuedDocument: { findMany: vi.fn().mockResolvedValue(docs) }, college: { findMany: vi.fn().mockResolvedValue([{ id: 'c1', nameAr: 'الهندسة' }]) } };
+    const svc = new AffairsReportsService(prisma as unknown as PrismaService);
+    const owner = { id: 'u', role: 'SYSTEM_ADMIN' } as any;
+    const r: any = await svc.run({ source: 'documents', columns: ['number', 'college'] }, owner);
+    expect(r.columns.map((c: any) => c.label)).toEqual(['رقم الوثيقة', 'الكلية']);
+    expect(r.rows).toEqual([{ number: 'D-1', college: 'الهندسة' }, { number: 'D-2', college: 'غير محدد' }]);
+  });
 });

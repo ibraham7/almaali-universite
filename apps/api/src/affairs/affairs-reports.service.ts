@@ -218,11 +218,14 @@ export class AffairsReportsService {
       if (status) where.status = status;
       const data = await this.prisma.issuedDocument.findMany({
         where, orderBy: { issuedAt: 'desc' }, take: MAX_ROWS,
-        include: { type: { select: { nameAr: true } }, student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } } },
+        include: { type: { select: { nameAr: true } }, student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, collegeId: true } } },
       });
+      const docCollegeIds = [...new Set(data.map((d) => d.student.collegeId).filter((x): x is string => !!x))];
+      const docColleges = docCollegeIds.length ? await this.prisma.college.findMany({ where: { id: { in: docCollegeIds } }, select: { id: true, nameAr: true } }) : [];
+      const docCollegeName = new Map(docColleges.map((c) => [c.id, c.nameAr]));
       for (const d of data) {
         rows.push({
-          cells: { number: d.number, type: d.type.nameAr, student: studentName(d.student), universityId: d.student.universityId, status: STATUS_AR[d.status], issuedAt: date(d.issuedAt), revokedAt: date(d.revokedAt) },
+          cells: { number: d.number, type: d.type.nameAr, student: studentName(d.student), universityId: d.student.universityId, college: d.student.collegeId ? docCollegeName.get(d.student.collegeId) ?? 'غير محدد' : 'غير محدد', status: STATUS_AR[d.status], issuedAt: date(d.issuedAt), revokedAt: date(d.revokedAt) },
           keys: { type: d.type.nameAr, status: STATUS_AR[d.status], month: monthOf(d.issuedAt) },
         });
       }
