@@ -27,7 +27,7 @@ export const CATALOG: CatalogSource[] = [
   {
     id: 'requests', label: 'طلبات الطلاب', dateLabel: 'تاريخ التقديم',
     columns: [
-      { id: 'number', label: 'رقم الطلب' }, { id: 'student', label: 'الطالب' }, { id: 'universityId', label: 'الرقم الجامعي' }, { id: 'service', label: 'الخدمة' },
+      { id: 'number', label: 'رقم الطلب' }, { id: 'student', label: 'الطالب' }, { id: 'universityId', label: 'الرقم الجامعي' }, { id: 'college', label: 'الكلية' }, { id: 'service', label: 'الخدمة' },
       { id: 'status', label: 'الحالة' }, { id: 'channel', label: 'المصدر' }, { id: 'staff', label: 'الموظف', adminOnly: true }, { id: 'createdAt', label: 'تاريخ التقديم' },
       { id: 'dueAt', label: 'الموعد المتوقع' }, { id: 'closedAt', label: 'تاريخ الإغلاق' }, { id: 'days', label: 'مدة المعالجة (أيام)' },
     ],

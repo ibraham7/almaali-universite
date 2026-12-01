@@ -206,7 +206,7 @@ export class AffairsReportsService {
         rows.push({
           days,
           cells: {
-            number: r.number, student: studentName(r.student), universityId: r.student.universityId, service: r.service.nameAr, status: STATUS_AR[r.status], channel: CHANNEL_AR[r.channel],
+            number: r.number, student: studentName(r.student), universityId: r.student.universityId, college: r.student.collegeId ? collegeName.get(r.student.collegeId) ?? 'غير محدد' : 'غير محدد', service: r.service.nameAr, status: STATUS_AR[r.status], channel: CHANNEL_AR[r.channel],
             staff: isAdmin ? staffName(r.assignedStaff?.user) : '', createdAt: date(r.createdAt), dueAt: date(r.dueAt), closedAt: date(r.closedAt), days: days ?? '',
           },
           keys: { service: r.service.nameAr, status: STATUS_AR[r.status], channel: CHANNEL_AR[r.channel], staff: staffName(r.assignedStaff?.user), month: monthOf(r.createdAt), college: r.student.collegeId ? collegeName.get(r.student.collegeId) ?? 'غير محدد' : 'غير محدد' },

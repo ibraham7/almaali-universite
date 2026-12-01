@@ -14,7 +14,7 @@ import AffairsReportsTab from './AffairsReportsTab';
 import AffairsSettingsTab from './AffairsSettingsTab';
 import AffairsStuckTab from './AffairsStuckTab';
 import { getAffairsMe } from '../../api/affairs';
-import { affairsSectionsFor } from './affairsSections';
+import { AFFAIRS_SECTION_DESCRIPTIONS, affairsSectionsFor } from './affairsSections';
 
 export default function AffairsPage() {
   const { user } = useAuth();
@@ -23,13 +23,18 @@ export default function AffairsPage() {
   // «المعاملات المتعثرة» لمدير النظام ومدير الوحدة فقط.
   const [canManage, setCanManage] = useState(role === 'SYSTEM_ADMIN');
   useEffect(() => { getAffairsMe().then((me) => setCanManage(me.canManage)).catch(() => undefined); }, []);
-  const sections = affairsSectionsFor(canManage);
+  const sections = affairsSectionsFor(canManage, role);
   const current = sections.find((s) => s.id === params.get('tab')) ?? sections[0];
 
   return (
     <Stack spacing={2}>
       {/* التنقل بين الأقسام صار من القائمة الجانبية (تحت «شؤون الطلاب»)، فالعنوان هنا اسم القسم الحالي */}
-      <Typography variant="h5" component="h1" sx={{ fontWeight: 800 }}>{current.label}</Typography>
+      <Box>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 800 }}>{current.label}</Typography>
+        {role === 'SYSTEM_ADMIN' && AFFAIRS_SECTION_DESCRIPTIONS[current.id] && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{AFFAIRS_SECTION_DESCRIPTIONS[current.id]}</Typography>
+        )}
+      </Box>
       <Box>
         {current.id === 'home' && <AffairsHomeTab />}
         {current.id === 'files' && <AffairsFilesTab />}
