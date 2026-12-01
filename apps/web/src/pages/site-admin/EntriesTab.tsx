@@ -23,15 +23,31 @@ const chipColor = (status: SiteStatus) => (status === 'PUBLISHED' ? 'success' : 
 const empty = (count: number): Form => ({ title: '', category: '', summary: '', body: '', location: '', startsAt: '', endsAt: '', coverMediaId: null, galleryIds: [], videos: '', sortOrder: String(count + 1) });
 
 // الفعاليات والبحث العلمي والخريجون والحياة الجامعية: نموذج واحد بحقول تُعرض حسب النوع. الحذف نهائي ويُسجَّل.
-export default function EntriesTab() {
-  const [kind, setKind] = useState<EntryKind>('EVENT');
-  const [rows, setRows] = useState<SiteEntryRow[]>([]);
+export interface EntriesTabProps {
+  // الأنواع المعروضة (أكثر من نوع = قائمة اختيار للنوع)
+  kinds?: EntryKind[];
+  // تصنيفات هذا القسم الفرعي: تُعرض موادها وحدها وتُعرض بنموذج الإضافة. includeUncategorized يضيف المواد بلا تصنيف.
+  categories?: string[];
+  includeUncategorized?: boolean;
+  // تصفية حرة (للفعاليات: تصنيفها نص حر) + تصنيف مبدئي للمادة الجديدة
+  match?: (row: SiteEntryRow) => boolean;
+  presetCategory?: string;
+  heading?: string;
+}
+const ALL_KINDS = Object.keys(ENTRY_KIND_LABEL) as EntryKind[];
+
+export default function EntriesTab({ kinds = ALL_KINDS, categories: allowedCategories, includeUncategorized, match, presetCategory, heading }: EntriesTabProps = {}) {
+  const [kind, setKind] = useState<EntryKind>(kinds[0]);
+  const [allRows, setRows] = useState<SiteEntryRow[]>([]);
+  const rows = allRows.filter((row) => (allowedCategories ? allowedCategories.includes(row.category) || (Boolean(includeUncategorized) && !row.category) : true) && (match ? match(row) : true));
+  const kindLabel = heading ?? ENTRY_KIND_LABEL[kind];
   const [form, setForm] = useState<Form | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<SiteEntryRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { images } = useMediaList();
-  const categories = ENTRY_CATEGORIES[kind];
+  const categories = allowedCategories ? ENTRY_CATEGORIES[kind].filter((name) => allowedCategories.includes(name)) : ENTRY_CATEGORIES[kind];
+  const newForm = () => ({ ...empty(rows.length), category: presetCategory ?? (categories.length === 1 ? categories[0] : '') });
   const load = useCallback(() => getSiteEntriesAdmin(kind).then(setRows).catch((cause) => setError(errorText(cause))), [kind]);
   useEffect(() => { void load(); }, [load]);
 
@@ -61,15 +77,17 @@ export default function EntriesTab() {
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+        {kinds.length > 1 ? (
         <TextField select size="small" label="القسم" value={kind} onChange={(event) => { setRows([]); setKind(event.target.value as EntryKind); }} sx={{ minWidth: 280 }}>
-          {(Object.keys(ENTRY_KIND_LABEL) as EntryKind[]).map((key) => <MenuItem key={key} value={key}>{ENTRY_KIND_LABEL[key]}</MenuItem>)}
+          {kinds.map((key) => <MenuItem key={key} value={key}>{ENTRY_KIND_LABEL[key]}</MenuItem>)}
         </TextField>
+        ) : <Typography sx={{ fontWeight: 700 }}>{kindLabel}</Typography>}
         <Box sx={{ flex: 1 }} />
-        <Button variant="contained" onClick={() => setForm(empty(rows.length))}>إضافة</Button>
+        <Button variant="contained" onClick={() => setForm(newForm())}>إضافة</Button>
       </Stack>
       <Alert severity="info">يُحفظ العنصر مسودة ولا يظهر بالموقع حتى تضغط «نشر». {kind === 'EVENT' ? 'الفعالية تنتقل تلقائيًا من «قادمة» إلى «سابقة» بعد موعدها.' : ''} الحذف نهائي ولا يمكن التراجع عنه، والأرشفة تخفي العنصر مع إمكانية استعادته.</Alert>
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label={ENTRY_KIND_LABEL[kind]}>
+        <Table size="small" aria-label={kindLabel}>
           <TableHead><TableRow><TableCell>العنوان</TableCell>{categories.length > 0 && <TableCell>التصنيف</TableCell>}{kind === 'EVENT' && <TableCell>الموعد</TableCell>}<TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
             {rows.map((row) => (
@@ -94,7 +112,7 @@ export default function EntriesTab() {
       </TableContainer>
 
       <Dialog open={Boolean(form)} onClose={busy ? undefined : () => setForm(null)} fullWidth maxWidth="md">
-        <DialogTitle>{form?.id ? 'تعديل' : 'إضافة'} — {ENTRY_KIND_LABEL[kind]}</DialogTitle>
+        <DialogTitle>{form?.id ? 'تعديل' : 'إضافة'} — {kindLabel}</DialogTitle>
         <DialogContent>
           {form && (
             <Stack spacing={2} sx={{ pt: 1 }}>
