@@ -53,9 +53,9 @@ export class AffairsController {
   summary(@Query() query: SummaryQueryDto, @Req() req: AuthenticatedRequest) { return this.affairs.summary(req.user, query); }
 
   @Get('operations') @Roles(...STAFF)
-  operations(@Query('page') page?: string) {
+  operations(@Req() req: AuthenticatedRequest, @Query('page') page?: string) {
     const n = Number(page ?? 1);
-    return this.affairs.operations(Number.isInteger(n) && n >= 1 ? Math.min(n, 100000) : 1);
+    return this.affairs.operations(req.user, Number.isInteger(n) && n >= 1 ? Math.min(n, 100000) : 1);
   }
 
   @Get('services') @Roles(...STAFF)

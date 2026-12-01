@@ -547,6 +547,7 @@ export class AffairsService {
 
   // ---------- summary ----------
   async summary(user: AffairsUser, filters: { from?: string; to?: string; serviceId?: string } = {}) {
+    const eventScope = await this.eventScope(user);
     const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
     // Optional filters (period, service) narrow every counter; the lists behind each counter use the same filters.
     const base: Record<string, unknown> = {};
@@ -561,7 +562,7 @@ export class AffairsService {
       this.prisma.studentRequest.count({ where: withBase({ status: 'REFERRED' }) }),
       this.prisma.studentRequest.count({ where: withBase({ status: 'COMPLETED', closedAt: { gte: startOfDay } }) }),
       this.prisma.studentRequest.count({ where: withBase({ status: { in: OPEN_STATUSES }, dueAt: { lt: new Date() } }) }),
-      this.prisma.studentRequestEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 10, include: { request: { select: { id: true, number: true, service: { select: { nameAr: true } } } } } }),
+      this.prisma.studentRequestEvent.findMany({ ...(eventScope ? { where: eventScope } : {}), orderBy: { createdAt: 'desc' }, take: 10, include: { request: { select: { id: true, number: true, service: { select: { nameAr: true } } } } } }),
       this.prisma.student.count(),
       this.prisma.student.count({ where: { status: 'CONTINUING' } }),
     ]);
@@ -574,10 +575,27 @@ export class AffairsService {
     return result;
   }
 
+  // Which request events a person may see: the system admin and the unit manager see the whole unit's events (still only
+  // student-affairs events, never the system-wide audit log); every other staff member sees only their own: what they did
+  // ("from") and what was sent or assigned to them ("to").
+  private async eventScope(user: AffairsUser): Promise<Record<string, unknown> | undefined> {
+    if (await canManage(this.prisma, user)) return undefined;
+    const staff = await this.prisma.affairsStaff.findUnique({ where: { userId: user.id }, select: { id: true } });
+    return {
+      OR: [
+        { actorUserId: user.id },
+        { request: { assignedStaff: { userId: user.id } } },
+        ...(staff ? [{ staffId: staff.id }] : []),
+      ],
+    };
+  }
+
   // ---------- operations log (request events) ----------
-  async operations(page = 1) {
+  async operations(user: AffairsUser, page = 1) {
     const pageSize = 30;
+    const scope = await this.eventScope(user);
     const rows = await this.prisma.studentRequestEvent.findMany({
+      ...(scope ? { where: scope } : {}),
       orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize + 1,
       include: { request: { select: { id: true, number: true, service: { select: { nameAr: true } } } } },
     });
