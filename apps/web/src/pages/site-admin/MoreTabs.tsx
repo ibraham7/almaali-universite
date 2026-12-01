@@ -1,10 +1,10 @@
-import RowActions from '../../components/RowActions';
+import RowActions, { type RowActionSlot } from '../../components/RowActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import {
-  SITE_STATUS_LABEL, archiveSiteMedia, createSiteNews, createSiteTestimonial, getSiteAcademic, getSiteItems, getSiteMedia, getSiteNewsAdmin, getSiteTestimonials, restoreSiteMedia, saveSiteProfile,
+  ENTRY_KIND_LABEL, SITE_STATUS_LABEL, archiveSiteMedia, createSiteNews, createSiteTestimonial, getSiteAcademic, getSiteEntriesAdmin, getSiteItems, getSiteMedia, getSiteNewsAdmin, getSiteSettings, getSiteTestimonials, restoreSiteMedia, saveSiteProfile,
   setSiteNewsStatus, setSiteTestimonialStatus, updateSiteMedia, updateSiteNews, updateSiteTestimonial, uploadSiteMedia,
-  type AcademicNode, type SiteMediaRow, type SiteNewsRow, type SiteStatus, type SiteTestimonialRow,
+  type AcademicNode, type EntryKind, type SiteMediaRow, type SiteNewsRow, type SiteStatus, type SiteTestimonialRow,
 } from '../../api/siteAdmin';
 import { siteMediaUrl } from '../../api/site';
 import { ImagePicker } from './shared';
@@ -13,8 +13,9 @@ import { errorText, useMediaList } from './adminHelpers';
 const chipColor = (status: SiteStatus) => (status === 'PUBLISHED' ? 'success' : status === 'DRAFT' ? 'warning' : 'default');
 
 // الأخبار والإعلانات: تبدأ مسودة، النشر يضع التاريخ، والأرشفة تخفيها دون حذف.
-export function NewsTab() {
-  const [rows, setRows] = useState<SiteNewsRow[]>([]);
+export function NewsTab({ type }: { type?: 'NEWS' | 'ANNOUNCEMENT' } = {}) {
+  const [allRows, setRows] = useState<SiteNewsRow[]>([]);
+  const rows = type ? allRows.filter((row) => row.type === type) : allRows;
   const [form, setForm] = useState<{ id?: string; type: string; category: string; title: string; summary: string; body: string; coverMediaId: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +41,7 @@ export function NewsTab() {
   return (
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-      <Box><Button variant="contained" onClick={() => setForm({ type: 'NEWS', category: '', title: '', summary: '', body: '', coverMediaId: null })}>إضافة خبر أو إعلان</Button></Box>
+      <Box><Button variant="contained" onClick={() => setForm({ type: type ?? 'NEWS', category: '', title: '', summary: '', body: '', coverMediaId: null })}>{type === 'ANNOUNCEMENT' ? 'إضافة إعلان' : type === 'NEWS' ? 'إضافة خبر' : 'إضافة خبر أو إعلان'}</Button></Box>
       <TableContainer component={Paper} variant="outlined">
         <Table size="small" aria-label="الأخبار">
           <TableHead><TableRow><TableCell>العنوان</TableCell><TableCell>النوع</TableCell><TableCell>التصنيف</TableCell><TableCell>تاريخ النشر</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
@@ -66,12 +67,14 @@ export function NewsTab() {
         </Table>
       </TableContainer>
       <Dialog open={Boolean(form)} onClose={busy ? undefined : () => setForm(null)} fullWidth maxWidth="md">
-        <DialogTitle>{form?.id ? 'تعديل' : 'إضافة'} خبر أو إعلان</DialogTitle>
+        <DialogTitle>{form?.id ? 'تعديل' : 'إضافة'} {form?.type === 'ANNOUNCEMENT' ? 'إعلان' : form?.type === 'NEWS' ? 'خبر' : 'خبر أو إعلان'}</DialogTitle>
         <DialogContent>
           {form && (
             <Stack spacing={2} sx={{ pt: 1 }}>
+              {!type && (
               <TextField select size="small" label="النوع" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}><MenuItem value="NEWS">خبر</MenuItem><MenuItem value="ANNOUNCEMENT">إعلان</MenuItem></TextField>
-              <TextField select size="small" label="التصنيف" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} helperText="تُدار التصنيفات من تبويب «عناصر المحتوى» ← تصنيفات الأخبار."><MenuItem value="">بدون تصنيف</MenuItem>{[...new Set([...(form.category ? [form.category] : []), ...categories])].map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}</TextField>
+              )}
+              <TextField select size="small" label="التصنيف" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} helperText="تُدار التصنيفات من «الأخبار والإعلانات» ← إدارة تصنيفات الأخبار."><MenuItem value="">بدون تصنيف</MenuItem>{[...new Set([...(form.category ? [form.category] : []), ...categories])].map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}</TextField>
               <TextField required label="العنوان" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} slotProps={{ htmlInput: { maxLength: 250 } }} />
               <TextField label="ملخص قصير (يظهر في البطاقة)" multiline minRows={2} value={form.summary} onChange={(event) => setForm({ ...form, summary: event.target.value })} slotProps={{ htmlInput: { maxLength: 600 } }} />
               <TextField label="النص الكامل" multiline minRows={6} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} helperText="الفقرات تُفصل بسطر فارغ." slotProps={{ htmlInput: { maxLength: 20000 } }} />
@@ -86,9 +89,11 @@ export function NewsTab() {
   );
 }
 
-export function TestimonialsTab() {
+export type TestimonialsMode = 'add' | 'edit' | 'publish';
+export function TestimonialsTab({ mode = 'edit' }: { mode?: TestimonialsMode } = {}) {
   const [rows, setRows] = useState<SiteTestimonialRow[]>([]);
-  const [form, setForm] = useState<{ id?: string; text: string; name: string; role: string; sortOrder: string } | null>(null);
+  const [form, setForm] = useState<{ id?: string; text: string; name: string; role: string; sortOrder: string } | null>(() => (mode === 'add' ? { text: '', name: '', role: '', sortOrder: '1' } : null));
+  const [added, setAdded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const load = useCallback(() => getSiteTestimonials().then(setRows).catch((cause) => setError(errorText(cause))), []);
@@ -99,7 +104,7 @@ export function TestimonialsTab() {
     setBusy(true); setError('');
     try {
       const body = { text: form.text.trim(), name: form.name.trim(), role: form.role.trim(), sortOrder: Number(form.sortOrder) || 0 };
-      if (form.id) await updateSiteTestimonial(form.id, body); else await createSiteTestimonial(body);
+      if (form.id) await updateSiteTestimonial(form.id, body); else { await createSiteTestimonial(body); setAdded(true); }
       setForm(null); await load();
     } catch (cause) { setError(errorText(cause)); } finally { setBusy(false); }
   }
@@ -111,8 +116,9 @@ export function TestimonialsTab() {
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       <Alert severity="info">انشر فقط آراء حقيقية من طلاب أو خريجين أو عاملين وافقوا على نشرها.</Alert>
-      <Box><Button variant="contained" onClick={() => setForm({ text: '', name: '', role: '', sortOrder: String(rows.length + 1) })}>إضافة شهادة</Button></Box>
-      <TableContainer component={Paper} variant="outlined">
+      {added && mode === 'add' && <Alert severity="success" onClose={() => setAdded(false)}>أُضيفت الشهادة كمسودة. انشرها من «نشر وإخفاء الشهادات».</Alert>}
+      {mode !== 'publish' && <Box><Button variant="contained" onClick={() => setForm({ text: '', name: '', role: '', sortOrder: String(rows.length + 1) })}>إضافة شهادة</Button></Box>}
+      {mode !== 'add' && <TableContainer component={Paper} variant="outlined">
         <Table size="small" aria-label="الشهادات">
           <TableHead><TableRow><TableCell>الاسم</TableCell><TableCell>الصفة</TableCell><TableCell>النص</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
@@ -121,18 +127,18 @@ export function TestimonialsTab() {
                 <TableCell sx={{ fontWeight: 700 }}>{row.name}</TableCell><TableCell>{row.role || '—'}</TableCell><TableCell sx={{ maxWidth: 380 }}>{row.text}</TableCell>
                 <TableCell><Chip size="small" color={chipColor(row.status)} label={SITE_STATUS_LABEL[row.status]} /></TableCell>
                 <TableCell>
-                  <RowActions slots={[
+                  <RowActions slots={([
                     { key: 'edit', label: 'تعديل', width: 52, onClick: () => setForm({ id: row.id, text: row.text, name: row.name, role: row.role, sortOrder: String(row.sortOrder) }) },
                     { key: 'publish', label: row.status === 'PUBLISHED' ? 'إلغاء النشر' : row.status === 'ARCHIVED' ? 'استعادة ونشر' : 'نشر', width: 92, color: row.status === 'PUBLISHED' ? 'primary' : 'success', onClick: () => void status(row, row.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED') },
                     { key: 'archive', label: 'أرشفة', width: 60, color: 'warning', show: row.status !== 'ARCHIVED', onClick: () => void status(row, 'ARCHIVED') },
-                  ]} />
+                  ] as RowActionSlot[]).filter((slot) => (mode === 'edit' ? slot.key === 'edit' : mode === 'publish' ? slot.key !== 'edit' : true))} />
                 </TableCell>
               </TableRow>
             ))}
             {rows.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا شهادات. صفحة «قالوا عن الجامعة» مخفية.</TableCell></TableRow>}
           </TableBody>
         </Table>
-      </TableContainer>
+      </TableContainer>}
       <Dialog open={Boolean(form)} onClose={busy ? undefined : () => setForm(null)} fullWidth maxWidth="sm">
         <DialogTitle>{form?.id ? 'تعديل' : 'إضافة'} شهادة</DialogTitle>
         <DialogContent>
@@ -189,7 +195,7 @@ function ProfileRow({ node, kind, images, depth, onSaved, onError, children }: {
 }
 
 // الكليات والأقسام والبرامج: الأسماء من الهيكل الأكاديمي (لا تُكرَّر)، والموقع يحفظ النبذة والصورة والترتيب والظهور فقط.
-export function AcademicTab() {
+export function AcademicTab({ only }: { only?: Kind } = {}) {
   const [tree, setTree] = useState<AcademicNode[]>([]);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -200,7 +206,14 @@ export function AcademicTab() {
     <Stack spacing={1.5}>
       <Alert severity="info">الكلية لا تظهر في الموقع إلا إذا فعّلت «يظهر بالموقع». الأقسام والبرامج تظهر تحتها تلقائيًا إلا إذا أخفيتها. الكليات والأقسام والبرامج المعطّلة في الهيكل الأكاديمي لا تظهر هنا.</Alert>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-      {tree.map((college) => (
+      {only === 'DEPARTMENT' && tree.flatMap((college) => (college.departments ?? []).map((department) => (
+        <ProfileRow key={`${department.id}-${version}`} node={{ ...department, nameAr: `${college.nameAr} › ${department.nameAr}` }} kind="DEPARTMENT" images={images} depth={0} onSaved={load} onError={setError} />
+      )))}
+      {only === 'PROGRAM' && tree.flatMap((college) => (college.departments ?? []).flatMap((department) => (department.programs ?? []).map((program) => (
+        <ProfileRow key={`${program.id}-${version}`} node={{ ...program, nameAr: `${college.nameAr} › ${department.nameAr} › ${program.nameAr}` }} kind="PROGRAM" images={images} depth={0} onSaved={load} onError={setError} />
+      ))))}
+      {only === 'COLLEGE' && tree.map((college) => <ProfileRow key={`${college.id}-${version}`} node={college} kind="COLLEGE" images={images} depth={0} onSaved={load} onError={setError} />)}
+      {!only && tree.map((college) => (
         <ProfileRow key={`${college.id}-${version}`} node={college} kind="COLLEGE" images={images} depth={0} onSaved={load} onError={setError}>
           {(college.departments ?? []).map((department) => (
             <ProfileRow key={`${department.id}-${version}`} node={department} kind="DEPARTMENT" images={images} depth={1} onSaved={load} onError={setError}>
@@ -217,8 +230,30 @@ export function AcademicTab() {
 const size = (bytes: number) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 // الوسائط: PDF وJPG وPNG وWebP (حتى 4 ميغابايت). الأرشفة بدل الحذف.
-export function MediaTab() {
-  const [rows, setRows] = useState<SiteMediaRow[]>([]);
+export type MediaView = 'images' | 'files' | 'used';
+
+// أين تُستخدم كل صورة: نجمع معرّفات الصور من الإعدادات والأخبار والفعاليات وغيرها (للعرض والتحذير قبل الأرشفة).
+async function loadMediaUsage(): Promise<Map<string, string[]>> {
+  const usage = new Map<string, string[]>();
+  const add = (id: string | null | undefined, place: string) => { if (id) usage.set(id, [...(usage.get(id) ?? []), place]); };
+  const [settings, news, academic, ...entryLists] = await Promise.all([
+    getSiteSettings().catch(() => null), getSiteNewsAdmin().catch(() => []), getSiteAcademic().catch(() => []),
+    ...(['EVENT', 'RESEARCH', 'GRADUATE_STORY', 'GRADUATE_NEWS', 'CAMPUS'] as EntryKind[]).map((kind) => getSiteEntriesAdmin(kind).catch(() => [])),
+  ]);
+  settings?.defs.filter((def) => def.kind === 'media').forEach((def) => add(settings.values[def.key], def.label.replace(/ \(.*$/, '')));
+  news.forEach((row) => add(row.coverMediaId, `${row.type === 'ANNOUNCEMENT' ? 'إعلان' : 'خبر'}: ${row.title}`));
+  entryLists.forEach((list, index) => list.forEach((row) => { const kindLabel = ENTRY_KIND_LABEL[(['EVENT', 'RESEARCH', 'GRADUATE_STORY', 'GRADUATE_NEWS', 'CAMPUS'] as EntryKind[])[index]]; add(row.coverMediaId, `${kindLabel}: ${row.title}`); row.galleryIds.forEach((id) => add(id, `${kindLabel} (معرض): ${row.title}`)); }));
+  academic.forEach((college) => add(college.mediaId, `كلية: ${college.nameAr}`));
+  return usage;
+}
+
+export function MediaTab({ view = 'images' }: { view?: MediaView } = {}) {
+  const [allRows, setRows] = useState<SiteMediaRow[]>([]);
+  const [usage, setUsage] = useState<Map<string, string[]>>(new Map());
+  const [showUnused, setShowUnused] = useState(false);
+  useEffect(() => { if (view === 'used') void loadMediaUsage().then(setUsage); }, [view]);
+  const isImage = (row: SiteMediaRow) => row.mimeType.startsWith('image/');
+  const rows = allRows.filter((row) => (view === 'images' ? isImage(row) : view === 'files' ? !isImage(row) : (usage.has(row.id) || showUnused)));
   const [alt, setAlt] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -243,16 +278,22 @@ export function MediaTab() {
   return (
     <Stack spacing={2}>
       {message && <Alert severity={message.ok ? 'success' : 'error'} onClose={() => setMessage(null)}>{message.text}</Alert>}
-      <Paper variant="outlined" sx={{ p: 2 }}>
+      {view === 'used' && (
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <Alert severity="info" sx={{ flex: 1 }}>الوسائط المستخدمة حاليًا بصفحات الموقع، مع مواضع استخدامها. أرشفة ملف مستخدم تُخفيه من تلك الصفحات.</Alert>
+          <FormControlLabel control={<Switch checked={showUnused} onChange={(event) => setShowUnused(event.target.checked)} />} label="أظهر غير المستخدمة" />
+        </Stack>
+      )}
+      {view !== 'used' && <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
           <TextField size="small" label="وصف الصورة (للقارئات الصوتية)" value={alt} onChange={(event) => setAlt(event.target.value)} sx={{ flex: 1 }} slotProps={{ htmlInput: { maxLength: 250 } }} />
           <Button variant="contained" component="label" disabled={busy}>
             {busy ? 'جارٍ الرفع...' : 'رفع ملف'}
-            <input ref={input} hidden type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => void upload(event.target.files?.[0])} />
+            <input ref={input} hidden type="file" accept={view === 'files' ? 'application/pdf' : view === 'images' ? 'image/jpeg,image/png,image/webp' : 'application/pdf,image/jpeg,image/png,image/webp'} onChange={(event) => void upload(event.target.files?.[0])} />
           </Button>
         </Stack>
-        <Typography variant="caption" color="text.secondary">PDF أو JPG أو PNG أو WebP، حتى 4 ميغابايت. يُفحص نوع الملف من محتواه.</Typography>
-      </Paper>
+        <Typography variant="caption" color="text.secondary">{view === 'files' ? 'ملفات PDF' : 'JPG أو PNG أو WebP'}، حتى 4 ميغابايت. يُفحص نوع الملف من محتواه.</Typography>
+      </Paper>}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
         {rows.map((row) => (
           <Paper key={row.id} variant="outlined" sx={{ p: 1.5, opacity: row.isArchived ? 0.55 : 1 }}>
@@ -262,6 +303,7 @@ export function MediaTab() {
             <Typography sx={{ fontWeight: 700, mt: 1, fontSize: 14, wordBreak: 'break-all' }}>{row.fileName}</Typography>
             <Typography variant="caption" color="text.secondary">{size(row.sizeBytes)} • {row.createdAt.slice(0, 10)}</Typography>
             {row.altText && <Typography variant="body2">{row.altText}</Typography>}
+            {view === 'used' && <Typography variant="caption" color={usage.has(row.id) ? 'success.main' : 'text.secondary'} sx={{ display: 'block', mt: 0.5 }}>{usage.has(row.id) ? `مستخدمة في: ${usage.get(row.id)!.slice(0, 3).join('، ')}${usage.get(row.id)!.length > 3 ? ` و${usage.get(row.id)!.length - 3} أخرى` : ''}` : 'غير مستخدمة'}</Typography>}
             <Stack direction="row" spacing={0.5} sx={{ mt: 1 }}>
               <Button size="small" onClick={() => setEditing({ id: row.id, altText: row.altText ?? '' })}>الوصف</Button>
               <Button size="small" color={row.isArchived ? 'success' : 'warning'} onClick={() => void toggle(row)}>{row.isArchived ? 'استعادة' : 'أرشفة'}</Button>
@@ -269,7 +311,7 @@ export function MediaTab() {
           </Paper>
         ))}
       </Box>
-      {rows.length === 0 && <Alert severity="info">لا ملفات بعد.</Alert>}
+      {rows.length === 0 && <Alert severity="info">{view === 'used' ? 'لا وسائط مستخدمة حاليًا بصفحات الموقع.' : view === 'files' ? 'لا ملفات بعد.' : 'لا صور بعد.'}</Alert>}
       <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} fullWidth maxWidth="xs">
         <DialogTitle>وصف الصورة</DialogTitle>
         <DialogContent><TextField fullWidth sx={{ mt: 1 }} label="الوصف" value={editing?.altText ?? ''} onChange={(event) => editing && setEditing({ ...editing, altText: event.target.value })} slotProps={{ htmlInput: { maxLength: 250 } }} /></DialogContent>

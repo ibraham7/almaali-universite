@@ -55,7 +55,7 @@ import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import NotificationsBell from '../components/NotificationsBell';
 import { getAffairsMe } from '../api/affairs';
 import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
-import { SITE_ADMIN_SECTIONS } from '../pages/site-admin/siteAdminSections';
+import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
 
 import {
   useAuth,
@@ -365,6 +365,60 @@ export default function DashboardLayout() {
     return null;
   };
   const currentTab = new URLSearchParams(location.search).get('tab');
+
+  // لوحة الموقع: أقسام رئيسية (أول ثلاثة تحت عنوان «إدارة المحتوى») يتفرع كل منها لأقسام فرعية تظهر للقسم الحالي.
+  function renderSiteAdminSections(onPath: boolean) {
+    const params = new URLSearchParams(location.search);
+    const { section: currentSite, sub: currentSub } = resolveSiteAdminPath(params.get('tab'), params.get('sub'));
+    return SITE_ADMIN_SECTIONS.map((section, index) => {
+      const active = onPath && currentSite.id === section.id;
+      const firstOfGroup = Boolean(section.group) && SITE_ADMIN_SECTIONS[index - 1]?.group !== section.group;
+      return (
+        <Box key={section.id}>
+          {firstOfGroup && <Typography sx={{ px: 1.5, pt: 0.5, pb: 0.5, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{SITE_ADMIN_GROUP_LABEL}</Typography>}
+          <ListItemButton
+            selected={active}
+            aria-current={active ? 'page' : undefined}
+            aria-expanded={active}
+            onClick={() => handleNavigate(`/site-admin?tab=${section.id}`)}
+            sx={{
+              minHeight: 38, mb: 0.3, px: 1.5, borderRadius: 2,
+              color: active ? '#FFFFFF' : 'rgba(255,255,255,0.8)',
+              '&.Mui-selected': { bgcolor: 'rgba(255,255,255,0.11)' },
+              '&.Mui-selected:hover': { bgcolor: 'rgba(255,255,255,0.14)' },
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.07)', color: '#FFFFFF' },
+            }}
+          >
+            <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 500, color: active ? universityColors.goldLight : 'inherit' } }} />
+            <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: universityColors.gold, transform: active ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+          </ListItemButton>
+          <Collapse in={active} timeout="auto" unmountOnExit>
+            <List disablePadding aria-label={section.label} sx={{ mr: 1.25, mb: 0.6, pr: 0.75, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+              {section.subs.map((sub) => {
+                const subActive = currentSub.id === sub.id;
+                return (
+                  <ListItemButton
+                    key={sub.id}
+                    selected={subActive}
+                    aria-current={subActive ? 'page' : undefined}
+                    onClick={() => handleNavigate(`/site-admin?tab=${section.id}&sub=${sub.id}`)}
+                    sx={{
+                      minHeight: 34, mb: 0.2, px: 1.5, borderRadius: 2, color: subActive ? '#FFFFFF' : 'rgba(255,255,255,0.7)',
+                      '&.Mui-selected': { bgcolor: 'rgba(213,170,85,0.18)' },
+                      '&.Mui-selected:hover': { bgcolor: 'rgba(213,170,85,0.22)' },
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.06)', color: '#FFFFFF' },
+                    }}
+                  >
+                    <ListItemText primary={sub.label} sx={{ '& .MuiListItemText-primary': { fontSize: 12.5, fontWeight: subActive ? 700 : 400, lineHeight: 1.45 } }} />
+                  </ListItemButton>
+                );
+              })}
+            </List>
+          </Collapse>
+        </Box>
+      );
+    });
+  }
 
   // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
@@ -750,7 +804,7 @@ export default function DashboardLayout() {
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
                     <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
-                      {item.path === '/affairs' && userRole !== 'SYSTEM_ADMIN' ? renderAffairsSections(subSections, onPath, true) : subSections.map((section) => {
+                      {item.path === '/affairs' && userRole !== 'SYSTEM_ADMIN' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
                           <ListItemButton
