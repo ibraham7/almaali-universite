@@ -235,6 +235,11 @@ describe('AffairsReportsService', () => {
     expect(byCollege.rows.map((r: any) => r.label).sort()).toEqual(['غير محدد', 'الهندسة'].sort());
     const list: any = await svc.run({ source: 'requests', columns: ['number', 'status'] }, owner);
     expect(list.rows).toEqual([{ number: 'SR-1', status: 'مكتمل' }, { number: 'SR-2', status: 'جديد' }]);
+    // the college is a selectable column (its name from the academic structure; "غير محدد" when the student has none)
+    const withCollege: any = await svc.run({ source: 'requests', columns: ['number', 'universityId', 'college'] }, owner);
+    expect(withCollege.columns.map((c: any) => c.label)).toEqual(['رقم الطلب', 'الرقم الجامعي', 'الكلية']);
+    expect(withCollege.rows).toEqual([{ number: 'SR-1', universityId: '27010001', college: 'الهندسة' }, { number: 'SR-2', universityId: '27010002', college: 'غير محدد' }]);
+    expect((await svc.exportCsv({ source: 'requests', columns: ['number', 'college'] }, owner))).toContain('"SR-1","الهندسة"');
     await expect(svc.run({ source: 'requests', columns: ['staff'] }, owner)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(svc.run({ source: 'requests', columns: ['bogus'] }, admin)).rejects.toBeInstanceOf(BadRequestException);
     await expect(svc.run({ source: 'requests', columns: ['number'], filters: { status: 'ACTIVE' } }, admin)).rejects.toBeInstanceOf(BadRequestException);
