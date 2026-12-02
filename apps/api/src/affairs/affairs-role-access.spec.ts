@@ -59,4 +59,14 @@ describe('student affairs: roles and access', () => {
       for (const role of ['AFFAIRS_STAFF', 'REGISTRAR', 'ADVISOR']) expect(allowed(route, role), `${role} on student route ${route.name}`).toBe(false);
     }
   });
+
+  it('adding and editing student services is for affairs staff and the unit manager only, not the system admin', () => {
+    for (const name of ['createService', 'updateService']) {
+      expect(allowed(byName(name), 'REGISTRAR'), name).toBe(true);
+      expect(allowed(byName(name), 'AFFAIRS_STAFF'), name).toBe(true);
+      expect(allowed(byName(name), 'SYSTEM_ADMIN'), name).toBe(false);
+      expect(allowed(byName(name), 'STUDENT'), name).toBe(false);
+    }
+    expect(allowed(byName('listServices'), 'SYSTEM_ADMIN')).toBe(true); // the admin can still view
+  });
 });

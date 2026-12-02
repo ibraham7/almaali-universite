@@ -61,10 +61,11 @@ export class AffairsController {
   @Get('services') @Roles(...STAFF)
   listServices() { return this.affairs.listServices(); }
 
-  @Post('services') @Roles(...STAFF)
+  // إضافة الخدمات الطلابية وتعديلها وتفعيلها لموظفي الوحدة ومدير الوحدة فقط (بقرار الجامعة)، لا لمدير النظام.
+  @Post('services') @Roles('REGISTRAR', 'AFFAIRS_STAFF')
   createService(@Body() body: CreateServiceDto, @Req() req: AuthenticatedRequest) { return this.affairs.createService(body, req.user); }
 
-  @Patch('services/:id') @Roles(...STAFF)
+  @Patch('services/:id') @Roles('REGISTRAR', 'AFFAIRS_STAFF')
   updateService(@Param('id') id: string, @Body() body: UpdateServiceDto, @Req() req: AuthenticatedRequest) { return this.affairs.updateService(id, body, req.user); }
 
   @Get('staff') @Roles(...STAFF)
