@@ -414,7 +414,7 @@ export default function DashboardLayout() {
             <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: universityColors.gold, transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
           </ListItemButton>
           <Collapse in={expanded} timeout="auto" unmountOnExit>
-            <List disablePadding aria-label={section.label} sx={{ mr: 1.25, mb: 0.6, pr: 0.75, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+            <List disablePadding aria-label={section.label} sx={{ mr: 1.25, mb: 0.6, pr: 0.75 }}>
               {section.subs.map((sub) => {
                 const subActive = currentSub.id === sub.id;
                 return (
@@ -489,7 +489,7 @@ export default function DashboardLayout() {
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: universityColors.gold, transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <List disablePadding aria-label={group.label} sx={{ mr: 1.5, pr: 0.5, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+                <List disablePadding aria-label={group.label} sx={{ mr: 1.5, pr: 0.5 }}>
                   {items.map((section) => sectionButton(section, true))}
                 </List>
               </Collapse>
@@ -824,7 +824,7 @@ export default function DashboardLayout() {
                 <Box key={item.path}>
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
-                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1, borderRight: '1px solid rgba(255,255,255,0.14)' }}>
+                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1 }}>
                       {item.path === '/affairs' && userRole !== 'SYSTEM_ADMIN' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
