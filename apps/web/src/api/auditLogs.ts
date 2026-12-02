@@ -6,6 +6,7 @@ export interface AuditLogEntry {
   entity: string;
   entityId: string | null;
   userId: string | null;
+  userName?: string | null;
   details: string | null;
   createdAt: string;
 }
@@ -16,12 +17,19 @@ export interface AuditLogPage {
   page: number;
 }
 
-export async function getAuditLogs(page: number) {
+export interface AuditLogFilters { q?: string; action?: string; user?: string; from?: string; to?: string }
+
+export async function getAuditLogs(page: number, filters: AuditLogFilters = {}) {
   const response = await apiClient.get<AuditLogPage>(
     '/audit-logs',
-    { params: { page } },
+    { params: { page, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) } },
   );
 
+  return response.data;
+}
+
+export async function getAuditLogActions() {
+  const response = await apiClient.get<string[]>('/audit-logs/actions');
   return response.data;
 }
 

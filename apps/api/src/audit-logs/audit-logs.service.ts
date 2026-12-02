@@ -23,21 +23,59 @@ export class AuditLogsService {
     });
   }
 
-  async findAll(page = 1) {
+  // بحث وتصفية: q نص حر (نوع العملية/العنصر/التفاصيل/اسم المنفّذ)، action نوع العملية، user اسم/اسم دخول/بريد المنفّذ، from/to تاريخان (YYYY-MM-DD).
+  async findAll(page = 1, filters: { q?: string; action?: string; user?: string; from?: string; to?: string } = {}) {
     const pageSize = 25;
+    const and: Record<string, unknown>[] = [];
+    const text = (value?: string) => value?.trim().slice(0, 100) || undefined;
+    const day = (value?: string, end = false) => {
+      if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+      const date = new Date(`${value}T${end ? '23:59:59.999' : '00:00:00.000'}Z`);
+      return Number.isNaN(date.getTime()) ? undefined : date;
+    };
+    const userMatch = async (value: string) => {
+      const users = await this.prisma.user.findMany({
+        where: { OR: [{ displayName: { contains: value, mode: 'insensitive' } }, { username: { contains: value, mode: 'insensitive' } }, { email: { contains: value, mode: 'insensitive' } }] },
+        select: { id: true }, take: 200,
+      });
+      return users.map((user) => user.id);
+    };
+    const action = text(filters.action);
+    if (action) and.push({ action });
+    const user = text(filters.user);
+    if (user) and.push({ userId: { in: await userMatch(user) } });
+    const from = day(filters.from), to = day(filters.to, true);
+    if (from || to) and.push({ createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } });
+    const q = text(filters.q);
+    if (q) {
+      const ids = await userMatch(q);
+      and.push({ OR: [
+        { action: { contains: q, mode: 'insensitive' } }, { entity: { contains: q, mode: 'insensitive' } },
+        { details: { contains: q, mode: 'insensitive' } }, ...(ids.length ? [{ userId: { in: ids } }] : []),
+      ] });
+    }
     const logs = await this.prisma.auditLog.findMany({
-      orderBy: {
-        createdAt: 'desc',
-      },
+      ...(and.length ? { where: { AND: and } } : {}),
+      orderBy: { createdAt: 'desc' },
       skip: (page - 1) * pageSize,
       take: pageSize + 1,
     });
-
+    const items = logs.slice(0, pageSize);
+    // اسم المنفّذ بدل المعرّف الداخلي
+    const userIds = [...new Set(items.map((item) => item.userId).filter((id): id is string => !!id))];
+    const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
+    const names = new Map(users.map((user) => [user.id, user.displayName?.trim() || user.username || user.email]));
     return {
-      items: logs.slice(0, pageSize),
+      items: items.map((item) => ({ ...item, userName: item.userId ? names.get(item.userId) ?? null : null })),
       hasMore: logs.length > pageSize,
       page,
     };
+  }
+
+  // أنواع العمليات الموجودة فعلًا بالسجل (لقائمة التصفية).
+  async actions() {
+    const rows = await this.prisma.auditLog.groupBy({ by: ['action'], orderBy: { action: 'asc' } });
+    return rows.map((row) => row.action);
   }
 
   async findByEntity(entity: string, entityId: string) {

@@ -1,0 +1,89 @@
+// تعريب سجل العمليات لقارئ غير تقني: اسم العملية، العنصر المتأثر، ووصف مختصر من التفاصيل.
+const EXACT: Record<string, string> = {
+  CREATE_REGISTRATION: 'إنشاء تسجيل', ADD_COURSE: 'إضافة مقرر', DROP_COURSE: 'إسقاط مقرر', CONFIRM_REGISTRATION: 'تأكيد التسجيل', REOPEN_REGISTRATION: 'إعادة فتح التسجيل',
+  ADVISOR_ADD_REGISTRATION_COURSE: 'إضافة مقرر من المرشد', ADVISOR_REMOVE_REGISTRATION_COURSE: 'إسقاط مقرر من المرشد', ADVISOR_CANCEL_REGISTRATION: 'إلغاء التسجيل من المرشد',
+  ADVISOR_APPROVE_REGISTRATION: 'موافقة المرشد', ADVISOR_REJECT_REGISTRATION: 'رفض المرشد',
+  STUDENT_CREATED: 'إضافة طالب', STUDENT_UPDATED: 'تعديل بيانات طالب', STUDENT_STATUS_CHANGED: 'تغيير حالة طالب', STUDENT_COLLEGE_TRANSFER: 'نقل طالب بين الكليات',
+  STUDENT_SIGNUP: 'إنشاء حساب طالب', STUDENT_SIGNUP_RESET: 'إعادة تهيئة تسجيل طالب', STUDENT_DEFERRAL_ENDED: 'انتهاء تأجيل طالب وعودته', STUDENT_ADVISOR_AUTO_ASSIGNED: 'تعيين مرشد تلقائيًا لطالب',
+  STUDENTS_IMPORTED: 'استيراد طلاب', STUDENTS_REGISTRATION_APPROVED: 'اعتماد تسجيل طلاب', STUDENTS_REGISTRATION_APPROVED_AUTO: 'اعتماد تسجيل طلاب تلقائيًا',
+  COURSES_IMPORTED: 'استيراد مقررات', COURSE_RESULTS_IMPORTED: 'استيراد نتائج مقررات', SECTIONS_BULK_CREATED: 'إنشاء شعب دراسية دفعة واحدة',
+  STAFF_USER_CREATED: 'إنشاء حساب موظف', USER_ROLE_UPDATED: 'تغيير صلاحية مستخدم', USER_STATUS_UPDATED: 'تغيير حالة حساب مستخدم',
+  REGISTRATION_PERIOD_UPDATED: 'تعديل فترة التسجيل', UNIVERSITY_SETTINGS_UPDATED: 'تعديل إعدادات الجامعة', STUDY_PLAN_VERSION_CREATED: 'إنشاء نسخة جديدة من خطة دراسية',
+  ADVISOR_COLLEGE_ASSIGNMENTS_UPDATED: 'تعديل كليات المرشد', ADVISOR_PROGRAM_ASSIGNMENTS_UPDATED: 'تعديل برامج المرشد',
+  AFFAIRS_REQUEST_CREATED: 'تقديم طلب خدمة طلابية', AFFAIRS_REQUEST_ASSIGNED: 'إسناد طلب لموظف', AFFAIRS_REQUEST_REASSIGNED: 'تحويل طلب لموظف آخر', AFFAIRS_REQUEST_STATUS_CHANGED: 'تغيير حالة طلب',
+  AFFAIRS_REQUEST_COMMENTED: 'إضافة ملاحظة على طلب', AFFAIRS_REQUEST_DELAY_NOTED: 'تسجيل تأخر طلب', AFFAIRS_ATTACHMENT_ADDED: 'إرفاق ملف بطلب', AFFAIRS_ATTACHMENT_ARCHIVED: 'أرشفة مرفق طلب',
+  AFFAIRS_DOCUMENT_ISSUED: 'إصدار وثيقة', AFFAIRS_DOCUMENT_REVOKED: 'إلغاء وثيقة', AFFAIRS_DOCUMENT_TYPE_CREATED: 'إنشاء نوع وثيقة', AFFAIRS_DOCUMENT_TYPE_UPDATED: 'تعديل نوع وثيقة',
+  AFFAIRS_REFERRAL_CREATED: 'إحالة معاملة', AFFAIRS_REFERRAL_ANSWERED: 'رد على إحالة', AFFAIRS_REFERRAL_ANSWERED_BY_ADVISOR: 'رد المرشد على إحالة', AFFAIRS_REFERRAL_CANCELLED: 'إلغاء إحالة',
+  AFFAIRS_SERVICE_CREATED: 'إنشاء خدمة طلابية', AFFAIRS_SERVICE_UPDATED: 'تعديل خدمة طلابية', AFFAIRS_SETTINGS_UPDATED: 'تعديل إعدادات شؤون الطلاب',
+  AFFAIRS_STAFF_CREATED: 'إضافة موظف لشؤون الطلاب', AFFAIRS_STAFF_UPDATED: 'تعديل بيانات موظف شؤون',
+  SITE_MESSAGE_REPLY: 'رد على رسالة تواصل', SITE_MESSAGE_STATUS: 'تغيير حالة رسالة تواصل',
+};
+
+// للعمليات غير المعرّفة أعلاه: نبني الاسم من كلماته (الفعل أولًا ثم الموضوع).
+const VERBS: Record<string, string> = {
+  CREATED: 'إنشاء', UPDATED: 'تعديل', DELETED: 'حذف', ARCHIVED: 'أرشفة', ISSUED: 'إصدار', REVOKED: 'إلغاء', ASSIGNED: 'إسناد', REASSIGNED: 'إعادة إسناد', UNASSIGNED: 'إلغاء إسناد',
+  IMPORTED: 'استيراد', DISABLED: 'تعطيل', ENABLED: 'تفعيل', CHANGED: 'تغيير', ANSWERED: 'رد على', CANCELLED: 'إلغاء', COMMENTED: 'ملاحظة على', ADDED: 'إضافة', UPLOADED: 'رفع',
+  APPROVED: 'اعتماد', REJECTED: 'رفض', CONFIRMED: 'تأكيد', REOPENED: 'إعادة فتح', STATUS: 'تغيير حالة', REPLY: 'رد على', REMOVED: 'إزالة',
+};
+const NOUNS: Record<string, string> = {
+  SITE: 'الموقع', ITEM: 'عنصر محتوى', ENTRY: 'مدخل', NEWS: 'خبر', MESSAGE: 'رسالة', TESTIMONIAL: 'شهادة', PROFILE: 'ملف تعريف', MEDIA: 'وسائط', SETTINGS: 'إعدادات', COLLEGE: 'كلية',
+  DEPARTMENT: 'قسم', PROGRAM: 'برنامج', COURSE: 'مقرر', STUDENT: 'طالب', REQUEST: 'طلب', DOCUMENT: 'وثيقة', TYPE: 'نوع', GRADE: 'درجات', SCALE: 'سلّم', STUDY: 'خطة', PLAN: 'دراسية',
+  SECTION: 'شعبة', SECTIONS: 'شعب', ATTACHMENT: 'مرفق', REFERRAL: 'إحالة', SERVICE: 'خدمة', STAFF: 'موظف', USER: 'مستخدم', AFFAIRS: 'شؤون الطلاب', ADVISOR: 'مرشد', UNIVERSITY: 'الجامعة',
+};
+
+export function actionLabel(action: string) {
+  if (EXACT[action]) return EXACT[action];
+  const words = action.split('_');
+  const verbIndex = words.findIndex((word) => VERBS[word]);
+  if (verbIndex === -1) return 'عملية أخرى';
+  const subject = words.filter((_, index) => index !== verbIndex).map((word) => NOUNS[word]).filter(Boolean).join(' ');
+  return `${VERBS[words[verbIndex]]}${subject ? ' ' + subject : ''}`;
+}
+
+const ENTITY: Record<string, string> = {
+  StudentEnrollment: 'تسجيل طالب', EnrollmentItem: 'مقرر مسجل', AdvisorApproval: 'موافقة مرشد', Student: 'طالب', College: 'كلية', Department: 'قسم', Program: 'برنامج', Course: 'مقرر',
+  User: 'مستخدم', StudentRequest: 'طلب خدمة طلابية', DocumentType: 'نوع وثيقة', IssuedDocument: 'وثيقة', AffairsStaff: 'موظف شؤون', AffairsSetting: 'إعدادات شؤون الطلاب', AffairsService: 'خدمة طلابية',
+  GradeScale: 'سلّم الدرجات', RegistrationPeriod: 'فترة التسجيل', Semester: 'فصل دراسي', StudyPlan: 'خطة دراسية', StudyPlanCourse: 'مقرر ضمن خطة', SiteMedia: 'ملف وسائط بالموقع',
+  SiteContentItem: 'عنصر محتوى بالموقع', SiteEntry: 'مدخل بالموقع', SiteNews: 'خبر أو إعلان بالموقع', SiteTestimonial: 'شهادة بالموقع', SiteContactMessage: 'رسالة تواصل', SiteSetting: 'إعدادات الموقع',
+};
+export const entityLabel = (entity: string) => ENTITY[entity] ?? entity;
+
+const KEY: Record<string, string> = {
+  from: 'الحالة السابقة', to: 'الحالة الجديدة', status: 'الحالة', title: 'العنوان', nameAr: 'الاسم', name: 'الاسم', number: 'الرقم', universityId: 'الرقم الجامعي', kind: 'النوع', note: 'ملاحظة', reason: 'السبب',
+};
+export const detailKey = (key: string) => KEY[key] ?? key;
+
+export function parseDetails(details: string | null): Record<string, unknown> | string | null {
+  if (!details) return null;
+  try {
+    const value: unknown = JSON.parse(details);
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
+  } catch { /* سجلات قديمة نص عادي */ }
+  return details;
+}
+// قيم الحالات الشائعة بالتفاصيل (من/إلى) بالعربية.
+const VALUE: Record<string, string> = {
+  NEW: 'جديد', ASSIGNED: 'مُسند', IN_PROGRESS: 'قيد المعالجة', WAITING_COMPLETION: 'بانتظار استكمال', REFERRED: 'محال', ACCEPTED: 'مقبول', COMPLETED: 'مكتمل', REJECTED: 'مرفوض', CANCELLED: 'ملغى',
+  PUBLISHED: 'منشور', DRAFT: 'مسودة', ARCHIVED: 'مؤرشف', ACTIVE: 'نشط', REVOKED: 'ملغاة', READ: 'مقروءة', REPLIED: 'تمت المعالجة',
+  CONTINUING: 'مستمر', DEFERRED: 'مؤجل', WITHDRAWN: 'منسحب', DISMISSED: 'مفصول', GRADUATED: 'متخرج', DEREGISTERED: 'مشطوب', PENDING_REGISTRATION: 'بانتظار التسجيل',
+};
+export const detailValue = (value: unknown) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : (typeof value === 'string' && VALUE[value]) || String(value));
+
+// اسم العنصر المتأثر من التفاصيل إن وُجد (عنوان/اسم/رقم) بدل المعرّف الداخلي.
+export function subjectOf(details: string | null) {
+  const parsed = parseDetails(details);
+  if (!parsed || typeof parsed === 'string') return '';
+  for (const key of ['title', 'nameAr', 'name', 'number', 'universityId']) {
+    const value = parsed[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+
+// وصف مختصر: العملية، ثم الاسم، ثم الانتقال بين حالتين إن وُجد.
+export function summaryOf(action: string, details: string | null) {
+  const parsed = parseDetails(details);
+  const subject = subjectOf(details);
+  const change = parsed && typeof parsed === 'object' && parsed.from !== undefined && parsed.to !== undefined ? ` (من «${detailValue(parsed.from)}» إلى «${detailValue(parsed.to)}»)` : '';
+  return `${actionLabel(action)}${subject ? `: ${subject}` : ''}${change}`;
+}
