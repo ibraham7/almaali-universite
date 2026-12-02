@@ -38,27 +38,52 @@ export function SiteHeader() {
   );
 }
 
+// التذييل: أعمدة منظمة (الهوية والتواصل الاجتماعي | روابط الموقع | الخدمات | التواصل). الخدمات تتبدل حسب حالة الدخول.
 export function SiteFooter() {
   const { content } = useSiteContent();
   const { isAuthenticated } = useAuth();
   const s = content?.settings ?? {};
-  const secondary = siteNav(content).filter((item) => item.secondary);
-  const info = [s.contactAddress, s.contactPhone && <span key="p" dir="ltr">{s.contactPhone}</span>, s.contactEmail && <a key="e" href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a>].filter(Boolean);
+  const nav = siteNav(content);
+  const main = nav.filter((item) => !item.secondary);
+  const secondary = nav.filter((item) => item.secondary);
+  const contact = [
+    s.contactAddress && <li key="a"><span className="fi" aria-hidden>📍</span><span>{s.contactAddress}</span></li>,
+    s.contactPhone && <li key="p"><span className="fi" aria-hidden>📞</span><span dir="ltr">{s.contactPhone}</span></li>,
+    s.contactEmail && <li key="e"><span className="fi" aria-hidden>✉️</span><a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></li>,
+    s.contactHours && <li key="h"><span className="fi" aria-hidden>🕒</span><span>{s.contactHours}</span></li>,
+  ].filter(Boolean);
   return (
     <footer>
-      <div className="wrap">
-        <img className="flogo" src={SITE_LOGO_SM} alt="" /><br />
-        <b>{FULL_NAME}</b><br />
-        {info.map((part, index) => <span key={index}>{index > 0 && ' · '}{part}</span>)}
-        {s.contactHours && <><br />ساعات الدوام: {s.contactHours}</>}
-        <div className="flinks">
-          {secondary.map((item) => <Link key={item.to} to={item.to}>{item.label}</Link>)}
-          <Link to={isAuthenticated ? '/dashboard' : '/login'}>{isAuthenticated ? 'لوحة التحكم' : 'دخول الطلاب'}</Link>
-          {!isAuthenticated && <Link to="/signup">إنشاء حساب</Link>}
-          <Link to="/verify">التحقق من وثيقة</Link>
-          <Link to="/sitemap">خريطة الموقع</Link>
+      <div className="wrap fgrid">
+        <div className="fcol fbrand">
+          <img className="flogo" src={SITE_LOGO_SM} alt="" />
+          <b>{FULL_NAME}</b>
+          {s.tagline && <p>{s.tagline}</p>}
+          <SocialTags settings={s} />
         </div>
+        <nav className="fcol" aria-label="روابط الموقع">
+          <h4>روابط الموقع</h4>
+          <ul>{main.map((item) => <li key={item.to}><Link to={item.to}>{item.label}</Link></li>)}</ul>
+        </nav>
+        <nav className="fcol" aria-label="الخدمات والصفحات الإضافية">
+          <h4>الخدمات</h4>
+          <ul>
+            {secondary.map((item) => <li key={item.to}><Link to={item.to}>{item.label}</Link></li>)}
+            {isAuthenticated
+              ? <li><Link to="/dashboard">لوحة التحكم</Link></li>
+              : <><li><Link to="/login">دخول الطلاب</Link></li><li><Link to="/signup">إنشاء حساب</Link></li></>}
+            <li><Link to="/verify">التحقق من وثيقة</Link></li>
+            <li><Link to="/sitemap">خريطة الموقع</Link></li>
+          </ul>
+        </nav>
+        {contact.length > 0 && (
+          <div className="fcol">
+            <h4>تواصل معنا</h4>
+            <ul className="fcontact">{contact}</ul>
+          </div>
+        )}
       </div>
+      <div className="wrap fbottom">© {new Date().getFullYear()} {FULL_NAME}. جميع الحقوق محفوظة.</div>
     </footer>
   );
 }

@@ -9,7 +9,7 @@ export const SITE_KIND_LABEL: Record<SiteItemKind, string> = {
 // ما يعنيه «الحقل الإضافي» لكل نوع
 export const SITE_KIND_EXTRA: Partial<Record<SiteItemKind, string>> = { STAT: 'القيمة (مثل 12)', MILESTONE: 'السنة', GOAL: 'أيقونة (إيموجي مثل 🎓)', QUICK_LINK: 'الرابط (/news أو https://...)', ORG_NODE: 'تتبع لوحدة' };
 
-export interface SettingDef { key: string; group: 'home' | 'about' | 'admission' | 'contact' | 'sections'; label: string; max: number; multiline?: boolean; kind?: 'text' | 'url' | 'media' }
+export interface SettingDef { key: string; group: 'home' | 'about' | 'admission' | 'contact' | 'sections'; label: string; max: number; multiline?: boolean; kind?: 'text' | 'url' | 'media' | 'link' }
 export interface SiteItemRow { id: string; kind: SiteItemKind; title: string; text: string; extra: string | null; sortOrder: number; status: SiteStatus }
 export interface SiteNewsRow { id: string; type: 'NEWS' | 'ANNOUNCEMENT'; category: string; title: string; summary: string; body: string; coverMediaId: string | null; publishedAt: string | null; status: SiteStatus; createdAt: string }
 export interface SiteTestimonialRow { id: string; text: string; name: string; role: string; sortOrder: number; status: SiteStatus }
