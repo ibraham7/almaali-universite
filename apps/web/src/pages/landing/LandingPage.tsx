@@ -1,9 +1,35 @@
+import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
+import ContactMailIcon from '@mui/icons-material/ContactMail';
+import EventIcon from '@mui/icons-material/Event';
+import EventNoteIcon from '@mui/icons-material/EventNote';
+import GroupsIcon from '@mui/icons-material/Groups';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import LinkIcon from '@mui/icons-material/Link';
+import NewspaperIcon from '@mui/icons-material/Newspaper';
+import SchoolIcon from '@mui/icons-material/School';
+import ScienceIcon from '@mui/icons-material/Science';
+import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import { siteMediaUrl, useSiteContent } from '../../api/site';
 import { SiteShell } from '../site/siteTheme';
 import { AboutBlocks, AnnRow, CollegeCard, EventCard, NewsCard } from '../site/siteParts';
 import { CountNum, TestimonialSlider } from '../site/siteFx';
 import { FULL_NAME, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
+
+// أيقونة الرابط السريع: تُستنتج من المسار أو من العنوان، وإلا أيقونة رابط عامة.
+function quickIcon(title: string, path: string): ReactElement {
+  const key = `${path} ${title}`;
+  if (/college|كلي|اختصاص/i.test(key)) return <SchoolIcon />;
+  if (/news|خبر|إعلان/i.test(key)) return <NewspaperIcon />;
+  if (/admission|signup|تسجيل|قبول/i.test(key)) return <EventNoteIcon />;
+  if (/life|campus|حياة|طلاب/i.test(key)) return <GroupsIcon />;
+  if (/event|فعال/i.test(key)) return <EventIcon />;
+  if (/research|بحث/i.test(key)) return <ScienceIcon />;
+  if (/alumni|graduate|خريج/i.test(key)) return <WorkspacePremiumIcon />;
+  if (/contact|اتصل|تواصل/i.test(key)) return <ContactMailIcon />;
+  if (/about|نحن|نبذة/i.test(key)) return <InfoOutlinedIcon />;
+  return <LinkIcon />;
+}
 
 // الصفحة الرئيسية بنفس بنية التصميم المرجعي: هيرو، أرقام عائمة، نبذة وكلمة الرئيس، كليات، فعاليات قادمة، أخبار، إعلانات،
 // شهادات (سلايدر)، دعوة للتسجيل، روابط سريعة. كل ما يأتي من لوحة الموقع، والقسم بلا بيانات يُخفى.
@@ -120,8 +146,8 @@ export default function LandingPage() {
           <h2>روابط سريعة</h2>
           <div className="quick">
             {quick.map((link) => link.extra?.startsWith('/')
-              ? <Link key={link.title} className="btn ghost" to={link.extra}>{link.title}</Link>
-              : <a key={link.title} className="btn ghost" href={link.extra ?? '#'} target="_blank" rel="noopener noreferrer">{link.title}</a>)}
+              ? <Link key={link.title} className="qk" to={link.extra}>{quickIcon(link.title, link.extra)}<span>{link.title}</span></Link>
+              : <a key={link.title} className="qk" href={link.extra ?? '#'} target="_blank" rel="noopener noreferrer">{quickIcon(link.title, link.extra ?? '')}<span>{link.title}</span></a>)}
           </div>
         </div></section>
       )}
