@@ -28,15 +28,27 @@ export class AuditLogsController {
     private readonly auditLogsService: AuditLogsService,
   ) { }
 
+  @Get('actions')
+  actions() {
+    return this.auditLogsService.actions();
+  }
+
   @Get()
-  findAll(@Query('page') page?: string) {
+  findAll(
+    @Query('page') page?: string,
+    @Query('q') q?: string,
+    @Query('action') action?: string,
+    @Query('user') user?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     const parsedPage = Number(page);
     const pageNumber =
       Number.isSafeInteger(parsedPage) && parsedPage > 0
         ? parsedPage
         : 1;
 
-    return this.auditLogsService.findAll(pageNumber);
+    return this.auditLogsService.findAll(pageNumber, { q, action, user, from, to });
   }
 
   @Get(':entity/:entityId')
