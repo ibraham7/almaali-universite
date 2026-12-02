@@ -34,7 +34,7 @@ export class SitePublicService {
   }
 
   async content() {
-    const [settings, items, testimonials, news, announcements, profiles, colleges, entryCounts, nextEvent] = await Promise.all([
+    const [settings, items, testimonials, news, announcements, profiles, colleges, entryCounts, nextEvent, studentCounts] = await Promise.all([
       this.prisma.siteSetting.findMany(),
       this.prisma.siteContentItem.findMany({ where: { status: 'PUBLISHED' }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], select: { id: true, kind: true, title: true, text: true, extra: true } }),
       this.prisma.siteTestimonial.findMany({ where: { status: 'PUBLISHED' }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], select: { text: true, name: true, role: true } }),
@@ -47,6 +47,8 @@ export class SitePublicService {
       }),
       this.prisma.siteEntry.groupBy({ by: ['kind'], where: { status: 'PUBLISHED' }, _count: { _all: true } }),
       this.prisma.siteEntry.findMany({ where: { status: 'PUBLISHED', kind: 'EVENT', OR: [{ startsAt: { gte: new Date() } }, { endsAt: { gte: new Date() } }] }, orderBy: { startsAt: 'asc' }, take: 3, select: ENTRY_CARD }),
+      // أرقام الجامعة تُسحب من النظام الأكاديمي (طلاب دارسون وخريجون)
+      this.prisma.student.groupBy({ by: ['status'], where: { status: { in: ['CONTINUING', 'GRADUATED'] } }, _count: { _all: true } }),
     ]);
     const values: Record<string, string> = {};
     for (const row of settings) if (PUBLIC_SETTING_KEYS.has(row.key) && row.value.trim()) values[row.key] = row.value;
@@ -62,9 +64,20 @@ export class SitePublicService {
           programs: department.programs.filter((program) => profile('PROGRAM', program.id)?.isVisible !== false).map((program) => ({ nameAr: program.nameAr, summary: profile('PROGRAM', program.id)?.summary ?? '' })),
         })),
       }));
+    // أرقام الجامعة: الطلاب الدارسون والخريجون والكليات والاختصاصات (الظاهرة بالموقع) تلقائيًا من النظام، ولا يظهر الرقم الصفري.
+    // ما أضافته الإدارة يدويًا من «أرقام الجامعة» (غير هذه الأربعة) يُلحق بها.
+    const studentCount = (status: string) => studentCounts.find((row) => row.status === status)?._count._all ?? 0;
+    const programCount = visibleColleges.reduce((sum, college) => sum + college.departments.reduce((inner, department) => inner + department.programs.length, 0), 0);
+    const autoStats = [
+      { title: 'الطلاب الدارسون', text: '', extra: String(studentCount('CONTINUING')) },
+      { title: 'الخريجون', text: '', extra: String(studentCount('GRADUATED')) },
+      { title: 'الكليات', text: '', extra: String(visibleColleges.length) },
+      { title: 'الاختصاصات', text: '', extra: String(programCount) },
+    ].filter((stat) => stat.extra !== '0');
+    const autoTitles = new Set(['الطلاب الدارسون', 'الخريجون', 'الكليات', 'الاختصاصات']);
     return {
       settings: values,
-      stats: this.items(items, 'STAT'), values: this.items(items, 'VALUE'), goals: this.items(items, 'GOAL'), milestones: this.items(items, 'MILESTONE'),
+      stats: [...autoStats, ...this.items(items, 'STAT').filter((stat) => !autoTitles.has(stat.title))], values: this.items(items, 'VALUE'), goals: this.items(items, 'GOAL'), milestones: this.items(items, 'MILESTONE'),
       admissionSteps: this.items(items, 'ADMISSION_STEP'), faq: this.items(items, 'FAQ'), newsCategories: this.items(items, 'NEWS_CATEGORY').map((row) => row.title),
       entryCounts: Object.fromEntries(entryCounts.map((row) => [row.kind, row._count._all])), upcomingEvents: nextEvent.map(card), orgTree: this.orgTree(items), quickLinks: this.items(items, 'QUICK_LINK'),
       colleges: visibleColleges, testimonials, latestNews: news, latestAnnouncements: announcements,

@@ -88,6 +88,7 @@ export function ItemsTab({ kind: fixedKind }: { kind?: SiteItemKind } = {}) {
   return (
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+      {kind === 'STAT' && <Alert severity="info">الطلاب الدارسون والخريجون والكليات والاختصاصات تُسحب تلقائيًا من النظام الأكاديمي وتتحدث مع أي تغيير بالبيانات، فلا تُدخل هذه الأرقام هنا. أي رقم آخر تضيفه هنا يظهر بعدها.</Alert>}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         {fixedKind
           ? <Typography sx={{ fontWeight: 700 }}>{SITE_KIND_LABEL[kind]}</Typography>

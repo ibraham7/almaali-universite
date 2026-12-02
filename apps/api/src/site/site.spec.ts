@@ -25,6 +25,7 @@ function db(over: Record<string, any> = {}) {
     siteEntry: { groupBy: vi.fn().mockResolvedValue([]), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), findFirst: vi.fn().mockResolvedValue(null), findUnique: vi.fn().mockResolvedValue({ id: 'e1', kind: 'EVENT', status: 'DRAFT', publishedAt: null, title: 'فعالية', startsAt: null, endsAt: null }), create: vi.fn(async ({ data }: any) => ({ id: 'e1', ...data })), update: vi.fn(async ({ data }: any) => ({ id: 'e1', ...data })), delete: vi.fn().mockResolvedValue({}) },
     siteContactMessage: { create: vi.fn().mockResolvedValue({}) },
     college: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn().mockResolvedValue({ id: 'c1' }) },
+    student: { groupBy: vi.fn().mockResolvedValue([]) },
     department: { findUnique: vi.fn() }, program: { findUnique: vi.fn() },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
     ...over,
@@ -296,5 +297,24 @@ describe('site entries (events, research, graduates, campus)', () => {
     const content: any = await new SitePublicService(prisma as PrismaService).content();
     expect(content.orgTree).toEqual([{ name: 'الرئيس', role: '', children: [{ name: 'النائب', role: '', children: [] }] }]);
     expect(content.quickLinks).toEqual([{ title: 'الأخبار', text: '', extra: '/news' }]);
+  });
+});
+
+describe('public site statistics come from the academic system', () => {
+  it('students, graduates, visible colleges and programs are computed; zero is hidden; manual extras are appended; old duplicates dropped', async () => {
+    const prisma = db();
+    prisma.student.groupBy.mockResolvedValue([{ status: 'CONTINUING', _count: { _all: 120 } }, { status: 'GRADUATED', _count: { _all: 45 } }]);
+    prisma.college.findMany.mockResolvedValue([{ id: 'c1', nameAr: 'كلية', departments: [{ id: 'd1', nameAr: 'قسم', programs: [{ id: 'p1', nameAr: 'ب1', level: 'BACHELOR' }, { id: 'p2', nameAr: 'ب2', level: 'BACHELOR' }] }] }]);
+    prisma.siteAcademicProfile.findMany.mockResolvedValue([{ kind: 'COLLEGE', refId: 'c1', isVisible: true, summary: '', mediaId: null, sortOrder: 1 }]);
+    prisma.siteContentItem.findMany.mockResolvedValue([
+      { id: 'i1', kind: 'STAT', title: 'الخريجون', text: '', extra: '9999' },
+      { id: 'i2', kind: 'STAT', title: 'أعضاء الهيئة التدريسية', text: '', extra: '30' },
+    ]);
+    const content: any = await new SitePublicService(prisma as PrismaService).content();
+    expect(content.stats).toEqual([
+      { title: 'الطلاب الدارسون', text: '', extra: '120' }, { title: 'الخريجون', text: '', extra: '45' },
+      { title: 'الكليات', text: '', extra: '1' }, { title: 'الاختصاصات', text: '', extra: '2' },
+      { title: 'أعضاء الهيئة التدريسية', text: '', extra: '30' },
+    ]);
   });
 });
