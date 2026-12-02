@@ -44,7 +44,7 @@ export default function AffairsPage() {
         {current.id === 'settings' && <AffairsSettingsTab role={role} />}
         {current.id === 'referrals' && <AffairsReferralsTab role={role} />}
         {current.id === 'stuck' && <AffairsStuckTab role={role} />}
-        {current.id === 'services' && <AffairsServicesTab />}
+        {current.id === 'services' && <AffairsServicesTab role={role} />}
         {current.id === 'staff' && <AffairsStaffTab role={role} />}
         {current.id === 'operations' && <AffairsOperationsTab />}
       </Box>

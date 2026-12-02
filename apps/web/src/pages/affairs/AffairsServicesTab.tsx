@@ -6,7 +6,9 @@ import { OUTCOME_SERVICE_LABEL, SERVICE_CHANNEL_LABEL, errorText } from './affai
 type Form = { id?: string; code: string; nameAr: string; description: string; expectedDays: string; specialization: string; channel: string; outcome: string; attachmentsNote: string; feeNote: string; workflowNote: string; requiredData: string; documentTypeId: string };
 const EMPTY: Form = { code: '', nameAr: '', description: '', expectedDays: '5', specialization: '', channel: 'BOTH', outcome: 'NONE', attachmentsNote: '', feeNote: '', workflowNote: '', requiredData: '', documentTypeId: '' };
 
-export default function AffairsServicesTab() {
+// مدير النظام يطّلع على الخدمات فقط؛ الإضافة والتعديل والتفعيل لموظفي الوحدة ومدير الوحدة.
+export default function AffairsServicesTab({ role }: { role: string }) {
+  const canEdit = role !== 'SYSTEM_ADMIN';
   const [items, setItems] = useState<AffairsServiceItem[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState('');
@@ -42,8 +44,8 @@ export default function AffairsServicesTab() {
   return (
     <Stack spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Alert severity="info" sx={{ flex: 1, me: 2 }}>الخدمات لا تُحذف، يمكن إيقافها فقط.</Alert>
-        <Button variant="contained" onClick={() => { setDialogError(''); setForm(EMPTY); }}>إضافة خدمة</Button>
+        <Alert severity="info" sx={{ flex: 1, me: 2 }}>{canEdit ? 'الخدمات لا تُحذف، يمكن إيقافها فقط.' : 'اطلاع فقط: إضافة الخدمات وتعديلها وتفعيلها لموظفي شؤون الطلاب ومدير الوحدة.'}</Alert>
+        {canEdit && <Button variant="contained" onClick={() => { setDialogError(''); setForm(EMPTY); }}>إضافة خدمة</Button>}
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
@@ -61,10 +63,10 @@ export default function AffairsServicesTab() {
                 <TableCell>{item.expectedDays} أيام</TableCell>
                 <TableCell>{item.specialization ?? '—'}</TableCell>
                 <TableCell>
-                  <Switch checked={item.isActive} onChange={() => void toggle(item)} slotProps={{ input: { 'aria-label': `تفعيل ${item.nameAr}` } }} />
+                  <Switch checked={item.isActive} disabled={!canEdit} onChange={() => void toggle(item)} slotProps={{ input: { 'aria-label': `تفعيل ${item.nameAr}` } }} />
                   <Chip size="small" label={item.isActive ? 'فعّالة' : 'متوقفة'} color={item.isActive ? 'success' : 'default'} />
                 </TableCell>
-                <TableCell><Button size="small" onClick={() => { setDialogError(''); setForm({ id: item.id, code: item.code, nameAr: item.nameAr, description: item.description ?? '', expectedDays: String(item.expectedDays), specialization: item.specialization ?? '', channel: item.channel, outcome: item.outcome, attachmentsNote: item.attachmentsNote ?? '', feeNote: item.feeNote ?? '', workflowNote: item.workflowNote ?? '', requiredData: item.requiredData ?? '', documentTypeId: item.documentTypeId ?? '' }); }}>تعديل</Button></TableCell>
+                <TableCell>{canEdit && <Button size="small" onClick={() => { setDialogError(''); setForm({ id: item.id, code: item.code, nameAr: item.nameAr, description: item.description ?? '', expectedDays: String(item.expectedDays), specialization: item.specialization ?? '', channel: item.channel, outcome: item.outcome, attachmentsNote: item.attachmentsNote ?? '', feeNote: item.feeNote ?? '', workflowNote: item.workflowNote ?? '', requiredData: item.requiredData ?? '', documentTypeId: item.documentTypeId ?? '' }); }}>تعديل</Button>}</TableCell>
               </TableRow>
             ))}
           </TableBody>
