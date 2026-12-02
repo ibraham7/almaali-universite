@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import ContactMailIcon from '@mui/icons-material/ContactMail';
 import EventIcon from '@mui/icons-material/Event';
@@ -15,6 +15,76 @@ import { SiteShell } from '../site/siteTheme';
 import { AboutBlocks, AnnRow, CollegeCard, EventCard, NewsCard } from '../site/siteParts';
 import { CountNum, TestimonialSlider } from '../site/siteFx';
 import { FULL_NAME, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
+
+// سلايدر الرئيسية: الشريحة الأولى هي الهيرو (children)، والبقية من إعدادات الموقع. تبديل تلقائي يتوقف عند المرور/التركيز، وتمرير باللمس وأسهم.
+interface SlideData { image?: string; title: string; text: string; btn: string; link: string }
+const SLIDE_MS = 7000;
+const safeLink = (link: string) => (/^\/(?!\/)[^\s]*$/.test(link) || /^https:\/\/[^\s]+$/i.test(link) ? link : '');
+
+function HeroSlider({ slides, children, firstStyle, firstShade }: { slides: SlideData[]; children: ReactElement; firstStyle: CSSProperties; firstShade: boolean }) {
+  const total = slides.length + 1;
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const go = useCallback((next: number) => setIndex(((next % total) + total) % total), [total]);
+
+  useEffect(() => {
+    if (total < 2 || paused || reduce) return undefined;
+    const timer = window.setTimeout(() => setIndex((current) => (current + 1) % total), SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [index, paused, total, reduce]);
+
+  const first = index === 0;
+  return (
+    <section
+      className={`hero hero-slider${total > 1 ? ' multi' : ''}`}
+      aria-roledescription="carousel"
+      aria-label="الشرائح الرئيسية"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setPaused(true); }}
+      onTouchEnd={(event) => {
+        if (touchX.current !== null) { const dx = event.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1)); }
+        touchX.current = null; setPaused(false);
+      }}
+      onKeyDown={(event) => { if (event.key === 'ArrowLeft') go(index + 1); if (event.key === 'ArrowRight') go(index - 1); }}
+    >
+      <div className={`hs hs-first${first ? ' on' : ''}`} aria-hidden={!first} {...(!first ? { inert: true } : {})} style={firstStyle}>{firstShade && <i className="hero-shade" aria-hidden />}{children}</div>
+      {slides.map((slide, i) => {
+        const on = index === i + 1;
+        const href = safeLink(slide.link);
+        const external = href.startsWith('https://');
+        return (
+          <div key={i} className={`hs plain${on ? ' on' : ''}`} aria-hidden={!on} {...(!on ? { inert: true } : {})}
+            style={slide.image ? { backgroundImage: `url("${slide.image}")` } : { backgroundImage: 'linear-gradient(135deg,#0b2f68,#12489a 55%,#2f6fd0)' }}>
+            <i className="hero-shade" aria-hidden />
+            <div className="wrap">
+              <div className="hero-txt">
+                {slide.title && <h2 className="hs-title">{slide.title}</h2>}
+                {slide.text && <p>{slide.text}</p>}
+                {slide.btn && href && (external
+                  ? <a className="btn" href={href} target="_blank" rel="noopener noreferrer">{slide.btn}</a>
+                  : <Link className="btn" to={href}>{slide.btn}</Link>)}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {total > 1 && (
+        <>
+          <button type="button" className="hs-nav prev" aria-label="الشريحة السابقة" onClick={() => go(index - 1)}>›</button>
+          <button type="button" className="hs-nav next" aria-label="الشريحة التالية" onClick={() => go(index + 1)}>‹</button>
+          <div className="hs-dots" role="tablist" aria-label="اختيار الشريحة">
+            {Array.from({ length: total }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`شريحة ${i + 1}`} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 // أيقونة الرابط السريع: تُستنتج من المسار أو من العنوان، وإلا أيقونة رابط عامة.
 function quickIcon(title: string, path: string): ReactElement {
@@ -50,11 +120,19 @@ export default function LandingPage() {
   const heroImage = s.heroImageId ? siteMediaUrl(s.heroImageId) : undefined;
   const hasAboutBlocks = Boolean(s.aboutIntro || (s.presidentWord ?? '').trim());
   const lead = [s.tagline, s.heroText].filter(Boolean);
+  // شرائح إضافية من لوحة الموقع (الشريحة الأولى هي الهيرو). الشريحة تُعرض إن كان لها صورة أو عنوان.
+  const slides: SlideData[] = [2, 3, 4].map((n) => ({
+    image: s[`heroSlide${n}ImageId`] ? siteMediaUrl(s[`heroSlide${n}ImageId`]) : undefined,
+    title: s[`heroSlide${n}Title`] ?? '',
+    text: s[`heroSlide${n}Text`] ?? '',
+    btn: s[`heroSlide${n}Btn`] ?? '',
+    link: s[`heroSlide${n}Link`] ?? '',
+  })).filter((slide) => slide.image || slide.title);
+  const firstBackground = heroImage ? { backgroundImage: `url("${heroImage}")` } : { backgroundImage: 'linear-gradient(135deg,#0b2f68,#12489a 55%,#2f6fd0)' };
 
   return (
     <SiteShell title={FULL_NAME}>
-      <section className="hero" style={heroImage ? { backgroundImage: `url("${heroImage}")` } : { backgroundImage: 'linear-gradient(135deg,#0b2f68,#12489a 55%,#2f6fd0)' }}>
-        {heroImage && <i className="hero-shade" aria-hidden />}
+      <HeroSlider slides={slides} firstStyle={firstBackground} firstShade={Boolean(heroImage)}>
         <div className="wrap">
           <div className="hero-txt">
             <span className="chip">أهلاً بك في</span>
@@ -77,7 +155,7 @@ export default function LandingPage() {
             <div className="hero-card"><img src={SITE_LOGO} alt="شعار الجامعة" /></div>
           </div>
         </div>
-      </section>
+      </HeroSlider>
 
       {stats.length > 0 && (
         <section className="floatstats"><div className="wrap"><div className="grid">

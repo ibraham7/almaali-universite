@@ -33,6 +33,7 @@ export class SiteAdminService {
       if (raw.length > def.max) throw new BadRequestException(`«${def.label}» أطول من ${def.max} حرفًا.`);
       const value = raw.trim();
       if (value && def.kind === 'url' && !/^https:\/\/[^\s]+$/i.test(value)) throw new BadRequestException(`«${def.label}» يجب أن يكون رابط https.`);
+      if (value && def.kind === 'link' && !(/^\/(?!\/)[^\s]*$/.test(value) || /^https:\/\/[^\s]+$/i.test(value))) throw new BadRequestException(`«${def.label}» يجب أن يبدأ بـ / (صفحة داخلية) أو https://`);
       if (value && def.key === 'contactEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new BadRequestException('البريد الإلكتروني غير صالح.');
       if (value && def.kind === 'media') await this.media.assertImage(value);
     }

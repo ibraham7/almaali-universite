@@ -1,10 +1,18 @@
 // الموقع التعريفي: مفاتيح النصوص المفردة المسموحة (أي مفتاح غيرها يُرفض) وحدودها.
-export interface SettingDef { key: string; group: 'home' | 'about' | 'admission' | 'contact' | 'sections'; label: string; max: number; multiline?: boolean; kind?: 'text' | 'url' | 'media' }
+export interface SettingDef { key: string; group: 'home' | 'about' | 'admission' | 'contact' | 'sections'; label: string; max: number; multiline?: boolean; kind?: 'text' | 'url' | 'media' | 'link' }
 
 export const SETTING_DEFS: SettingDef[] = [
   { key: 'tagline', group: 'home', label: 'الشعار النصي تحت اسم الجامعة', max: 200 },
   { key: 'heroImageId', group: 'home', label: 'صورة خلفية الرئيسية (معرّف ملف من الوسائط)', max: 60, kind: 'media' },
   { key: 'heroText', group: 'home', label: 'نص الصفحة الرئيسية', max: 600, multiline: true },
+  // شرائح إضافية لسلايدر الرئيسية (الشريحة الأولى هي الهيرو أعلاه). الشريحة بلا صورة وعنوان لا تُعرض.
+  ...[2, 3, 4].flatMap((n): SettingDef[] => [
+    { key: `heroSlide${n}ImageId`, group: 'home', label: `سلايدر الرئيسية، شريحة ${n}: الصورة (معرّف ملف من الوسائط)`, max: 60, kind: 'media' },
+    { key: `heroSlide${n}Title`, group: 'home', label: `سلايدر الرئيسية، شريحة ${n}: العنوان`, max: 100 },
+    { key: `heroSlide${n}Text`, group: 'home', label: `سلايدر الرئيسية، شريحة ${n}: الرسالة المختصرة`, max: 240, multiline: true },
+    { key: `heroSlide${n}Btn`, group: 'home', label: `سلايدر الرئيسية، شريحة ${n}: نص الزر`, max: 40 },
+    { key: `heroSlide${n}Link`, group: 'home', label: `سلايدر الرئيسية، شريحة ${n}: رابط الزر (صفحة داخلية مثل /admission أو رابط https)`, max: 300, kind: 'link' },
+  ]),
   { key: 'aboutIntro', group: 'about', label: 'نبذة عن الجامعة', max: 3000, multiline: true },
   { key: 'aboutImageId', group: 'about', label: 'صورة النبذة (معرّف ملف من الوسائط)', max: 60, kind: 'media' },
   { key: 'vision', group: 'about', label: 'الرؤية', max: 1500, multiline: true },
