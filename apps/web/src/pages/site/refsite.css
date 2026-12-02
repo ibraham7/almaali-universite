@@ -598,3 +598,124 @@
 
 /* ===== خفّة: الحركة الدائمة تتوقف خارج الشاشة (بدون أي تغيير بالشكل) ===== */
 .rs .off,.rs .off *,.rs .off::before,.rs .off::after,.rs .off *::before,.rs .off *::after{animation-play-state:paused!important}
+
+/* ===== لوحة ألوان هادئة (v2): كحلي / أزرق / أزرق فاتح / عاجي، والذهبي «لمسة» فقط ===== */
+/* الذهبي لا يظهر بالشعار، فصار حافة رفيعة منحنية بالبطاقات وخطوطاً صغيرة، لا أزرار ولا نصوص ذهبية. */
+.rs{--a:#5f95e8;--g:#c9a24f;--g2:#dcc07a;--gd:#a98433;--ivory:#faf8f2;--ivory2:#f3efe4;--bg:#faf8f2;--gedge:rgba(201,162,79,.85);--gold-grad:linear-gradient(135deg,#d9bd78,#c9a24f 55%,#a98433);--blue-grad:linear-gradient(135deg,#2f74e0 0%,#1a55af 45%,#0d3767 100%)}
+.rs section.block:nth-of-type(even){background:linear-gradient(180deg,var(--ivory2),var(--ivory))}
+
+/* الهيدر والأزرار: أزرق بنص أبيض */
+.rs header.top .wrap{border-color:rgba(201,162,79,.28)}
+.rs nav.menu a:hover{background:#e8effa;color:var(--p)}
+.rs nav.menu a.on{background:var(--blue-grad);color:#fff;box-shadow:none}
+.rs nav.menu a.login,.rs .hlogin{background:var(--blue-grad);color:#fff;box-shadow:inset 0 -2px 0 var(--g)}
+.rs nav.menu a.login:hover,.rs .hlogin:hover{background:var(--blue-grad);color:#fff;filter:brightness(1.08)}
+.rs .btn{background:var(--blue-grad);color:#fff;box-shadow:0 8px 20px rgba(18,72,154,.28)}
+.rs .btn.ghost{background:#fff;color:var(--p);border:1px solid #d3deee;box-shadow:none}
+.rs .btn.ghost:hover,.rs .quick .btn:hover{background:var(--p);color:#fff}
+.rs .back{background:#e8effa;color:var(--p)}
+.rs #totop{background:var(--blue-grad);color:#fff;border:2px solid rgba(201,162,79,.8)}
+.rs #totop:hover{background:var(--a);color:#fff}
+.rs #progress{background:linear-gradient(90deg,#2f74e0,#5f95e8)}
+
+/* الهيرو */
+.rs .hero .chip{border-color:rgba(255,255,255,.35);color:#fff}
+.rs .hero h1 span{background:linear-gradient(90deg,#cfe0fb,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rs .hero .btn:not(.alt){background:#fff;color:var(--p);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.rs .hero .btn.alt{border-color:rgba(255,255,255,.7);color:#fff}
+.rs .hero .btn.alt:hover{background:rgba(255,255,255,.14)}
+.rs .halo .glow{background:radial-gradient(circle,rgba(169,195,238,.32),rgba(169,195,238,0) 68%)}
+.rs .halo .r1{border-color:rgba(169,195,238,.8)}
+.rs .hero-art:hover .halo .r1{border-color:#fff}
+.rs .halo .r2{background:conic-gradient(rgba(255,255,255,0),rgba(255,255,255,.9) 16%,rgba(255,255,255,0) 34%,rgba(169,195,238,0) 52%,rgba(169,195,238,.9) 68%,rgba(169,195,238,0) 86%)}
+.rs .halo .pl{border-color:rgba(169,195,238,.5)}
+.rs .halo .bu{border-color:#fff}
+.rs .halo .orbit b{background:linear-gradient(135deg,#fff,#e3cf94);box-shadow:0 0 14px 4px rgba(227,207,148,.7)}
+
+/* العناوين: خط ذهبي رفيع وهادئ */
+.rs section.block h2::after{background:linear-gradient(90deg,var(--gd),var(--g2))}
+.rs .hero ~ section.block .wrap > h2::before,.rs .hero ~ section.block .wrap > h2.rv::after,.rs .hero ~ section.block .wrap > h2.rv.in::after,.rs .hero ~ section.block .wrap > h2::after{height:2px;background:linear-gradient(90deg,transparent,rgba(201,162,79,.7))}
+.rs .hero ~ section.block .wrap > h2::before{background:linear-gradient(270deg,transparent,rgba(201,162,79,.7))}
+.rs .hero ~ section.block.dark .wrap > h2::before,.rs .hero ~ section.block.dark .wrap > h2::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55))}
+.rs .hero ~ section.block.dark .wrap > h2::before{background:linear-gradient(270deg,transparent,rgba(255,255,255,.55))}
+.rs .page-title h1{background:none;color:#fff;-webkit-text-fill-color:#fff}
+.rs .page-title::before{height:3px;background:linear-gradient(90deg,transparent,var(--g),transparent)}
+
+/* البطاقات: بيضاء بحافة ذهبية منحنية رفيعة (أسفل ويسار) */
+.rs .card:not(.ov),.rs .vmc,.rs .goal,.rs .step,.rs .dep,.rs .quote,.rs .floatstats .st,.rs .annrow,.rs .quick .qk{border:1px solid rgba(18,72,154,.06);border-left:2px solid var(--gedge);border-bottom:3px solid var(--gedge)}
+.rs .annrow{border-inline-start:5px solid var(--a)}
+.rs .floatstats .st::before{display:none}
+.rs .card:hover{box-shadow:0 16px 38px rgba(18,72,154,.18)}
+.rs .card:hover h3,.rs .annrow:hover .ad-t strong,.rs .nd:hover b{color:var(--p)}
+.rs .card.ov:hover h3{color:#fff}
+.rs .tag{background:#e8effa;color:var(--p)}
+.rs .tag.up,.rs .card.ov .badge.up{background:var(--a);color:#fff}
+.rs .card.ov .tag{background:rgba(255,255,255,.2);color:#fff}
+.rs .gi{background:linear-gradient(135deg,#e8effa,#d3e2f8)}
+.rs .sn{background:var(--blue-grad);color:#fff}
+.rs .ad-d{background:var(--blue-grad);color:#fff;box-shadow:none}
+.rs .ad-go{color:var(--a)}
+.rs .quote::before{color:var(--a)}
+
+/* تبويبات وشارات */
+.rs .tabs button{border-color:#d3deee}
+.rs .tabs button:hover{background:#e8effa}
+.rs .tabs button.on,.rs .tabs button[aria-selected="true"]{background:var(--blue-grad);color:#fff;border-color:var(--p)}
+.rs .seg{background:#e8effa}
+.rs .seg a.on{background:var(--blue-grad);color:#fff;box-shadow:0 6px 16px rgba(18,72,154,.28)}
+.rs .chip2{background:#e8effa;color:var(--p)}
+.rs .chip2:hover{background:var(--p);color:#fff}
+
+/* قوائم وجدول زمني وتفاصيل */
+.rs ul.chk li::before{background:var(--a);color:#fff}
+.rs .timeline{border-inline-start:3px solid #d3e2f8}
+.rs .timeline b{color:var(--p)}
+.rs details{border:1px solid rgba(18,72,154,.08)}
+.rs details[open]{border-color:var(--a)}
+.rs .link,.rs .meta a{color:var(--p)}
+.rs .hint{color:var(--m)}
+.rs .pname{color:var(--p)}
+.rs .pres .sp-txt{border:1px solid rgba(18,72,154,.08);border-inline-start:5px solid var(--a)}
+.rs .sp-img img{border:3px solid #fff;box-shadow:0 20px 44px rgba(18,72,154,.22)}
+.rs iframe.map{border:2px solid rgba(18,72,154,.12)}
+.rs .gallery img:hover{box-shadow:0 14px 28px rgba(18,72,154,.22)}
+.rs .lb .cnt{background:rgba(255,255,255,.2)}
+.rs .search{border-color:#d3deee}
+.rs .search:focus,.rs form.f input:focus,.rs form.f textarea:focus{border-color:var(--a);box-shadow:0 0 0 4px rgba(95,149,232,.2)}
+.rs form.f input,.rs form.f textarea,.rs form.f select{border-color:#d9e2f0}
+
+/* الهيكل التنظيمي */
+.rs .nd{border-color:#d3e2f8}
+.rs .nd.l0{border-color:#0b2f68}
+.rs .nd.l0 b{color:#fff}
+.rs .nd.l1{background:#e8effa;border-color:var(--a)}
+.rs .nd.l2{background:var(--ivory);border-color:#eadfc2}
+.rs .tree li::before,.rs .tree li::after,.rs .tree ul ul::before{border-color:#b9c9e3!important}
+
+/* الشهادات والدعوة: أزرق وأبيض بدون ذهبي */
+.rs section.block.dark{border:0}
+.rs section.block.dark .quote{border:1px solid rgba(255,255,255,.18)}
+.rs .tq{color:#a9c3ee}
+.rs .tav{background:linear-gradient(135deg,#fff,#cfe0fb);color:var(--p);box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+@keyframes ring{50%{box-shadow:0 0 0 10px rgba(255,255,255,.08)}}
+.rs .tbar i,.rs .tdots button.on{background:#fff}
+.rs .tnav>button{border-color:rgba(255,255,255,.45)}
+.rs .tnav>button:hover{background:#fff;color:var(--p)}
+.rs .tslide[data-pos="0"]{border-color:rgba(255,255,255,.35)}
+.rs .tby small{color:#c4d6f3}
+.rs section.block .cta{border:0;outline:2px dashed rgba(255,255,255,.3);outline-offset:-14px}
+.rs section.block .cta .btn{background:#fff;color:var(--p);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.rs .cta-ic{background:rgba(255,255,255,.18)}
+@keyframes pulseG{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}70%{box-shadow:0 0 0 18px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+
+/* الفوتر: خط ذهبي رفيع فقط */
+.rs footer{border-top:3px solid var(--g)}
+.rs footer a,.rs footer h3,.rs footer b{color:#fff}
+.rs footer .flogo{box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+
+/* روابط سريعة: بطاقات بأيقونة (حافة ذهبية رفيعة) */
+.rs .quick:has(.qk){display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.rs .quick .qk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:16px;background:#fff;border-radius:22px;color:var(--p);font-weight:700;box-shadow:0 8px 24px rgba(18,72,154,.09);transition:transform .25s,box-shadow .25s}
+.rs .quick .qk svg{font-size:2rem;color:var(--p);transition:transform .25s,color .25s}
+.rs .quick .qk:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(18,72,154,.18)}
+.rs .quick .qk:hover svg{transform:scale(1.12);color:var(--a)}
