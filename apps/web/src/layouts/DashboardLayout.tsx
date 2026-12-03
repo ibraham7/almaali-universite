@@ -39,6 +39,7 @@ import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
@@ -88,7 +89,7 @@ interface NavigationItem {
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/audit-logs'] },
@@ -229,6 +230,13 @@ const navigationItems: NavigationItem[] = [
       'REGISTRAR',
       'SYSTEM_ADMIN',
     ],
+  },
+
+  {
+    label: 'الإعدادات الأكاديمية',
+    path: '/academic-settings',
+    icon: <TuneRoundedIcon />,
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN'],
   },
 
   {

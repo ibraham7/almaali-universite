@@ -27,6 +27,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { StudyPlansModule } from './study-plans/study-plans.module.js';
 import { StudyPlanCoursesModule } from './study-plan-courses/study-plan-courses.module.js';
 import { GradeScalesModule } from './grade-scales/grade-scales.module.js';
+import { AcademicSettingsModule } from './academic-settings/academic-settings.module.js';
 import { CourseResultsModule } from './course-results/course-results.module.js';
 import { EnrollmentMessagesModule } from './enrollment-messages/enrollment-messages.module.js';
 import { SupportTicketsModule } from './support-tickets/support-tickets.module.js';
@@ -59,6 +60,7 @@ import { SiteModule } from './site/site.module.js';
     StudyPlansModule,
     StudyPlanCoursesModule,
     GradeScalesModule,
+    AcademicSettingsModule,
     CourseResultsModule,
     EnrollmentMessagesModule,
     SupportTicketsModule,

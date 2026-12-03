@@ -55,6 +55,7 @@ const AcademicStructurePage = lazy(() => import('./pages/supervisor/AcademicStru
 const CoursesPage = lazy(() => import('./pages/supervisor/CoursesPage'));
 const UsersPage = lazy(() => import('./pages/supervisor/UsersPage'));
 const SettingsPage = lazy(() => import('./pages/supervisor/SettingsPage'));
+const AcademicSettingsPage = lazy(() => import('./pages/supervisor/AcademicSettingsPage'));
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
@@ -210,6 +211,7 @@ function App() {
               path="/supervisor/registration-periods"
               element={<RegistrationPeriodsPage />}
             />
+            <Route path="/academic-settings" element={<AcademicSettingsPage />} />
             <Route
               path="/academic-structure"
               element={<AcademicStructurePage />}
