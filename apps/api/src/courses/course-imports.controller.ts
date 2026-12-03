@@ -28,6 +28,14 @@ export class CourseImportsController {
     res.send(this.imports.template());
   }
 
+  // تصدير الكتالوج مع بيانات الكلية والقسم والخطة والسنة والفصل ونوع المتطلب لكل ربط.
+  @Get('export')
+  async export(@Res() res: Response) {
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''courses-export.xlsx");
+    res.send(await this.imports.export());
+  }
+
   @Post('preview')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES + 1 } }))
   preview(@UploadedFile() file: UploadedExcelFile | undefined, @Body('options') options?: string) { return this.imports.preview(file, this.options(options)); }
