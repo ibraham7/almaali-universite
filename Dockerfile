@@ -38,6 +38,7 @@ RUN pnpm --dir apps/web run build
 FROM nginx:1.29-alpine AS web
 
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/web/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=web-build /app/apps/web/dist /usr/share/nginx/html
 
 EXPOSE 80

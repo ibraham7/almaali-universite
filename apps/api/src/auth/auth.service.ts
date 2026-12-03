@@ -1,7 +1,7 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { UsersService } from '../users/users.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CompleteStudentSignupDto, StudentSignupDto } from './dto/student-signup.dto.js';
@@ -9,6 +9,11 @@ import { isDigitsOnly, isPersonName, isPlaceName, isSyrianNationalId, normalizeD
 
 const SIGNUP_WINDOW_MS = 15 * 60 * 1000;
 const SIGNUP_MAX_ATTEMPTS = 5;
+// قفل الحساب: 5 محاولات فاشلة متتالية يوقفان الدخول 15 دقيقة. أي دخول ناجح يصفّر العداد.
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+// تجزئة وهمية: تُنفَّذ عند عدم وجود الحساب فيتساوى زمن الرد ولا يُكشف وجود الحسابات بالتوقيت.
+const DUMMY_HASH = argon2.hash(randomBytes(16).toString('hex'));
 const SIGNUP_MESSAGE = 'لم تتطابق البيانات مع سجل طالب غير مسجّل. راجع بياناتك لدى الجامعة.';
 const TEST_SHORT_LOGIN_EMAILS: Record<string, string> = {
   '01': 'admin.test@university.local',
@@ -110,20 +115,27 @@ export class AuthService {
     const user = staffLogin ?? await this.usersService.findByEmail(email);
 
     if (!user) {
+      await argon2.verify(await DUMMY_HASH, password).catch(() => false);
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+      const minutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000));
+      throw new HttpException(`تم إيقاف الدخول لهذا الحساب مؤقتاً بسبب محاولات متكررة. حاول بعد ${minutes} دقيقة.`, HttpStatus.TOO_MANY_REQUESTS);
     }
 
     const isPasswordValid = shortcutEmail
       ? password === normalizedUsername
-      : await argon2.verify(user.passwordHash, password);
+      : await argon2.verify(user.passwordHash, password).catch(() => false);
 
     if (!isPasswordValid || user.status !== 'ACTIVE') {
+      if (!isPasswordValid) await this.recordLoginFailure(user.id);
       throw new UnauthorizedException('Invalid credentials');
     }
 
     // نسجّل وقت آخر دخول ناجح (يظهر بصفحة المستخدمين). فشل التسجيل لا يمنع الدخول.
     try {
-      await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() }, select: { id: true } });
+      await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null }, select: { id: true } });
     } catch {
       // العمود اختياري تاريخيًا (أُصلح بهجرة ensure_last_login_at)؛ لا نمنع الدخول بسببه.
     }
@@ -147,6 +159,19 @@ export class AuthService {
         affairsAccess,
       },
     };
+  }
+
+  // يزيد عداد الفشل ذرياً؛ عند الوصول للحد يُقفل الحساب مؤقتاً ويُسجَّل ذلك في سجل العمليات. لا يمنع فشلُ التسجيل رفضَ الدخول.
+  private async recordLoginFailure(userId: string) {
+    try {
+      const updated = await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: { increment: 1 } }, select: { failedLoginCount: true } });
+      if (updated.failedLoginCount >= LOGIN_MAX_FAILURES) {
+        await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: 0, lockedUntil: new Date(Date.now() + LOGIN_LOCK_MS) }, select: { id: true } });
+        await this.prisma.auditLog.create({ data: { action: 'ACCOUNT_LOCKED', entity: 'User', entityId: userId, userId, details: JSON.stringify({ reason: 'محاولات دخول فاشلة متتالية', minutes: LOGIN_LOCK_MS / 60000 }) } });
+      }
+    } catch {
+      // لا نكشف خطأً داخلياً للمهاجم.
+    }
   }
 
   private hashIp(ip: string) {

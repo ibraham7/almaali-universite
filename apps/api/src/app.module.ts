@@ -27,6 +27,8 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { StudyPlansModule } from './study-plans/study-plans.module.js';
 import { StudyPlanCoursesModule } from './study-plan-courses/study-plan-courses.module.js';
 import { GradeScalesModule } from './grade-scales/grade-scales.module.js';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AcademicSettingsModule } from './academic-settings/academic-settings.module.js';
 import { CourseResultsModule } from './course-results/course-results.module.js';
 import { EnrollmentMessagesModule } from './enrollment-messages/enrollment-messages.module.js';
@@ -36,6 +38,8 @@ import { SiteModule } from './site/site.module.js';
 
 @Module({
   imports: [
+    // حد عام للطلبات من العنوان الواحد (سخي لأن شبكة الجامعة قد تشترك بعنوان واحد)، وحدود أشد على الدخول والتسجيل.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 600 }]),
     PrismaModule,
     UsersModule,
     AuthModule,
@@ -69,6 +73,6 @@ import { SiteModule } from './site/site.module.js';
   ],
 
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

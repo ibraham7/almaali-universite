@@ -1,17 +1,33 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import compression from 'compression';
+import helmet from 'helmet';
 import { json, urlencoded } from 'express';
 
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
+  // في الإنتاج: سر التوقيع قصير أو افتراضي = تزوير توكنات. نوقف التشغيل بدل أن نعمل بإعداد غير آمن.
+  if (process.env.NODE_ENV === 'production' && (process.env.JWT_SECRET ?? '').length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters in production');
+  }
+
   const app =
     await NestFactory.create(
       AppModule,
       { bodyParser: false },
     );
 
+  // خلف nginx على الخادم نفسه: نثق بترويسة X-Forwarded-For من وسيط واحد فقط ليظهر عنوان المستخدم الحقيقي (للحدّ من الطلبات).
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+  // ترويسات الأمان الافتراضية. الـ API يرجع JSON وملفات فقط، فنمنع تضمينه وتفسير محتواه كصفحة.
+  app.use(helmet({
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    hsts: { maxAge: 31536000, includeSubDomains: true },
+    referrerPolicy: { policy: 'no-referrer' },
+  }));
   // ضغط الردود النصية (JSON) فتصل أسرع؛ الصور والملفات المضغوطة أصلًا تُترك كما هي
   app.use(compression());
   app.use(json({ limit: '512kb' }));
