@@ -1,9 +1,12 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AcademicSettingScope } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ACADEMIC_GROUPS, ACADEMIC_SETTING_DEFS, AcademicSettingValueType, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
 export interface SettingContext { collegeId?: string | null; programId?: string | null; date?: Date }
+export const APPROVER_ROLES = ['SYSTEM_ADMIN', 'REGISTRAR'] as const;
+export const DEFAULT_APPROVER = 'SYSTEM_ADMIN';
+export interface Actor { id: string; role: string }
 export interface SetInput { key: string; scope: AcademicSettingScope; scopeId?: string; value: unknown; effectiveFrom: string; reason: string }
 
 const RANK: Record<AcademicSettingScope, number> = { PROGRAM: 3, COLLEGE: 2, UNIVERSITY: 1 };
@@ -37,12 +40,14 @@ export class AcademicSettingsService {
   async view(ctx: SettingContext = {}) {
     const at = day(ctx.date ?? new Date());
     const rows = await this.prisma.academicSettingValue.findMany({ orderBy: { effectiveFrom: 'asc' } });
+    const pending = await this.prisma.academicSettingProposal.groupBy({ by: ['key'], where: { status: 'PENDING' }, _count: { _all: true } });
+    const pendingByKey = new Map(pending.map((p) => [p.key, p._count._all]));
     const items = ACADEMIC_SETTING_DEFS.map((def) => {
       const own = rows.filter((r) => r.key === def.key);
       const current = this.pick(own.filter((r) => r.effectiveFrom <= at), ctx);
       const upcoming = this.pick(own.filter((r) => r.effectiveFrom > at), ctx);
       const shape = (r: typeof current) => (r ? { value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, effectiveFrom: iso(r.effectiveFrom), reason: r.reason } : null);
-      return { key: def.key, current: shape(current), upcoming: shape(upcoming) };
+      return { key: def.key, current: shape(current), upcoming: shape(upcoming), pending: pendingByKey.get(def.key) ?? 0 };
     });
     return { groups: ACADEMIC_GROUPS, definitions: ACADEMIC_SETTING_DEFS, items };
   }
@@ -66,8 +71,7 @@ export class AcademicSettingsService {
     }));
   }
 
-  // يضيف نسخة جديدة. لا أثر رجعي: تاريخ السريان اليوم أو بعده، والسبب إلزامي، والنسخ السابقة تبقى كما هي.
-  async set(input: SetInput, userId: string) {
+  private async validateInput(input: SetInput) {
     const def = defOf(input.key);
     if (!def) throw new BadRequestException('إعداد غير معروف.');
     const problem = validateAcademicValue(def, input.value);
@@ -87,28 +91,112 @@ export class AcademicSettingsService {
       if (!scopeId || !(await this.prisma.program.findUnique({ where: { id: scopeId }, select: { id: true } }))) throw new BadRequestException('اختر برنامجاً صحيحاً.');
     }
 
-    // التعارض المنطقي مع الإعدادات المرتبطة السارية في تاريخ السريان نفسه ضمن النطاق نفسه.
+    // التعارض المنطقي مع الإعدادات المرتبطة المعتمدة السارية في تاريخ السريان نفسه ضمن النطاق نفسه.
     const ctx: SettingContext = { date: effectiveFrom, collegeId: input.scope === 'COLLEGE' ? scopeId : null, programId: input.scope === 'PROGRAM' ? scopeId : null };
     const values: Record<string, AcademicSettingValueType | null> = {};
     for (const other of ACADEMIC_SETTING_DEFS) values[other.key] = other.key === input.key ? (input.value as AcademicSettingValueType) : await this.resolve(other.key, ctx);
     const conflict = crossCheck(values);
     if (conflict) throw new BadRequestException(conflict);
+    return { reason, effectiveFrom, scopeId, before: await this.resolve(input.key, ctx) };
+  }
 
-    const before = await this.resolve(input.key, ctx);
+  // جهة اعتماد الفئة: من القاعدة المضبوطة، وإلا مدير النظام.
+  async approverRoleFor(key: string): Promise<string> {
+    const def = defOf(key);
+    if (!def) throw new BadRequestException('إعداد غير معروف.');
+    const rule = await this.prisma.academicApprovalRule.findUnique({ where: { groupId: def.group } });
+    return rule?.approverRole ?? DEFAULT_APPROVER;
+  }
+
+  // اقتراح تعديل: لا يؤثر على النظام قبل الاعتماد، والنسخ النافذة لا تُمس.
+  async propose(input: SetInput, userId: string) {
+    const { reason, effectiveFrom, scopeId, before } = await this.validateInput(input);
+    const taken = await this.prisma.academicSettingValue.findFirst({ where: { key: input.key, scope: input.scope, scopeId, effectiveFrom }, select: { id: true } });
+    if (taken) throw new ConflictException('توجد نسخة معتمدة لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما. اختر تاريخاً آخر.');
     try {
       const row = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.academicSettingValue.create({
-          data: { key: input.key, scope: input.scope, scopeId, value: input.value as never, effectiveFrom, reason, createdByUserId: userId },
-        });
-        await tx.auditLog.create({
-          data: { action: 'ACADEMIC_SETTING_SET', entity: 'AcademicSettingValue', entityId: created.id, userId, details: JSON.stringify({ key: input.key, scope: input.scope, scopeId: scopeId || null, from: before, to: input.value, effectiveFrom: input.effectiveFrom, reason }) },
-        });
+        const created = await tx.academicSettingProposal.create({ data: { key: input.key, scope: input.scope, scopeId, value: input.value as never, effectiveFrom, reason, proposedByUserId: userId } });
+        await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_PROPOSED', entity: 'AcademicSettingProposal', entityId: created.id, userId, details: JSON.stringify({ key: input.key, scope: input.scope, scopeId: scopeId || null, from: before, to: input.value, effectiveFrom: input.effectiveFrom, reason }) } });
         return created;
       });
-      return { id: row.id };
+      return { id: row.id, status: row.status };
     } catch (error) {
-      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('توجد نسخة لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما. اختر تاريخاً آخر.');
+      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('يوجد اقتراح معلّق لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما.');
       throw error;
     }
+  }
+
+  async proposals(actor: Actor, status?: string) {
+    const where: { status?: 'PENDING' | 'APPROVED' | 'REJECTED' } = status === 'PENDING' || status === 'APPROVED' || status === 'REJECTED' ? { status } : {};
+    const rows = await this.prisma.academicSettingProposal.findMany({ where, orderBy: { createdAt: 'desc' }, take: 200 });
+    const rules = await this.rules();
+    const userIds = [...new Set(rows.flatMap((r) => [r.proposedByUserId, r.decidedByUserId]).filter((v): v is string => !!v))];
+    const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
+    const names = new Map(users.map((u) => [u.id, u.displayName || u.username || u.email]));
+    const [colleges, programs] = await Promise.all([this.prisma.college.findMany({ select: { id: true, nameAr: true } }), this.prisma.program.findMany({ select: { id: true, nameAr: true } })]);
+    const scopeNames = new Map([...colleges, ...programs].map((x) => [x.id, x.nameAr]));
+    return rows.map((r) => {
+      const group = defOf(r.key)?.group;
+      const approverRole = (group && rules[group]) || DEFAULT_APPROVER;
+      return {
+        id: r.id, key: r.key, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null,
+        effectiveFrom: iso(r.effectiveFrom), reason: r.reason, status: r.status, createdAt: r.createdAt,
+        proposedBy: names.get(r.proposedByUserId) ?? null, decidedBy: r.decidedByUserId ? names.get(r.decidedByUserId) ?? null : null, decidedAt: r.decidedAt, decisionNote: r.decisionNote,
+        approverRole, canDecide: r.status === 'PENDING' && actor.role === approverRole && (r.proposedByUserId !== actor.id || actor.role === 'SYSTEM_ADMIN'),
+      };
+    });
+  }
+
+  async decide(id: string, actor: Actor, approve: boolean, note?: string) {
+    const proposal = await this.prisma.academicSettingProposal.findUnique({ where: { id } });
+    if (!proposal) throw new NotFoundException('الاقتراح غير موجود.');
+    if (proposal.status !== 'PENDING') throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+    const approverRole = await this.approverRoleFor(proposal.key);
+    if (actor.role !== approverRole) throw new ForbiddenException('هذا الاقتراح تعتمده جهة أخرى حسب إعدادات الاعتماد.');
+    const selfApproved = proposal.proposedByUserId === actor.id;
+    if (selfApproved && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('لا يجوز اعتماد اقتراح قدّمته بنفسك؛ يعتمده مستخدم آخر من الجهة المخوّلة.');
+    const decisionNote = (note ?? '').trim();
+    if (!approve) {
+      if (decisionNote.length < 3) throw new BadRequestException('اكتب سبب الرفض.');
+      const result = await this.prisma.academicSettingProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REJECTED', decidedByUserId: actor.id, decidedAt: new Date(), decisionNote } });
+      if (result.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+      await this.prisma.auditLog.create({ data: { action: 'ACADEMIC_SETTING_REJECTED', entity: 'AcademicSettingProposal', entityId: id, userId: actor.id, details: JSON.stringify({ key: proposal.key, note: decisionNote }) } });
+      return { status: 'REJECTED' as const };
+    }
+
+    // نعيد التحقق عند الاعتماد: قد يكون تاريخ السريان مضى أو تغيّرت إعدادات مرتبطة منذ الاقتراح.
+    const checked = await this.validateInput({ key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, value: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason });
+    try {
+      const value = await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.academicSettingProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPROVED', decidedByUserId: actor.id, decidedAt: new Date(), decisionNote: decisionNote || null } });
+        if (claimed.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+        const created = await tx.academicSettingValue.create({ data: { key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, value: proposal.value as never, effectiveFrom: checked.effectiveFrom, reason: proposal.reason, createdByUserId: proposal.proposedByUserId } });
+        await tx.academicSettingProposal.update({ where: { id }, data: { valueId: created.id } });
+        await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_APPROVED', entity: 'AcademicSettingValue', entityId: created.id, userId: actor.id, details: JSON.stringify({ proposalId: id, key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId || null, from: checked.before, to: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason, proposedBy: proposal.proposedByUserId, selfApproved }) } });
+        return created;
+      });
+      return { status: 'APPROVED' as const, valueId: value.id };
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('توجد نسخة معتمدة لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما.');
+      throw error;
+    }
+  }
+
+  // جهة الاعتماد لكل فئة (الافتراضي مدير النظام).
+  async rules(): Promise<Record<string, string>> {
+    const rows = await this.prisma.academicApprovalRule.findMany();
+    const map = new Map(rows.map((r) => [r.groupId, r.approverRole]));
+    return Object.fromEntries(ACADEMIC_GROUPS.map((g) => [g.id, map.get(g.id) ?? DEFAULT_APPROVER]));
+  }
+
+  async setRule(groupId: string, approverRole: string, userId: string) {
+    if (!ACADEMIC_GROUPS.some((g) => g.id === groupId)) throw new BadRequestException('فئة غير معروفة.');
+    if (!(APPROVER_ROLES as readonly string[]).includes(approverRole)) throw new BadRequestException('جهة اعتماد غير مسموحة.');
+    const before = (await this.rules())[groupId];
+    await this.prisma.$transaction([
+      this.prisma.academicApprovalRule.upsert({ where: { groupId }, create: { groupId, approverRole, updatedByUserId: userId }, update: { approverRole, updatedByUserId: userId } }),
+      this.prisma.auditLog.create({ data: { action: 'ACADEMIC_APPROVAL_RULE_SET', entity: 'AcademicApprovalRule', entityId: groupId, userId, details: JSON.stringify({ groupId, from: before, to: approverRole }) } }),
+    ]);
+    return { groupId, approverRole };
   }
 }

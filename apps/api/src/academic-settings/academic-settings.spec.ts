@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AcademicSettingsService } from './academic-settings.service.js';
 import { ACADEMIC_SETTING_DEFS, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
@@ -9,7 +9,7 @@ const row = (o: Partial<{ key: string; scope: 'UNIVERSITY' | 'COLLEGE' | 'PROGRA
 });
 
 function service(rows: ReturnType<typeof row>[]) {
-  const prisma = { academicSettingValue: { findMany: async ({ where }: { where?: { key?: string; effectiveFrom?: { lte: Date } } } = {}) => rows.filter((r) => (!where?.key || r.key === where.key) && (!where?.effectiveFrom || r.effectiveFrom <= where.effectiveFrom.lte)) } };
+  const prisma = { academicSettingProposal: { groupBy: async () => [] }, academicSettingValue: { findMany: async ({ where }: { where?: { key?: string; effectiveFrom?: { lte: Date } } } = {}) => rows.filter((r) => (!where?.key || r.key === where.key) && (!where?.effectiveFrom || r.effectiveFrom <= where.effectiveFrom.lte)) } };
   return new AcademicSettingsService(prisma as never);
 }
 
@@ -50,5 +50,71 @@ describe('academic settings', () => {
     expect(crossCheck({ minCreditsPerSemester: 20, maxCreditsPerSemester: 12 })).not.toBeNull();
     expect(crossCheck({ minCreditsPerSemester: 12, maxCreditsPerSemester: 18 })).toBeNull();
     expect(new Set(ACADEMIC_SETTING_DEFS.map((d) => d.key)).size).toBe(ACADEMIC_SETTING_DEFS.length);
+  });
+});
+
+// ----- دورة الاعتماد -----
+function approvalHarness(opts: { approverRole?: string; proposal?: Partial<Record<string, unknown>> } = {}) {
+  const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  const proposal = { id: 'p1', key: 'maxCreditsPerSemester', scope: 'UNIVERSITY', scopeId: '', value: 18, effectiveFrom: new Date(`${future}T00:00:00Z`), reason: 'قرار المجلس', status: 'PENDING', proposedByUserId: 'proposer', ...opts.proposal };
+  const created: unknown[] = [];
+  const tx = {
+    academicSettingProposal: { updateMany: vi.fn(async () => ({ count: 1 })), update: vi.fn(async () => ({})) },
+    academicSettingValue: { create: vi.fn(async ({ data }: { data: unknown }) => { created.push(data); return { id: 'v1' }; }) },
+    auditLog: { create: vi.fn(async () => ({})) },
+  };
+  const prisma = {
+    academicSettingProposal: { findUnique: vi.fn(async () => proposal), updateMany: vi.fn(async () => ({ count: 1 })) },
+    academicApprovalRule: { findUnique: vi.fn(async () => (opts.approverRole ? { approverRole: opts.approverRole } : null)) },
+    academicSettingValue: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
+    auditLog: { create: vi.fn(async () => ({})) },
+    $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+  };
+  return { svc: new AcademicSettingsService(prisma as never), prisma, tx, created, future };
+}
+
+describe('settings approval workflow', () => {
+  it('default approver is the system admin; another role cannot decide', async () => {
+    const { svc } = approvalHarness();
+    await expect(svc.decide('p1', { id: 'u2', role: 'REGISTRAR' }, true)).rejects.toThrow('جهة أخرى');
+  });
+
+  it('approver role follows the per-group rule', async () => {
+    const { svc, created } = approvalHarness({ approverRole: 'REGISTRAR' });
+    await expect(svc.decide('p1', { id: 'u2', role: 'SYSTEM_ADMIN' }, true)).rejects.toThrow('جهة أخرى');
+    await expect(svc.decide('p1', { id: 'u2', role: 'REGISTRAR' }, true)).resolves.toMatchObject({ status: 'APPROVED', valueId: 'v1' });
+    expect(created).toHaveLength(1);
+  });
+
+  it('a non-admin approver cannot approve their own proposal, an admin can (flagged in the audit)', async () => {
+    const reg = approvalHarness({ approverRole: 'REGISTRAR' });
+    await expect(reg.svc.decide('p1', { id: 'proposer', role: 'REGISTRAR' }, true)).rejects.toThrow('بنفسك');
+    const admin = approvalHarness();
+    await expect(admin.svc.decide('p1', { id: 'proposer', role: 'SYSTEM_ADMIN' }, true)).resolves.toMatchObject({ status: 'APPROVED' });
+    const audit = admin.tx.auditLog.create.mock.calls[0][0] as { data: { details: string } };
+    expect(JSON.parse(audit.data.details).selfApproved).toBe(true);
+  });
+
+  it('approval creates the effective version only then; rejection needs a reason and creates none', async () => {
+    const ok = approvalHarness();
+    await ok.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, true);
+    expect(ok.tx.academicSettingValue.create).toHaveBeenCalledOnce();
+    const no = approvalHarness();
+    await expect(no.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, false, '')).rejects.toThrow('سبب الرفض');
+    await expect(no.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, false, 'غير مناسب')).resolves.toMatchObject({ status: 'REJECTED' });
+    expect(no.tx.academicSettingValue.create).not.toHaveBeenCalled();
+  });
+
+  it('cannot decide twice, and an expired effective date blocks approval', async () => {
+    const done = approvalHarness({ proposal: { status: 'APPROVED' } });
+    await expect(done.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, true)).rejects.toThrow('مسبقاً');
+    const old = approvalHarness({ proposal: { effectiveFrom: new Date('2020-01-01T00:00:00Z') } });
+    await expect(old.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, true)).rejects.toThrow('أثر رجعي');
+  });
+
+  it('only admin/registrar can be approvers', async () => {
+    const { svc } = approvalHarness();
+    await expect(svc.setRule('grades', 'STUDENT', 'u')).rejects.toThrow('غير مسموحة');
+    await expect(svc.setRule('nope', 'REGISTRAR', 'u')).rejects.toThrow('غير معروفة');
   });
 });

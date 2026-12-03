@@ -10,7 +10,7 @@ export interface AcademicSettingVersion { value: AcademicValue; scope: AcademicS
 export interface AcademicSettingsView {
   groups: Array<{ id: string; label: string; description: string }>;
   definitions: AcademicSettingDef[];
-  items: Array<{ key: string; current: AcademicSettingVersion | null; upcoming: AcademicSettingVersion | null }>;
+  items: Array<{ key: string; current: AcademicSettingVersion | null; upcoming: AcademicSettingVersion | null; pending: number }>;
 }
 export interface AcademicSettingHistoryRow extends AcademicSettingVersion {
   id: string; scopeName: string | null; createdAt: string; createdBy: string | null; state: 'UPCOMING' | 'ACTIVE_OR_PAST';
@@ -24,4 +24,22 @@ export async function getAcademicSettingHistory(key: string) {
 }
 export async function setAcademicSetting(body: { key: string; scope: AcademicScope; scopeId?: string; value: AcademicValue; effectiveFrom: string; reason: string }) {
   return (await apiClient.post<{ id: string }>('/academic-settings', body)).data;
+}
+
+export type ProposalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export interface AcademicProposal {
+  id: string; key: string; value: AcademicValue; scope: AcademicScope; scopeId: string | null; scopeName: string | null; effectiveFrom: string; reason: string;
+  status: ProposalStatus; createdAt: string; proposedBy: string | null; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; approverRole: string; canDecide: boolean;
+}
+export async function getAcademicProposals(status?: ProposalStatus) {
+  return (await apiClient.get<AcademicProposal[]>('/academic-settings/proposals', { params: { status } })).data;
+}
+export async function decideAcademicProposal(id: string, approve: boolean, note?: string) {
+  return (await apiClient.post<{ status: ProposalStatus }>(`/academic-settings/proposals/${id}/${approve ? 'approve' : 'reject'}`, { note })).data;
+}
+export async function getApprovalRules() {
+  return (await apiClient.get<Record<string, string>>('/academic-settings/approval-rules')).data;
+}
+export async function setApprovalRule(groupId: string, approverRole: string) {
+  return (await apiClient.put<{ groupId: string; approverRole: string }>(`/academic-settings/approval-rules/${groupId}`, { approverRole })).data;
 }
