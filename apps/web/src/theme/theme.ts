@@ -272,6 +272,8 @@ export const theme = createTheme({
         root: {
           minWidth: 44,
           minHeight: 44,
+          // أزرار أيقونات متجاورة: تباعد موحد (MUI بدون RTL cache لا يقلب الهوامش الفيزيائية).
+          '& + .MuiIconButton-root': { marginInlineStart: 8 },
         },
       },
     },
