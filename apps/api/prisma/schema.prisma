@@ -162,7 +162,8 @@ model Program {
   updatedAt DateTime @updatedAt
 
   @@unique([departmentId, nameAr])
-  @@unique([collegeId, nameAr])
+  // لا فريد على (الكلية، الاسم): اسم البرنامج مشتق من نوعه (بكالوريوس...) فيتكرر طبيعياً بين أقسام الكلية الواحدة.
+  // برامج الكلية بلا قسم يحميها فهرس جزئي في الهجرة 20261214130000.
 }
 
 model StudyPlan {
