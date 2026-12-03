@@ -522,6 +522,8 @@ export default function DashboardLayout() {
             .map((path) => visibleItems.find((item) => item.path === path))
             .filter((item): item is NavigationItem => Boolean(item));
           if (!items.length) return null;
+          // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
+          if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? hasActive;
           return (
