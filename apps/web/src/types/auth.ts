@@ -11,7 +11,13 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
+export interface SessionResponse {
   access_token: string;
   user: AuthUser;
 }
+
+// الدخول قد ينتهي بجلسة، أو بطلب رمز المصادقة الثنائية، أو بإلزام الإعداد لأول مرة.
+export type LoginResponse =
+  | SessionResponse
+  | { mfa_required: true; mfa_token: string }
+  | { mfa_setup_required: true; mfa_token: string };

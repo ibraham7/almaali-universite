@@ -214,13 +214,86 @@ describe('AuthService', () => {
   });
 
   it('tells the UI who gets the student affairs panel: admin, affairs staff and registrars; advisors have their own workspace', async () => {
+    process.env.MFA_DISABLED = 'true'; // هذا الاختبار عن لوحة الشؤون لا عن المصادقة الثنائية
     const login = async (role: string) => {
       usersService.findByUsername.mockResolvedValue({ id: 'u-1', username: 'u1', email: 'u1@staff.local', status: 'ACTIVE', passwordHash: await argon2.hash('a-strong-password'), role: { code: role } });
       prisma.student.findUnique.mockResolvedValue(null);
-      return service.login('u1', 'a-strong-password');
+      return service.login('u1', 'a-strong-password') as Promise<{ user: { affairsAccess: boolean } }>;
     };
-    for (const role of ['AFFAIRS_STAFF', 'SYSTEM_ADMIN', 'REGISTRAR']) expect((await login(role)).user.affairsAccess, role).toBe(true);
-    for (const role of ['ADVISOR', 'SITE_EDITOR']) expect((await login(role)).user.affairsAccess, role).toBe(false);
+    try {
+      for (const role of ['AFFAIRS_STAFF', 'SYSTEM_ADMIN', 'REGISTRAR']) expect((await login(role)).user.affairsAccess, role).toBe(true);
+      for (const role of ['ADVISOR', 'SITE_EDITOR']) expect((await login(role)).user.affairsAccess, role).toBe(false);
+    } finally {
+      delete process.env.MFA_DISABLED;
+    }
+  });
+
+  describe('two-factor login', () => {
+    const staff = async (role: string, extra: Record<string, unknown> = {}) => {
+      usersService.findByUsername.mockResolvedValue({ id: 'u-1', username: 'u1', email: 'u1@staff.local', status: 'ACTIVE', failedLoginCount: 0, lockedUntil: null, mfaEnabledAt: null, passwordHash: await argon2.hash('a-strong-password'), role: { code: role }, ...extra });
+      prisma.student.findUnique.mockResolvedValue(null);
+    };
+
+    it('demands enrolment from a required role that has not set it up, and issues no session yet', async () => {
+      await staff('SYSTEM_ADMIN');
+      jwtService.signAsync.mockResolvedValue('mfa-token');
+      const result = await service.login('u1', 'a-strong-password');
+      expect(result).toEqual({ mfa_setup_required: true, mfa_token: 'mfa-token' });
+      expect(jwtService.signAsync).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'mfa-setup' }), { expiresIn: '5m' });
+      expect(prisma.user.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lastLoginAt: expect.any(Date) }) }));
+    });
+
+    it('asks for the code when two-factor is already enabled, for any role', async () => {
+      await staff('ADVISOR', { mfaEnabledAt: new Date() });
+      jwtService.signAsync.mockResolvedValue('mfa-token');
+      await expect(service.login('u1', 'a-strong-password')).resolves.toEqual({ mfa_required: true, mfa_token: 'mfa-token' });
+      expect(jwtService.signAsync).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'mfa' }), { expiresIn: '5m' });
+    });
+
+    it('remembered device skips the code only for the same user, password and enrolment', async () => {
+      const enabledAt = new Date();
+      await staff('REGISTRAR', { mfaEnabledAt: enabledAt });
+      // نبني الرمز بنفس بصمة الخدمة ثم نعدّل عنصراً واحداً كل مرة.
+      const current = await usersService.findByUsername('u1');
+      let fp = '';
+      jwtService.signAsync.mockImplementationOnce(async (payload: { fp: string }) => { fp = payload.fp; return 'device-token'; });
+      await service.signDeviceToken(current);
+      const ok = { sub: 'u-1', purpose: 'mfa-device', fp };
+      jwtService.verifyAsync.mockResolvedValue(ok);
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toMatchObject({ access_token: 'token' });
+      jwtService.verifyAsync.mockResolvedValue({ ...ok, fp: 'stale' });
+      jwtService.signAsync.mockResolvedValue('mfa-token');
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toEqual({ mfa_required: true, mfa_token: 'mfa-token' });
+      jwtService.verifyAsync.mockResolvedValue({ ...ok, sub: 'someone-else' });
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toMatchObject({ mfa_required: true });
+      jwtService.verifyAsync.mockRejectedValue(new Error('expired'));
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toMatchObject({ mfa_required: true });
+    });
+
+    it('does not require it from roles outside the enforced list when not enrolled', async () => {
+      await staff('ADVISOR');
+      await expect(service.login('u1', 'a-strong-password')).resolves.toMatchObject({ access_token: 'token' });
+    });
+
+    it('MFA_DISABLED is an emergency switch that skips the second step entirely', async () => {
+      process.env.MFA_DISABLED = 'true';
+      try {
+        await staff('SYSTEM_ADMIN', { mfaEnabledAt: new Date() });
+        await expect(service.login('u1', 'a-strong-password')).resolves.toMatchObject({ access_token: 'token' });
+      } finally {
+        delete process.env.MFA_DISABLED;
+      }
+    });
+
+    it('MFA_REQUIRED_ROLES changes who is forced', async () => {
+      process.env.MFA_REQUIRED_ROLES = 'SYSTEM_ADMIN';
+      try {
+        await staff('REGISTRAR');
+        await expect(service.login('u1', 'a-strong-password')).resolves.toMatchObject({ access_token: 'token' });
+      } finally {
+        delete process.env.MFA_REQUIRED_ROLES;
+      }
+    });
   });
 
   it('blocks short test logins in production even if the flag is set', async () => {

@@ -93,7 +93,7 @@ export class AuthService {
     }
   }
 
-  async login(username: string, password: string) {
+  async login(username: string, password: string, deviceToken?: string) {
     const normalizedUsername = username.trim().toLocaleLowerCase();
     const testLoginsEnabled =
       process.env.NODE_ENV !== 'production' &&
@@ -133,6 +133,51 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    const display = studentLogin?.user?.email ? username.trim() : user.username ?? user.email;
+    // المصادقة الثنائية: لا جلسة قبل إتمامها. MFA_DISABLED=true مفتاح طوارئ يعطّلها كلياً دون تعديل الكود.
+    if (!shortcutEmail && !this.mfaDisabled()) {
+      if (user.mfaEnabledAt && (await this.isTrustedDevice(deviceToken, user))) return this.issueSession(user, display);
+      if (user.mfaEnabledAt) return { mfa_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa', display) };
+      if (this.mfaEnforcedFor(user.role.code)) return { mfa_setup_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa-setup', display) };
+    }
+    return this.issueSession(user, display);
+  }
+
+  // «تذكّر هذا الجهاز»: رمز موقّع صالح 30 يوماً. يبطل تلقائياً عند تغيير كلمة السر أو إيقاف/إعادة تفعيل/تصفير المصادقة الثنائية.
+  private deviceFingerprint(user: { passwordHash: string; mfaEnabledAt: Date | null }) {
+    return createHash('sha256').update(`${user.passwordHash}:${user.mfaEnabledAt?.getTime() ?? 0}`).digest('hex').slice(0, 24);
+  }
+
+  async signDeviceToken(user: { id: string; passwordHash: string; mfaEnabledAt: Date | null }) {
+    return this.jwtService.signAsync({ sub: user.id, purpose: 'mfa-device', fp: this.deviceFingerprint(user) }, { expiresIn: '30d' });
+  }
+
+  async isTrustedDevice(token: string | undefined, user: { id: string; passwordHash: string; mfaEnabledAt: Date | null }) {
+    if (!token) return false;
+    try {
+      const payload = await this.jwtService.verifyAsync<{ sub?: string; purpose?: string; fp?: string }>(token);
+      return payload.purpose === 'mfa-device' && payload.sub === user.id && payload.fp === this.deviceFingerprint(user);
+    } catch {
+      return false;
+    }
+  }
+
+  mfaDisabled() {
+    return process.env.MFA_DISABLED === 'true';
+  }
+
+  // الأدوار التي تُفرض عليها المصادقة الثنائية (قابلة للتغيير بالمتغير MFA_REQUIRED_ROLES).
+  mfaEnforcedFor(roleCode: string) {
+    const roles = (process.env.MFA_REQUIRED_ROLES ?? 'SYSTEM_ADMIN,REGISTRAR,SITE_EDITOR,AFFAIRS_STAFF').split(',').map((r) => r.trim()).filter(Boolean);
+    return roles.includes(roleCode);
+  }
+
+  async signMfaToken(userId: string, purpose: 'mfa' | 'mfa-setup', display: string) {
+    return this.jwtService.signAsync({ sub: userId, purpose, display }, { expiresIn: '5m' });
+  }
+
+  // إصدار الجلسة بعد نجاح كل خطوات الدخول: يصفّر عداد الفشل ويسجّل آخر دخول.
+  async issueSession(user: { id: string; email: string; username?: string | null; role: { code: string } }, display: string) {
     // نسجّل وقت آخر دخول ناجح (يظهر بصفحة المستخدمين). فشل التسجيل لا يمنع الدخول.
     try {
       await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null }, select: { id: true } });
@@ -154,7 +199,7 @@ export class AuthService {
       access_token: accessToken,
       user: {
         id: user.id,
-        email: studentLogin?.user?.email ? username.trim() : user.username ?? user.email,
+        email: display,
         role: user.role.code,
         affairsAccess,
       },
@@ -162,7 +207,7 @@ export class AuthService {
   }
 
   // يزيد عداد الفشل ذرياً؛ عند الوصول للحد يُقفل الحساب مؤقتاً ويُسجَّل ذلك في سجل العمليات. لا يمنع فشلُ التسجيل رفضَ الدخول.
-  private async recordLoginFailure(userId: string) {
+  async recordLoginFailure(userId: string) {
     try {
       const updated = await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: { increment: 1 } }, select: { failedLoginCount: true } });
       if (updated.failedLoginCount >= LOGIN_MAX_FAILURES) {

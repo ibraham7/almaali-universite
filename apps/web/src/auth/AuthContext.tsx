@@ -12,12 +12,20 @@ import { loginRequest } from '../api/auth';
 import type {
   AuthUser,
   LoginRequest,
+  SessionResponse,
 } from '../types/auth';
+
+// نتيجة خطوة كلمة السر: جلسة جاهزة، أو خطوة ثانية (رمز / إعداد المصادقة الثنائية).
+export type LoginOutcome =
+  | { kind: 'session'; user: AuthUser }
+  | { kind: 'mfa'; token: string }
+  | { kind: 'setup'; token: string };
 
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  login: (credentials: LoginRequest) => Promise<AuthUser>;
+  login: (credentials: LoginRequest) => Promise<LoginOutcome>;
+  startSession: (response: SessionResponse) => AuthUser;
   logout: () => void;
 }
 
@@ -55,24 +63,21 @@ export function AuthProvider({
     readStoredUser,
   );
 
+  const startSession = (response: SessionResponse): AuthUser => {
+    localStorage.setItem('access_token', response.access_token);
+    localStorage.setItem('auth_user', JSON.stringify(response.user));
+    setUser(response.user);
+    return response.user;
+  };
+
   const login = async (
     credentials: LoginRequest,
-  ): Promise<AuthUser> => {
+  ): Promise<LoginOutcome> => {
     const response = await loginRequest(credentials);
 
-    localStorage.setItem(
-      'access_token',
-      response.access_token,
-    );
-
-    localStorage.setItem(
-      'auth_user',
-      JSON.stringify(response.user),
-    );
-
-    setUser(response.user);
-
-    return response.user;
+    if ('mfa_required' in response) return { kind: 'mfa', token: response.mfa_token };
+    if ('mfa_setup_required' in response) return { kind: 'setup', token: response.mfa_token };
+    return { kind: 'session', user: startSession(response) };
   };
 
   const logout = () => {
@@ -87,8 +92,10 @@ export function AuthProvider({
       user,
       isAuthenticated: Boolean(user),
       login,
+      startSession,
       logout,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [user],
   );
 

@@ -3,6 +3,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  IsOptional,
 } from 'class-validator';
 
 export class LoginDto {
@@ -16,4 +17,9 @@ export class LoginDto {
   @MinLength(1)
   @MaxLength(255)
   password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  device_token?: string;
 }

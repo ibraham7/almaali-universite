@@ -58,6 +58,7 @@ const SettingsPage = lazy(() => import('./pages/supervisor/SettingsPage'));
 const AcademicSettingsPage = lazy(() => import('./pages/supervisor/AcademicSettingsPage'));
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
+const SecurityPage = lazy(() => import('./pages/SecurityPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
 
 function DashboardHome() {
@@ -108,6 +109,7 @@ function App() {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/support-tickets" element={<SupportTicketsPage />} />
+            <Route path="/security" element={<SecurityPage />} />
           </Route>
         </Route>
 

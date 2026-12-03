@@ -269,6 +269,11 @@ model User {
   // حماية من تخمين كلمات السر: عدد المحاولات الفاشلة المتتالية ووقت انتهاء الإيقاف المؤقت.
   failedLoginCount Int       @default(0)
   lockedUntil      DateTime?
+  // المصادقة الثنائية (TOTP): السر مشفّر، ومعها خطوة آخر رمز مستعمل (منع الإعادة) ورموز الطوارئ مجزّأة.
+  mfaSecretEnc       String?
+  mfaEnabledAt       DateTime?
+  mfaLastStep        Int?
+  mfaRecoveryHashes  String[]  @default([])
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])
