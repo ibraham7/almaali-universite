@@ -144,6 +144,7 @@ export default function CoursesPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [requirementFilter, setRequirementFilter] = useState('');
+  const [collegeFilter, setCollegeFilter] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -204,13 +205,17 @@ export default function CoursesPage() {
     return courses.filter((course) => {
       if (statusFilter && course.status !== statusFilter) return false;
       if (requirementFilter && course.requirement !== requirementFilter) return false;
+      if (collegeFilter && !(course.planCourses ?? []).some((pc) => {
+        const program = pc.studyPlan.program;
+        return (program.college?.id ?? program.department?.college.id) === collegeFilter;
+      })) return false;
       if (!normalized) return true;
 
       return [course.code, course.nameAr, course.nameEn ?? ''].some((value) =>
         value.toLowerCase().includes(normalized),
       );
     });
-  }, [courses, search, statusFilter, requirementFilter]);
+  }, [courses, search, statusFilter, requirementFilter, collegeFilter]);
 
   const currentPage = Math.min(page, Math.max(0, Math.ceil(filteredCourses.length / rowsPerPage) - 1));
   const visibleCourses = useMemo(
@@ -501,7 +506,7 @@ export default function CoursesPage() {
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 180px 180px' },
+              gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 200px 180px 180px' },
               gap: 2,
               alignItems: 'center',
             }}
@@ -523,11 +528,22 @@ export default function CoursesPage() {
 
             <FormControl fullWidth>
               <Select
+                value={collegeFilter}
+                displayEmpty
+                onChange={(event) => { setCollegeFilter(event.target.value); setPage(0); }}
+              >
+                <MenuItem value="">كل الكليات</MenuItem>
+                {colleges.map((college) => <MenuItem key={college.id} value={college.id}>{college.nameAr}</MenuItem>)}
+              </Select>
+            </FormControl>
+
+            <FormControl fullWidth>
+              <Select
                 value={requirementFilter}
                 displayEmpty
                 onChange={(event) => { setRequirementFilter(event.target.value); setPage(0); }}
               >
-                <MenuItem value="">جميع الأنواع</MenuItem>
+                <MenuItem value="">كل أنواع المتطلب</MenuItem>
                 <MenuItem value="MANDATORY">إجباري</MenuItem>
                 <MenuItem value="ELECTIVE">اختياري</MenuItem>
               </Select>
