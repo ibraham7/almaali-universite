@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
 import QRCode from 'qrcode';
 import { mfaErrorText } from './mfaError';
 import { mfaEnableRequest, mfaSetupRequest, mfaVerifyRequest, type MfaEnrollment } from '../../api/auth';
@@ -31,13 +31,14 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
 // الخطوة الثانية بعد كلمة السر: رمز التطبيق أو رمز طوارئ.
 export function MfaCodeStep({ token, onSession, onBack }: { token: string; onSession: (session: SessionResponse) => void; onBack: () => void }) {
   const [code, setCode] = useState('');
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(''); setBusy(true);
-    try { onSession(await mfaVerifyRequest(token, code.trim())); } catch (cause) { setError(mfaErrorText(cause)); } finally { setBusy(false); }
+    try { onSession(await mfaVerifyRequest(token, code.trim(), remember)); } catch (cause) { setError(mfaErrorText(cause)); } finally { setBusy(false); }
   }
 
   return (
@@ -45,7 +46,8 @@ export function MfaCodeStep({ token, onSession, onBack }: { token: string; onSes
       <Typography variant="h5" sx={{ fontWeight: 800, mb: 1 }}>التحقق بخطوتين</Typography>
       <Typography color="text.secondary" sx={{ mb: 2.5, fontSize: 14 }}>افتح تطبيق المصادقة على هاتفك وأدخل الرمز المكوّن من 6 أرقام. إذا فقدت هاتفك استعمل أحد رموز الطوارئ.</Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      <TextField fullWidth autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" autoComplete="one-time-code" required slotProps={{ htmlInput: { inputMode: 'numeric', dir: 'ltr', maxLength: 16, style: { textAlign: 'center', letterSpacing: 6, fontSize: 22 } } }} sx={{ mb: 2.5 }} />
+      <TextField fullWidth autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" autoComplete="one-time-code" required slotProps={{ htmlInput: { inputMode: 'numeric', dir: 'ltr', maxLength: 16, style: { textAlign: 'center', letterSpacing: 6, fontSize: 22 } } }} sx={{ mb: 1 }} />
+      <FormControlLabel sx={{ mb: 1.5 }} control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />} label="تذكّر هذا الجهاز 30 يوماً (لا تستعمله على جهاز مشترك)" />
       <Button fullWidth type="submit" variant="contained" size="large" disabled={busy || code.trim().length < 6}>{busy ? 'جارٍ التحقق...' : 'تأكيد'}</Button>
       <Button fullWidth sx={{ mt: 1 }} onClick={onBack} disabled={busy}>رجوع</Button>
     </Box>
@@ -56,6 +58,7 @@ export function MfaCodeStep({ token, onSession, onBack }: { token: string; onSes
 export function MfaSetupStep({ token, onSession, onBack }: { token: string; onSession: (session: SessionResponse) => void; onBack: () => void }) {
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
   const [code, setCode] = useState('');
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<(SessionResponse & { recoveryCodes: string[] }) | null>(null);
@@ -69,7 +72,7 @@ export function MfaSetupStep({ token, onSession, onBack }: { token: string; onSe
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(''); setBusy(true);
-    try { setDone(await mfaEnableRequest(token, code.trim())); } catch (cause) { setError(mfaErrorText(cause)); } finally { setBusy(false); }
+    try { setDone(await mfaEnableRequest(token, code.trim(), remember)); } catch (cause) { setError(mfaErrorText(cause)); } finally { setBusy(false); }
   }
 
   if (done) {
@@ -94,7 +97,8 @@ export function MfaSetupStep({ token, onSession, onBack }: { token: string; onSe
           <Box dir="ltr" sx={{ fontFamily: 'monospace', fontSize: 14, letterSpacing: 1, wordBreak: 'break-all', textAlign: 'center' }}>{enrollment.secret}</Box>
         </Stack>
       ) : !error && <Box sx={{ textAlign: 'center', mb: 2 }}><CircularProgress size={28} /></Box>}
-      <TextField fullWidth value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" autoComplete="one-time-code" required disabled={!enrollment} slotProps={{ htmlInput: { inputMode: 'numeric', dir: 'ltr', maxLength: 8, style: { textAlign: 'center', letterSpacing: 6, fontSize: 22 } } }} sx={{ mb: 2.5 }} />
+      <TextField fullWidth value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" autoComplete="one-time-code" required disabled={!enrollment} slotProps={{ htmlInput: { inputMode: 'numeric', dir: 'ltr', maxLength: 8, style: { textAlign: 'center', letterSpacing: 6, fontSize: 22 } } }} sx={{ mb: 1 }} />
+      <FormControlLabel sx={{ mb: 1.5 }} control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />} label="تذكّر هذا الجهاز 30 يوماً (لا تستعمله على جهاز مشترك)" />
       <Button fullWidth type="submit" variant="contained" size="large" disabled={busy || !enrollment || code.trim().length < 6}>{busy ? 'جارٍ التفعيل...' : 'تفعيل ومتابعة'}</Button>
       <Button fullWidth sx={{ mt: 1 }} onClick={onBack} disabled={busy}>رجوع</Button>
     </Box>

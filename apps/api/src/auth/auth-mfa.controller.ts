@@ -17,13 +17,13 @@ export class AuthMfaController {
 
   // --- أثناء الدخول ---
   @Post('verify') @HttpCode(200) @Throttle(LIMIT)
-  verify(@Body() body: MfaTokenCodeDto) { return this.mfa.verifyLogin(body.mfa_token, body.code); }
+  verify(@Body() body: MfaTokenCodeDto) { return this.mfa.verifyLogin(body.mfa_token, body.code, body.remember_device); }
 
   @Post('setup') @HttpCode(200) @Throttle(LIMIT)
   setup(@Body() body: MfaTokenDto) { return this.mfa.startSetup(body.mfa_token); }
 
   @Post('enable') @HttpCode(200) @Throttle(LIMIT)
-  enable(@Body() body: MfaTokenCodeDto) { return this.mfa.finishSetup(body.mfa_token, body.code); }
+  enable(@Body() body: MfaTokenCodeDto) { return this.mfa.finishSetup(body.mfa_token, body.code, body.remember_device); }
 
   // --- من داخل الحساب ---
   @Get('status') @UseGuards(JwtGuard)

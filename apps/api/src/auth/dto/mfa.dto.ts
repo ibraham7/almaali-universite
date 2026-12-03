@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class MfaTokenDto {
   @IsString() @IsNotEmpty() @MaxLength(2000)
@@ -8,6 +8,9 @@ export class MfaTokenDto {
 export class MfaTokenCodeDto extends MfaTokenDto {
   @IsString() @IsNotEmpty() @MaxLength(32)
   code!: string;
+
+  @IsOptional() @IsBoolean()
+  remember_device?: boolean;
 }
 
 export class MfaCodeDto {

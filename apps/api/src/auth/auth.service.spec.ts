@@ -250,6 +250,26 @@ describe('AuthService', () => {
       expect(jwtService.signAsync).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'mfa' }), { expiresIn: '5m' });
     });
 
+    it('remembered device skips the code only for the same user, password and enrolment', async () => {
+      const enabledAt = new Date();
+      await staff('REGISTRAR', { mfaEnabledAt: enabledAt });
+      // نبني الرمز بنفس بصمة الخدمة ثم نعدّل عنصراً واحداً كل مرة.
+      const current = await usersService.findByUsername('u1');
+      let fp = '';
+      jwtService.signAsync.mockImplementationOnce(async (payload: { fp: string }) => { fp = payload.fp; return 'device-token'; });
+      await service.signDeviceToken(current);
+      const ok = { sub: 'u-1', purpose: 'mfa-device', fp };
+      jwtService.verifyAsync.mockResolvedValue(ok);
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toMatchObject({ access_token: 'token' });
+      jwtService.verifyAsync.mockResolvedValue({ ...ok, fp: 'stale' });
+      jwtService.signAsync.mockResolvedValue('mfa-token');
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toEqual({ mfa_required: true, mfa_token: 'mfa-token' });
+      jwtService.verifyAsync.mockResolvedValue({ ...ok, sub: 'someone-else' });
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toMatchObject({ mfa_required: true });
+      jwtService.verifyAsync.mockRejectedValue(new Error('expired'));
+      await expect(service.login('u1', 'a-strong-password', 'device-token')).resolves.toMatchObject({ mfa_required: true });
+    });
+
     it('does not require it from roles outside the enforced list when not enrolled', async () => {
       await staff('ADVISOR');
       await expect(service.login('u1', 'a-strong-password')).resolves.toMatchObject({ access_token: 'token' });

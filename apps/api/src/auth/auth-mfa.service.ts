@@ -47,13 +47,17 @@ export class AuthMfaService {
     return result.count === 1;
   }
 
-  async verifyLogin(token: string, code: string) {
+  private async withDevice<T extends object>(user: { id: string; passwordHash: string; mfaEnabledAt: Date | null }, session: T, remember?: boolean) {
+    return remember ? { ...session, device_token: await this.auth.signDeviceToken(user) } : session;
+  }
+
+  async verifyLogin(token: string, code: string, remember?: boolean) {
     const { user, display } = await this.userFromToken(token, 'mfa');
     if (!user.mfaEnabledAt || !(await this.checkCode(user, code))) {
       await this.auth.recordLoginFailure(user.id);
       throw new UnauthorizedException(INVALID_CODE);
     }
-    return this.auth.issueSession(user, display);
+    return this.withDevice(user, await this.auth.issueSession(user, display), remember);
   }
 
   async startSetup(token: string) {
@@ -61,10 +65,12 @@ export class AuthMfaService {
     return this.beginEnrollment(user.id, user.mfaEnabledAt, user.username ?? user.email);
   }
 
-  async finishSetup(token: string, code: string) {
+  async finishSetup(token: string, code: string, remember?: boolean) {
     const { user, display } = await this.userFromToken(token, 'mfa-setup');
     const recoveryCodes = await this.confirmEnrollment(user, code);
-    return { ...(await this.auth.issueSession(user, display)), recoveryCodes };
+    // بعد التفعيل تغيّر mfaEnabledAt، فنعيد قراءة المستخدم لبصمة الجهاز الصحيحة.
+    const fresh = remember ? await this.loadUser(user.id) : user;
+    return { ...(await this.withDevice(fresh, await this.auth.issueSession(user, display), remember)), recoveryCodes };
   }
 
   // ---------- من داخل الحساب (جلسة كاملة) ----------

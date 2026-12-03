@@ -93,7 +93,7 @@ export class AuthService {
     }
   }
 
-  async login(username: string, password: string) {
+  async login(username: string, password: string, deviceToken?: string) {
     const normalizedUsername = username.trim().toLocaleLowerCase();
     const testLoginsEnabled =
       process.env.NODE_ENV !== 'production' &&
@@ -136,10 +136,30 @@ export class AuthService {
     const display = studentLogin?.user?.email ? username.trim() : user.username ?? user.email;
     // المصادقة الثنائية: لا جلسة قبل إتمامها. MFA_DISABLED=true مفتاح طوارئ يعطّلها كلياً دون تعديل الكود.
     if (!shortcutEmail && !this.mfaDisabled()) {
+      if (user.mfaEnabledAt && (await this.isTrustedDevice(deviceToken, user))) return this.issueSession(user, display);
       if (user.mfaEnabledAt) return { mfa_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa', display) };
       if (this.mfaEnforcedFor(user.role.code)) return { mfa_setup_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa-setup', display) };
     }
     return this.issueSession(user, display);
+  }
+
+  // «تذكّر هذا الجهاز»: رمز موقّع صالح 30 يوماً. يبطل تلقائياً عند تغيير كلمة السر أو إيقاف/إعادة تفعيل/تصفير المصادقة الثنائية.
+  private deviceFingerprint(user: { passwordHash: string; mfaEnabledAt: Date | null }) {
+    return createHash('sha256').update(`${user.passwordHash}:${user.mfaEnabledAt?.getTime() ?? 0}`).digest('hex').slice(0, 24);
+  }
+
+  async signDeviceToken(user: { id: string; passwordHash: string; mfaEnabledAt: Date | null }) {
+    return this.jwtService.signAsync({ sub: user.id, purpose: 'mfa-device', fp: this.deviceFingerprint(user) }, { expiresIn: '30d' });
+  }
+
+  async isTrustedDevice(token: string | undefined, user: { id: string; passwordHash: string; mfaEnabledAt: Date | null }) {
+    if (!token) return false;
+    try {
+      const payload = await this.jwtService.verifyAsync<{ sub?: string; purpose?: string; fp?: string }>(token);
+      return payload.purpose === 'mfa-device' && payload.sub === user.id && payload.fp === this.deviceFingerprint(user);
+    } catch {
+      return false;
+    }
   }
 
   mfaDisabled() {
