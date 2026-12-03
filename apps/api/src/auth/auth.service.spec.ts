@@ -103,7 +103,8 @@ describe('AuthService', () => {
     };
     usersService.findByEmail.mockResolvedValue(user);
     await expect(service.login('01', '01')).rejects.toThrow('Invalid credentials');
-    expect(prisma.user.update).not.toHaveBeenCalled();
+    // لا يُسجَّل دخول ناجح (الفشل يزيد عداد المحاولات فقط).
+    expect(prisma.user.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lastLoginAt: expect.any(Date) }) }));
   });
 
   it('accepts the short test login only in non-production when explicitly enabled', async () => {
@@ -136,7 +137,7 @@ describe('AuthService', () => {
       user: { email: 'student@example.edu', role: 'STUDENT' },
       access_token: 'token',
     });
-    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'student-1' }, data: { lastLoginAt: expect.any(Date) } }));
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'student-1' }, data: { lastLoginAt: expect.any(Date), failedLoginCount: 0, lockedUntil: null } }));
   });
 
   it('still logs in when writing lastLoginAt fails (schema repair, DB hiccup)', async () => {
@@ -155,8 +156,47 @@ describe('AuthService', () => {
       passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
     });
 
+    prisma.user.update.mockResolvedValue({ failedLoginCount: 1 });
     await expect(service.login('student@example.edu', 'wrong-password')).rejects.toThrow();
+    expect(prisma.user.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lastLoginAt: expect.any(Date) }) }));
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { failedLoginCount: { increment: 1 } } }));
+  });
+
+  it('locks the account after five consecutive failures and audits it', async () => {
+    usersService.findByEmail.mockResolvedValue({
+      id: 'student-1', email: 'student@example.edu', status: 'ACTIVE', failedLoginCount: 4, lockedUntil: null,
+      passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
+    });
+    prisma.user.update.mockResolvedValue({ failedLoginCount: 5 });
+
+    await expect(service.login('student@example.edu', 'wrong-password')).rejects.toThrow('Invalid credentials');
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { failedLoginCount: 0, lockedUntil: expect.any(Date) } }));
+    expect(prisma.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: 'ACCOUNT_LOCKED', entityId: 'student-1' }) });
+  });
+
+  it('refuses a locked account even with the right password, without counting more failures', async () => {
+    usersService.findByEmail.mockResolvedValue({
+      id: 'student-1', email: 'student@example.edu', status: 'ACTIVE', failedLoginCount: 0, lockedUntil: new Date(Date.now() + 10 * 60000),
+      passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
+    });
+
+    await expect(service.login('student@example.edu', 'valid-password')).rejects.toMatchObject({ status: 429 });
     expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('lets a user in once the lock has expired and resets the counter', async () => {
+    usersService.findByEmail.mockResolvedValue({
+      id: 'student-1', email: 'student@example.edu', status: 'ACTIVE', failedLoginCount: 0, lockedUntil: new Date(Date.now() - 1000),
+      passwordHash: await argon2.hash('valid-password'), role: { code: 'STUDENT' },
+    });
+
+    await expect(service.login('student@example.edu', 'valid-password')).resolves.toMatchObject({ access_token: 'token' });
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ failedLoginCount: 0, lockedUntil: null }) }));
+  });
+
+  it('answers an unknown account with the same error as a wrong password', async () => {
+    usersService.findByEmail.mockResolvedValue(null);
+    await expect(service.login('nobody@example.edu', 'whatever-password')).rejects.toThrow('Invalid credentials');
   });
 
   it('allows staff to log in with the username created by an administrator', async () => {

@@ -48,6 +48,8 @@ export class UsersService {
         email: true,
         username: true,
         passwordHash: true,
+        failedLoginCount: true,
+        lockedUntil: true,
         status: true,
         role: {
           select: {
@@ -66,6 +68,8 @@ export class UsersService {
         email: true,
         username: true,
         passwordHash: true,
+        failedLoginCount: true,
+        lockedUntil: true,
         status: true,
         role: { select: { code: true } },
       },

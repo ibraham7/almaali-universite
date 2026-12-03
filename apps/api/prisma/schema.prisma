@@ -266,6 +266,9 @@ model User {
   passwordHash String
   status       UserStatus @default(ACTIVE)
   lastLoginAt  DateTime?
+  // حماية من تخمين كلمات السر: عدد المحاولات الفاشلة المتتالية ووقت انتهاء الإيقاف المؤقت.
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])
