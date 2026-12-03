@@ -798,10 +798,12 @@
   .rs .org2{padding:26px 14px 30px}
 }
 
-/* أيقونات التواصل الاجتماعي (الفوتر وصفحة اتصل بنا) */
+/* أيقونات التواصل الاجتماعي (الفوتر وصفحة اتصل بنا): حركة هادئة، نفس المدة والمنحنى لكل الخصائص */
 .rs .soc{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.rs .soc a{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;font-size:22px;line-height:1;transition:.2s;background:#e8effa;color:var(--p)}
-.rs .soc a:hover{transform:translateY(-3px);background:var(--p);color:#fff}
-.rs footer .soc a{background:rgba(255,255,255,.16);color:#fff}
-.rs footer .soc a:hover{background:#fff;color:#1a55af}
+.rs .soc a{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;font-size:22px;line-height:1;background:#e8effa;color:var(--p);box-shadow:0 0 0 0 rgba(255,255,255,0);transition:background-color .35s ease,box-shadow .35s ease,transform .35s ease}
+.rs .soc a svg{transition:none}
+.rs .soc a:hover{background:#d6e3f7;transform:translateY(-2px);box-shadow:0 6px 14px rgba(6,45,86,.18)}
+.rs footer .fcol .soc a{background:rgba(255,255,255,.16);color:#fff;padding:0;transition:background-color .35s ease,box-shadow .35s ease,transform .35s ease}
+.rs footer .fcol .soc a:hover{background:rgba(255,255,255,.3);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)}
 .rs .soc a:focus-visible{outline:2px solid var(--g,#d5aa55);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.rs .soc a{transition:none}.rs .soc a:hover{transform:none}}
