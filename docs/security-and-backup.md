@@ -23,9 +23,9 @@ cd /opt/almaali && sudo ./deploy/rollback.sh        # يرجع إلى cd68783 و
 ## على الخادم (يدوياً، مرة واحدة)
 1. نسخة احتياطية يومية: `sudo cp deploy/backup.sh deploy/restore-test.sh /opt/almaali/deploy/` ثم
    `echo '30 3 * * * root /opt/almaali/deploy/backup.sh >> /var/log/almaali-backup.log 2>&1' | sudo tee /etc/cron.d/almaali-backup`
-2. اختبار استعادة شهرياً على الأقل: `sudo /opt/almaali/deploy/restore-test.sh` (يستعيد آخر نسخة في حاوية مؤقتة ويقارن الأعداد).
+2. اختبار استعادة شهرياً على الأقل: `sudo /opt/almaali/deploy/restore-test.sh` (يستعيد آخر نسخة في قاعدة مؤقتة داخل حاوية db ثم يحذفها، ويقارن الأعداد). السكربتان يعملان عبر `docker compose exec` على خدمة `db` (غيّرها بـ `DB_SERVICE` إن اختلف الاسم).
 3. نسخة خارج الخادم: عرّف `OFFSITE_CMD` في `/etc/almaali-deploy.conf` (مثلاً rclone إلى تخزين خارجي). نسخة على الخادم نفسه لا تحمي من فقدان الخادم.
-4. إن كان إصدار PostgreSQL أعلى من 16 اضبط `PG_IMAGE` في الملف نفسه.
+4. لا حاجة لـ `DATABASE_URL` ولا لصورة postgres منفصلة: النسخ يستخدم أدوات حاوية db نفسها (نفس الإصدار).
 5. جدار ناري: افتح 22 و80 و443 فقط (`ufw`)، والدخول عبر SSH بمفتاح فقط، وثبّت fail2ban.
 6. طبّق `deploy/nginx-almaali.conf` على nginx الخادم، واختبر `sudo nginx -t` قبل `systemctl reload nginx`.
 7. تأكد أن `ENABLE_TEST_LOGINS` و`ALLOW_TEST_DELETE` غير معرّفين، وأن `JWT_SECRET` عشوائي طوله 64 حرفاً.

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # نسخة احتياطية يومية لقاعدة بيانات المنظومة (الصيغة المضغوطة -Fc) مع تحقق من سلامتها وتدوير القديم.
+# تعمل عبر docker compose (حاوية db) فلا تحتاج DATABASE_URL ولا منفذاً مفتوحاً للقاعدة.
 # التشغيل اليدوي:  sudo /opt/almaali/deploy/backup.sh
 # الجدولة اليومية: انظر docs/security-and-backup.md (cron).
 set -euo pipefail
@@ -9,29 +10,24 @@ umask 077
 APP_DIR="${APP_DIR:-/opt/almaali}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/almaali}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
-PG_IMAGE="${PG_IMAGE:-postgres:16-alpine}"   # يجب أن يطابق الإصدار الرئيسي لخادم القاعدة أو يزيد عنه
+DB_SERVICE="${DB_SERVICE:-db}"
+# DB_EXEC قابل للتغيير للاختبار المحلي فقط.
+DB_EXEC="${DB_EXEC:-docker compose exec -T $DB_SERVICE}"
 
-if [ -z "${DATABASE_URL:-}" ] && [ -f "$APP_DIR/.env" ]; then
-  DATABASE_URL="$(grep -E '^DATABASE_URL=' "$APP_DIR/.env" | head -1 | cut -d= -f2-)"
-fi
-[ -n "${DATABASE_URL:-}" ] || { echo "DATABASE_URL غير معرّف (ضعه في $APP_DIR/.env)" >&2; exit 1; }
-
+cd "$APP_DIR"
 mkdir -p "$BACKUP_DIR"
 stamp="$(date +%Y%m%d-%H%M%S)"
 file="$BACKUP_DIR/almaali-$stamp.dump"
 tmp="$file.partial"
+trap 'rm -f "$tmp"' EXIT
 
-# PG_DUMP_CMD للاختبار المحلي فقط؛ على الخادم نستخدم صورة postgres الرسمية فلا نحتاج تثبيت شيء.
-if [ -n "${PG_DUMP_CMD:-}" ]; then
-  $PG_DUMP_CMD -Fc --no-owner --no-privileges "$DATABASE_URL" > "$tmp"
-else
-  docker run --rm --network host "$PG_IMAGE" pg_dump -Fc --no-owner --no-privileges "$DATABASE_URL" > "$tmp"
-fi
+# المستخدم واسم القاعدة يُقرآن من متغيرات حاوية db نفسها.
+$DB_EXEC sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner --no-privileges' > "$tmp"
 
 # تحقق: الملف غير فارغ وقابل للقراءة كأرشيف pg_restore ويحتوي جداول المنظومة.
-[ -s "$tmp" ] || { echo "النسخة فارغة" >&2; rm -f "$tmp"; exit 1; }
-if [ -n "${PG_RESTORE_CMD:-}" ]; then list="$($PG_RESTORE_CMD --list "$tmp")"; else list="$(docker run --rm -i "$PG_IMAGE" pg_restore --list < "$tmp")"; fi
-echo "$list" | grep -q 'TABLE DATA public User' || { echo "النسخة لا تحتوي بيانات المستخدمين؛ لن تُعتمد" >&2; rm -f "$tmp"; exit 1; }
+[ -s "$tmp" ] || { echo "النسخة فارغة" >&2; exit 1; }
+list="$($DB_EXEC pg_restore --list < "$tmp")"
+echo "$list" | grep -q 'TABLE DATA public User' || { echo "النسخة لا تحتوي بيانات المستخدمين؛ لن تُعتمد" >&2; exit 1; }
 
 mv "$tmp" "$file"
 ( cd "$BACKUP_DIR" && sha256sum "$(basename "$file")" > "$(basename "$file").sha256" )
