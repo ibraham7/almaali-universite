@@ -1,18 +1,37 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
 import { useAuth } from '../../auth/AuthContext';
 import { useSiteEffects } from './siteEffects';
 import { FULL_NAME, SITE_LOGO_SM, siteNav } from './siteStyles';
+import FacebookIcon from '@mui/icons-material/Facebook';
+import InstagramIcon from '@mui/icons-material/Instagram';
+import YouTubeIcon from '@mui/icons-material/YouTube';
+import TelegramIcon from '@mui/icons-material/Telegram';
+import XIcon from '@mui/icons-material/X';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import './refsite.css';
 
-const SOCIAL: Array<[string, string]> = [['socialFacebook', 'فيسبوك'], ['socialInstagram', 'إنستغرام'], ['socialYoutube', 'يوتيوب'], ['socialTelegram', 'تلغرام'], ['socialX', 'إكس'], ['socialLinkedin', 'لينكدإن']];
+const SOCIAL: Array<[string, string, ReactElement]> = [
+  ['socialFacebook', 'فيسبوك', <FacebookIcon fontSize="inherit" />],
+  ['socialInstagram', 'إنستغرام', <InstagramIcon fontSize="inherit" />],
+  ['socialYoutube', 'يوتيوب', <YouTubeIcon fontSize="inherit" />],
+  ['socialTelegram', 'تلغرام', <TelegramIcon fontSize="inherit" />],
+  ['socialX', 'إكس', <XIcon fontSize="inherit" />],
+  ['socialLinkedin', 'لينكدإن', <LinkedInIcon fontSize="inherit" />],
+];
 
-// حسابات التواصل الاجتماعي: تظهر فقط ما أُدخل منها (روابط https).
+// حسابات التواصل الاجتماعي كأيقونات دائرية: تظهر فقط ما أُدخل منها (روابط https).
 export function SocialTags({ settings }: { settings: Record<string, string> }) {
   const links = SOCIAL.filter(([key]) => /^https:\/\//i.test(settings[key] ?? ''));
   if (links.length === 0) return null;
-  return <p>{links.map(([key, label]) => <a key={key} className="tag" href={settings[key]} target="_blank" rel="noopener noreferrer">{label}</a>)}</p>;
+  return (
+    <div className="soc">
+      {links.map(([key, label, icon]) => (
+        <a key={key} href={settings[key]} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>{icon}</a>
+      ))}
+    </div>
+  );
 }
 
 // الهيدر: شعار + اسم الجامعة على طرف، وقائمة الصفحات على الطرف الآخر (flex)، وزجاجي عائم فوق الهيرو.
