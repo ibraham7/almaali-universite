@@ -8,12 +8,14 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { useAuth } from '../../auth/AuthContext';
 import { getColleges, getPrograms, type College, type Program } from '../../api/academicStructure';
 import {
-  getAcademicSettingHistory, getAcademicSettings, setAcademicSetting,
-  type AcademicScope, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
+  decideAcademicProposal, getAcademicProposals, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
+  type AcademicProposal, type AcademicScope, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
 } from '../../api/academicSettings';
 import { errorText } from '../affairs/affairsUi';
 
 const SCOPE_LABEL: Record<AcademicScope, string> = { UNIVERSITY: 'الجامعة كلها', COLLEGE: 'كلية محددة', PROGRAM: 'برنامج محدد' };
+const ROLE_LABEL: Record<string, string> = { SYSTEM_ADMIN: 'مدير النظام', REGISTRAR: 'المسجّل' };
+const STATUS: Record<string, { label: string; color: 'warning' | 'success' | 'error' }> = { PENDING: { label: 'بانتظار الاعتماد', color: 'warning' }, APPROVED: { label: 'معتمد', color: 'success' }, REJECTED: { label: 'مرفوض', color: 'error' } };
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function show(def: AcademicSettingDef, value: AcademicValue) {
@@ -23,7 +25,11 @@ function show(def: AcademicSettingDef, value: AcademicValue) {
 
 export default function AcademicSettingsPage() {
   const { user } = useAuth();
-  const canEdit = user?.role === 'SYSTEM_ADMIN';
+  const canEdit = user?.role === 'SYSTEM_ADMIN' || user?.role === 'REGISTRAR';
+  const isAdmin = user?.role === 'SYSTEM_ADMIN';
+  const [main, setMain] = useState(0);
+  const [proposals, setProposals] = useState<AcademicProposal[]>([]);
+  const [rules, setRules] = useState<Record<string, string>>({});
   const [view, setView] = useState<AcademicSettingsView | null>(null);
   const [colleges, setColleges] = useState<College[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -56,6 +62,12 @@ export default function AcademicSettingsPage() {
     return () => { alive = false; };
   }, [query, reload]);
   useEffect(() => {
+    let alive = true;
+    getAcademicProposals().then((d) => { if (alive) setProposals(d); }).catch(() => undefined);
+    getApprovalRules().then((d) => { if (alive) setRules(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [reload]);
+  useEffect(() => {
     getColleges().then(setColleges).catch(() => undefined);
     getPrograms().then(setPrograms).catch(() => undefined);
   }, []);
@@ -84,14 +96,25 @@ export default function AcademicSettingsPage() {
         <Chip color={pending ? 'warning' : 'success'} label={pending ? `${pending} إعداداً بانتظار تحديد القيمة` : 'كل الإعدادات محددة'} />
       </Box>
 
-      {!canEdit && <Alert severity="info">الاطلاع فقط. تعديل الإعدادات من مدير النظام بناءً على قرار الجامعة المعتمد.</Alert>}
+      {!canEdit && <Alert severity="info">الاطلاع فقط.</Alert>}
       <Alert severity="info" sx={{ '& .MuiAlert-message': { width: '100%' } }}>
-        كل تعديل يُحفظ كنسخة جديدة بتاريخ سريان وسبب، ولا يُطبَّق بأثر رجعي، والنسخ السابقة تبقى في «السجل». القيم غير المحددة لا تُفرض في النظام إلى أن تعتمدها الجامعة وتُدخَل هنا. سلّم الدرجات والتقديرات يُدار من صفحة «سلّم الدرجات».
+        أي تعديل يبدأ «اقتراحاً» بتاريخ سريان وسبب، ولا يسري إلا بعد اعتماد الجهة المخوّلة (تُضبط من تبويب «جهات الاعتماد»). لا يُطبَّق بأثر رجعي، والنسخ السابقة تبقى في «السجل». القيم غير المحددة لا تُفرض في النظام إلى أن تعتمدها الجامعة وتُدخَل هنا. سلّم الدرجات والتقديرات يُدار من صفحة «سلّم الدرجات».
       </Alert>
       {message && <Alert severity="success" onClose={() => setMessage('')}>{message}</Alert>}
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
 
-      <Paper variant="outlined" sx={{ p: 2 }}>
+      <Paper variant="outlined">
+        <Tabs value={main} onChange={(_, v: number) => setMain(v)}>
+          <Tab label="الإعدادات" />
+          <Tab label={`الاقتراحات${proposals.filter((p) => p.status === 'PENDING').length ? ` (${proposals.filter((p) => p.status === 'PENDING').length})` : ''}`} />
+          <Tab label="جهات الاعتماد" />
+        </Tabs>
+      </Paper>
+
+      {main === 1 && <ProposalsPanel proposals={proposals} defs={view.definitions} onChanged={(text) => { setMessage(text); load(); }} onError={setError} />}
+      {main === 2 && <RulesPanel groups={view.groups} rules={rules} canSet={isAdmin} onChanged={() => { setMessage('تم تحديث جهة الاعتماد.'); load(); }} onError={setError} />}
+
+      {main === 0 && <><Paper variant="outlined" sx={{ p: 2 }}>
         <Typography sx={{ fontWeight: 700, mb: 1 }}>عرض القيم السارية لـ</Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
           <TextField select size="small" label="النطاق" value={scope} onChange={(e) => { setScope(e.target.value as AcademicScope); setScopeId(''); }} sx={{ minWidth: 180 }}>
@@ -124,26 +147,27 @@ export default function AcademicSettingsPage() {
                     <Typography sx={{ fontWeight: 700 }}>{def.label}</Typography>
                     <Typography variant="body2" color="text.secondary">{def.description}</Typography>
                     {current && <Typography variant="caption" color="text.secondary">النطاق: {scopeName(current)} · يسري من {current.effectiveFrom} · السبب: {current.reason}</Typography>}
+                    {!!item?.pending && <Box><Chip size="small" color="warning" variant="outlined" sx={{ mt: 0.5 }} label={`${item.pending} اقتراح بانتظار الاعتماد`} /></Box>}
                     {upcoming && <Box><Chip size="small" color="info" sx={{ mt: 0.5 }} label={`قادم: ${show(def, upcoming.value)} من ${upcoming.effectiveFrom} (${scopeName(upcoming)})`} /></Box>}
                   </Box>
                   {current ? <Chip color="primary" label={show(def, current.value)} sx={{ fontWeight: 700, fontSize: 15, px: 0.5 }} /> : <Chip variant="outlined" color="warning" label="لم يُحدَّد بعد" />}
                   <Stack direction="row" spacing={1}>
                     <Button size="small" startIcon={<HistoryRoundedIcon />} onClick={() => setHistoryFor(def)}>السجل</Button>
-                    {canEdit && <Button size="small" variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setEditing(def)}>{current ? 'تعديل' : 'تحديد'}</Button>}
+                    {canEdit && <Button size="small" variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setEditing(def)}>{current ? 'اقتراح تعديل' : 'اقتراح قيمة'}</Button>}
                   </Stack>
                 </Paper>
               );
             })}
           </Stack>
         </Box>
-      </Paper>
+      </Paper></>}
 
       {editing && (
         <EditDialog
           def={editing} colleges={colleges} programs={programs}
           initialScope={scope} initialScopeId={scopeId} initialValue={itemOf(editing.key)?.current?.value}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); setMessage('تم حفظ النسخة الجديدة من الإعداد.'); load(); }}
+          onSaved={() => { setEditing(null); setMessage('أُرسل الاقتراح للاعتماد، ولن يسري قبل اعتماده.'); load(); }}
         />
       )}
       {historyFor && <HistoryDialog def={historyFor} onClose={() => setHistoryFor(null)} />}
@@ -197,7 +221,7 @@ function EditDialog({ def, colleges, programs, initialScope, initialScopeId, ini
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>إلغاء</Button>
-        <Button variant="contained" onClick={() => void save()} disabled={busy}>حفظ كنسخة جديدة</Button>
+        <Button variant="contained" onClick={() => void save()} disabled={busy}>إرسال للاعتماد</Button>
       </DialogActions>
     </Dialog>
   );
@@ -236,5 +260,97 @@ function HistoryDialog({ def, onClose }: { def: AcademicSettingDef; onClose: () 
       </DialogContent>
       <DialogActions><Button onClick={onClose}>إغلاق</Button></DialogActions>
     </Dialog>
+  );
+}
+
+function ProposalsPanel({ proposals, defs, onChanged, onError }: { proposals: AcademicProposal[]; defs: AcademicSettingDef[]; onChanged: (text: string) => void; onError: (text: string) => void }) {
+  const [deciding, setDeciding] = useState<{ p: AcademicProposal; approve: boolean } | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const defOf = (key: string) => defs.find((d) => d.key === key);
+
+  async function submit() {
+    if (!deciding) return;
+    setBusy(true);
+    try {
+      await decideAcademicProposal(deciding.p.id, deciding.approve, note);
+      setDeciding(null); setNote('');
+      onChanged(deciding.approve ? 'تم اعتماد الاقتراح وصار نسخة نافذة من تاريخ سريانه.' : 'تم رفض الاقتراح.');
+    } catch (cause) { onError(errorText(cause)); setDeciding(null); } finally { setBusy(false); }
+  }
+
+  if (proposals.length === 0) return <Alert severity="info">لا توجد اقتراحات بعد.</Alert>;
+  return (
+    <Paper variant="outlined">
+      <TableContainer>
+        <Table size="small">
+          <TableHead><TableRow><TableCell>الإعداد</TableCell><TableCell>القيمة المقترحة</TableCell><TableCell>النطاق</TableCell><TableCell>يسري من</TableCell><TableCell>السبب</TableCell><TableCell>اقترحه</TableCell><TableCell>الحالة</TableCell><TableCell>يعتمدها</TableCell><TableCell /></TableRow></TableHead>
+          <TableBody>
+            {proposals.map((p) => {
+              const def = defOf(p.key);
+              return (
+                <TableRow key={p.id}>
+                  <TableCell sx={{ fontWeight: 700 }}>{def?.label ?? p.key}</TableCell>
+                  <TableCell>{def ? show(def, p.value) : String(p.value)}</TableCell>
+                  <TableCell>{p.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[p.scope]}: ${p.scopeName ?? '—'}`}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.effectiveFrom}</TableCell>
+                  <TableCell>{p.reason}</TableCell>
+                  <TableCell>{p.proposedBy ?? '—'}<Typography variant="caption" color="text.secondary" component="div">{new Date(p.createdAt).toLocaleDateString('ar')}</Typography></TableCell>
+                  <TableCell>
+                    <Chip size="small" color={STATUS[p.status].color} label={STATUS[p.status].label} />
+                    {p.status !== 'PENDING' && <Typography variant="caption" color="text.secondary" component="div">{p.decidedBy ?? ''}{p.decisionNote ? ` — ${p.decisionNote}` : ''}</Typography>}
+                  </TableCell>
+                  <TableCell>{ROLE_LABEL[p.approverRole] ?? p.approverRole}</TableCell>
+                  <TableCell>
+                    {p.canDecide && (
+                      <Stack direction="row" spacing={1}>
+                        <Button size="small" variant="contained" color="success" onClick={() => { setNote(''); setDeciding({ p, approve: true }); }}>اعتماد</Button>
+                        <Button size="small" color="error" onClick={() => { setNote(''); setDeciding({ p, approve: false }); }}>رفض</Button>
+                      </Stack>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      {deciding && (
+        <Dialog open onClose={busy ? undefined : () => setDeciding(null)} fullWidth maxWidth="xs">
+          <DialogTitle>{deciding.approve ? 'اعتماد الاقتراح' : 'رفض الاقتراح'}</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography variant="body2">{defOf(deciding.p.key)?.label}: {defOf(deciding.p.key) ? show(defOf(deciding.p.key)!, deciding.p.value) : String(deciding.p.value)} — يسري من {deciding.p.effectiveFrom}</Typography>
+              <TextField label={deciding.approve ? 'ملاحظة (اختياري، مثل رقم القرار)' : 'سبب الرفض'} value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} required={!deciding.approve} />
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setDeciding(null)} disabled={busy}>إلغاء</Button>
+            <Button variant="contained" color={deciding.approve ? 'success' : 'error'} onClick={() => void submit()} disabled={busy || (!deciding.approve && note.trim().length < 3)}>{deciding.approve ? 'اعتماد' : 'رفض'}</Button>
+          </DialogActions>
+        </Dialog>
+      )}
+    </Paper>
+  );
+}
+
+function RulesPanel({ groups, rules, canSet, onChanged, onError }: { groups: Array<{ id: string; label: string }>; rules: Record<string, string>; canSet: boolean; onChanged: () => void; onError: (text: string) => void }) {
+  async function change(groupId: string, role: string) {
+    try { await setApprovalRule(groupId, role); onChanged(); } catch (cause) { onError(errorText(cause)); }
+  }
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>الجهة التي تعتمد اقتراحات كل فئة من الإعدادات. الافتراضي مدير النظام، وتُغيَّر حسب ما تقرره إدارة الجامعة. من يقدّم اقتراحاً لا يعتمده بنفسه إلا مدير النظام (ويُسجَّل ذلك).{!canSet && ' الاطلاع فقط: التغيير لمدير النظام.'}</Typography>
+      <Stack spacing={1}>
+        {groups.map((g) => (
+          <Box key={g.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            <Typography sx={{ flex: 1, minWidth: 220, fontWeight: 600 }}>{g.label}</Typography>
+            <TextField select size="small" value={rules[g.id] ?? 'SYSTEM_ADMIN'} onChange={(e) => void change(g.id, e.target.value)} disabled={!canSet} sx={{ minWidth: 180 }}>
+              {Object.entries(ROLE_LABEL).map(([code, label]) => <MenuItem key={code} value={code}>{label}</MenuItem>)}
+            </TextField>
+          </Box>
+        ))}
+      </Stack>
+    </Paper>
   );
 }

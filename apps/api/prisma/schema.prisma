@@ -1279,3 +1279,39 @@ model AcademicSettingValue {
   @@unique([key, scope, scopeId, effectiveFrom])
   @@index([key, effectiveFrom])
 }
+
+// دورة اعتماد الإعدادات الأكاديمية: التعديل يبدأ «اقتراحاً» ولا يصير نسخة نافذة (AcademicSettingValue) إلا بعد اعتماد الجهة المخوّلة.
+enum AcademicProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AcademicSettingProposal {
+  id               String                 @id @default(uuid())
+  key              String
+  scope            AcademicSettingScope   @default(UNIVERSITY)
+  scopeId          String                 @default("")
+  value            Json
+  effectiveFrom    DateTime               @db.Date
+  reason           String
+  status           AcademicProposalStatus @default(PENDING)
+  proposedByUserId String
+  createdAt        DateTime               @default(now())
+  decidedByUserId  String?
+  decidedAt        DateTime?
+  decisionNote     String?
+  // النسخة النافذة الناتجة عن الاعتماد
+  valueId          String?
+
+  @@index([status, createdAt])
+  @@index([key])
+}
+
+// جهة الاعتماد لكل فئة من الإعدادات. غير الموجود هنا يعتمده مدير النظام افتراضياً.
+model AcademicApprovalRule {
+  groupId         String   @id
+  approverRole    String
+  updatedByUserId String?
+  updatedAt       DateTime @updatedAt
+}

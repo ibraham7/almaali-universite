@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
@@ -13,7 +13,7 @@ interface AuthenticatedRequest extends Request { user: { id: string; email: stri
 export class AcademicSettingsController {
   constructor(private readonly settings: AcademicSettingsService) {}
 
-  // الاطلاع: مدير النظام وشؤون الطلاب. التعديل: مدير النظام فقط.
+  // الاطلاع والاقتراح: مدير النظام والمسجّل. الاعتماد: الجهة المضبوطة لكل فئة (الافتراضي مدير النظام).
   @Get() @Roles('SYSTEM_ADMIN', 'REGISTRAR')
   view(@Query('collegeId') collegeId?: string, @Query('programId') programId?: string, @Query('date') date?: string) {
     const when = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : undefined;
@@ -23,9 +23,24 @@ export class AcademicSettingsController {
   @Get(':key/history') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
   history(@Param('key') key: string) { return this.settings.history(key); }
 
-  @Post() @Roles('SYSTEM_ADMIN')
-  set(@Body() body: { key: string; scope: AcademicSettingScope; scopeId?: string; value: unknown; effectiveFrom: string; reason: string }, @Req() req: AuthenticatedRequest) {
+  @Post() @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  propose(@Body() body: { key: string; scope: AcademicSettingScope; scopeId?: string; value: unknown; effectiveFrom: string; reason: string }, @Req() req: AuthenticatedRequest) {
     const scope = (['UNIVERSITY', 'COLLEGE', 'PROGRAM'] as const).includes(body?.scope) ? body.scope : 'UNIVERSITY';
-    return this.settings.set({ ...body, scope }, req.user.id);
+    return this.settings.propose({ ...body, scope }, req.user.id);
   }
+
+  @Get('proposals') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  proposals(@Req() req: AuthenticatedRequest, @Query('status') status?: string) { return this.settings.proposals(req.user, status); }
+
+  @Post('proposals/:id/approve') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  approve(@Param('id') id: string, @Body() body: { note?: string }, @Req() req: AuthenticatedRequest) { return this.settings.decide(id, req.user, true, body?.note); }
+
+  @Post('proposals/:id/reject') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  reject(@Param('id') id: string, @Body() body: { note?: string }, @Req() req: AuthenticatedRequest) { return this.settings.decide(id, req.user, false, body?.note); }
+
+  @Get('approval-rules') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  rules() { return this.settings.rules(); }
+
+  @Put('approval-rules/:groupId') @Roles('SYSTEM_ADMIN')
+  setRule(@Param('groupId') groupId: string, @Body() body: { approverRole: string }, @Req() req: AuthenticatedRequest) { return this.settings.setRule(groupId, body?.approverRole, req.user.id); }
 }
