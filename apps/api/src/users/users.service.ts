@@ -50,6 +50,7 @@ export class UsersService {
         passwordHash: true,
         failedLoginCount: true,
         lockedUntil: true,
+        mfaEnabledAt: true,
         status: true,
         role: {
           select: {
@@ -70,6 +71,7 @@ export class UsersService {
         passwordHash: true,
         failedLoginCount: true,
         lockedUntil: true,
+        mfaEnabledAt: true,
         status: true,
         role: { select: { code: true } },
       },

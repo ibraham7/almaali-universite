@@ -3,6 +3,7 @@ import { apiClient } from './client';
 import type {
   LoginRequest,
   LoginResponse,
+  SessionResponse,
 } from '../types/auth';
 
 export async function loginRequest(
@@ -36,3 +37,22 @@ export async function completeStudentSignupRequest(data: { verificationToken: st
   const response = await apiClient.post<{ message: string }>('/auth/student-signup/complete', data);
   return response.data;
 }
+
+// ----- المصادقة الثنائية -----
+export interface MfaEnrollment { secret: string; otpauthUrl: string }
+export interface MfaStatus { enabled: boolean; required: boolean; recoveryLeft: number }
+
+export async function mfaVerifyRequest(token: string, code: string) {
+  return (await apiClient.post<SessionResponse>('/auth/mfa/verify', { mfa_token: token, code })).data;
+}
+export async function mfaSetupRequest(token: string) {
+  return (await apiClient.post<MfaEnrollment>('/auth/mfa/setup', { mfa_token: token })).data;
+}
+export async function mfaEnableRequest(token: string, code: string) {
+  return (await apiClient.post<SessionResponse & { recoveryCodes: string[] }>('/auth/mfa/enable', { mfa_token: token, code })).data;
+}
+export async function getMfaStatus() { return (await apiClient.get<MfaStatus>('/auth/mfa/status')).data; }
+export async function mfaBegin() { return (await apiClient.post<MfaEnrollment>('/auth/mfa/begin', {})).data; }
+export async function mfaConfirm(code: string) { return (await apiClient.post<{ recoveryCodes: string[] }>('/auth/mfa/confirm', { code })).data; }
+export async function mfaDisable(password: string, code: string) { return (await apiClient.post<{ enabled: boolean }>('/auth/mfa/disable', { password, code })).data; }
+export async function mfaRecoveryCodes(password: string, code: string) { return (await apiClient.post<{ recoveryCodes: string[] }>('/auth/mfa/recovery-codes', { password, code })).data; }

@@ -27,6 +27,9 @@ import {
   AuthController,
 } from './auth.controller.js';
 
+import { AuthMfaController } from './auth-mfa.controller.js';
+import { AuthMfaService } from './auth-mfa.service.js';
+
 import {
   JwtStrategy,
 } from './strategies/jwt/jwt.js';
@@ -65,6 +68,7 @@ import {
 
   providers: [
     AuthService,
+    AuthMfaService,
     JwtStrategy,
     JwtGuard,
     RolesGuard,
@@ -72,6 +76,7 @@ import {
 
   controllers: [
     AuthController,
+    AuthMfaController,
     TestController,
   ],
 

@@ -20,6 +20,9 @@ import {
 } from 'react-router-dom';
 
 import { useAuth } from '../../auth/AuthContext';
+import { MfaCodeStep, MfaSetupStep } from './MfaPanels';
+import { mfaErrorText } from './mfaError';
+import axios from 'axios';
 
 // كل الأدوار تبدأ من الصفحة الرئيسية، ومنها تنتقل لبقية الأقسام من القائمة.
 const DEFAULT_ROUTE = '/dashboard';
@@ -32,6 +35,7 @@ export default function LoginPage() {
 
   const {
     login,
+    startSession,
     isAuthenticated,
     user,
   } = useAuth();
@@ -44,6 +48,9 @@ export default function LoginPage() {
 
   const [error, setError] =
     useState('');
+
+  // بعد كلمة السر: قد نحتاج رمز المصادقة الثنائية أو إعدادها لأول مرة.
+  const [stage, setStage] = useState<{ kind: 'credentials' } | { kind: 'mfa' | 'setup'; token: string }>({ kind: 'credentials' });
 
   if (isAuthenticated && user) {
     return (
@@ -63,10 +70,16 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await login({
+      const outcome = await login({
         username,
         password,
       });
+
+      if (outcome.kind !== 'session') {
+        setPassword('');
+        setStage({ kind: outcome.kind, token: outcome.token });
+        return;
+      }
 
       navigate(
         DEFAULT_ROUTE,
@@ -74,13 +87,21 @@ export default function LoginPage() {
           replace: true,
         },
       );
-    } catch {
+    } catch (cause) {
+      // رسالة القفل المؤقت (429) تُعرض كما هي ليعرف المستخدم السبب.
       setError(
-        'تعذر تسجيل الدخول. تأكد من اسم المستخدم وكلمة المرور.',
+        axios.isAxiosError(cause) && cause.response?.status === 429
+          ? mfaErrorText(cause)
+          : 'تعذر تسجيل الدخول. تأكد من اسم المستخدم وكلمة المرور.',
       );
     } finally {
       setLoading(false);
     }
+  };
+
+  const finishSession = (session: Parameters<typeof startSession>[0]) => {
+    startSession(session);
+    navigate(DEFAULT_ROUTE, { replace: true });
   };
 
   return (
@@ -287,6 +308,13 @@ export default function LoginPage() {
             />
           </Box>
 
+          {stage.kind !== 'credentials' ? (
+            <Paper elevation={0} sx={{ p: { xs: 3, sm: 4.5 }, border: '1px solid', borderColor: 'divider', boxShadow: '0 16px 50px rgba(6,45,86,0.07)' }}>
+              {stage.kind === 'mfa'
+                ? <MfaCodeStep token={stage.token} onSession={finishSession} onBack={() => setStage({ kind: 'credentials' })} />
+                : <MfaSetupStep token={stage.token} onSession={finishSession} onBack={() => setStage({ kind: 'credentials' })} />}
+            </Paper>
+          ) : (
           <Paper
             component="form"
             onSubmit={handleSubmit}
@@ -440,6 +468,7 @@ export default function LoginPage() {
               <Link to="/signup" style={{ color: '#0B4277', fontWeight: 600 }}>إنشاء حساب</Link>
             </Typography>
           </Paper>
+          )}
 
           <Typography
             align="center"

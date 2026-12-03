@@ -133,6 +133,31 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    const display = studentLogin?.user?.email ? username.trim() : user.username ?? user.email;
+    // المصادقة الثنائية: لا جلسة قبل إتمامها. MFA_DISABLED=true مفتاح طوارئ يعطّلها كلياً دون تعديل الكود.
+    if (!shortcutEmail && !this.mfaDisabled()) {
+      if (user.mfaEnabledAt) return { mfa_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa', display) };
+      if (this.mfaEnforcedFor(user.role.code)) return { mfa_setup_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa-setup', display) };
+    }
+    return this.issueSession(user, display);
+  }
+
+  mfaDisabled() {
+    return process.env.MFA_DISABLED === 'true';
+  }
+
+  // الأدوار التي تُفرض عليها المصادقة الثنائية (قابلة للتغيير بالمتغير MFA_REQUIRED_ROLES).
+  mfaEnforcedFor(roleCode: string) {
+    const roles = (process.env.MFA_REQUIRED_ROLES ?? 'SYSTEM_ADMIN,REGISTRAR,SITE_EDITOR,AFFAIRS_STAFF').split(',').map((r) => r.trim()).filter(Boolean);
+    return roles.includes(roleCode);
+  }
+
+  async signMfaToken(userId: string, purpose: 'mfa' | 'mfa-setup', display: string) {
+    return this.jwtService.signAsync({ sub: userId, purpose, display }, { expiresIn: '5m' });
+  }
+
+  // إصدار الجلسة بعد نجاح كل خطوات الدخول: يصفّر عداد الفشل ويسجّل آخر دخول.
+  async issueSession(user: { id: string; email: string; username?: string | null; role: { code: string } }, display: string) {
     // نسجّل وقت آخر دخول ناجح (يظهر بصفحة المستخدمين). فشل التسجيل لا يمنع الدخول.
     try {
       await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null }, select: { id: true } });
@@ -154,7 +179,7 @@ export class AuthService {
       access_token: accessToken,
       user: {
         id: user.id,
-        email: studentLogin?.user?.email ? username.trim() : user.username ?? user.email,
+        email: display,
         role: user.role.code,
         affairsAccess,
       },
@@ -162,7 +187,7 @@ export class AuthService {
   }
 
   // يزيد عداد الفشل ذرياً؛ عند الوصول للحد يُقفل الحساب مؤقتاً ويُسجَّل ذلك في سجل العمليات. لا يمنع فشلُ التسجيل رفضَ الدخول.
-  private async recordLoginFailure(userId: string) {
+  async recordLoginFailure(userId: string) {
     try {
       const updated = await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: { increment: 1 } }, select: { failedLoginCount: true } });
       if (updated.failedLoginCount >= LOGIN_MAX_FAILURES) {

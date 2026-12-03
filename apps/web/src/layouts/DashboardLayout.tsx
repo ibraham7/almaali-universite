@@ -39,6 +39,7 @@ import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
@@ -271,6 +272,12 @@ const navigationItems: NavigationItem[] = [
     path: '/support-tickets',
     icon: <ForumRoundedIcon />,
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN'],
+  },
+  {
+    label: 'الأمان',
+    path: '/security',
+    icon: <LockOutlinedIcon />,
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
   },
 ];
 
