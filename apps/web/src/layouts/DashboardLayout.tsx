@@ -472,7 +472,8 @@ export default function DashboardLayout() {
     const home = sections.find((section) => section.id === 'home');
     return (
       <Box component="div" sx={nested ? undefined : { mt: 0.5 }}>
-        {home && sectionButton(home, false)}
+        {/* داخل بند «شؤون الطلاب» (nested) البند نفسه هو رئيسية الوحدة، فلا نكرر «الرئيسية» */}
+        {home && !nested && sectionButton(home, false)}
         {AFFAIRS_SECTION_GROUPS.map((group) => {
           const items = group.ids.map((id) => sections.find((section) => section.id === id)).filter((section): section is { id: string; label: string } => Boolean(section));
           if (!items.length) return null;
@@ -681,15 +682,18 @@ export default function DashboardLayout() {
         <List disablePadding>
           {renderSections(
             (item) => {
+              // «شؤون الطلاب» = رئيسية الوحدة: يتحدد وحده عند الرئيسية، وعند باقي الأقسام يتحدد القسم الفرعي.
               const selected =
                 item.path ===
                   '/dashboard'
                   ? location
                     .pathname ===
                   '/dashboard'
-                  : location.pathname.startsWith(
-                    item.path,
-                  );
+                  : item.path === '/affairs'
+                    ? location.pathname.startsWith('/affairs') && (!currentTab || currentTab === 'home')
+                    : location.pathname.startsWith(
+                      item.path,
+                    );
 
               const button = (
                 <ListItemButton
@@ -824,8 +828,8 @@ export default function DashboardLayout() {
                 <Box key={item.path}>
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
-                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8, pr: 1 }}>
-                      {item.path === '/affairs' && userRole !== 'SYSTEM_ADMIN' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : subSections.map((section) => {
+                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={item.path === '/affairs' ? { mr: 3.5, mb: 0.8, pr: 0.75, borderRight: '2px solid rgba(213,170,85,0.4)' } : { mr: 2.5, mb: 0.8, pr: 1 }}>
+                      {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
                           <ListItemButton
