@@ -138,8 +138,12 @@ function App() {
           </Route>
         </Route>
 
+        {/* واجهات للمسجّل ومدير النظام فقط (مطابقة لصلاحيات الـ API) */}
         <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN']} />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/academic-settings" element={<AcademicSettingsPage />} />
+            <Route path="/results/import" element={<ResultsImportPage />} />
+            <Route path="/audit-logs" element={<AuditLogsPage />} />
           </Route>
         </Route>
 
@@ -211,18 +215,9 @@ function App() {
               path="/supervisor/registration-periods"
               element={<RegistrationPeriodsPage />}
             />
-            <Route path="/academic-settings" element={<AcademicSettingsPage />} />
             <Route
               path="/academic-structure"
               element={<AcademicStructurePage />}
-            />
-            <Route
-              path="/results/import"
-              element={<ResultsImportPage />}
-            />
-            <Route
-              path="/audit-logs"
-              element={<AuditLogsPage />}
             />
           </Route>
         </Route>
