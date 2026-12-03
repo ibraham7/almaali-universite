@@ -1252,3 +1252,26 @@ model SiteContactMessage {
 
   @@index([status, createdAt])
 }
+
+// ===== الإعدادات الأكاديمية: كل تعديل نسخة جديدة بنطاق وتاريخ سريان وسبب. لا تعديل ولا حذف لنسخة سابقة. =====
+enum AcademicSettingScope {
+  UNIVERSITY
+  COLLEGE
+  PROGRAM
+}
+
+model AcademicSettingValue {
+  id              String               @id @default(uuid())
+  key             String
+  scope           AcademicSettingScope @default(UNIVERSITY)
+  // رقم الكلية أو البرنامج حسب النطاق، ويبقى فارغاً للجامعة كلها.
+  scopeId         String               @default("")
+  value           Json
+  effectiveFrom   DateTime             @db.Date
+  reason          String
+  createdByUserId String?
+  createdAt       DateTime             @default(now())
+
+  @@unique([key, scope, scopeId, effectiveFrom])
+  @@index([key, effectiveFrom])
+}
