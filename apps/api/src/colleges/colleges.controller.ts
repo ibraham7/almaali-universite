@@ -53,6 +53,7 @@ export class CollegesController {
       nameAr: string;
       nameEn?: string;
       code?: string;
+      type?: string | null;
     },
   ) {
     return this.collegesService.create(
@@ -75,6 +76,7 @@ export class CollegesController {
       nameEn?: string;
       code?: string | null;
       isActive?: boolean;
+      type?: string | null;
     },
     @Req() request: Request & { user: { id: string } },
   ) {

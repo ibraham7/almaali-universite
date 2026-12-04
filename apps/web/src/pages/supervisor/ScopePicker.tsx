@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { PROGRAM_LEVEL_OPTIONS, type College, type Department, type Program } from '../../api/academicStructure';
 import type { AcademicScope } from '../../api/academicSettings';
-import { SCOPE_LABEL } from './scopeLabels';
+import { COLLEGE_TYPE_LABEL, SCOPE_LABEL } from './scopeLabels';
 
 const DIRECT = '__direct__'; // برامج تتبع الكلية مباشرة بلا قسم
 
@@ -42,7 +42,12 @@ export default function ScopePicker({ colleges, departments, programs, scope, sc
         onChange={(e) => { setCollegeId(null); setDepartmentId(null); onChange(e.target.value as AcademicScope, ''); }}>
         {(Object.keys(SCOPE_LABEL) as AcademicScope[]).map((s) => <MenuItem key={s} value={s}>{SCOPE_LABEL[s]}</MenuItem>)}
       </TextField>
-      {scope !== 'UNIVERSITY' && (
+      {scope === 'COLLEGE_TYPE' && (
+        <TextField select size={size} label="تصنيف الكلية" value={scopeId} sx={minWidth ? { minWidth } : undefined} onChange={(e) => onChange('COLLEGE_TYPE', e.target.value)}>
+          {Object.entries(COLLEGE_TYPE_LABEL).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </TextField>
+      )}
+      {(scope === 'COLLEGE' || scope === 'PROGRAM') && (
         <TextField select size={size} label="الكلية" value={collegeId} sx={minWidth ? { minWidth } : undefined}
           onChange={(e) => { setCollegeId(e.target.value); setDepartmentId(null); onChange(scope, scope === 'COLLEGE' ? e.target.value : ''); }}>
           {colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}

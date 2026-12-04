@@ -105,6 +105,12 @@ model University {
   updatedAt DateTime @updatedAt
 }
 
+// تصنيف الكلية: نظرية (نجاح 50%) أو تطبيقية (نجاح 60%)، وتعتمد عليه إعدادات نسبة النجاح والعبء الدراسي.
+enum CollegeType {
+  THEORETICAL
+  APPLIED
+}
+
 model College {
   id           String  @id @default(uuid())
   universityId String
@@ -114,6 +120,8 @@ model College {
   code         String?
   // معطّلة: تبقى بياناتها وطلابها كما هم، لكنها لا تُختار لطلاب جدد ولا لخطط جديدة.
   isActive     Boolean @default(true)
+  // تصنيف الكلية؛ الفارغ = غير مصنّفة (لا تنطبق عليها قيم النطاق «تصنيف الكلية»).
+  type         CollegeType?
 
   university  University   @relation(fields: [universityId], references: [id])
   departments Department[]
@@ -1265,6 +1273,7 @@ model SiteContactMessage {
 // ===== الإعدادات الأكاديمية: كل تعديل نسخة جديدة بنطاق وتاريخ سريان وسبب. لا تعديل ولا حذف لنسخة سابقة. =====
 enum AcademicSettingScope {
   UNIVERSITY
+  COLLEGE_TYPE
   COLLEGE
   PROGRAM
 }

@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { AcademicSettingsService } from './academic-settings.service.js';
 import { ACADEMIC_SETTING_DEFS, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
-const row = (o: Partial<{ key: string; scope: 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM'; scopeId: string; term: 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER'; value: unknown; effectiveFrom: string; createdAt: string }>) => ({
+const row = (o: Partial<{ key: string; scope: 'UNIVERSITY' | 'COLLEGE_TYPE' | 'COLLEGE' | 'PROGRAM'; scopeId: string; term: 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER'; value: unknown; effectiveFrom: string; createdAt: string }>) => ({
   key: 'maxCreditsPerSemester', scope: 'UNIVERSITY' as const, scopeId: '', term: 'ALL' as 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER', value: 18, effectiveFrom: new Date(`${o.effectiveFrom ?? '2026-01-01'}T00:00:00Z`),
   createdAt: new Date(o.createdAt ?? '2026-01-01T00:00:00Z'), reason: 'قرار', createdByUserId: null, id: Math.random().toString(), ...o,
   ...(o.effectiveFrom ? { effectiveFrom: new Date(`${o.effectiveFrom}T00:00:00Z`) } : {}),
 });
 
-function service(rows: ReturnType<typeof row>[]) {
-  const prisma = { academicSettingProposal: { groupBy: async () => [] }, academicSettingValue: { findMany: async ({ where }: { where?: { key?: string; effectiveFrom?: { lte: Date } } } = {}) => rows.filter((r) => (!where?.key || r.key === where.key) && (!where?.effectiveFrom || r.effectiveFrom <= where.effectiveFrom.lte)) } };
+function service(rows: ReturnType<typeof row>[], collegeTypes: Record<string, 'THEORETICAL' | 'APPLIED' | null> = {}) {
+  const prisma = { college: { findUnique: async ({ where }: { where: { id: string } }) => ({ type: collegeTypes[where.id] ?? null }) }, academicSettingProposal: { groupBy: async () => [] }, academicSettingValue: { findMany: async ({ where }: { where?: { key?: string; effectiveFrom?: { lte: Date } } } = {}) => rows.filter((r) => (!where?.key || r.key === where.key) && (!where?.effectiveFrom || r.effectiveFrom <= where.effectiveFrom.lte)) } };
   return new AcademicSettingsService(prisma as never);
 }
 
@@ -44,6 +44,22 @@ describe('academic settings', () => {
     expect(await s.resolve('maxCreditsPerSemester', { date: at, term: 'FIRST' })).toBe(18);
     expect(await s.resolve('maxCreditsPerSemester', { date: at, term: 'SUMMER' })).toBe(9);
     expect(await s.resolve('passPercent', { date: at, term: 'SUMMER' })).toBe(50);
+  });
+
+  it('applies college-type values (theoretical/applied) between university and a specific college', async () => {
+    const s = service([
+      row({ key: 'passPercent', value: 40 }),
+      row({ key: 'passPercent', value: 50, scope: 'COLLEGE_TYPE', scopeId: 'THEORETICAL' }),
+      row({ key: 'passPercent', value: 60, scope: 'COLLEGE_TYPE', scopeId: 'APPLIED' }),
+      row({ key: 'passPercent', value: 65, scope: 'COLLEGE', scopeId: 'cMed' }),
+    ], { cTheory: 'THEORETICAL', cApplied: 'APPLIED', cMed: 'APPLIED', cNone: null });
+    const at = new Date('2026-07-01T00:00:00Z');
+    expect(await s.resolve('passPercent', { date: at, collegeId: 'cTheory' })).toBe(50);
+    expect(await s.resolve('passPercent', { date: at, collegeId: 'cApplied' })).toBe(60);
+    expect(await s.resolve('passPercent', { date: at, collegeId: 'cMed' })).toBe(65);
+    expect(await s.resolve('passPercent', { date: at, collegeId: 'cNone' })).toBe(40);
+    expect(await s.resolve('passPercent', { date: at })).toBe(40);
+    expect(await s.resolve('passPercent', { date: at, collegeType: 'APPLIED' })).toBe(60);
   });
 
   it('only the load settings vary by term', () => {

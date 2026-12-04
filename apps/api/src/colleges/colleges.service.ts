@@ -26,17 +26,27 @@ export class CollegesService {
     return value;
   }
 
+  private validType(type: unknown) {
+    if (type === undefined) return undefined;
+    if (type === null || type === '') return null;
+    if (type !== 'THEORETICAL' && type !== 'APPLIED') throw new BadRequestException('تصنيف الكلية: نظرية أو تطبيقية.');
+    return type;
+  }
+
   async create(data: {
     universityId: string;
     nameAr: string;
     nameEn?: string;
     code?: string;
+    type?: string | null;
   }) {
+    const type = this.validType(data.type);
     if (!data.code?.trim()) throw new BadRequestException('رمز الكلية: مطلوب (رقمان، مثل 01). يدخل في الرقم الجامعي.');
     const code = await this.validCode(data.code, data.universityId);
     return this.prisma.college.create({
       data: {
         code,
+        ...(type ? { type } : {}),
         universityId:
           data.universityId,
 
@@ -56,6 +66,7 @@ export class CollegesService {
       nameEn?: string;
       code?: string | null;
       isActive?: boolean;
+      type?: string | null;
     },
     actingUserId?: string,
   ) {
@@ -71,12 +82,14 @@ export class CollegesService {
     }
 
     const code = data.code !== undefined ? await this.validCode(data.code, college.universityId, id) : undefined;
+    const type = this.validType(data.type);
 
     const updated = await this.prisma.college.update({
       where: { id },
 
       data: {
         ...(code !== undefined ? { code } : {}),
+        ...(type !== undefined ? { type } : {}),
         ...(typeof data.isActive === 'boolean' ? { isActive: data.isActive } : {}),
         ...(data.nameAr !== undefined
           ? {
@@ -96,6 +109,9 @@ export class CollegesService {
     });
     if (typeof data.isActive === 'boolean' && data.isActive !== college.isActive) {
       await this.prisma.auditLog.create({ data: { action: data.isActive ? 'COLLEGE_ENABLED' : 'COLLEGE_DISABLED', entity: 'College', entityId: id, userId: actingUserId, details: JSON.stringify({ nameAr: college.nameAr }) } });
+    }
+    if (type !== undefined && type !== college.type) {
+      await this.prisma.auditLog.create({ data: { action: 'COLLEGE_TYPE_SET', entity: 'College', entityId: id, userId: actingUserId, details: JSON.stringify({ nameAr: college.nameAr, from: college.type, to: type }) } });
     }
     return updated;
   }
