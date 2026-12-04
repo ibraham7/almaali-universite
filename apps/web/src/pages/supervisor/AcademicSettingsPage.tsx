@@ -8,7 +8,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { useAuth } from '../../auth/AuthContext';
 import { getColleges, getDepartments, getPrograms, type College, type Department, type Program } from '../../api/academicStructure';
 import ScopePicker from './ScopePicker';
-import { COLLEGE_TYPE_LABEL, SCOPE_LABEL, TERM_LABEL, termSuffix } from './scopeLabels';
+import { COLLEGE_TYPE_LABEL, SCOPE_LABEL, TERM_LABEL, TERM_TYPE_LABEL, localizeDef, termSuffix } from './scopeLabels';
 import {
   decideAcademicProposal, getAcademicProposals, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
   type AcademicProposal, type AcademicScope, type AcademicTerm, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
@@ -38,6 +38,7 @@ export default function AcademicSettingsPage() {
   const [scope, setScope] = useState<AcademicScope>('UNIVERSITY');
   const [scopeId, setScopeId] = useState('');
   const [term, setTerm] = useState<AcademicTerm>('FIRST');
+  const [termType, setTermType] = useState<'MANDATORY' | 'OPTIONAL'>('MANDATORY');
   const [asOf, setAsOf] = useState('');
   const [tab, setTab] = useState(0);
   const [error, setError] = useState('');
@@ -88,7 +89,7 @@ export default function AcademicSettingsPage() {
   if (!view) return error ? <Alert severity="error">{error}</Alert> : <Typography color="text.secondary">جارٍ التحميل...</Typography>;
 
   const group = view.groups[tab] ?? view.groups[0];
-  const defs = view.definitions.filter((d) => d.group === group.id);
+  const defs = view.definitions.filter((d) => d.group === group.id && (group.id !== 'load' || d.termType === termType));
   const itemOf = (key: string) => view.items.find((i) => i.key === key);
   const pending = view.items.filter((i) => !i.current).length;
 
@@ -125,9 +126,6 @@ export default function AcademicSettingsPage() {
         <Typography sx={{ fontWeight: 700, mb: 1 }}>عرض القيم السارية لـ</Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
           <ScopePicker size="small" scopeLabel="النطاق" minWidth={200} colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
-          <TextField select size="small" label="الفصل الإلزامي" value={term} onChange={(e) => setTerm(e.target.value as AcademicTerm)} sx={{ minWidth: 160 }} helperText="لإعدادات الفصل الإلزامي (العبء الدراسي)">
-            {(['FIRST', 'SECOND'] as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
-          </TextField>
           <TextField size="small" type="date" label="بتاريخ" value={asOf} onChange={(e) => setAsOf(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="اتركه فارغاً لليوم" />
         </Stack>
         {scope !== 'UNIVERSITY' && !scopeId && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>اختر {scope === 'COLLEGE_TYPE' ? 'التصنيف' : scope === 'COLLEGE' ? 'الكلية' : 'الكلية ثم القسم ثم البرنامج'} لعرض قيمه (القيمة الخاصة تغلب قيمة الجامعة).</Typography>}
@@ -139,8 +137,21 @@ export default function AcademicSettingsPage() {
         </Tabs>
         <Box sx={{ p: 2 }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{group.description}</Typography>
+          {group.id === 'load' && (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: 'center' } }}>
+              <TextField select size="small" label="نوع الفصل" value={termType} onChange={(e) => setTermType(e.target.value as 'MANDATORY' | 'OPTIONAL')} sx={{ minWidth: 260 }}>
+                {(Object.keys(TERM_TYPE_LABEL) as Array<'MANDATORY' | 'OPTIONAL'>).map((t) => <MenuItem key={t} value={t}>{TERM_TYPE_LABEL[t]}</MenuItem>)}
+              </TextField>
+              {termType === 'MANDATORY' && (
+                <TextField select size="small" label="الفصل" value={term} onChange={(e) => setTerm(e.target.value as AcademicTerm)} sx={{ minWidth: 200 }}>
+                  {(['FIRST', 'SECOND'] as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
+                </TextField>
+              )}
+            </Stack>
+          )}
           <Stack spacing={1.25}>
-            {defs.map((def) => {
+            {defs.map((rawDef) => {
+              const def = localizeDef(rawDef, term);
               const item = itemOf(def.key);
               const current = item?.current ?? null;
               const upcoming = item?.upcoming ?? null;
@@ -155,8 +166,8 @@ export default function AcademicSettingsPage() {
                   </Box>
                   {current ? <Chip color="primary" label={show(def, current.value)} sx={{ fontWeight: 700, fontSize: 15, px: 0.5 }} /> : <Chip variant="outlined" color="warning" label="لم يُحدَّد بعد" />}
                   <Stack direction="row" spacing={1}>
-                    <Button size="small" startIcon={<HistoryRoundedIcon />} onClick={() => setHistoryFor(def)}>السجل</Button>
-                    {canEdit && <Button size="small" variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setEditing(def)}>{current ? 'اقتراح تعديل' : 'اقتراح قيمة'}</Button>}
+                    <Button size="small" startIcon={<HistoryRoundedIcon />} onClick={() => setHistoryFor(rawDef)}>السجل</Button>
+                    {canEdit && <Button size="small" variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setEditing(rawDef)}>{current ? 'اقتراح تعديل' : 'اقتراح قيمة'}</Button>}
                   </Stack>
                 </Paper>
               );
@@ -203,10 +214,10 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{def.label}</DialogTitle>
+      <DialogTitle>{localizeDef(def, editTerm).label}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2" color="text.secondary">{def.description}</Typography>
+          <Typography variant="body2" color="text.secondary">{localizeDef(def, editTerm).description}</Typography>
           {error && <Alert severity="error">{error}</Alert>}
           {def.type === 'boolean'
             ? <FormControlLabel control={<Switch checked={Boolean(value)} onChange={(e) => setValue(e.target.checked)} />} label={value ? 'نعم' : 'لا'} />

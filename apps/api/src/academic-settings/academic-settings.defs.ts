@@ -13,6 +13,8 @@ export interface AcademicSettingDef {
   unit?: string;
   // تختلف قيمته بين الفصل الأول والثاني والصيفي (يظهر حقل «الفصل» عند اقتراحه).
   termAware?: boolean;
+  // نوع الفصل الذي ينتمي إليه الإعداد في فئة العبء الدراسي: إلزامي (الأول والثاني) أو اختياري (الصيفي).
+  termType?: 'MANDATORY' | 'OPTIONAL';
   // الفصول المسموحة عند termAware (الافتراضي: كل الفصول وأول وثاني وصيفي).
   terms?: Array<'ALL' | 'FIRST' | 'SECOND' | 'SUMMER'>;
   min?: number;
@@ -37,15 +39,15 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'probationGpa', group: 'grades', type: 'decimal', min: 0, max: 5, label: 'معدل الإنذار الأكاديمي', description: 'إذا نزل المعدل التراكمي عن هذا الرقم يُنذر الطالب أكاديمياً.' },
   { key: 'maxProbationSemesters', group: 'grades', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى فصول إنذار متتالية', description: 'عدد الفصول المتتالية المسموحة بالإنذار قبل اتخاذ إجراء أكاديمي.' },
 
-  { key: 'minCreditsPerSemester', group: 'load', type: 'int', termAware: true, terms: ['FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأدنى للساعات في الفصل الإلزامي', description: 'أقل عدد ساعات معتمدة في الفصل الإلزامي (الأول والثاني). اختر عند الاقتراح الفصل الأول أو الثاني. تُحدَّد غالباً حسب تصنيف الكلية (نظرية أو تطبيقية).' },
-  { key: 'maxCreditsPerSemester', group: 'load', type: 'int', termAware: true, terms: ['FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الإلزامي', description: 'أكبر عدد ساعات معتمدة في الفصل الإلزامي: اختر عند الاقتراح الفصل الأول أو الثاني. للكليات النظرية والتطبيقية قيم مختلفة تُحدَّد بتصنيف الكلية، وتُخصَّص كلية بعينها إن لزم (مثل الكليات الطبية).' },
-  { key: 'maxCreditsSummer', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الاختياري (الصيفي)', description: 'أكبر عدد ساعات معتمدة في الفصل الاختياري (الصيفي).' },
-  { key: 'maxCreditsSummerGraduating', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الاختياري (الصيفي) عند ضرورة التخرج', description: 'أكبر عدد ساعات في الفصل الاختياري (الصيفي) للطالب الذي يحتاجه ليتخرج. لا يوجد حد أدنى في هذه الحالة.' },
-  { key: 'maxCreditsProbation', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للطالب المنذَر', description: 'أكبر عدد ساعات يسمح بتسجيلها للطالب تحت الإنذار الأكاديمي.' },
-  { key: 'maxCreditsGraduating', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للمتوقع تخرجه', description: 'استثناء العبء الأعلى للطالب في فصل تخرجه (يختلف للكليات الطبية فيُحدَّد على مستوى الكلية).' },
-  { key: 'honorsExtraCredits', group: 'load', type: 'int', min: 0, max: 12, unit: 'ساعة', label: 'الساعات الإضافية المسموحة للطالب المتفوق', description: 'عدد الساعات التي تُضاف إلى الحد الأعلى للطالب المتفوق إذا تحققت شروطه.' },
-  { key: 'honorsMinAverage', group: 'load', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأدنى لمعدل الطالب المتفوق', description: 'أقل معدل (من 100) يستفيد به الطالب من الساعات الإضافية. يرتبط بنسبة النجاح: مثلاً 75 عندما النجاح 60، و70 عندما النجاح 50.' },
-  { key: 'honorsMaxAverage', group: 'load', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأعلى لمعدل الطالب المتفوق (أقل من)', description: 'المعدل الذي يقل عنه الطالب ليستفيد من الساعات الإضافية: مثلاً أقل من 85 عندما النجاح 60، وأقل من 80 عندما النجاح 50.' },
+  { key: 'minCreditsPerSemester', group: 'load', termType: 'MANDATORY', type: 'int', termAware: true, terms: ['FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأدنى للساعات في الفصل الإلزامي', description: 'أقل عدد ساعات معتمدة في الفصل الإلزامي (الأول والثاني). تُحدَّد غالباً حسب تصنيف الكلية (نظرية أو تطبيقية).' },
+  { key: 'maxCreditsPerSemester', group: 'load', termType: 'MANDATORY', type: 'int', termAware: true, terms: ['FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الإلزامي', description: 'أكبر عدد ساعات معتمدة في الفصل الإلزامي. للكليات النظرية والتطبيقية قيم مختلفة تُحدَّد بتصنيف الكلية، وتُخصَّص كلية بعينها إن لزم (مثل الكليات الطبية).' },
+  { key: 'maxCreditsSummer', group: 'load', termType: 'OPTIONAL', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الاختياري (الصيفي)', description: 'أكبر عدد ساعات معتمدة في الفصل الاختياري (الصيفي).' },
+  { key: 'maxCreditsSummerGraduating', group: 'load', termType: 'OPTIONAL', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الاختياري (الصيفي) عند ضرورة التخرج', description: 'أكبر عدد ساعات في الفصل الاختياري (الصيفي) للطالب الذي يحتاجه ليتخرج. لا يوجد حد أدنى في هذه الحالة.' },
+  { key: 'maxCreditsProbation', group: 'load', termType: 'MANDATORY', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للطالب المنذَر', description: 'أكبر عدد ساعات يسمح بتسجيلها للطالب تحت الإنذار الأكاديمي في الفصل الإلزامي.' },
+  { key: 'maxCreditsGraduating', group: 'load', termType: 'MANDATORY', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للمتوقع تخرجه', description: 'استثناء العبء الأعلى للطالب في فصل تخرجه الإلزامي (يختلف للكليات الطبية فيُحدَّد على مستوى الكلية).' },
+  { key: 'honorsExtraCredits', group: 'load', termType: 'MANDATORY', type: 'int', min: 0, max: 12, unit: 'ساعة', label: 'الساعات الإضافية المسموحة للطالب المتفوق', description: 'عدد الساعات التي تُضاف إلى الحد الأعلى للطالب المتفوق إذا تحققت شروطه.' },
+  { key: 'honorsMinAverage', group: 'load', termType: 'MANDATORY', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأدنى لمعدل الطالب المتفوق', description: 'أقل معدل (من 100) يستفيد به الطالب من الساعات الإضافية. يرتبط بنسبة النجاح: مثلاً 75 عندما النجاح 60، و70 عندما النجاح 50.' },
+  { key: 'honorsMaxAverage', group: 'load', termType: 'MANDATORY', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأعلى لمعدل الطالب المتفوق (أقل من)', description: 'المعدل الذي يقل عنه الطالب ليستفيد من الساعات الإضافية: مثلاً أقل من 85 عندما النجاح 60، وأقل من 80 عندما النجاح 50.' },
 
   { key: 'attendanceHoursPerWeek', group: 'attendance', type: 'int', min: 1, max: 100, unit: 'ساعة', label: 'عدد ساعات الدوام الأسبوعية', description: 'عدد ساعات الدوام المطلوبة أسبوعياً.' },
   { key: 'minAttendancePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الحضور المطلوبة', description: 'أقل نسبة حضور لتقديم الامتحان النهائي.' },
@@ -60,7 +62,7 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'retakeBestGradeCounts', group: 'retake', type: 'boolean', label: 'احتساب أفضل علامة عند الإعادة', description: 'عند التفعيل تُحتسب أفضل علامة في المعدل، وعند الإيقاف تُحتسب الأحدث.' },
   { key: 'allowRetakeOfPassed', group: 'retake', type: 'boolean', label: 'السماح بإعادة مقرر ناجح', description: 'عند التفعيل يعيد الطالب مقرراً نجح فيه لتحسين المعدل.' },
 
-  { key: 'maxSuspensionSemestersEach', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى مدة للإيقاف الواحد', description: 'أكبر عدد فصول في طلب إيقاف قيد واحد. يُحتسب بالفصول الإلزامية فقط (الأول والثاني)، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
+  { key: 'maxSuspensionSemestersEach', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى مدة للإيقاف الواحد', description: 'أكبر عدد فصول في طلب إيقاف قيد واحد. يُحتسب بالفصول الإلزامية فقط (الأول والثاني) سواء كانت متصلة أو متقطعة، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
   { key: 'maxSuspensionSemestersTotal', group: 'suspension', type: 'int', min: 0, max: 40, unit: 'فصل', label: 'أقصى مجموع فصول الإيقاف', description: 'أكبر مجموع فصول إيقاف طوال الدراسة. يُحتسب بالفصول الإلزامية فقط (الأول والثاني)، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
   { key: 'dropoutAfterSemesters', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'الانقطاع بعد عدد فصول غياب', description: 'يُعدّ الطالب منقطعاً إذا غاب هذا العدد من الفصول الإلزامية (الأول والثاني) دون إيقاف قيد معتمد. لا يُشترط أن تكون الفصول متتالية، ويُستثنى الفصل الاختياري (الصيفي).' },
   { key: 'reinstatementMaxSemesters', group: 'suspension', type: 'int', min: 0, max: 40, unit: 'فصل', label: 'مدة السماح بالعودة بعد الانقطاع', description: 'آخر مدة (بالفصول الإلزامية: الأول والثاني) يمكن فيها طلب ترقين القيد أو العودة بعد الانقطاع، ويُستثنى الفصل الاختياري (الصيفي).' },
