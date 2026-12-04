@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type AcademicScope = 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM';
+export type AcademicScope = 'UNIVERSITY' | 'COLLEGE_TYPE' | 'COLLEGE' | 'PROGRAM';
 export type AcademicTerm = 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER';
 export type AcademicValue = number | boolean;
 
@@ -17,7 +17,7 @@ export interface AcademicSettingHistoryRow extends AcademicSettingVersion {
   id: string; scopeName: string | null; createdAt: string; createdBy: string | null; state: 'UPCOMING' | 'ACTIVE_OR_PAST';
 }
 
-export async function getAcademicSettings(params: { collegeId?: string; programId?: string; date?: string; term?: AcademicTerm }) {
+export async function getAcademicSettings(params: { collegeId?: string; collegeType?: string; programId?: string; date?: string; term?: AcademicTerm }) {
   return (await apiClient.get<AcademicSettingsView>('/academic-settings', { params })).data;
 }
 export async function getAcademicSettingHistory(key: string) {

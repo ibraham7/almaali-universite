@@ -60,6 +60,8 @@ import {
     updateProgram,
     PROGRAM_LEVEL_OPTIONS,
     type ProgramLevel,
+    type CollegeType,
+    COLLEGE_TYPE_OPTIONS,
     updateSemester,
     updateStudyPlan,
     type AcademicLevel,
@@ -80,6 +82,8 @@ type EntityType =
 
 interface DialogForm {
     code: string;
+
+    collegeType: CollegeType | '';
 
     level: ProgramLevel;
 
@@ -102,6 +106,8 @@ interface DialogForm {
 
 const emptyForm: DialogForm = {
     code: '',
+
+    collegeType: '',
 
     level: 'BACHELOR',
 
@@ -537,6 +543,11 @@ export default function AcademicStructurePage() {
                     ? item.code
                     : '',
 
+            collegeType:
+                'type' in item && (item.type === 'THEORETICAL' || item.type === 'APPLIED')
+                    ? item.type
+                    : '',
+
             level:
                 'level' in item && typeof item.level === 'string'
                     ? (item.level as ProgramLevel)
@@ -676,6 +687,9 @@ export default function AcademicStructurePage() {
 
                             code:
                                 form.code.trim(),
+
+                            type:
+                                form.collegeType || null,
                         },
                     );
                 } else {
@@ -704,6 +718,9 @@ export default function AcademicStructurePage() {
 
                         code:
                             form.code.trim(),
+
+                        type:
+                            form.collegeType || undefined,
                     });
                 }
             }
@@ -1038,7 +1055,7 @@ export default function AcademicStructurePage() {
                                 college.nameAr
                             }
                             subtitle={
-                                [college.nameEn, college.code ? `رمز الكلية: ${college.code}` : 'بلا رمز'].filter(Boolean).join(' • ')
+                                [college.nameEn, college.code ? `رمز الكلية: ${college.code}` : 'بلا رمز', college.type === 'THEORETICAL' ? 'نظرية' : college.type === 'APPLIED' ? 'تطبيقية' : 'غير مصنّفة'].filter(Boolean).join(' • ')
                             }
                             selected={
                                 college.id ===
@@ -1365,6 +1382,22 @@ export default function AcademicStructurePage() {
                             fullWidth
                         />
                         </>)}
+
+                        {dialogType === 'college' && (
+                            <TextField
+                                select
+                                label="تصنيف الكلية"
+                                value={form.collegeType}
+                                onChange={(event) => setForm((current) => ({ ...current, collegeType: event.target.value as CollegeType | '' }))}
+                                fullWidth
+                                helperText="نظرية (النجاح 50%) أو تطبيقية (النجاح 60%). تعتمد عليه إعدادات نسبة النجاح والعبء الدراسي."
+                            >
+                                <MenuItem value="">غير مصنّفة</MenuItem>
+                                {COLLEGE_TYPE_OPTIONS.map((option) => (
+                                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                                ))}
+                            </TextField>
+                        )}
 
                         {dialogType === 'college' && (
                             <TextField

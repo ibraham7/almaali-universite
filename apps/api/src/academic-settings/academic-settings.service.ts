@@ -1,16 +1,19 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { AcademicSettingScope, AcademicTerm } from '../generated/prisma/client.js';
+import type { AcademicSettingScope, AcademicTerm, CollegeType } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ACADEMIC_GROUPS, ACADEMIC_SETTING_DEFS, AcademicSettingValueType, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
-export interface SettingContext { collegeId?: string | null; programId?: string | null; date?: Date; term?: AcademicTerm | null }
+export interface SettingContext { collegeId?: string | null; collegeType?: CollegeType | null; programId?: string | null; date?: Date; term?: AcademicTerm | null }
+export const COLLEGE_TYPES: readonly CollegeType[] = ['THEORETICAL', 'APPLIED'];
+export const COLLEGE_TYPE_LABEL: Record<string, string> = { THEORETICAL: 'الكليات النظرية', APPLIED: 'الكليات التطبيقية' };
 export const TERMS: readonly AcademicTerm[] = ['ALL', 'FIRST', 'SECOND', 'SUMMER'];
 export const APPROVER_ROLES = ['SYSTEM_ADMIN', 'REGISTRAR'] as const;
 export const DEFAULT_APPROVER = 'SYSTEM_ADMIN';
 export interface Actor { id: string; role: string }
 export interface SetInput { key: string; scope: AcademicSettingScope; scopeId?: string; term?: AcademicTerm; value: unknown; effectiveFrom: string; reason: string }
 
-const RANK: Record<AcademicSettingScope, number> = { PROGRAM: 3, COLLEGE: 2, UNIVERSITY: 1 };
+// الأخص أولاً: برنامج ثم كلية بعينها ثم تصنيف الكلية (نظرية/تطبيقية) ثم الجامعة.
+const RANK: Record<AcademicSettingScope, number> = { PROGRAM: 4, COLLEGE: 3, COLLEGE_TYPE: 2, UNIVERSITY: 1 };
 
 function day(value: string | Date): Date {
   const text = typeof value === 'string' ? value : value.toISOString().slice(0, 10);
@@ -27,13 +30,20 @@ export class AcademicSettingsService {
   async resolve<T extends AcademicSettingValueType>(key: string, ctx: SettingContext = {}): Promise<T | null> {
     const at = day(ctx.date ?? new Date());
     const rows = await this.prisma.academicSettingValue.findMany({ where: { key, effectiveFrom: { lte: at } } });
-    const best = this.pick(rows, ctx, defOf(key)?.termAware ? ctx.term : null);
+    const best = this.pick(rows, await this.withType(ctx, rows), defOf(key)?.termAware ? ctx.term : null);
     return best ? (best.value as T) : null;
+  }
+
+  // تصنيف الكلية يُقرأ من قاعدة البيانات عند الحاجة فقط (إن وُجدت قيم بنطاق التصنيف)، ولا استعلام إضافي غير ذلك.
+  private async withType(ctx: SettingContext, rows: Array<{ scope: AcademicSettingScope }>): Promise<SettingContext> {
+    if (ctx.collegeType !== undefined || !ctx.collegeId || !rows.some((r) => r.scope === 'COLLEGE_TYPE')) return ctx;
+    const college = await this.prisma.college.findUnique({ where: { id: ctx.collegeId }, select: { type: true } });
+    return { ...ctx, collegeType: college?.type ?? null };
   }
 
   // الأخص نطاقاً أولاً، ثم قيمة الفصل المحدد تغلب «كل الفصول» في النطاق نفسه، ثم الأحدث سريانًا.
   private pick<R extends { scope: AcademicSettingScope; scopeId: string; term: AcademicTerm; effectiveFrom: Date; createdAt: Date }>(rows: R[], ctx: SettingContext, term: AcademicTerm | null | undefined): R | null {
-    const matching = rows.filter((r) => (r.term === 'ALL' || r.term === term) && (r.scope === 'UNIVERSITY' || (r.scope === 'COLLEGE' && r.scopeId === ctx.collegeId) || (r.scope === 'PROGRAM' && r.scopeId === ctx.programId)));
+    const matching = rows.filter((r) => (r.term === 'ALL' || r.term === term) && (r.scope === 'UNIVERSITY' || (r.scope === 'COLLEGE_TYPE' && !!ctx.collegeType && r.scopeId === ctx.collegeType) || (r.scope === 'COLLEGE' && r.scopeId === ctx.collegeId) || (r.scope === 'PROGRAM' && r.scopeId === ctx.programId)));
     const specific = (r: R) => (r.term === 'ALL' ? 0 : 1);
     matching.sort((a, b) => RANK[b.scope] - RANK[a.scope] || specific(b) - specific(a) || b.effectiveFrom.getTime() - a.effectiveFrom.getTime() || b.createdAt.getTime() - a.createdAt.getTime());
     return matching[0] ?? null;
@@ -43,6 +53,7 @@ export class AcademicSettingsService {
   async view(ctx: SettingContext = {}) {
     const at = day(ctx.date ?? new Date());
     const rows = await this.prisma.academicSettingValue.findMany({ orderBy: { effectiveFrom: 'asc' } });
+    ctx = await this.withType(ctx, rows);
     const pending = await this.prisma.academicSettingProposal.groupBy({ by: ['key'], where: { status: 'PENDING' }, _count: { _all: true } });
     const pendingByKey = new Map(pending.map((p) => [p.key, p._count._all]));
     const items = ACADEMIC_SETTING_DEFS.map((def) => {
@@ -66,7 +77,7 @@ export class AcademicSettingsService {
       this.prisma.college.findMany({ select: { id: true, nameAr: true } }),
       this.prisma.program.findMany({ select: { id: true, nameAr: true } }),
     ]);
-    const scopeNames = new Map([...colleges, ...programs].map((x) => [x.id, x.nameAr]));
+    const scopeNames = new Map<string, string>([...colleges, ...programs].map((x) => [x.id, x.nameAr] as [string, string]).concat(Object.entries(COLLEGE_TYPE_LABEL)));
     const now = todayUtc();
     return rows.map((r) => ({
       id: r.id, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null, term: r.term,
@@ -92,16 +103,22 @@ export class AcademicSettingsService {
     if (def.terms && !def.terms.includes(term)) throw new BadRequestException('هذا الفصل غير مسموح لهذا الإعداد.');
 
     let scopeId = '';
-    if (input.scope === 'COLLEGE') {
+    let programCollegeId: string | null = null;
+    if (input.scope === 'COLLEGE_TYPE') {
+      scopeId = input.scopeId ?? '';
+      if (!(COLLEGE_TYPES as readonly string[]).includes(scopeId)) throw new BadRequestException('اختر تصنيف الكلية: نظرية أو تطبيقية.');
+    } else if (input.scope === 'COLLEGE') {
       scopeId = input.scopeId ?? '';
       if (!scopeId || !(await this.prisma.college.findUnique({ where: { id: scopeId }, select: { id: true } }))) throw new BadRequestException('اختر كلية صحيحة.');
     } else if (input.scope === 'PROGRAM') {
       scopeId = input.scopeId ?? '';
-      if (!scopeId || !(await this.prisma.program.findUnique({ where: { id: scopeId }, select: { id: true } }))) throw new BadRequestException('اختر برنامجاً صحيحاً.');
+      const program = scopeId ? await this.prisma.program.findUnique({ where: { id: scopeId }, select: { collegeId: true, department: { select: { collegeId: true } } } }) : null;
+      if (!program) throw new BadRequestException('اختر برنامجاً صحيحاً.');
+      programCollegeId = program.collegeId ?? program.department?.collegeId ?? null;
     }
 
     // التعارض المنطقي مع الإعدادات المرتبطة المعتمدة السارية في تاريخ السريان نفسه ضمن النطاق نفسه.
-    const ctx: SettingContext = { date: effectiveFrom, term, collegeId: input.scope === 'COLLEGE' ? scopeId : null, programId: input.scope === 'PROGRAM' ? scopeId : null };
+    const ctx: SettingContext = { date: effectiveFrom, term, collegeId: input.scope === 'COLLEGE' ? scopeId : programCollegeId, collegeType: input.scope === 'COLLEGE_TYPE' ? (scopeId as CollegeType) : undefined, programId: input.scope === 'PROGRAM' ? scopeId : null };
     const values: Record<string, AcademicSettingValueType | null> = {};
     for (const other of ACADEMIC_SETTING_DEFS) values[other.key] = other.key === input.key ? (input.value as AcademicSettingValueType) : await this.resolve(other.key, ctx);
     const conflict = crossCheck(values);
@@ -143,7 +160,7 @@ export class AcademicSettingsService {
     const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
     const names = new Map(users.map((u) => [u.id, u.displayName || u.username || u.email]));
     const [colleges, programs] = await Promise.all([this.prisma.college.findMany({ select: { id: true, nameAr: true } }), this.prisma.program.findMany({ select: { id: true, nameAr: true } })]);
-    const scopeNames = new Map([...colleges, ...programs].map((x) => [x.id, x.nameAr]));
+    const scopeNames = new Map<string, string>([...colleges, ...programs].map((x) => [x.id, x.nameAr] as [string, string]).concat(Object.entries(COLLEGE_TYPE_LABEL)));
     return rows.map((r) => {
       const group = defOf(r.key)?.group;
       const approverRole = (group && rules[group]) || DEFAULT_APPROVER;

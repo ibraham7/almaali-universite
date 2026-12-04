@@ -8,7 +8,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { useAuth } from '../../auth/AuthContext';
 import { getColleges, getDepartments, getPrograms, type College, type Department, type Program } from '../../api/academicStructure';
 import ScopePicker from './ScopePicker';
-import { SCOPE_LABEL, TERM_LABEL, termSuffix } from './scopeLabels';
+import { COLLEGE_TYPE_LABEL, SCOPE_LABEL, TERM_LABEL, termSuffix } from './scopeLabels';
 import {
   decideAcademicProposal, getAcademicProposals, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
   type AcademicProposal, type AcademicScope, type AcademicTerm, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
@@ -47,6 +47,7 @@ export default function AcademicSettingsPage() {
 
   const query = useMemo(() => {
     const t = term === 'ALL' ? undefined : term;
+    if (scope === 'COLLEGE_TYPE' && scopeId) return { collegeType: scopeId, date: asOf || undefined, term: t };
     if (scope === 'COLLEGE' && scopeId) return { collegeId: scopeId, date: asOf || undefined, term: t };
     if (scope === 'PROGRAM' && scopeId) {
       const program = programs.find((p) => p.id === scopeId);
@@ -79,6 +80,7 @@ export default function AcademicSettingsPage() {
 
   const scopeName = (v: AcademicSettingVersion) => {
     if (v.scope === 'UNIVERSITY') return `الجامعة كلها${termSuffix(v.term)}`;
+    if (v.scope === 'COLLEGE_TYPE') return `${COLLEGE_TYPE_LABEL[v.scopeId ?? ''] ?? SCOPE_LABEL[v.scope]}${termSuffix(v.term)}`;
     const list: Array<{ id: string; nameAr: string }> = v.scope === 'COLLEGE' ? colleges : programs;
     return `${list.find((x) => x.id === v.scopeId)?.nameAr ?? SCOPE_LABEL[v.scope]}${termSuffix(v.term)}`;
   };
@@ -128,7 +130,7 @@ export default function AcademicSettingsPage() {
           </TextField>
           <TextField size="small" type="date" label="بتاريخ" value={asOf} onChange={(e) => setAsOf(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="اتركه فارغاً لليوم" />
         </Stack>
-        {scope !== 'UNIVERSITY' && !scopeId && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>اختر {scope === 'COLLEGE' ? 'الكلية' : 'الكلية ثم القسم ثم البرنامج'} لعرض قيمه (القيمة الخاصة تغلب قيمة الجامعة).</Typography>}
+        {scope !== 'UNIVERSITY' && !scopeId && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>اختر {scope === 'COLLEGE_TYPE' ? 'التصنيف' : scope === 'COLLEGE' ? 'الكلية' : 'الكلية ثم القسم ثم البرنامج'} لعرض قيمه (القيمة الخاصة تغلب قيمة الجامعة).</Typography>}
       </Paper>
 
       <Paper variant="outlined">
@@ -191,7 +193,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
   async function save() {
     setError('');
     if (def.type !== 'boolean' && (value === '' || Number.isNaN(Number(value)))) { setError('أدخل القيمة.'); return; }
-    if (scope !== 'UNIVERSITY' && !scopeId) { setError(scope === 'PROGRAM' ? 'اختر الكلية ثم القسم (إن وُجد) ثم البرنامج.' : 'اختر الكلية.'); return; }
+    if (scope !== 'UNIVERSITY' && !scopeId) { setError(scope === 'PROGRAM' ? 'اختر الكلية ثم القسم (إن وُجد) ثم البرنامج.' : scope === 'COLLEGE_TYPE' ? 'اختر تصنيف الكلية.' : 'اختر الكلية.'); return; }
     setBusy(true);
     try {
       await setAcademicSetting({ key: def.key, scope, scopeId: scope === 'UNIVERSITY' ? undefined : scopeId, term: def.termAware ? editTerm : undefined, value: def.type === 'boolean' ? Boolean(value) : Number(value), effectiveFrom, reason });
@@ -246,7 +248,7 @@ function HistoryDialog({ def, onClose }: { def: AcademicSettingDef; onClose: () 
                 {rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell sx={{ fontWeight: 700 }}>{show(def, r.value)}{r.state === 'UPCOMING' && <Chip size="small" color="info" label="قادم" sx={{ ml: 1 }} />}</TableCell>
-                    <TableCell>{r.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[r.scope]}: ${r.scopeName ?? '—'}`}{termSuffix(r.term)}</TableCell>
+                    <TableCell>{r.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${r.scope === 'COLLEGE_TYPE' ? 'تصنيف' : SCOPE_LABEL[r.scope]}: ${r.scopeName ?? '—'}`}{termSuffix(r.term)}</TableCell>
                     <TableCell>{r.effectiveFrom}</TableCell>
                     <TableCell>{r.reason}</TableCell>
                     <TableCell>{r.createdBy ?? '—'}</TableCell>
@@ -292,7 +294,7 @@ function ProposalsPanel({ proposals, defs, onChanged, onError }: { proposals: Ac
                 <TableRow key={p.id}>
                   <TableCell sx={{ fontWeight: 700 }}>{def?.label ?? p.key}</TableCell>
                   <TableCell>{def ? show(def, p.value) : String(p.value)}</TableCell>
-                  <TableCell>{p.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[p.scope]}: ${p.scopeName ?? '—'}`}{termSuffix(p.term)}</TableCell>
+                  <TableCell>{p.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${p.scope === 'COLLEGE_TYPE' ? 'تصنيف' : SCOPE_LABEL[p.scope]}: ${p.scopeName ?? '—'}`}{termSuffix(p.term)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.effectiveFrom}</TableCell>
                   <TableCell>{p.reason}</TableCell>
                   <TableCell>{p.proposedBy ?? '—'}<Typography variant="caption" color="text.secondary" component="div">{new Date(p.createdAt).toLocaleDateString('ar')}</Typography></TableCell>

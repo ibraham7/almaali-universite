@@ -2,9 +2,17 @@ import {
     apiClient,
 } from './client';
 
+export type CollegeType = 'THEORETICAL' | 'APPLIED';
+
+export const COLLEGE_TYPE_OPTIONS: Array<{ value: CollegeType; label: string }> = [
+    { value: 'THEORETICAL', label: 'نظرية' },
+    { value: 'APPLIED', label: 'تطبيقية' },
+];
+
 export interface College {
     id: string;
     universityId: string;
+    type?: CollegeType | null;
 
     nameAr: string;
     nameEn?: string | null;
@@ -134,6 +142,7 @@ export async function createCollege(
         nameEn?: string;
 
         code?: string;
+        type?: CollegeType | null;
     },
 ) {
     const response =
@@ -152,6 +161,7 @@ export async function updateCollege(
         nameEn?: string;
         code?: string;
         isActive?: boolean;
+        type?: CollegeType | null;
     },
 ) {
     const response =
