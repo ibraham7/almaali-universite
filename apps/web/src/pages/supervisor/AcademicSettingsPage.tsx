@@ -124,7 +124,7 @@ export default function AcademicSettingsPage() {
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
           <ScopePicker size="small" scopeLabel="النطاق" minWidth={200} colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
           <TextField select size="small" label="الفصل" value={term} onChange={(e) => setTerm(e.target.value as AcademicTerm)} sx={{ minWidth: 160 }} helperText="للإعدادات التي تختلف بين الفصول">
-            {(Object.keys(TERM_LABEL) as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
+            {(['ALL', 'FIRST', 'SECOND'] as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
           </TextField>
           <TextField size="small" type="date" label="بتاريخ" value={asOf} onChange={(e) => setAsOf(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="اتركه فارغاً لليوم" />
         </Stack>
@@ -181,7 +181,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
 }) {
   const [scope, setScope] = useState<AcademicScope>(initialScope);
   const [scopeId, setScopeId] = useState(initialScopeId);
-  const [editTerm, setEditTerm] = useState<AcademicTerm>(def.termAware ? initialTerm : 'ALL');
+  const [editTerm, setEditTerm] = useState<AcademicTerm>(def.termAware && (!def.terms || def.terms.includes(initialTerm)) ? initialTerm : 'ALL');
   const [value, setValue] = useState<string | boolean>(initialValue === undefined ? (def.type === 'boolean' ? false : '') : (def.type === 'boolean' ? Boolean(initialValue) : String(initialValue)));
   const [effectiveFrom, setEffectiveFrom] = useState(todayIso());
   const [reason, setReason] = useState('');
@@ -212,7 +212,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
           <ScopePicker colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
           {def.termAware && (
             <TextField select label="الفصل" value={editTerm} onChange={(e) => setEditTerm(e.target.value as AcademicTerm)} helperText="اختر «كل الفصول» لقيمة عامة، أو فصلاً بعينه فتغلب قيمته القيمة العامة.">
-              {(Object.keys(TERM_LABEL) as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
+              {(def.terms ?? (Object.keys(TERM_LABEL) as AcademicTerm[])).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
             </TextField>
           )}
           <TextField type="date" label="تاريخ السريان" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: todayIso() } }} helperText="لا يُطبَّق بأثر رجعي: اليوم أو بعده." />

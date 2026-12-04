@@ -49,6 +49,16 @@ describe('academic settings', () => {
   it('only the load settings vary by term', () => {
     expect(defOf('maxCreditsPerSemester')!.termAware).toBe(true);
     expect(defOf('passPercent')!.termAware).toBeUndefined();
+    expect(defOf('maxCreditsPerSemester')!.terms).toEqual(['ALL', 'FIRST', 'SECOND']);
+    expect(defOf('maxCreditsSummer')!.termAware).toBeUndefined();
+  });
+
+  it('flags load and graduation conflicts', () => {
+    expect(crossCheck({ maxCreditsSummer: 12, maxCreditsSummerGraduating: 9 })).not.toBeNull();
+    expect(crossCheck({ maxCreditsSummer: 9, maxCreditsSummerGraduating: 12 })).toBeNull();
+    expect(crossCheck({ honorsMinAverage: 90, honorsMaxAverage: 85 })).not.toBeNull();
+    expect(crossCheck({ minGraduationCreditHours: 140, maxGraduationCreditHours: 132 })).not.toBeNull();
+    expect(crossCheck({ minGraduationCreditHours: 132, maxGraduationCreditHours: 140 })).toBeNull();
   });
 
   it('keeps the old value until a future version takes effect', async () => {
