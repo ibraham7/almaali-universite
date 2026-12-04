@@ -89,6 +89,7 @@ export class AcademicSettingsService {
     const term: AcademicTerm = input.term ?? 'ALL';
     if (!TERMS.includes(term)) throw new BadRequestException('فصل غير صالح.');
     if (term !== 'ALL' && !def.termAware) throw new BadRequestException('هذا الإعداد لا يختلف بين الفصول.');
+    if (def.terms && !def.terms.includes(term)) throw new BadRequestException('هذا الفصل غير مسموح لهذا الإعداد.');
 
     let scopeId = '';
     if (input.scope === 'COLLEGE') {

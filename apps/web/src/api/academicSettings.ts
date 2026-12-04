@@ -5,7 +5,7 @@ export type AcademicTerm = 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER';
 export type AcademicValue = number | boolean;
 
 export interface AcademicSettingDef {
-  key: string; group: string; type: 'int' | 'decimal' | 'boolean'; label: string; description: string; unit?: string; termAware?: boolean; min?: number; max?: number;
+  key: string; group: string; type: 'int' | 'decimal' | 'boolean'; label: string; description: string; unit?: string; termAware?: boolean; terms?: AcademicTerm[]; min?: number; max?: number;
 }
 export interface AcademicSettingVersion { value: AcademicValue; scope: AcademicScope; scopeId: string | null; term: AcademicTerm; effectiveFrom: string; reason: string }
 export interface AcademicSettingsView {
