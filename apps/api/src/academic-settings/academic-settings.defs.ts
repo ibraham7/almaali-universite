@@ -2,7 +2,7 @@
 // الأرقام min/max حدود إدخال فقط لمنع الخطأ، وليست قيماً أكاديمية.
 
 export type AcademicSettingType = 'int' | 'decimal' | 'boolean';
-export type AcademicSettingGroupId = 'grades' | 'load' | 'attendance' | 'registration' | 'retake' | 'suspension' | 'graduation' | 'calendar';
+export type AcademicSettingGroupId = 'grades' | 'load' | 'attendance' | 'registration' | 'retake' | 'suspension' | 'graduation' | 'calendar' | 'planDistribution';
 
 export interface AcademicSettingDef {
   key: string;
@@ -27,6 +27,7 @@ export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string;
   { id: 'retake', label: 'إعادة المقررات', description: 'شروط إعادة المقرر وأثرها على المعدل.' },
   { id: 'suspension', label: 'إيقاف القيد والانقطاع', description: 'حدود الإيقاف ومتى يُعدّ الطالب منقطعاً.' },
   { id: 'graduation', label: 'التخرج ومدة الدراسة', description: 'الساعات اللازمة للتخرج والحدود الدنيا والعليا لمدة الدراسة.' },
+  { id: 'planDistribution', label: 'ضوابط توزيع الساعات المعتمدة', description: 'نسب متطلبات الجامعة والكلية والتخصص من مجموع ساعات الخطة الدراسية. نسبة التخصص تُحسب من الباقي. المخالفة تظهر تحذيراً عند إنشاء الخطة أو تعديلها.' },
   { id: 'calendar', label: 'التقويم الأكاديمي', description: 'أسس بناء الفصل. مواعيد كل فصل نفسها تُدار من «الفصول والفترات».' },
 ];
 
@@ -73,6 +74,10 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'maxStudyYears', group: 'graduation', type: 'decimal', min: 0, max: 30, unit: 'سنة', label: 'الحد الأعلى لمدة الدراسة', description: 'أقصى مدة لإنهاء البرنامج، وتُحتسب مع أو دون فصول الإيقاف حسب سياسة الجامعة.' },
   { key: 'suspensionCountsInMaxYears', group: 'graduation', type: 'boolean', label: 'احتساب فصول الإيقاف ضمن الحد الأعلى', description: 'عند التفعيل تُحتسب فصول إيقاف القيد من مدة الدراسة القصوى.' },
 
+  { key: 'maxUniversityRequirementsPercent', group: 'planDistribution', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأعلى لنسبة متطلبات الجامعة', description: 'أكبر نسبة من مجموع ساعات الخطة يجوز أن تشغلها متطلبات الجامعة. يُحدَّد حسب الكلية أو البرنامج.' },
+  { key: 'minCollegeRequirementsPercent', group: 'planDistribution', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأدنى لنسبة متطلبات الكلية', description: 'أقل نسبة من مجموع ساعات الخطة لمتطلبات الكلية.' },
+  { key: 'maxCollegeRequirementsPercent', group: 'planDistribution', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأعلى لنسبة متطلبات الكلية', description: 'أكبر نسبة من مجموع ساعات الخطة لمتطلبات الكلية.' },
+
   { key: 'semesterWeeks', group: 'calendar', type: 'int', min: 1, max: 30, unit: 'أسبوع', label: 'عدد أسابيع الفصل الدراسي', description: 'عدد أسابيع التدريس في الفصل العادي.' },
   { key: 'summerSemesterWeeks', group: 'calendar', type: 'int', min: 1, max: 30, unit: 'أسبوع', label: 'عدد أسابيع الفصل الصيفي', description: 'عدد أسابيع التدريس في الفصل الصيفي.' },
   { key: 'finalExamWeeks', group: 'calendar', type: 'int', min: 0, max: 10, unit: 'أسبوع', label: 'مدة الامتحانات النهائية', description: 'عدد أسابيع الامتحانات النهائية في آخر الفصل.' },
@@ -101,6 +106,7 @@ export function crossCheck(values: Record<string, AcademicSettingValueType | nul
     ['minCreditsPerSemester', 'maxCreditsPerSemester', 'الحد الأدنى للساعات يجب ألا يتجاوز الحد الأعلى.'],
     ['maxCreditsSummer', 'maxCreditsSummerGraduating', 'الحد الأعلى للصيفي يجب ألا يتجاوز حد الصيفي عند ضرورة التخرج.'],
     ['honorsMinAverage', 'honorsMaxAverage', 'الحد الأدنى لمعدل المتفوق يجب ألا يتجاوز حده الأعلى.'],
+    ['minCollegeRequirementsPercent', 'maxCollegeRequirementsPercent', 'الحد الأدنى لنسبة متطلبات الكلية يجب ألا يتجاوز الحد الأعلى.'],
     ['minGraduationCreditHours', 'maxGraduationCreditHours', 'الحد الأدنى لساعات التخرج يجب ألا يتجاوز الحد الأعلى.'],
     ['probationGpa', 'minGpaGood', 'معدل الإنذار يجب ألا يتجاوز الحد الأدنى للمعدل التراكمي.'],
     ['excusedAbsenceMaxPercent', 'deprivationAbsencePercent', 'الغياب بعذر المقبول يجب ألا يتجاوز نسبة الحرمان.'],

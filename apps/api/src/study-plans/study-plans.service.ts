@@ -12,6 +12,8 @@ import { assertSelectable } from '../academic-structure/active-structure.js';
 import { assertPlanEditable, cohortRangeLabel, planLabel } from './plan-status.js';
 import { effectiveCredits, effectivePrerequisites } from './plan-course-rules.js';
 import { pickPlanForAdmission } from './plan-selection.js';
+import { checkDistribution } from './plan-distribution.js';
+import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 
 @Injectable()
 export class StudyPlansService {
@@ -226,7 +228,7 @@ export class StudyPlansService {
     const plan = await this.prisma.studyPlan.findUnique({
       where: { id },
       include: {
-        program: { select: { nameAr: true, college: { select: { nameAr: true } }, department: { select: { nameAr: true, college: { select: { nameAr: true } } } } } },
+        program: { select: { collegeId: true, nameAr: true, college: { select: { nameAr: true } }, department: { select: { nameAr: true, collegeId: true, college: { select: { nameAr: true } } } } } },
         academicYears: { orderBy: { levelNumber: 'asc' }, include: { semesters: { orderBy: { semesterNumber: 'asc' } } } },
         planCourses: {
           where: { status: 'ACTIVE' },
@@ -247,6 +249,8 @@ export class StudyPlansService {
       prerequisites: effectivePrerequisites(row).map((item) => ({ courseId: item.id, code: item.code, nameAr: item.nameAr })),
     }));
     const sum = (list: typeof rows) => list.reduce((total, row) => total + row.credits, 0);
+    const byCategory = { UNIVERSITY: sum(rows.filter((row) => row.category === 'UNIVERSITY')), COLLEGE: sum(rows.filter((row) => row.category === 'COLLEGE')), PROGRAM: sum(rows.filter((row) => row.category === 'PROGRAM')), UNSPECIFIED: sum(rows.filter((row) => !row.category)) };
+    const distribution = await this.distributionFor(plan.programId, plan.program.collegeId ?? plan.program.department?.collegeId ?? null, byCategory);
     const { academicYears, planCourses: _planCourses, ...header } = plan;
     void _planCourses;
     return {
@@ -260,9 +264,26 @@ export class StudyPlansService {
       })),
       totals: {
         courses: rows.length, credits: sum(rows),
-        byCategory: { UNIVERSITY: sum(rows.filter((row) => row.category === 'UNIVERSITY')), COLLEGE: sum(rows.filter((row) => row.category === 'COLLEGE')), PROGRAM: sum(rows.filter((row) => row.category === 'PROGRAM')), UNSPECIFIED: sum(rows.filter((row) => !row.category)) },
+        byCategory,
       },
+      distribution,
     };
+  }
+
+  // ضوابط توزيع الساعات (تحذير فقط): النسب المعتمدة السارية للبرنامج/الكلية، وأي عطل في قراءتها لا يعطّل عرض الخطة.
+  private async distributionFor(programId: string, collegeId: string | null, byCategory: { UNIVERSITY: number; COLLEGE: number; PROGRAM: number; UNSPECIFIED: number }) {
+    try {
+      const settings = new AcademicSettingsService(this.prisma);
+      const ctx = { programId, collegeId };
+      const [universityMaxPercent, collegeMinPercent, collegeMaxPercent] = await Promise.all([
+        settings.resolve<number>('maxUniversityRequirementsPercent', ctx),
+        settings.resolve<number>('minCollegeRequirementsPercent', ctx),
+        settings.resolve<number>('maxCollegeRequirementsPercent', ctx),
+      ]);
+      return checkDistribution(byCategory, { universityMaxPercent, collegeMinPercent, collegeMaxPercent });
+    } catch {
+      return null;
+    }
   }
 
   // الخطة المناسبة لطالب جديد: آخر إصدار معتمد لدفعته، وإلا الخطة العامة (بلا دفعة) للبرنامج.
