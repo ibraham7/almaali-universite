@@ -37,8 +37,8 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'probationGpa', group: 'grades', type: 'decimal', min: 0, max: 5, label: 'معدل الإنذار الأكاديمي', description: 'إذا نزل المعدل التراكمي عن هذا الرقم يُنذر الطالب أكاديمياً.' },
   { key: 'maxProbationSemesters', group: 'grades', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى فصول إنذار متتالية', description: 'عدد الفصول المتتالية المسموحة بالإنذار قبل اتخاذ إجراء أكاديمي.' },
 
-  { key: 'minCreditsPerSemester', group: 'load', type: 'int', termAware: true, terms: ['ALL', 'FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأدنى للساعات في الفصل الإلزامي', description: 'أقل عدد ساعات معتمدة في الفصل الإلزامي (الأول والثاني). يمكن تحديد قيمة لكل فصل منهما أو قيمة واحدة للفصلين. تُحدَّد غالباً حسب تصنيف الكلية (نظرية أو تطبيقية).' },
-  { key: 'maxCreditsPerSemester', group: 'load', type: 'int', termAware: true, terms: ['ALL', 'FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الإلزامي', description: 'أكبر عدد ساعات معتمدة في الفصل الإلزامي (الأول والثاني). للكليات النظرية والتطبيقية قيم مختلفة تُحدَّد بتصنيف الكلية، وتُخصَّص كلية بعينها إن لزم (مثل الكليات الطبية).' },
+  { key: 'minCreditsPerSemester', group: 'load', type: 'int', termAware: true, terms: ['FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأدنى للساعات في الفصل الإلزامي', description: 'أقل عدد ساعات معتمدة في الفصل الإلزامي (الأول والثاني). اختر عند الاقتراح الفصل الأول أو الثاني. تُحدَّد غالباً حسب تصنيف الكلية (نظرية أو تطبيقية).' },
+  { key: 'maxCreditsPerSemester', group: 'load', type: 'int', termAware: true, terms: ['FIRST', 'SECOND'], min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الإلزامي', description: 'أكبر عدد ساعات معتمدة في الفصل الإلزامي: اختر عند الاقتراح الفصل الأول أو الثاني. للكليات النظرية والتطبيقية قيم مختلفة تُحدَّد بتصنيف الكلية، وتُخصَّص كلية بعينها إن لزم (مثل الكليات الطبية).' },
   { key: 'maxCreditsSummer', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الاختياري (الصيفي)', description: 'أكبر عدد ساعات معتمدة في الفصل الاختياري (الصيفي).' },
   { key: 'maxCreditsSummerGraduating', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الاختياري (الصيفي) عند ضرورة التخرج', description: 'أكبر عدد ساعات في الفصل الاختياري (الصيفي) للطالب الذي يحتاجه ليتخرج. لا يوجد حد أدنى في هذه الحالة.' },
   { key: 'maxCreditsProbation', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للطالب المنذَر', description: 'أكبر عدد ساعات يسمح بتسجيلها للطالب تحت الإنذار الأكاديمي.' },
@@ -57,8 +57,6 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'maxWithdrawalCourses', group: 'registration', type: 'int', min: 0, max: 100, unit: 'مقرر', label: 'أقصى عدد انسحابات طوال الدراسة', description: 'أكبر عدد مقررات ينسحب منها الطالب خلال دراسته.' },
   { key: 'allowFullSemesterWithdrawal', group: 'registration', type: 'boolean', label: 'السماح بالانسحاب من الفصل كاملاً', description: 'عند التفعيل يستطيع الطالب تقديم طلب انسحاب من الفصل كله.' },
 
-  { key: 'maxRetakesPerCourse', group: 'retake', type: 'int', min: 0, max: 10, unit: 'مرة', label: 'أقصى عدد مرات إعادة المقرر', description: 'أكبر عدد مرات يعيد فيها الطالب المقرر نفسه.' },
-  { key: 'retakeGradeCapPercent', group: 'retake', type: 'decimal', min: 0, max: 100, unit: '%', label: 'سقف علامة المقرر المعاد', description: 'أعلى علامة تُحتسب للمقرر المعاد.' },
   { key: 'retakeBestGradeCounts', group: 'retake', type: 'boolean', label: 'احتساب أفضل علامة عند الإعادة', description: 'عند التفعيل تُحتسب أفضل علامة في المعدل، وعند الإيقاف تُحتسب الأحدث.' },
   { key: 'allowRetakeOfPassed', group: 'retake', type: 'boolean', label: 'السماح بإعادة مقرر ناجح', description: 'عند التفعيل يعيد الطالب مقرراً نجح فيه لتحسين المعدل.' },
 
