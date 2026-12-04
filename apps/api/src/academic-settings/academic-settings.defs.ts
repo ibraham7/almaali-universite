@@ -18,7 +18,7 @@ export interface AcademicSettingDef {
 export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string; description: string }> = [
   { id: 'grades', label: 'النجاح والتقديرات', description: 'الحد الأدنى للنجاح وحدود المعدل. سلّم العلامات والتقديرات يُدار من صفحة «سلّم الدرجات».' },
   { id: 'load', label: 'العبء الدراسي', description: 'الحد الأدنى والأعلى للساعات المسجلة في الفصل وحالات الاستثناء.' },
-  { id: 'attendance', label: 'الدوام والحضور', description: 'أيام الدوام ونسب الحضور والغياب المسموح بها.' },
+  { id: 'attendance', label: 'الحضور والغياب', description: 'ساعات الدوام الأسبوعية ونسب الحضور والغياب المسموح بها.' },
   { id: 'registration', label: 'التسجيل والحذف والانسحاب', description: 'فترات الحذف والإضافة والانسحاب وحدودها.' },
   { id: 'retake', label: 'إعادة المقررات', description: 'شروط إعادة المقرر وأثرها على المعدل.' },
   { id: 'suspension', label: 'إيقاف القيد والانقطاع', description: 'حدود الإيقاف ومتى يُعدّ الطالب منقطعاً.' },
@@ -38,7 +38,7 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'maxCreditsProbation', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للطالب المنذَر', description: 'أكبر عدد ساعات يسمح بتسجيلها للطالب تحت الإنذار الأكاديمي.' },
   { key: 'maxCreditsGraduating', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للمتوقع تخرجه', description: 'استثناء العبء الأعلى للطالب في فصل تخرجه.' },
 
-  { key: 'attendanceDaysPerWeek', group: 'attendance', type: 'int', min: 1, max: 7, unit: 'يوم', label: 'عدد أيام الدوام في الأسبوع', description: 'عدد أيام الدوام المطلوبة أسبوعياً.' },
+  { key: 'attendanceHoursPerWeek', group: 'attendance', type: 'int', min: 1, max: 100, unit: 'ساعة', label: 'عدد ساعات الدوام الأسبوعية', description: 'عدد ساعات الدوام المطلوبة أسبوعياً.' },
   { key: 'minAttendancePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الحضور المطلوبة', description: 'أقل نسبة حضور لتقديم الامتحان النهائي.' },
   { key: 'deprivationAbsencePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الغياب التي توجب الحرمان', description: 'إذا تجاوز غياب الطالب في المقرر هذه النسبة يُحرم من المقرر.' },
   { key: 'excusedAbsenceMaxPercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'أقصى غياب بعذر مقبول', description: 'أعلى نسبة غياب تُقبل لها الأعذار الرسمية.' },
