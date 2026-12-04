@@ -65,7 +65,7 @@ describe('academic settings', () => {
   it('only the load settings vary by term', () => {
     expect(defOf('maxCreditsPerSemester')!.termAware).toBe(true);
     expect(defOf('passPercent')!.termAware).toBeUndefined();
-    expect(defOf('maxCreditsPerSemester')!.terms).toEqual(['ALL', 'FIRST', 'SECOND']);
+    expect(defOf('maxCreditsPerSemester')!.terms).toEqual(['FIRST', 'SECOND']);
     expect(defOf('maxCreditsSummer')!.termAware).toBeUndefined();
   });
 
@@ -101,7 +101,7 @@ describe('academic settings', () => {
 // ----- دورة الاعتماد -----
 function approvalHarness(opts: { approverRole?: string; proposal?: Partial<Record<string, unknown>> } = {}) {
   const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-  const proposal = { id: 'p1', key: 'maxCreditsPerSemester', scope: 'UNIVERSITY', scopeId: '', term: 'ALL', value: 18, effectiveFrom: new Date(`${future}T00:00:00Z`), reason: 'قرار المجلس', status: 'PENDING', proposedByUserId: 'proposer', ...opts.proposal };
+  const proposal = { id: 'p1', key: 'maxCreditsPerSemester', scope: 'UNIVERSITY', scopeId: '', term: 'FIRST', value: 18, effectiveFrom: new Date(`${future}T00:00:00Z`), reason: 'قرار المجلس', status: 'PENDING', proposedByUserId: 'proposer', ...opts.proposal };
   const created: unknown[] = [];
   const tx = {
     academicSettingProposal: { updateMany: vi.fn(async () => ({ count: 1 })), update: vi.fn(async () => ({})) },

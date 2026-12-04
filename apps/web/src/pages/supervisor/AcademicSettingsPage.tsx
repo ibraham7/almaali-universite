@@ -37,7 +37,7 @@ export default function AcademicSettingsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [scope, setScope] = useState<AcademicScope>('UNIVERSITY');
   const [scopeId, setScopeId] = useState('');
-  const [term, setTerm] = useState<AcademicTerm>('ALL');
+  const [term, setTerm] = useState<AcademicTerm>('FIRST');
   const [asOf, setAsOf] = useState('');
   const [tab, setTab] = useState(0);
   const [error, setError] = useState('');
@@ -125,8 +125,8 @@ export default function AcademicSettingsPage() {
         <Typography sx={{ fontWeight: 700, mb: 1 }}>عرض القيم السارية لـ</Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
           <ScopePicker size="small" scopeLabel="النطاق" minWidth={200} colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
-          <TextField select size="small" label="الفصل" value={term} onChange={(e) => setTerm(e.target.value as AcademicTerm)} sx={{ minWidth: 160 }} helperText="للإعدادات التي تختلف بين الفصول">
-            {(['ALL', 'FIRST', 'SECOND'] as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
+          <TextField select size="small" label="الفصل الإلزامي" value={term} onChange={(e) => setTerm(e.target.value as AcademicTerm)} sx={{ minWidth: 160 }} helperText="لإعدادات الفصل الإلزامي (العبء الدراسي)">
+            {(['FIRST', 'SECOND'] as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
           </TextField>
           <TextField size="small" type="date" label="بتاريخ" value={asOf} onChange={(e) => setAsOf(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="اتركه فارغاً لليوم" />
         </Stack>
@@ -183,7 +183,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
 }) {
   const [scope, setScope] = useState<AcademicScope>(initialScope);
   const [scopeId, setScopeId] = useState(initialScopeId);
-  const [editTerm, setEditTerm] = useState<AcademicTerm>(def.termAware && (!def.terms || def.terms.includes(initialTerm)) ? initialTerm : 'ALL');
+  const [editTerm, setEditTerm] = useState<AcademicTerm>(def.termAware ? (def.terms ? (def.terms.includes(initialTerm) ? initialTerm : def.terms[0]) : initialTerm) : 'ALL');
   const [value, setValue] = useState<string | boolean>(initialValue === undefined ? (def.type === 'boolean' ? false : '') : (def.type === 'boolean' ? Boolean(initialValue) : String(initialValue)));
   const [effectiveFrom, setEffectiveFrom] = useState(todayIso());
   const [reason, setReason] = useState('');
@@ -213,7 +213,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
             : <TextField label={`القيمة${def.unit ? ` (${def.unit})` : ''}`} type="number" value={value as string} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { min: def.min, max: def.max, step: def.type === 'decimal' ? 'any' : 1 } }} helperText={`من ${def.min ?? 0} إلى ${def.max ?? 1000}`} />}
           <ScopePicker colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
           {def.termAware && (
-            <TextField select label="الفصل" value={editTerm} onChange={(e) => setEditTerm(e.target.value as AcademicTerm)} helperText="اختر «كل الفصول» لقيمة عامة، أو فصلاً بعينه فتغلب قيمته القيمة العامة.">
+            <TextField select label="الفصل" value={editTerm} onChange={(e) => setEditTerm(e.target.value as AcademicTerm)} helperText="الفصل الإلزامي: اختر الفصل الأول أو الثاني.">
               {(def.terms ?? (Object.keys(TERM_LABEL) as AcademicTerm[])).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
             </TextField>
           )}
