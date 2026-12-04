@@ -25,7 +25,7 @@ export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string;
   { id: 'attendance', label: 'الحضور والغياب', description: 'ساعات الدوام الأسبوعية ونسب الحضور والغياب المسموح بها.' },
   { id: 'registration', label: 'التسجيل والحذف والانسحاب', description: 'فترات الحذف والإضافة والانسحاب وحدودها.' },
   { id: 'retake', label: 'إعادة المقررات', description: 'شروط إعادة المقرر وأثرها على المعدل.' },
-  { id: 'suspension', label: 'إيقاف القيد والانقطاع', description: 'حدود الإيقاف ومتى يُعدّ الطالب منقطعاً. فصول الإيقاف تُحتسب بالفصول الإلزامية فقط (الأول والثاني)، والفصل الاختياري (الصيفي) مستثنى.' },
+  { id: 'suspension', label: 'إيقاف القيد والانقطاع', description: 'حدود الإيقاف ومتى يُعدّ الطالب منقطعاً. الفصول تُحتسب بالإلزامية فقط (الأول والثاني) والصيفي الاختياري مستثنى، ولا يُشترط تتابع فصول الانقطاع.' },
   { id: 'graduation', label: 'التخرج ومدة الدراسة', description: 'الساعات اللازمة للتخرج والحدود الدنيا والعليا لمدة الدراسة.' },
   { id: 'planDistribution', label: 'ضوابط توزيع الساعات المعتمدة', description: 'نسب متطلبات الجامعة والكلية والتخصص من مجموع ساعات الخطة الدراسية. نسبة التخصص تُحسب من الباقي. المخالفة تظهر تحذيراً عند إنشاء الخطة أو تعديلها.' },
   { id: 'calendar', label: 'التقويم الأكاديمي', description: 'أسس بناء الفصل. مواعيد كل فصل نفسها تُدار من «الفصول والفترات».' },
@@ -64,8 +64,8 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
 
   { key: 'maxSuspensionSemestersEach', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى مدة للإيقاف الواحد', description: 'أكبر عدد فصول في طلب إيقاف قيد واحد. يُحتسب بالفصول الإلزامية فقط (الأول والثاني)، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
   { key: 'maxSuspensionSemestersTotal', group: 'suspension', type: 'int', min: 0, max: 40, unit: 'فصل', label: 'أقصى مجموع فصول الإيقاف', description: 'أكبر مجموع فصول إيقاف طوال الدراسة. يُحتسب بالفصول الإلزامية فقط (الأول والثاني)، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
-  { key: 'dropoutAfterSemesters', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'الانقطاع بعد عدد فصول غياب', description: 'يُعدّ الطالب منقطعاً إذا غاب هذا العدد من الفصول دون إيقاف قيد معتمد.' },
-  { key: 'reinstatementMaxSemesters', group: 'suspension', type: 'int', min: 0, max: 40, unit: 'فصل', label: 'مدة السماح بالعودة بعد الانقطاع', description: 'آخر مدة يمكن فيها طلب ترقين القيد أو العودة بعد الانقطاع.' },
+  { key: 'dropoutAfterSemesters', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'الانقطاع بعد عدد فصول غياب', description: 'يُعدّ الطالب منقطعاً إذا غاب هذا العدد من الفصول الإلزامية (الأول والثاني) دون إيقاف قيد معتمد. لا يُشترط أن تكون الفصول متتالية، ويُستثنى الفصل الاختياري (الصيفي).' },
+  { key: 'reinstatementMaxSemesters', group: 'suspension', type: 'int', min: 0, max: 40, unit: 'فصل', label: 'مدة السماح بالعودة بعد الانقطاع', description: 'آخر مدة (بالفصول الإلزامية: الأول والثاني) يمكن فيها طلب ترقين القيد أو العودة بعد الانقطاع، ويُستثنى الفصل الاختياري (الصيفي).' },
 
   { key: 'minGraduationCreditHours', group: 'graduation', type: 'int', min: 0, max: 400, unit: 'ساعة', label: 'الحد الأدنى للساعات المعتمدة اللازمة للتخرج', description: 'أقل مجموع ساعات معتمدة لإنهاء البرنامج. يُحدَّد حسب الكلية أو البرنامج.' },
   { key: 'maxGraduationCreditHours', group: 'graduation', type: 'int', min: 0, max: 400, unit: 'ساعة', label: 'الحد الأعلى للساعات المعتمدة اللازمة للتخرج', description: 'أكبر مجموع ساعات معتمدة يُقبل لإنهاء البرنامج. يُحدَّد حسب الكلية أو البرنامج.' },
