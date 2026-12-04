@@ -6,14 +6,15 @@ import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { useAuth } from '../../auth/AuthContext';
-import { getColleges, getPrograms, type College, type Program } from '../../api/academicStructure';
+import { getColleges, getDepartments, getPrograms, type College, type Department, type Program } from '../../api/academicStructure';
+import ScopePicker from './ScopePicker';
+import { SCOPE_LABEL } from './scopeLabels';
 import {
   decideAcademicProposal, getAcademicProposals, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
   type AcademicProposal, type AcademicScope, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
 } from '../../api/academicSettings';
 import { errorText } from '../affairs/affairsUi';
 
-const SCOPE_LABEL: Record<AcademicScope, string> = { UNIVERSITY: 'الجامعة كلها', COLLEGE: 'كلية محددة', PROGRAM: 'برنامج محدد' };
 const ROLE_LABEL: Record<string, string> = { SYSTEM_ADMIN: 'مدير النظام', REGISTRAR: 'المسجّل' };
 const STATUS: Record<string, { label: string; color: 'warning' | 'success' | 'error' }> = { PENDING: { label: 'بانتظار الاعتماد', color: 'warning' }, APPROVED: { label: 'معتمد', color: 'success' }, REJECTED: { label: 'مرفوض', color: 'error' } };
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -32,6 +33,7 @@ export default function AcademicSettingsPage() {
   const [rules, setRules] = useState<Record<string, string>>({});
   const [view, setView] = useState<AcademicSettingsView | null>(null);
   const [colleges, setColleges] = useState<College[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [scope, setScope] = useState<AcademicScope>('UNIVERSITY');
   const [scopeId, setScopeId] = useState('');
@@ -69,6 +71,7 @@ export default function AcademicSettingsPage() {
   }, [reload]);
   useEffect(() => {
     getColleges().then(setColleges).catch(() => undefined);
+    getDepartments().then(setDepartments).catch(() => undefined);
     getPrograms().then(setPrograms).catch(() => undefined);
   }, []);
 
@@ -117,17 +120,10 @@ export default function AcademicSettingsPage() {
       {main === 0 && <><Paper variant="outlined" sx={{ p: 2 }}>
         <Typography sx={{ fontWeight: 700, mb: 1 }}>عرض القيم السارية لـ</Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
-          <TextField select size="small" label="النطاق" value={scope} onChange={(e) => { setScope(e.target.value as AcademicScope); setScopeId(''); }} sx={{ minWidth: 180 }}>
-            {(Object.keys(SCOPE_LABEL) as AcademicScope[]).map((s) => <MenuItem key={s} value={s}>{SCOPE_LABEL[s]}</MenuItem>)}
-          </TextField>
-          {scope !== 'UNIVERSITY' && (
-            <TextField select size="small" label={scope === 'COLLEGE' ? 'الكلية' : 'البرنامج'} value={scopeId} onChange={(e) => setScopeId(e.target.value)} sx={{ minWidth: 260 }}>
-              {(scope === 'COLLEGE' ? colleges : programs).map((x) => <MenuItem key={x.id} value={x.id}>{x.nameAr}</MenuItem>)}
-            </TextField>
-          )}
+          <ScopePicker size="small" scopeLabel="النطاق" minWidth={200} colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
           <TextField size="small" type="date" label="بتاريخ" value={asOf} onChange={(e) => setAsOf(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="اتركه فارغاً لليوم" />
         </Stack>
-        {scope !== 'UNIVERSITY' && !scopeId && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>اختر {scope === 'COLLEGE' ? 'الكلية' : 'البرنامج'} لعرض قيمه (القيمة الخاصة تغلب قيمة الجامعة).</Typography>}
+        {scope !== 'UNIVERSITY' && !scopeId && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>اختر {scope === 'COLLEGE' ? 'الكلية' : 'الكلية ثم القسم ثم البرنامج'} لعرض قيمه (القيمة الخاصة تغلب قيمة الجامعة).</Typography>}
       </Paper>
 
       <Paper variant="outlined">
@@ -164,7 +160,7 @@ export default function AcademicSettingsPage() {
 
       {editing && (
         <EditDialog
-          def={editing} colleges={colleges} programs={programs}
+          def={editing} colleges={colleges} departments={departments} programs={programs}
           initialScope={scope} initialScopeId={scopeId} initialValue={itemOf(editing.key)?.current?.value}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); setMessage('أُرسل الاقتراح للاعتماد، ولن يسري قبل اعتماده.'); load(); }}
@@ -175,8 +171,8 @@ export default function AcademicSettingsPage() {
   );
 }
 
-function EditDialog({ def, colleges, programs, initialScope, initialScopeId, initialValue, onClose, onSaved }: {
-  def: AcademicSettingDef; colleges: College[]; programs: Program[]; initialScope: AcademicScope; initialScopeId: string; initialValue?: AcademicValue; onClose: () => void; onSaved: () => void;
+function EditDialog({ def, colleges, departments, programs, initialScope, initialScopeId, initialValue, onClose, onSaved }: {
+  def: AcademicSettingDef; colleges: College[]; departments: Department[]; programs: Program[]; initialScope: AcademicScope; initialScopeId: string; initialValue?: AcademicValue; onClose: () => void; onSaved: () => void;
 }) {
   const [scope, setScope] = useState<AcademicScope>(initialScope);
   const [scopeId, setScopeId] = useState(initialScopeId);
@@ -189,7 +185,7 @@ function EditDialog({ def, colleges, programs, initialScope, initialScopeId, ini
   async function save() {
     setError('');
     if (def.type !== 'boolean' && (value === '' || Number.isNaN(Number(value)))) { setError('أدخل القيمة.'); return; }
-    if (scope !== 'UNIVERSITY' && !scopeId) { setError('اختر الكلية أو البرنامج.'); return; }
+    if (scope !== 'UNIVERSITY' && !scopeId) { setError(scope === 'PROGRAM' ? 'اختر الكلية ثم القسم (إن وُجد) ثم البرنامج.' : 'اختر الكلية.'); return; }
     setBusy(true);
     try {
       await setAcademicSetting({ key: def.key, scope, scopeId: scope === 'UNIVERSITY' ? undefined : scopeId, value: def.type === 'boolean' ? Boolean(value) : Number(value), effectiveFrom, reason });
@@ -207,14 +203,7 @@ function EditDialog({ def, colleges, programs, initialScope, initialScopeId, ini
           {def.type === 'boolean'
             ? <FormControlLabel control={<Switch checked={Boolean(value)} onChange={(e) => setValue(e.target.checked)} />} label={value ? 'نعم' : 'لا'} />
             : <TextField label={`القيمة${def.unit ? ` (${def.unit})` : ''}`} type="number" value={value as string} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { min: def.min, max: def.max, step: def.type === 'decimal' ? 'any' : 1 } }} helperText={`من ${def.min ?? 0} إلى ${def.max ?? 1000}`} />}
-          <TextField select label="نطاق التطبيق" value={scope} onChange={(e) => { setScope(e.target.value as AcademicScope); setScopeId(''); }}>
-            {(Object.keys(SCOPE_LABEL) as AcademicScope[]).map((s) => <MenuItem key={s} value={s}>{SCOPE_LABEL[s]}</MenuItem>)}
-          </TextField>
-          {scope !== 'UNIVERSITY' && (
-            <TextField select label={scope === 'COLLEGE' ? 'الكلية' : 'البرنامج'} value={scopeId} onChange={(e) => setScopeId(e.target.value)}>
-              {(scope === 'COLLEGE' ? colleges : programs).map((x) => <MenuItem key={x.id} value={x.id}>{x.nameAr}</MenuItem>)}
-            </TextField>
-          )}
+          <ScopePicker colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
           <TextField type="date" label="تاريخ السريان" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: todayIso() } }} helperText="لا يُطبَّق بأثر رجعي: اليوم أو بعده." />
           <TextField label="سبب التعديل أو القرار المرجعي" value={reason} onChange={(e) => setReason(e.target.value)} multiline minRows={2} required />
         </Stack>
