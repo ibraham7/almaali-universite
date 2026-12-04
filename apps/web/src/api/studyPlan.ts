@@ -350,6 +350,17 @@ export interface PlanStructure {
     semesters: Array<{ id: string; nameAr: string; semesterNumber: number; credits: number; courses: PlanStructureCourse[] }>;
   }>;
   totals: { courses: number; credits: number; byCategory: Record<PlanCategory | 'UNSPECIFIED', number> };
+  // ضوابط توزيع الساعات (تحذير فقط). null إن تعذّرت قراءة الإعدادات.
+  distribution?: PlanDistribution | null;
+}
+
+export interface PlanDistribution {
+  total: number;
+  percent: Record<PlanCategory | 'UNSPECIFIED', number>;
+  majorRange: { min: number | null; max: number | null };
+  limits: { universityMaxPercent: number | null; collegeMinPercent: number | null; collegeMaxPercent: number | null };
+  configured: boolean;
+  warnings: string[];
 }
 
 // هيكل الخطة كاملًا (مستويات ← فصول ← مقررات بخصائصها ومجاميع الساعات).

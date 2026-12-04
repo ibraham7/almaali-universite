@@ -311,7 +311,10 @@ export default function StudyPlanWizardPage() {
         )}
 
         {step === 3 && structure && planId && (
-          <CoursesStep planId={planId} structure={structure} locked={locked} onChanged={() => loadStructure(planId).then(() => undefined)} onError={setError} />
+          <Stack spacing={2}>
+            <DistributionNotice structure={structure} />
+            <CoursesStep planId={planId} structure={structure} locked={locked} onChanged={() => loadStructure(planId).then(() => undefined)} onError={setError} />
+          </Stack>
         )}
 
         {step === 4 && structure && <ReviewStep structure={structure} />}
@@ -489,6 +492,22 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
   );
 }
 
+// نسب توزيع الساعات مقابل الضوابط المعتمدة: تحذير فقط ولا يمنع الحفظ.
+function DistributionNotice({ structure, hideWarnings }: { structure: PlanStructure; hideWarnings?: boolean }) {
+  const d = structure.distribution;
+  if (!d || d.total === 0) return null;
+  const range = d.majorRange.min !== null || d.majorRange.max !== null ? ` (المتوقع ${d.majorRange.min ?? 0}% إلى ${d.majorRange.max ?? 100}%)` : '';
+  return (
+    <Stack spacing={1}>
+      <Typography variant="body2" color="text.secondary">
+        توزيع الساعات: جامعة {d.percent.UNIVERSITY}% · كلية {d.percent.COLLEGE}% · تخصص {d.percent.PROGRAM}%{range}
+        {!d.configured && ' — لم تُعتمد ضوابط التوزيع بعد في الإعدادات الأكاديمية.'}
+      </Typography>
+      {!hideWarnings && d.warnings.length > 0 && <Alert severity="warning">{d.warnings.map((item) => <div key={item}>{item}</div>)}</Alert>}
+    </Stack>
+  );
+}
+
 function ReviewStep({ structure }: { structure: PlanStructure }) {
   const problems: string[] = [];
   if (structure.levels.length === 0) problems.push('لا توجد مستويات.');
@@ -498,6 +517,7 @@ function ReviewStep({ structure }: { structure: PlanStructure }) {
   }
   if (structure.totals.byCategory.UNSPECIFIED > 0) problems.push('بعض المقررات بلا نوع متطلب.');
   if (structure.graduationCredits && structure.totals.credits !== structure.graduationCredits) problems.push(`مجموع ساعات الخطة ${structure.totals.credits} يختلف عن ساعات التخرج ${structure.graduationCredits}.`);
+  for (const warning of structure.distribution?.warnings ?? []) if (!warning.includes('بلا نوع متطلب')) problems.push(warning);
   const category = structure.totals.byCategory;
   return (
     <Stack spacing={2}>
@@ -511,6 +531,7 @@ function ReviewStep({ structure }: { structure: PlanStructure }) {
         <Chip variant="outlined" label={cohortRangeLabel(structure.cohortYear, structure.cohortToYear)} />
         {structure.effectiveFrom && <Chip variant="outlined" label={`تبدأ ${structure.effectiveFrom.slice(0, 10)}`} />}
       </Stack>
+      <DistributionNotice structure={structure} hideWarnings />
       {problems.length > 0 ? <Alert severity="warning">{problems.map((item) => <div key={item}>{item}</div>)}</Alert> : <Alert severity="success">الخطة مكتملة وجاهزة للاعتماد.</Alert>}
       <PlanStructureTables structure={structure} />
     </Stack>
