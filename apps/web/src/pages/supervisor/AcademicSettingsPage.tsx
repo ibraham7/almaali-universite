@@ -8,10 +8,10 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { useAuth } from '../../auth/AuthContext';
 import { getColleges, getDepartments, getPrograms, type College, type Department, type Program } from '../../api/academicStructure';
 import ScopePicker from './ScopePicker';
-import { SCOPE_LABEL } from './scopeLabels';
+import { SCOPE_LABEL, TERM_LABEL, termSuffix } from './scopeLabels';
 import {
   decideAcademicProposal, getAcademicProposals, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
-  type AcademicProposal, type AcademicScope, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
+  type AcademicProposal, type AcademicScope, type AcademicTerm, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
 } from '../../api/academicSettings';
 import { errorText } from '../affairs/affairsUi';
 
@@ -37,6 +37,7 @@ export default function AcademicSettingsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [scope, setScope] = useState<AcademicScope>('UNIVERSITY');
   const [scopeId, setScopeId] = useState('');
+  const [term, setTerm] = useState<AcademicTerm>('ALL');
   const [asOf, setAsOf] = useState('');
   const [tab, setTab] = useState(0);
   const [error, setError] = useState('');
@@ -45,13 +46,14 @@ export default function AcademicSettingsPage() {
   const [historyFor, setHistoryFor] = useState<AcademicSettingDef | null>(null);
 
   const query = useMemo(() => {
-    if (scope === 'COLLEGE' && scopeId) return { collegeId: scopeId, date: asOf || undefined };
+    const t = term === 'ALL' ? undefined : term;
+    if (scope === 'COLLEGE' && scopeId) return { collegeId: scopeId, date: asOf || undefined, term: t };
     if (scope === 'PROGRAM' && scopeId) {
       const program = programs.find((p) => p.id === scopeId);
-      return { programId: scopeId, collegeId: program?.collegeId ?? program?.department?.collegeId ?? undefined, date: asOf || undefined };
+      return { programId: scopeId, collegeId: program?.collegeId ?? program?.department?.collegeId ?? undefined, date: asOf || undefined, term: t };
     }
-    return { date: asOf || undefined };
-  }, [scope, scopeId, asOf, programs]);
+    return { date: asOf || undefined, term: t };
+  }, [scope, scopeId, term, asOf, programs]);
 
   const [reload, setReload] = useState(0);
   const load = useCallback(() => setReload((n) => n + 1), []);
@@ -76,9 +78,9 @@ export default function AcademicSettingsPage() {
   }, []);
 
   const scopeName = (v: AcademicSettingVersion) => {
-    if (v.scope === 'UNIVERSITY') return 'الجامعة كلها';
+    if (v.scope === 'UNIVERSITY') return `الجامعة كلها${termSuffix(v.term)}`;
     const list: Array<{ id: string; nameAr: string }> = v.scope === 'COLLEGE' ? colleges : programs;
-    return list.find((x) => x.id === v.scopeId)?.nameAr ?? SCOPE_LABEL[v.scope];
+    return `${list.find((x) => x.id === v.scopeId)?.nameAr ?? SCOPE_LABEL[v.scope]}${termSuffix(v.term)}`;
   };
 
   if (!view) return error ? <Alert severity="error">{error}</Alert> : <Typography color="text.secondary">جارٍ التحميل...</Typography>;
@@ -121,6 +123,9 @@ export default function AcademicSettingsPage() {
         <Typography sx={{ fontWeight: 700, mb: 1 }}>عرض القيم السارية لـ</Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
           <ScopePicker size="small" scopeLabel="النطاق" minWidth={200} colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
+          <TextField select size="small" label="الفصل" value={term} onChange={(e) => setTerm(e.target.value as AcademicTerm)} sx={{ minWidth: 160 }} helperText="للإعدادات التي تختلف بين الفصول">
+            {(Object.keys(TERM_LABEL) as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
+          </TextField>
           <TextField size="small" type="date" label="بتاريخ" value={asOf} onChange={(e) => setAsOf(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} helperText="اتركه فارغاً لليوم" />
         </Stack>
         {scope !== 'UNIVERSITY' && !scopeId && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>اختر {scope === 'COLLEGE' ? 'الكلية' : 'الكلية ثم القسم ثم البرنامج'} لعرض قيمه (القيمة الخاصة تغلب قيمة الجامعة).</Typography>}
@@ -161,7 +166,7 @@ export default function AcademicSettingsPage() {
       {editing && (
         <EditDialog
           def={editing} colleges={colleges} departments={departments} programs={programs}
-          initialScope={scope} initialScopeId={scopeId} initialValue={itemOf(editing.key)?.current?.value}
+          initialScope={scope} initialScopeId={scopeId} initialTerm={term} initialValue={itemOf(editing.key)?.current?.value}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); setMessage('أُرسل الاقتراح للاعتماد، ولن يسري قبل اعتماده.'); load(); }}
         />
@@ -171,11 +176,12 @@ export default function AcademicSettingsPage() {
   );
 }
 
-function EditDialog({ def, colleges, departments, programs, initialScope, initialScopeId, initialValue, onClose, onSaved }: {
-  def: AcademicSettingDef; colleges: College[]; departments: Department[]; programs: Program[]; initialScope: AcademicScope; initialScopeId: string; initialValue?: AcademicValue; onClose: () => void; onSaved: () => void;
+function EditDialog({ def, colleges, departments, programs, initialScope, initialScopeId, initialTerm, initialValue, onClose, onSaved }: {
+  def: AcademicSettingDef; colleges: College[]; departments: Department[]; programs: Program[]; initialScope: AcademicScope; initialScopeId: string; initialTerm: AcademicTerm; initialValue?: AcademicValue; onClose: () => void; onSaved: () => void;
 }) {
   const [scope, setScope] = useState<AcademicScope>(initialScope);
   const [scopeId, setScopeId] = useState(initialScopeId);
+  const [editTerm, setEditTerm] = useState<AcademicTerm>(def.termAware ? initialTerm : 'ALL');
   const [value, setValue] = useState<string | boolean>(initialValue === undefined ? (def.type === 'boolean' ? false : '') : (def.type === 'boolean' ? Boolean(initialValue) : String(initialValue)));
   const [effectiveFrom, setEffectiveFrom] = useState(todayIso());
   const [reason, setReason] = useState('');
@@ -188,7 +194,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
     if (scope !== 'UNIVERSITY' && !scopeId) { setError(scope === 'PROGRAM' ? 'اختر الكلية ثم القسم (إن وُجد) ثم البرنامج.' : 'اختر الكلية.'); return; }
     setBusy(true);
     try {
-      await setAcademicSetting({ key: def.key, scope, scopeId: scope === 'UNIVERSITY' ? undefined : scopeId, value: def.type === 'boolean' ? Boolean(value) : Number(value), effectiveFrom, reason });
+      await setAcademicSetting({ key: def.key, scope, scopeId: scope === 'UNIVERSITY' ? undefined : scopeId, term: def.termAware ? editTerm : undefined, value: def.type === 'boolean' ? Boolean(value) : Number(value), effectiveFrom, reason });
       onSaved();
     } catch (cause) { setError(errorText(cause)); } finally { setBusy(false); }
   }
@@ -204,6 +210,11 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
             ? <FormControlLabel control={<Switch checked={Boolean(value)} onChange={(e) => setValue(e.target.checked)} />} label={value ? 'نعم' : 'لا'} />
             : <TextField label={`القيمة${def.unit ? ` (${def.unit})` : ''}`} type="number" value={value as string} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { min: def.min, max: def.max, step: def.type === 'decimal' ? 'any' : 1 } }} helperText={`من ${def.min ?? 0} إلى ${def.max ?? 1000}`} />}
           <ScopePicker colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
+          {def.termAware && (
+            <TextField select label="الفصل" value={editTerm} onChange={(e) => setEditTerm(e.target.value as AcademicTerm)} helperText="اختر «كل الفصول» لقيمة عامة، أو فصلاً بعينه فتغلب قيمته القيمة العامة.">
+              {(Object.keys(TERM_LABEL) as AcademicTerm[]).map((t) => <MenuItem key={t} value={t}>{TERM_LABEL[t]}</MenuItem>)}
+            </TextField>
+          )}
           <TextField type="date" label="تاريخ السريان" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: todayIso() } }} helperText="لا يُطبَّق بأثر رجعي: اليوم أو بعده." />
           <TextField label="سبب التعديل أو القرار المرجعي" value={reason} onChange={(e) => setReason(e.target.value)} multiline minRows={2} required />
         </Stack>
@@ -235,7 +246,7 @@ function HistoryDialog({ def, onClose }: { def: AcademicSettingDef; onClose: () 
                 {rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell sx={{ fontWeight: 700 }}>{show(def, r.value)}{r.state === 'UPCOMING' && <Chip size="small" color="info" label="قادم" sx={{ ml: 1 }} />}</TableCell>
-                    <TableCell>{r.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[r.scope]}: ${r.scopeName ?? '—'}`}</TableCell>
+                    <TableCell>{r.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[r.scope]}: ${r.scopeName ?? '—'}`}{termSuffix(r.term)}</TableCell>
                     <TableCell>{r.effectiveFrom}</TableCell>
                     <TableCell>{r.reason}</TableCell>
                     <TableCell>{r.createdBy ?? '—'}</TableCell>
@@ -281,7 +292,7 @@ function ProposalsPanel({ proposals, defs, onChanged, onError }: { proposals: Ac
                 <TableRow key={p.id}>
                   <TableCell sx={{ fontWeight: 700 }}>{def?.label ?? p.key}</TableCell>
                   <TableCell>{def ? show(def, p.value) : String(p.value)}</TableCell>
-                  <TableCell>{p.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[p.scope]}: ${p.scopeName ?? '—'}`}</TableCell>
+                  <TableCell>{p.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${SCOPE_LABEL[p.scope]}: ${p.scopeName ?? '—'}`}{termSuffix(p.term)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.effectiveFrom}</TableCell>
                   <TableCell>{p.reason}</TableCell>
                   <TableCell>{p.proposedBy ?? '—'}<Typography variant="caption" color="text.secondary" component="div">{new Date(p.createdAt).toLocaleDateString('ar')}</Typography></TableCell>

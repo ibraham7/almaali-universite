@@ -11,6 +11,8 @@ export interface AcademicSettingDef {
   label: string;
   description: string;
   unit?: string;
+  // تختلف قيمته بين الفصل الأول والثاني والصيفي (يظهر حقل «الفصل» عند اقتراحه).
+  termAware?: boolean;
   min?: number;
   max?: number;
 }
@@ -32,11 +34,11 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'probationGpa', group: 'grades', type: 'decimal', min: 0, max: 5, label: 'معدل الإنذار الأكاديمي', description: 'إذا نزل المعدل التراكمي عن هذا الرقم يُنذر الطالب أكاديمياً.' },
   { key: 'maxProbationSemesters', group: 'grades', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى فصول إنذار متتالية', description: 'عدد الفصول المتتالية المسموحة بالإنذار قبل اتخاذ إجراء أكاديمي.' },
 
-  { key: 'minCreditsPerSemester', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأدنى للساعات في الفصل', description: 'أقل عدد ساعات معتمدة يسجلها الطالب في الفصل العادي.' },
-  { key: 'maxCreditsPerSemester', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل', description: 'أكبر عدد ساعات معتمدة يسجلها الطالب في الفصل العادي.' },
+  { key: 'minCreditsPerSemester', group: 'load', type: 'int', termAware: true, min: 0, max: 60, unit: 'ساعة', label: 'الحد الأدنى للساعات في الفصل', description: 'أقل عدد ساعات معتمدة يسجلها الطالب في الفصل العادي.' },
+  { key: 'maxCreditsPerSemester', group: 'load', type: 'int', termAware: true, min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل', description: 'أكبر عدد ساعات معتمدة يسجلها الطالب في الفصل العادي.' },
   { key: 'maxCreditsSummer', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات في الفصل الصيفي', description: 'أكبر عدد ساعات معتمدة في الفصل الصيفي.' },
-  { key: 'maxCreditsProbation', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للطالب المنذَر', description: 'أكبر عدد ساعات يسمح بتسجيلها للطالب تحت الإنذار الأكاديمي.' },
-  { key: 'maxCreditsGraduating', group: 'load', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للمتوقع تخرجه', description: 'استثناء العبء الأعلى للطالب في فصل تخرجه.' },
+  { key: 'maxCreditsProbation', group: 'load', type: 'int', termAware: true, min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للطالب المنذَر', description: 'أكبر عدد ساعات يسمح بتسجيلها للطالب تحت الإنذار الأكاديمي.' },
+  { key: 'maxCreditsGraduating', group: 'load', type: 'int', termAware: true, min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للمتوقع تخرجه', description: 'استثناء العبء الأعلى للطالب في فصل تخرجه.' },
 
   { key: 'attendanceHoursPerWeek', group: 'attendance', type: 'int', min: 1, max: 100, unit: 'ساعة', label: 'عدد ساعات الدوام الأسبوعية', description: 'عدد ساعات الدوام المطلوبة أسبوعياً.' },
   { key: 'minAttendancePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الحضور المطلوبة', description: 'أقل نسبة حضور لتقديم الامتحان النهائي.' },

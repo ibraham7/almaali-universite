@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AcademicSettingsService } from './academic-settings.service.js';
 import { ACADEMIC_SETTING_DEFS, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
-const row = (o: Partial<{ key: string; scope: 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM'; scopeId: string; value: unknown; effectiveFrom: string; createdAt: string }>) => ({
-  key: 'maxCreditsPerSemester', scope: 'UNIVERSITY' as const, scopeId: '', value: 18, effectiveFrom: new Date(`${o.effectiveFrom ?? '2026-01-01'}T00:00:00Z`),
+const row = (o: Partial<{ key: string; scope: 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM'; scopeId: string; term: 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER'; value: unknown; effectiveFrom: string; createdAt: string }>) => ({
+  key: 'maxCreditsPerSemester', scope: 'UNIVERSITY' as const, scopeId: '', term: 'ALL' as 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER', value: 18, effectiveFrom: new Date(`${o.effectiveFrom ?? '2026-01-01'}T00:00:00Z`),
   createdAt: new Date(o.createdAt ?? '2026-01-01T00:00:00Z'), reason: 'قرار', createdByUserId: null, id: Math.random().toString(), ...o,
   ...(o.effectiveFrom ? { effectiveFrom: new Date(`${o.effectiveFrom}T00:00:00Z`) } : {}),
 });
@@ -32,6 +32,25 @@ describe('academic settings', () => {
     expect(await s.resolve('maxCreditsPerSemester', { date: at, collegeId: 'other' })).toBe(20);
   });
 
+  it('a specific term beats all-terms within the same scope, and is ignored for settings that do not vary by term', async () => {
+    const s = service([
+      row({ value: 18 }),
+      row({ value: 9, term: 'SUMMER' }),
+      row({ key: 'passPercent', value: 50 }),
+      row({ key: 'passPercent', value: 60, term: 'SUMMER' }),
+    ]);
+    const at = new Date('2026-07-01T00:00:00Z');
+    expect(await s.resolve('maxCreditsPerSemester', { date: at })).toBe(18);
+    expect(await s.resolve('maxCreditsPerSemester', { date: at, term: 'FIRST' })).toBe(18);
+    expect(await s.resolve('maxCreditsPerSemester', { date: at, term: 'SUMMER' })).toBe(9);
+    expect(await s.resolve('passPercent', { date: at, term: 'SUMMER' })).toBe(50);
+  });
+
+  it('only the load settings vary by term', () => {
+    expect(defOf('maxCreditsPerSemester')!.termAware).toBe(true);
+    expect(defOf('passPercent')!.termAware).toBeUndefined();
+  });
+
   it('keeps the old value until a future version takes effect', async () => {
     const s = service([row({ value: 18, effectiveFrom: '2026-01-01' }), row({ value: 21, effectiveFrom: '2027-01-01' })]);
     expect(await s.resolve('maxCreditsPerSemester', { date: new Date('2026-12-31T00:00:00Z') })).toBe(18);
@@ -56,7 +75,7 @@ describe('academic settings', () => {
 // ----- دورة الاعتماد -----
 function approvalHarness(opts: { approverRole?: string; proposal?: Partial<Record<string, unknown>> } = {}) {
   const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-  const proposal = { id: 'p1', key: 'maxCreditsPerSemester', scope: 'UNIVERSITY', scopeId: '', value: 18, effectiveFrom: new Date(`${future}T00:00:00Z`), reason: 'قرار المجلس', status: 'PENDING', proposedByUserId: 'proposer', ...opts.proposal };
+  const proposal = { id: 'p1', key: 'maxCreditsPerSemester', scope: 'UNIVERSITY', scopeId: '', term: 'ALL', value: 18, effectiveFrom: new Date(`${future}T00:00:00Z`), reason: 'قرار المجلس', status: 'PENDING', proposedByUserId: 'proposer', ...opts.proposal };
   const created: unknown[] = [];
   const tx = {
     academicSettingProposal: { updateMany: vi.fn(async () => ({ count: 1 })), update: vi.fn(async () => ({})) },

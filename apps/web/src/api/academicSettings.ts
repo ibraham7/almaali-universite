@@ -1,12 +1,13 @@
 import { apiClient } from './client';
 
 export type AcademicScope = 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM';
+export type AcademicTerm = 'ALL' | 'FIRST' | 'SECOND' | 'SUMMER';
 export type AcademicValue = number | boolean;
 
 export interface AcademicSettingDef {
-  key: string; group: string; type: 'int' | 'decimal' | 'boolean'; label: string; description: string; unit?: string; min?: number; max?: number;
+  key: string; group: string; type: 'int' | 'decimal' | 'boolean'; label: string; description: string; unit?: string; termAware?: boolean; min?: number; max?: number;
 }
-export interface AcademicSettingVersion { value: AcademicValue; scope: AcademicScope; scopeId: string | null; effectiveFrom: string; reason: string }
+export interface AcademicSettingVersion { value: AcademicValue; scope: AcademicScope; scopeId: string | null; term: AcademicTerm; effectiveFrom: string; reason: string }
 export interface AcademicSettingsView {
   groups: Array<{ id: string; label: string; description: string }>;
   definitions: AcademicSettingDef[];
@@ -16,19 +17,19 @@ export interface AcademicSettingHistoryRow extends AcademicSettingVersion {
   id: string; scopeName: string | null; createdAt: string; createdBy: string | null; state: 'UPCOMING' | 'ACTIVE_OR_PAST';
 }
 
-export async function getAcademicSettings(params: { collegeId?: string; programId?: string; date?: string }) {
+export async function getAcademicSettings(params: { collegeId?: string; programId?: string; date?: string; term?: AcademicTerm }) {
   return (await apiClient.get<AcademicSettingsView>('/academic-settings', { params })).data;
 }
 export async function getAcademicSettingHistory(key: string) {
   return (await apiClient.get<AcademicSettingHistoryRow[]>(`/academic-settings/${key}/history`)).data;
 }
-export async function setAcademicSetting(body: { key: string; scope: AcademicScope; scopeId?: string; value: AcademicValue; effectiveFrom: string; reason: string }) {
+export async function setAcademicSetting(body: { key: string; scope: AcademicScope; scopeId?: string; term?: AcademicTerm; value: AcademicValue; effectiveFrom: string; reason: string }) {
   return (await apiClient.post<{ id: string }>('/academic-settings', body)).data;
 }
 
 export type ProposalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface AcademicProposal {
-  id: string; key: string; value: AcademicValue; scope: AcademicScope; scopeId: string | null; scopeName: string | null; effectiveFrom: string; reason: string;
+  id: string; key: string; value: AcademicValue; scope: AcademicScope; scopeId: string | null; scopeName: string | null; term: AcademicTerm; effectiveFrom: string; reason: string;
   status: ProposalStatus; createdAt: string; proposedBy: string | null; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; approverRole: string; canDecide: boolean;
 }
 export async function getAcademicProposals(status?: ProposalStatus) {
