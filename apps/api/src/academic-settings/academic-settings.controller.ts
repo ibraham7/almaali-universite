@@ -3,8 +3,8 @@ import type { Request } from 'express';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
-import { AcademicSettingsService } from './academic-settings.service.js';
-import type { AcademicSettingScope } from '../generated/prisma/client.js';
+import { AcademicSettingsService, TERMS } from './academic-settings.service.js';
+import type { AcademicSettingScope, AcademicTerm } from '../generated/prisma/client.js';
 
 interface AuthenticatedRequest extends Request { user: { id: string; email: string; role: string } }
 
@@ -15,16 +15,16 @@ export class AcademicSettingsController {
 
   // الاطلاع والاقتراح: مدير النظام والمسجّل. الاعتماد: الجهة المضبوطة لكل فئة (الافتراضي مدير النظام).
   @Get() @Roles('SYSTEM_ADMIN', 'REGISTRAR')
-  view(@Query('collegeId') collegeId?: string, @Query('programId') programId?: string, @Query('date') date?: string) {
+  view(@Query('collegeId') collegeId?: string, @Query('programId') programId?: string, @Query('date') date?: string, @Query('term') term?: string) {
     const when = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : undefined;
-    return this.settings.view({ collegeId: collegeId || null, programId: programId || null, date: when });
+    return this.settings.view({ collegeId: collegeId || null, programId: programId || null, date: when, term: (TERMS as readonly string[]).includes(term ?? '') && term !== 'ALL' ? (term as AcademicTerm) : null });
   }
 
   @Get(':key/history') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
   history(@Param('key') key: string) { return this.settings.history(key); }
 
   @Post() @Roles('SYSTEM_ADMIN', 'REGISTRAR')
-  propose(@Body() body: { key: string; scope: AcademicSettingScope; scopeId?: string; value: unknown; effectiveFrom: string; reason: string }, @Req() req: AuthenticatedRequest) {
+  propose(@Body() body: { key: string; scope: AcademicSettingScope; scopeId?: string; term?: AcademicTerm; value: unknown; effectiveFrom: string; reason: string }, @Req() req: AuthenticatedRequest) {
     const scope = (['UNIVERSITY', 'COLLEGE', 'PROGRAM'] as const).includes(body?.scope) ? body.scope : 'UNIVERSITY';
     return this.settings.propose({ ...body, scope }, req.user.id);
   }

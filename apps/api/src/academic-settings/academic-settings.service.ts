@@ -1,13 +1,14 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { AcademicSettingScope } from '../generated/prisma/client.js';
+import type { AcademicSettingScope, AcademicTerm } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ACADEMIC_GROUPS, ACADEMIC_SETTING_DEFS, AcademicSettingValueType, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
-export interface SettingContext { collegeId?: string | null; programId?: string | null; date?: Date }
+export interface SettingContext { collegeId?: string | null; programId?: string | null; date?: Date; term?: AcademicTerm | null }
+export const TERMS: readonly AcademicTerm[] = ['ALL', 'FIRST', 'SECOND', 'SUMMER'];
 export const APPROVER_ROLES = ['SYSTEM_ADMIN', 'REGISTRAR'] as const;
 export const DEFAULT_APPROVER = 'SYSTEM_ADMIN';
 export interface Actor { id: string; role: string }
-export interface SetInput { key: string; scope: AcademicSettingScope; scopeId?: string; value: unknown; effectiveFrom: string; reason: string }
+export interface SetInput { key: string; scope: AcademicSettingScope; scopeId?: string; term?: AcademicTerm; value: unknown; effectiveFrom: string; reason: string }
 
 const RANK: Record<AcademicSettingScope, number> = { PROGRAM: 3, COLLEGE: 2, UNIVERSITY: 1 };
 
@@ -26,13 +27,15 @@ export class AcademicSettingsService {
   async resolve<T extends AcademicSettingValueType>(key: string, ctx: SettingContext = {}): Promise<T | null> {
     const at = day(ctx.date ?? new Date());
     const rows = await this.prisma.academicSettingValue.findMany({ where: { key, effectiveFrom: { lte: at } } });
-    const best = this.pick(rows, ctx);
+    const best = this.pick(rows, ctx, defOf(key)?.termAware ? ctx.term : null);
     return best ? (best.value as T) : null;
   }
 
-  private pick<R extends { scope: AcademicSettingScope; scopeId: string; effectiveFrom: Date; createdAt: Date }>(rows: R[], ctx: SettingContext): R | null {
-    const matching = rows.filter((r) => r.scope === 'UNIVERSITY' || (r.scope === 'COLLEGE' && r.scopeId === ctx.collegeId) || (r.scope === 'PROGRAM' && r.scopeId === ctx.programId));
-    matching.sort((a, b) => RANK[b.scope] - RANK[a.scope] || b.effectiveFrom.getTime() - a.effectiveFrom.getTime() || b.createdAt.getTime() - a.createdAt.getTime());
+  // الأخص نطاقاً أولاً، ثم قيمة الفصل المحدد تغلب «كل الفصول» في النطاق نفسه، ثم الأحدث سريانًا.
+  private pick<R extends { scope: AcademicSettingScope; scopeId: string; term: AcademicTerm; effectiveFrom: Date; createdAt: Date }>(rows: R[], ctx: SettingContext, term: AcademicTerm | null | undefined): R | null {
+    const matching = rows.filter((r) => (r.term === 'ALL' || r.term === term) && (r.scope === 'UNIVERSITY' || (r.scope === 'COLLEGE' && r.scopeId === ctx.collegeId) || (r.scope === 'PROGRAM' && r.scopeId === ctx.programId)));
+    const specific = (r: R) => (r.term === 'ALL' ? 0 : 1);
+    matching.sort((a, b) => RANK[b.scope] - RANK[a.scope] || specific(b) - specific(a) || b.effectiveFrom.getTime() - a.effectiveFrom.getTime() || b.createdAt.getTime() - a.createdAt.getTime());
     return matching[0] ?? null;
   }
 
@@ -44,9 +47,10 @@ export class AcademicSettingsService {
     const pendingByKey = new Map(pending.map((p) => [p.key, p._count._all]));
     const items = ACADEMIC_SETTING_DEFS.map((def) => {
       const own = rows.filter((r) => r.key === def.key);
-      const current = this.pick(own.filter((r) => r.effectiveFrom <= at), ctx);
-      const upcoming = this.pick(own.filter((r) => r.effectiveFrom > at), ctx);
-      const shape = (r: typeof current) => (r ? { value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, effectiveFrom: iso(r.effectiveFrom), reason: r.reason } : null);
+      const term = def.termAware ? ctx.term : null;
+      const current = this.pick(own.filter((r) => r.effectiveFrom <= at), ctx, term);
+      const upcoming = this.pick(own.filter((r) => r.effectiveFrom > at), ctx, term);
+      const shape = (r: typeof current) => (r ? { value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, term: r.term, effectiveFrom: iso(r.effectiveFrom), reason: r.reason } : null);
       return { key: def.key, current: shape(current), upcoming: shape(upcoming), pending: pendingByKey.get(def.key) ?? 0 };
     });
     return { groups: ACADEMIC_GROUPS, definitions: ACADEMIC_SETTING_DEFS, items };
@@ -65,7 +69,7 @@ export class AcademicSettingsService {
     const scopeNames = new Map([...colleges, ...programs].map((x) => [x.id, x.nameAr]));
     const now = todayUtc();
     return rows.map((r) => ({
-      id: r.id, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null,
+      id: r.id, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null, term: r.term,
       effectiveFrom: iso(r.effectiveFrom), reason: r.reason, createdAt: r.createdAt, createdBy: r.createdByUserId ? names.get(r.createdByUserId) ?? null : null,
       state: r.effectiveFrom > now ? 'UPCOMING' : 'ACTIVE_OR_PAST',
     }));
@@ -82,6 +86,10 @@ export class AcademicSettingsService {
     const effectiveFrom = day(input.effectiveFrom);
     if (effectiveFrom < todayUtc()) throw new BadRequestException('لا يُطبَّق التعديل بأثر رجعي: اختر تاريخ سريان اليوم أو بعده.');
 
+    const term: AcademicTerm = input.term ?? 'ALL';
+    if (!TERMS.includes(term)) throw new BadRequestException('فصل غير صالح.');
+    if (term !== 'ALL' && !def.termAware) throw new BadRequestException('هذا الإعداد لا يختلف بين الفصول.');
+
     let scopeId = '';
     if (input.scope === 'COLLEGE') {
       scopeId = input.scopeId ?? '';
@@ -92,12 +100,12 @@ export class AcademicSettingsService {
     }
 
     // التعارض المنطقي مع الإعدادات المرتبطة المعتمدة السارية في تاريخ السريان نفسه ضمن النطاق نفسه.
-    const ctx: SettingContext = { date: effectiveFrom, collegeId: input.scope === 'COLLEGE' ? scopeId : null, programId: input.scope === 'PROGRAM' ? scopeId : null };
+    const ctx: SettingContext = { date: effectiveFrom, term, collegeId: input.scope === 'COLLEGE' ? scopeId : null, programId: input.scope === 'PROGRAM' ? scopeId : null };
     const values: Record<string, AcademicSettingValueType | null> = {};
     for (const other of ACADEMIC_SETTING_DEFS) values[other.key] = other.key === input.key ? (input.value as AcademicSettingValueType) : await this.resolve(other.key, ctx);
     const conflict = crossCheck(values);
     if (conflict) throw new BadRequestException(conflict);
-    return { reason, effectiveFrom, scopeId, before: await this.resolve(input.key, ctx) };
+    return { reason, effectiveFrom, scopeId, term, before: await this.resolve(input.key, ctx) };
   }
 
   // جهة اعتماد الفئة: من القاعدة المضبوطة، وإلا مدير النظام.
@@ -110,13 +118,13 @@ export class AcademicSettingsService {
 
   // اقتراح تعديل: لا يؤثر على النظام قبل الاعتماد، والنسخ النافذة لا تُمس.
   async propose(input: SetInput, userId: string) {
-    const { reason, effectiveFrom, scopeId, before } = await this.validateInput(input);
-    const taken = await this.prisma.academicSettingValue.findFirst({ where: { key: input.key, scope: input.scope, scopeId, effectiveFrom }, select: { id: true } });
+    const { reason, effectiveFrom, scopeId, term, before } = await this.validateInput(input);
+    const taken = await this.prisma.academicSettingValue.findFirst({ where: { key: input.key, scope: input.scope, scopeId, term, effectiveFrom }, select: { id: true } });
     if (taken) throw new ConflictException('توجد نسخة معتمدة لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما. اختر تاريخاً آخر.');
     try {
       const row = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.academicSettingProposal.create({ data: { key: input.key, scope: input.scope, scopeId, value: input.value as never, effectiveFrom, reason, proposedByUserId: userId } });
-        await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_PROPOSED', entity: 'AcademicSettingProposal', entityId: created.id, userId, details: JSON.stringify({ key: input.key, scope: input.scope, scopeId: scopeId || null, from: before, to: input.value, effectiveFrom: input.effectiveFrom, reason }) } });
+        const created = await tx.academicSettingProposal.create({ data: { key: input.key, scope: input.scope, scopeId, term, value: input.value as never, effectiveFrom, reason, proposedByUserId: userId } });
+        await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_PROPOSED', entity: 'AcademicSettingProposal', entityId: created.id, userId, details: JSON.stringify({ key: input.key, scope: input.scope, scopeId: scopeId || null, term, from: before, to: input.value, effectiveFrom: input.effectiveFrom, reason }) } });
         return created;
       });
       return { id: row.id, status: row.status };
@@ -139,7 +147,7 @@ export class AcademicSettingsService {
       const group = defOf(r.key)?.group;
       const approverRole = (group && rules[group]) || DEFAULT_APPROVER;
       return {
-        id: r.id, key: r.key, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null,
+        id: r.id, key: r.key, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null, term: r.term,
         effectiveFrom: iso(r.effectiveFrom), reason: r.reason, status: r.status, createdAt: r.createdAt,
         proposedBy: names.get(r.proposedByUserId) ?? null, decidedBy: r.decidedByUserId ? names.get(r.decidedByUserId) ?? null : null, decidedAt: r.decidedAt, decisionNote: r.decisionNote,
         approverRole, canDecide: r.status === 'PENDING' && actor.role === approverRole && (r.proposedByUserId !== actor.id || actor.role === 'SYSTEM_ADMIN'),
@@ -165,14 +173,14 @@ export class AcademicSettingsService {
     }
 
     // نعيد التحقق عند الاعتماد: قد يكون تاريخ السريان مضى أو تغيّرت إعدادات مرتبطة منذ الاقتراح.
-    const checked = await this.validateInput({ key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, value: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason });
+    const checked = await this.validateInput({ key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, term: proposal.term, value: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason });
     try {
       const value = await this.prisma.$transaction(async (tx) => {
         const claimed = await tx.academicSettingProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPROVED', decidedByUserId: actor.id, decidedAt: new Date(), decisionNote: decisionNote || null } });
         if (claimed.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
-        const created = await tx.academicSettingValue.create({ data: { key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, value: proposal.value as never, effectiveFrom: checked.effectiveFrom, reason: proposal.reason, createdByUserId: proposal.proposedByUserId } });
+        const created = await tx.academicSettingValue.create({ data: { key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, term: proposal.term, value: proposal.value as never, effectiveFrom: checked.effectiveFrom, reason: proposal.reason, createdByUserId: proposal.proposedByUserId } });
         await tx.academicSettingProposal.update({ where: { id }, data: { valueId: created.id } });
-        await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_APPROVED', entity: 'AcademicSettingValue', entityId: created.id, userId: actor.id, details: JSON.stringify({ proposalId: id, key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId || null, from: checked.before, to: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason, proposedBy: proposal.proposedByUserId, selfApproved }) } });
+        await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_APPROVED', entity: 'AcademicSettingValue', entityId: created.id, userId: actor.id, details: JSON.stringify({ proposalId: id, key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId || null, term: proposal.term, from: checked.before, to: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason, proposedBy: proposal.proposedByUserId, selfApproved }) } });
         return created;
       });
       return { status: 'APPROVED' as const, valueId: value.id };

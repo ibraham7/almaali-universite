@@ -1269,19 +1269,28 @@ enum AcademicSettingScope {
   PROGRAM
 }
 
+// الفصل الذي تنطبق عليه قيمة الإعداد: ALL = كل الفصول، وغيره يخصّ فصلاً بعينه.
+enum AcademicTerm {
+  ALL
+  FIRST
+  SECOND
+  SUMMER
+}
+
 model AcademicSettingValue {
   id              String               @id @default(uuid())
   key             String
   scope           AcademicSettingScope @default(UNIVERSITY)
   // رقم الكلية أو البرنامج حسب النطاق، ويبقى فارغاً للجامعة كلها.
   scopeId         String               @default("")
+  term            AcademicTerm         @default(ALL)
   value           Json
   effectiveFrom   DateTime             @db.Date
   reason          String
   createdByUserId String?
   createdAt       DateTime             @default(now())
 
-  @@unique([key, scope, scopeId, effectiveFrom])
+  @@unique([key, scope, scopeId, term, effectiveFrom])
   @@index([key, effectiveFrom])
 }
 
@@ -1297,6 +1306,7 @@ model AcademicSettingProposal {
   key              String
   scope            AcademicSettingScope   @default(UNIVERSITY)
   scopeId          String                 @default("")
+  term             AcademicTerm           @default(ALL)
   value            Json
   effectiveFrom    DateTime               @db.Date
   reason           String
