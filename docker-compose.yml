@@ -15,6 +15,9 @@ services:
       ADMIN_BOOTSTRAP_TOKEN: ${ADMIN_BOOTSTRAP_TOKEN:-}
       # Test phase only: enables bulk deletion of students for the system administrator. Leave empty in production use.
       ALLOW_TEST_DELETE: ${ALLOW_TEST_DELETE:-}
+      # Two-factor authentication: MFA_DISABLED=true is the emergency switch; MFA_REQUIRED_ROLES overrides the enforced roles (comma separated).
+      MFA_DISABLED: ${MFA_DISABLED:-}
+      MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
       CORS_ORIGINS: https://uni.novanoai.online,https://almaali-web.onrender.com
     ports:
       - "127.0.0.1:13000:3000"
