@@ -111,11 +111,12 @@ function approvalHarness(opts: { approverRole?: string; proposal?: Partial<Recor
     auditLog: { create: vi.fn(async () => ({})) },
   };
   const prisma = {
-    academicSettingProposal: { findUnique: vi.fn(async () => proposal), updateMany: vi.fn(async () => ({ count: 1 })) },
+    academicSettingProposal: { findUnique: vi.fn(async () => proposal), updateMany: vi.fn(async () => ({ count: 1 })), update: vi.fn(async () => ({})) },
+    user: { findFirst: vi.fn(async () => ({ id: 'target', role: { code: 'SYSTEM_ADMIN' } })) },
     academicApprovalRule: { findUnique: vi.fn(async () => (opts.approverRole ? { approverRole: opts.approverRole } : null)) },
     academicSettingValue: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
     auditLog: { create: vi.fn(async () => ({})) },
-    $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    $transaction: vi.fn(async (fn: ((t: typeof tx) => unknown) | Promise<unknown>[]) => (Array.isArray(fn) ? Promise.all(fn) : fn(tx))),
   };
   return { svc: new AcademicSettingsService(prisma as never), prisma, tx, created, future };
 }
@@ -127,15 +128,15 @@ describe('settings approval workflow', () => {
   });
 
   it('approver role follows the per-group rule', async () => {
-    const { svc, created } = approvalHarness({ approverRole: 'REGISTRAR' });
+    const { svc, created } = approvalHarness({ approverRole: 'ACADEMIC_AFFAIRS' });
     await expect(svc.decide('p1', { id: 'u2', role: 'SYSTEM_ADMIN' }, true)).rejects.toThrow('جهة أخرى');
-    await expect(svc.decide('p1', { id: 'u2', role: 'REGISTRAR' }, true)).resolves.toMatchObject({ status: 'APPROVED', valueId: 'v1' });
+    await expect(svc.decide('p1', { id: 'u2', role: 'ACADEMIC_AFFAIRS' }, true)).resolves.toMatchObject({ status: 'APPROVED', valueId: 'v1' });
     expect(created).toHaveLength(1);
   });
 
   it('a non-admin approver cannot approve their own proposal, an admin can (flagged in the audit)', async () => {
-    const reg = approvalHarness({ approverRole: 'REGISTRAR' });
-    await expect(reg.svc.decide('p1', { id: 'proposer', role: 'REGISTRAR' }, true)).rejects.toThrow('بنفسك');
+    const reg = approvalHarness({ approverRole: 'ACADEMIC_AFFAIRS' });
+    await expect(reg.svc.decide('p1', { id: 'proposer', role: 'ACADEMIC_AFFAIRS' }, true)).rejects.toThrow('بنفسك');
     const admin = approvalHarness();
     await expect(admin.svc.decide('p1', { id: 'proposer', role: 'SYSTEM_ADMIN' }, true)).resolves.toMatchObject({ status: 'APPROVED' });
     const audit = admin.tx.auditLog.create.mock.calls[0][0] as { data: { details: string } };
@@ -159,9 +160,58 @@ describe('settings approval workflow', () => {
     await expect(old.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, true)).rejects.toThrow('أثر رجعي');
   });
 
-  it('only admin/registrar can be approvers', async () => {
+  it('only admin/academic-affairs can be approvers', async () => {
     const { svc } = approvalHarness();
     await expect(svc.setRule('grades', 'STUDENT', 'u')).rejects.toThrow('غير مسموحة');
-    await expect(svc.setRule('nope', 'REGISTRAR', 'u')).rejects.toThrow('غير معروفة');
+    await expect(svc.setRule('nope', 'ACADEMIC_AFFAIRS', 'u')).rejects.toThrow('غير معروفة');
+    await expect(svc.setRule('grades', 'REGISTRAR', 'u')).rejects.toThrow('غير مسموحة');
+  });
+});
+
+describe('referral of decisions', () => {
+  const academic = { id: 'aa', role: 'ACADEMIC_AFFAIRS' };
+
+  it('the academic-affairs role cannot decide a group assigned to the admin, but can refer it with a reason', async () => {
+    const { svc, prisma } = approvalHarness();
+    await expect(svc.decide('p1', academic, true)).rejects.toThrow('إحالته');
+    await expect(svc.refer('p1', academic, { note: '' })).rejects.toThrow('سبب الإحالة');
+    await expect(svc.refer('p1', academic, { note: 'يحتاج قرار مجلس الجامعة' })).resolves.toMatchObject({ status: 'REFERRED', toRole: 'SYSTEM_ADMIN' });
+    expect(prisma.academicSettingProposal.update).toHaveBeenCalledOnce();
+  });
+
+  it('can refer to a specific user with an approver role', async () => {
+    const { svc } = approvalHarness();
+    await expect(svc.refer('p1', academic, { toUserId: 'target', note: 'للعرض على المسؤول' })).resolves.toMatchObject({ toUserId: 'target', toRole: 'SYSTEM_ADMIN' });
+  });
+
+  it('a role that already owns the approval has nothing to refer, and non-proposers cannot refer', async () => {
+    const owner = approvalHarness({ approverRole: 'ACADEMIC_AFFAIRS' });
+    await expect(owner.svc.refer('p1', academic, { note: 'سبب' })).rejects.toThrow('لا حاجة');
+    await expect(owner.svc.refer('p1', { id: 'r', role: 'REGISTRAR' }, { note: 'سبب' })).rejects.toThrow('صلاحية');
+  });
+
+  it('a referred role can approve even when the group is assigned to someone else', async () => {
+    const { svc, created } = approvalHarness({ proposal: { referredToRole: 'ACADEMIC_AFFAIRS', referredAt: new Date() } });
+    await expect(svc.decide('p1', academic, true)).resolves.toMatchObject({ status: 'APPROVED' });
+    expect(created).toHaveLength(1);
+  });
+
+  it('lists active approver users as referral targets, excluding the caller', async () => {
+    const h = approvalHarness();
+    (h.prisma as unknown as { user: { findMany: unknown } }).user.findMany = vi.fn(async () => [
+      { id: 'aa', displayName: 'أنا', username: 'aa', email: 'a', role: { code: 'ACADEMIC_AFFAIRS' } },
+      { id: 'adm', displayName: 'المدير', username: 'adm', email: 'b', role: { code: 'SYSTEM_ADMIN' } },
+    ]);
+    await expect(h.svc.referralTargets(academic)).resolves.toEqual([{ id: 'adm', name: 'المدير', role: 'SYSTEM_ADMIN' }]);
+  });
+
+  it('a referral to a specific user is honoured for that user only', async () => {
+    const h = approvalHarness({ proposal: { referredToRole: 'ACADEMIC_AFFAIRS', referredToUserId: 'someone-else', referredAt: new Date() } });
+    await expect(h.svc.decide('p1', academic, true)).rejects.toThrow('جهة أخرى');
+  });
+
+  it('the registrar can never decide or refer settings', async () => {
+    const h = approvalHarness({ proposal: { referredToRole: 'REGISTRAR', referredAt: new Date() } });
+    await expect(h.svc.decide('p1', { id: 'r', role: 'REGISTRAR' }, true)).rejects.toThrow('جهة أخرى');
   });
 });

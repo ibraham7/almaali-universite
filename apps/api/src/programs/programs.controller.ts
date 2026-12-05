@@ -24,7 +24,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 @Roles(
   'ADVISOR',
   'REGISTRAR',
-  'SYSTEM_ADMIN',
+  'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
 )
 export class ProgramsController {
   constructor(
@@ -34,7 +34,7 @@ export class ProgramsController {
   @Post()
   @Roles(
     'REGISTRAR',
-    'SYSTEM_ADMIN',
+    'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
   )
   create(
     @Body()
@@ -51,7 +51,7 @@ export class ProgramsController {
   @Patch(':id')
   @Roles(
     'REGISTRAR',
-    'SYSTEM_ADMIN',
+    'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
   )
   update(
     @Param('id')

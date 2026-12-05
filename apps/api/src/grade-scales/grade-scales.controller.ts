@@ -22,9 +22,7 @@ import {
   RolesGuard,
 } from '../auth/guards/roles/roles.guard.js';
 
-import {
-  Roles,
-} from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 
 import {
   GradeScalesService,
@@ -44,6 +42,7 @@ interface AuthenticatedRequest
   JwtGuard,
   RolesGuard,
 )
+@ReadOnlyRoles('ACADEMIC_AFFAIRS')
 @Roles(
   'REGISTRAR',
   'SYSTEM_ADMIN',

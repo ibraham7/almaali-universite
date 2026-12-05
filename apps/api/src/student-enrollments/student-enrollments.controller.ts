@@ -268,13 +268,13 @@ export class StudentEnrollmentsController {
   }
 
   @Get()
-  @Roles('REGISTRAR', 'SYSTEM_ADMIN')
+  @Roles('REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   findAll() {
     return this.studentEnrollmentsService.findAll();
   }
 
   @Get('student/:studentId')
-  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN')
+  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   findByStudent(@Param('studentId') studentId: string, @Req() request: AuthenticatedRequest) {
     return this.studentEnrollmentsService.findByStudent(studentId, request.user.role === 'ADVISOR' ? request.user.id : undefined);
   }

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/core';
 
 import {
+    READ_ONLY_ROLES_KEY,
     ROLES_KEY,
 } from '../../decorators/roles.decorator.js';
 
@@ -51,6 +52,7 @@ export class RolesGuard
                 .switchToHttp()
                 .getRequest<{
                     user?: AuthenticatedUser;
+                    method?: string;
                 }>();
 
         const user =
@@ -60,8 +62,15 @@ export class RolesGuard
             return false;
         }
 
-        return requiredRoles.includes(
-            user.role,
-        );
+        if (requiredRoles.includes(user.role)) return true;
+
+        // دور اطلاع فقط: للقراءة (GET) فقط وعلى الدوال التي لا تحدد @Roles خاصاً بها.
+        const handlerHasOwnRoles = this.reflector.get<string[]>(ROLES_KEY, context.getHandler());
+        if (!handlerHasOwnRoles && request.method === 'GET') {
+            const readOnly = this.reflector.get<string[]>(READ_ONLY_ROLES_KEY, context.getClass()) ?? [];
+            return readOnly.includes(user.role);
+        }
+
+        return false;
     }
 }

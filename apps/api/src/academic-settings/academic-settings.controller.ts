@@ -13,32 +13,38 @@ interface AuthenticatedRequest extends Request { user: { id: string; email: stri
 export class AcademicSettingsController {
   constructor(private readonly settings: AcademicSettingsService) {}
 
-  // الاطلاع والاقتراح: مدير النظام والمسجّل. الاعتماد: الجهة المضبوطة لكل فئة (الافتراضي مدير النظام).
-  @Get() @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  // الاقتراح والإحالة: مدير النظام ودور الشؤون العلمية والأكاديمية. الاعتماد: الجهة المضبوطة لكل فئة أو المحال إليها. المسجّل اطلاع فقط على المعتمد.
+  @Get() @Roles('SYSTEM_ADMIN', 'REGISTRAR', 'ACADEMIC_AFFAIRS')
   view(@Query('collegeId') collegeId?: string, @Query('programId') programId?: string, @Query('date') date?: string, @Query('term') term?: string, @Query('collegeType') collegeType?: string) {
     const when = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : undefined;
     return this.settings.view({ collegeId: collegeId || null, collegeType: collegeType === 'THEORETICAL' || collegeType === 'APPLIED' ? collegeType : undefined, programId: programId || null, date: when, term: (TERMS as readonly string[]).includes(term ?? '') && term !== 'ALL' ? (term as AcademicTerm) : null });
   }
 
-  @Get(':key/history') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  @Get(':key/history') @Roles('SYSTEM_ADMIN', 'REGISTRAR', 'ACADEMIC_AFFAIRS')
   history(@Param('key') key: string) { return this.settings.history(key); }
 
-  @Post() @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  @Post() @Roles('SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   propose(@Body() body: { key: string; scope: AcademicSettingScope; scopeId?: string; term?: AcademicTerm; value: unknown; effectiveFrom: string; reason: string }, @Req() req: AuthenticatedRequest) {
     const scope = (['UNIVERSITY', 'COLLEGE_TYPE', 'COLLEGE', 'PROGRAM'] as const).includes(body?.scope) ? body.scope : 'UNIVERSITY';
     return this.settings.propose({ ...body, scope }, req.user.id);
   }
 
-  @Get('proposals') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  @Get('proposals') @Roles('SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   proposals(@Req() req: AuthenticatedRequest, @Query('status') status?: string) { return this.settings.proposals(req.user, status); }
 
-  @Post('proposals/:id/approve') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  @Post('proposals/:id/approve') @Roles('SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   approve(@Param('id') id: string, @Body() body: { note?: string }, @Req() req: AuthenticatedRequest) { return this.settings.decide(id, req.user, true, body?.note); }
 
-  @Post('proposals/:id/reject') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  @Post('proposals/:id/reject') @Roles('SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   reject(@Param('id') id: string, @Body() body: { note?: string }, @Req() req: AuthenticatedRequest) { return this.settings.decide(id, req.user, false, body?.note); }
 
-  @Get('approval-rules') @Roles('SYSTEM_ADMIN', 'REGISTRAR')
+  @Post('proposals/:id/refer') @Roles('SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  refer(@Param('id') id: string, @Body() body: { toRole?: string; toUserId?: string; note?: string }, @Req() req: AuthenticatedRequest) { return this.settings.refer(id, req.user, body ?? {}); }
+
+  @Get('referral-targets') @Roles('SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  referralTargets(@Req() req: AuthenticatedRequest) { return this.settings.referralTargets(req.user); }
+
+  @Get('approval-rules') @Roles('SYSTEM_ADMIN', 'REGISTRAR', 'ACADEMIC_AFFAIRS')
   rules() { return this.settings.rules(); }
 
   @Put('approval-rules/:groupId') @Roles('SYSTEM_ADMIN')
