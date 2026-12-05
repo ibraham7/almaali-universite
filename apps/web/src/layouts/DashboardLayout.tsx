@@ -98,7 +98,7 @@ interface NavigationItem {
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/audit-logs'] },
@@ -144,6 +144,7 @@ const navigationItems: NavigationItem[] = [
       'ADVISOR',
       'REGISTRAR',
       'SYSTEM_ADMIN',
+      'ACADEMIC_AFFAIRS',
     ],
   },
 
@@ -213,6 +214,7 @@ const navigationItems: NavigationItem[] = [
       'ADVISOR',
       'REGISTRAR',
       'SYSTEM_ADMIN',
+      'ACADEMIC_AFFAIRS',
     ],
   },
 
@@ -235,6 +237,7 @@ const navigationItems: NavigationItem[] = [
       'ADVISOR',
       'REGISTRAR',
       'SYSTEM_ADMIN',
+      'ACADEMIC_AFFAIRS',
     ],
   },
 
@@ -268,6 +271,7 @@ const navigationItems: NavigationItem[] = [
       'ADVISOR',
       'REGISTRAR',
       'SYSTEM_ADMIN',
+      'ACADEMIC_AFFAIRS',
     ],
   },
 
@@ -275,14 +279,26 @@ const navigationItems: NavigationItem[] = [
     label: 'الإعدادات الأكاديمية',
     path: '/academic-settings',
     icon: <TuneRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN'],
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
+  },
+  {
+    label: 'متابعة التسجيل الأكاديمي',
+    path: '/academic-affairs/registrations',
+    icon: <QueryStatsRoundedIcon />,
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
+  },
+  {
+    label: 'القرارات والاعتمادات',
+    path: '/academic-decisions',
+    icon: <AssignmentTurnedInRoundedIcon />,
+    roles: ['SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {
     label: 'سجل العمليات',
     path: '/audit-logs',
     icon: <HistoryRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN'],
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {
@@ -315,7 +331,7 @@ const navigationItems: NavigationItem[] = [
     label: 'الأمان',
     path: '/security',
     icon: <LockOutlinedIcon />,
-    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS'],
   },
 ];
 
@@ -340,6 +356,9 @@ function getRoleLabel(
 
     case 'SITE_EDITOR':
       return 'محرر الموقع';
+
+    case 'ACADEMIC_AFFAIRS':
+      return 'الشؤون العلمية والأكاديمية';
 
     default:
       return 'مستخدم';

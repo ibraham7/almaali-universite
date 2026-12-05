@@ -1446,6 +1446,46 @@ export class StudentEnrollmentsService {
     };
   }
 
+  // متابعة التسجيل الأكاديمي (اطلاع): ملخص الحالات وآخر التسجيلات بلا بيانات الطلاب الشخصية الحساسة.
+  async monitor(filter: { semesterId?: string; status?: string } = {}) {
+    const statuses = ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'CONFIRMED', 'DROPPED', 'CANCELLED'] as const;
+    const status = (statuses as readonly string[]).includes(filter.status ?? '') ? (filter.status as (typeof statuses)[number]) : undefined;
+    const where = { ...(filter.semesterId ? { semesterId: filter.semesterId } : {}), ...(status ? { status } : {}) };
+    const [grouped, rows, droppedItems] = await Promise.all([
+      this.prisma.studentEnrollment.groupBy({ by: ['status'], where: filter.semesterId ? { semesterId: filter.semesterId } : {}, _count: { _all: true } }),
+      this.prisma.studentEnrollment.findMany({
+        where,
+        orderBy: { updatedAt: 'desc' },
+        take: 300,
+        select: {
+          id: true, status: true, semesterId: true, updatedAt: true,
+          student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } },
+          items: { select: { status: true } },
+        },
+      }),
+      this.prisma.enrollmentItem.count({ where: { status: 'DROPPED', ...(filter.semesterId ? { enrollment: { semesterId: filter.semesterId } } : {}) } }),
+    ]);
+    const semesterIds = [...new Set(rows.map((row) => row.semesterId))];
+    const semesters = semesterIds.length
+      ? await this.prisma.semester.findMany({ where: { id: { in: semesterIds } }, select: { id: true, nameAr: true, academicYear: { select: { nameAr: true } } } })
+      : [];
+    const semesterName = new Map(semesters.map((semester) => [semester.id, `${semester.academicYear.nameAr} - ${semester.nameAr}`]));
+    return {
+      byStatus: Object.fromEntries(grouped.map((group) => [group.status, group._count._all])),
+      droppedItems,
+      rows: rows.map((row) => ({
+        id: row.id,
+        status: row.status,
+        updatedAt: row.updatedAt,
+        universityId: row.student.universityId,
+        studentName: row.student.fullName || [row.student.firstName, row.student.middleName, row.student.familyName].filter(Boolean).join(' '),
+        semester: semesterName.get(row.semesterId) ?? '—',
+        activeItems: row.items.filter((item) => item.status === 'ACTIVE').length,
+        droppedItems: row.items.filter((item) => item.status === 'DROPPED').length,
+      })),
+    };
+  }
+
   async findAll() {
     return this.prisma.studentEnrollment.findMany({
       include: {

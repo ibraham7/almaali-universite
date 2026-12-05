@@ -40,6 +40,7 @@ export default function StudyPlansListPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const viewOnly = user?.role === 'ACADEMIC_AFFAIRS';
   const canApprove = user?.role === 'REGISTRAR' || user?.role === 'SYSTEM_ADMIN';
 
   const [plans, setPlans] = useState<PlanRow[]>([]);
@@ -109,10 +110,10 @@ export default function StudyPlansListPage() {
           <Typography variant="h4" sx={{ fontWeight: 800 }}>الخطط الدراسية</Typography>
           <Typography color="text.secondary">كل خطة بإصداراتها ودفعتها وحالتها. المعتمدة مقفلة، وأي تعديل يكون بإصدار جديد لا يؤثر على طلابها.</Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
+        {!viewOnly && <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/manage')}>إدارة المقررات والمتطلبات</Button>
           <Button variant="contained" onClick={() => navigate('/supervisor/study-plan/new')}>إنشاء خطة جديدة</Button>
-        </Stack>
+        </Stack>}
       </Stack>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -153,10 +154,10 @@ export default function StudyPlansListPage() {
                   <TableCell>
                     <RowActions slots={[
                       { key: 'view', label: 'عرض', width: 44, onClick: () => void open(plan) },
-                      { key: 'continue', label: 'متابعة الإنشاء', width: 98, show: plan.status === 'DRAFT', onClick: () => navigate(`/supervisor/study-plan/${plan.id}/edit`) },
+                      { key: 'continue', label: 'متابعة الإنشاء', width: 98, show: plan.status === 'DRAFT' && !viewOnly, onClick: () => navigate(`/supervisor/study-plan/${plan.id}/edit`) },
                       { key: 'approve', label: 'اعتماد', width: 50, color: 'success', show: plan.status === 'DRAFT' && canApprove, onClick: () => void act('approve', plan) },
                       { key: 'version', label: 'إصدار جديد', width: 80, color: 'warning', show: plan.status === 'APPROVED' && canApprove, onClick: () => void act('version', plan) },
-                      { key: 'delete', label: 'حذف', width: 44, color: 'error', show: canDelete, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } },
+                      { key: 'delete', label: 'حذف', width: 44, color: 'error', show: canDelete && !viewOnly, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } },
                     ]} />
                   </TableCell>
                 </TableRow>

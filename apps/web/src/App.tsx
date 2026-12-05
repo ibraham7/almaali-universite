@@ -56,6 +56,7 @@ const CoursesPage = lazy(() => import('./pages/supervisor/CoursesPage'));
 const UsersPage = lazy(() => import('./pages/supervisor/UsersPage'));
 const SettingsPage = lazy(() => import('./pages/supervisor/SettingsPage'));
 const AcademicSettingsPage = lazy(() => import('./pages/supervisor/AcademicSettingsPage'));
+const RegistrationMonitorPage = lazy(() => import('./pages/supervisor/RegistrationMonitorPage'));
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
 const SecurityPage = lazy(() => import('./pages/SecurityPage'));
@@ -141,11 +142,28 @@ function App() {
         </Route>
 
         {/* واجهات للمسجّل ومدير النظام فقط (مطابقة لصلاحيات الـ API) */}
-        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/academic-settings" element={<AcademicSettingsPage />} />
-            <Route path="/results/import" element={<ResultsImportPage />} />
             <Route path="/audit-logs" element={<AuditLogsPage />} />
+          </Route>
+        </Route>
+
+        {/* الشؤون العلمية والأكاديمية: القرارات والاعتمادات ومتابعة التسجيل (المسجّل لا يرى القرارات) */}
+        <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/academic-decisions" element={<AcademicSettingsPage section="decisions" />} />
+          </Route>
+        </Route>
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/academic-affairs/registrations" element={<RegistrationMonitorPage />} />
+          </Route>
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/results/import" element={<ResultsImportPage />} />
           </Route>
         </Route>
 
@@ -177,50 +195,55 @@ function App() {
         <Route
           element={
             <ProtectedRoute
-              allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN']}
+              allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']}
             />
           }
         >
           <Route element={<DashboardLayout />}>
-            <Route path="/students" element={<StudentsPage />} />
+            {/* الشؤون العلمية والأكاديمية ترى قائمة الخطط فقط (اطلاع)؛ التعديل حسب التفويض */}
             <Route
               path="/supervisor/study-plan"
               element={<StudyPlansListPage />}
             />
-            <Route
-              path="/supervisor/study-plan/manage"
-              element={<StudyPlanPage />}
-            />
-            <Route
-              path="/supervisor/study-plan/new"
-              element={<StudyPlanWizardPage />}
-            />
-            <Route
-              path="/supervisor/study-plan/:planId/edit"
-              element={<StudyPlanWizardPage />}
-            />
+            <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN']} />}>
+              <Route path="/students" element={<StudentsPage />} />
+              <Route
+                path="/supervisor/study-plan/manage"
+                element={<StudyPlanPage />}
+              />
+              <Route
+                path="/supervisor/study-plan/new"
+                element={<StudyPlanWizardPage />}
+              />
+              <Route
+                path="/supervisor/study-plan/:planId/edit"
+                element={<StudyPlanWizardPage />}
+              />
+            </Route>
           </Route>
         </Route>
 
         <Route
           element={
-            <ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN']} />
+            <ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />
           }
         >
           <Route element={<DashboardLayout />}>
             <Route path="/courses" element={<CoursesPage />} />
             <Route
-              path="/supervisor/sections"
-              element={<SectionsPage />}
-            />
-            <Route
               path="/supervisor/registration-periods"
               element={<RegistrationPeriodsPage />}
+            />
+            <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN']} />}>
+            <Route
+              path="/supervisor/sections"
+              element={<SectionsPage />}
             />
             <Route
               path="/academic-structure"
               element={<AcademicStructurePage />}
             />
+            </Route>
           </Route>
         </Route>
 

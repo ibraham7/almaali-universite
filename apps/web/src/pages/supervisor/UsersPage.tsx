@@ -121,6 +121,9 @@ function roleLabel(
 
         case 'AFFAIRS_STAFF':
             return 'موظف شؤون الطلاب';
+
+        case 'ACADEMIC_AFFAIRS':
+            return 'الشؤون العلمية والأكاديمية';
     }
 }
 
@@ -983,6 +986,7 @@ export default function UsersPage() {
                                 <MenuItem value="SYSTEM_ADMIN">مدير النظام</MenuItem>
                                 <MenuItem value="SITE_EDITOR">محرر الموقع</MenuItem>
                                 <MenuItem value="AFFAIRS_STAFF">موظف شؤون الطلاب</MenuItem>
+                                <MenuItem value="ACADEMIC_AFFAIRS">الشؤون العلمية والأكاديمية</MenuItem>
                             </Select>
                         </FormControl>
                     </Stack>

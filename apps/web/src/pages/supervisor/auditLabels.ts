@@ -16,6 +16,7 @@ const EXACT: Record<string, string> = {
   AFFAIRS_REFERRAL_CREATED: 'إحالة معاملة', AFFAIRS_REFERRAL_ANSWERED: 'رد على إحالة', AFFAIRS_REFERRAL_ANSWERED_BY_ADVISOR: 'رد المرشد على إحالة', AFFAIRS_REFERRAL_CANCELLED: 'إلغاء إحالة',
   AFFAIRS_SERVICE_CREATED: 'إنشاء خدمة طلابية', AFFAIRS_SERVICE_UPDATED: 'تعديل خدمة طلابية', AFFAIRS_SETTINGS_UPDATED: 'تعديل إعدادات شؤون الطلاب',
   AFFAIRS_STAFF_CREATED: 'إضافة موظف لشؤون الطلاب', AFFAIRS_STAFF_UPDATED: 'تعديل بيانات موظف شؤون',
+  ACADEMIC_SETTING_PROPOSED: 'اقتراح تعديل إعداد أكاديمي', ACADEMIC_SETTING_APPROVED: 'اعتماد تعديل إعداد أكاديمي', ACADEMIC_SETTING_REJECTED: 'رفض اقتراح إعداد أكاديمي', ACADEMIC_SETTING_REFERRED: 'إحالة قرار إعداد أكاديمي للجهة المختصة', ACADEMIC_APPROVAL_RULE_SET: 'تعديل جهة اعتماد فئة إعدادات',
   SITE_MESSAGE_REPLY: 'رد على رسالة تواصل', SITE_MESSAGE_STATUS: 'تغيير حالة رسالة تواصل',
 };
 

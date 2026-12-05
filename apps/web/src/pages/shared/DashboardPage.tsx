@@ -7,6 +7,7 @@ import {
   Chip,
   CircularProgress,
   LinearProgress,
+  Paper,
   Typography,
 } from '@mui/material';
 
@@ -90,9 +91,37 @@ function getRoleLabel(
     case 'SYSTEM_ADMIN':
       return 'مدير النظام';
 
+    case 'ACADEMIC_AFFAIRS':
+      return 'الشؤون العلمية والأكاديمية';
+
     default:
       return 'مستخدم';
   }
+}
+
+// الشؤون العلمية والأكاديمية: اختصارات إلى أقسام الدور (بلا إحصاءات الجامعة التي تتطلب صلاحيات أخرى).
+const ACADEMIC_AFFAIRS_LINKS: Array<{ label: string; description: string; to: string }> = [
+  { label: 'الإعدادات الأكاديمية', description: 'إدارة قواعد النجاح والتقديرات والعبء والحضور والتخرج وغيرها.', to: '/academic-settings' },
+  { label: 'التقويم الأكاديمي', description: 'إعداد ومتابعة الفصول الدراسية ومواعيدها.', to: '/supervisor/registration-periods' },
+  { label: 'الخطط الدراسية', description: 'الاطلاع على الخطط المعتمدة ومتابعة تحديثاتها.', to: '/supervisor/study-plan' },
+  { label: 'المقررات والبرامج الأكاديمية', description: 'متابعة المقررات والبرامج وربطها بالكليات والأقسام.', to: '/courses' },
+  { label: 'متابعة التسجيل الأكاديمي', description: 'متابعة حالات التسجيل والحذف والإضافة والانسحاب.', to: '/academic-affairs/registrations' },
+  { label: 'القرارات والاعتمادات', description: 'متابعة القرارات الأكاديمية والتعديلات التي تنتظر الاعتماد.', to: '/academic-decisions' },
+  { label: 'سجل التعديلات', description: 'معرفة من عدّل، وما الذي تغير، ومتى، وما سبب التعديل.', to: '/audit-logs' },
+];
+
+function AcademicAffairsDashboard() {
+  const navigate = useNavigate();
+  return (
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
+      {ACADEMIC_AFFAIRS_LINKS.map((link) => (
+        <Paper key={link.to} variant="outlined" onClick={() => navigate(link.to)} sx={{ p: 2.5, cursor: 'pointer', '&:hover': { borderColor: 'primary.main' } }}>
+          <Typography sx={{ fontWeight: 800, mb: 0.5 }}>{link.label}</Typography>
+          <Typography variant="body2" color="text.secondary">{link.description}</Typography>
+        </Paper>
+      ))}
+    </Box>
+  );
 }
 
 function getWelcomeText(
@@ -110,6 +139,9 @@ function getWelcomeText(
 
     case 'SYSTEM_ADMIN':
       return 'تابع النظام الأكاديمي والمستخدمين والإعدادات والعمليات الإدارية.';
+
+    case 'ACADEMIC_AFFAIRS':
+      return 'أدر الإعدادات الأكاديمية والتقويم، وتابع الخطط والمقررات والتسجيل والقرارات الأكاديمية.';
 
     default:
       return 'مرحبًا بك في نظام الإدارة الجامعية.';
@@ -1784,6 +1816,8 @@ export default function DashboardPage() {
           userId={user?.id}
         />
       )}
+
+      {role === 'ACADEMIC_AFFAIRS' && <AcademicAffairsDashboard />}
 
       {(role ===
         'REGISTRAR' ||

@@ -10,12 +10,15 @@ import { getColleges, getDepartments, getPrograms, type College, type Department
 import ScopePicker from './ScopePicker';
 import { COLLEGE_TYPE_LABEL, SCOPE_LABEL, TERM_LABEL, TERM_TYPE_LABEL, localizeDef, termSuffix } from './scopeLabels';
 import {
-  decideAcademicProposal, getAcademicProposals, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
+  decideAcademicProposal, getAcademicProposals, getReferralTargets, referAcademicProposal, type ReferralTarget, getAcademicSettingHistory, getAcademicSettings, getApprovalRules, setAcademicSetting, setApprovalRule,
   type AcademicProposal, type AcademicScope, type AcademicTerm, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
 } from '../../api/academicSettings';
 import { errorText } from '../affairs/affairsUi';
 
-const ROLE_LABEL: Record<string, string> = { SYSTEM_ADMIN: 'مدير النظام', REGISTRAR: 'المسجّل' };
+// جهات الاعتماد المتاحة للاختيار.
+const ROLE_LABEL: Record<string, string> = { SYSTEM_ADMIN: 'مدير النظام', ACADEMIC_AFFAIRS: 'الشؤون العلمية والأكاديمية' };
+// للعرض فقط (يشمل القيم القديمة).
+const ROLE_DISPLAY: Record<string, string> = { ...ROLE_LABEL, REGISTRAR: 'المسجّل' };
 const STATUS: Record<string, { label: string; color: 'warning' | 'success' | 'error' }> = { PENDING: { label: 'بانتظار الاعتماد', color: 'warning' }, APPROVED: { label: 'معتمد', color: 'success' }, REJECTED: { label: 'مرفوض', color: 'error' } };
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -24,11 +27,13 @@ function show(def: AcademicSettingDef, value: AcademicValue) {
   return `${value}${def.unit ? ` ${def.unit}` : ''}`;
 }
 
-export default function AcademicSettingsPage() {
+// section: الإعدادات نفسها، أو القرارات والاعتمادات (الاقتراحات وجهات الاعتماد).
+export default function AcademicSettingsPage({ section = 'settings' }: { section?: 'settings' | 'decisions' }) {
   const { user } = useAuth();
-  const canEdit = user?.role === 'SYSTEM_ADMIN' || user?.role === 'REGISTRAR';
+  const decisions = section === 'decisions';
+  const canEdit = user?.role === 'SYSTEM_ADMIN' || user?.role === 'ACADEMIC_AFFAIRS';
   const isAdmin = user?.role === 'SYSTEM_ADMIN';
-  const [main, setMain] = useState(0);
+  const [main, setMain] = useState(decisions ? 1 : 0);
   const [proposals, setProposals] = useState<AcademicProposal[]>([]);
   const [rules, setRules] = useState<Record<string, string>>({});
   const [view, setView] = useState<AcademicSettingsView | null>(null);
@@ -98,7 +103,7 @@ export default function AcademicSettingsPage() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
         <TuneRoundedIcon color="primary" />
         <Box sx={{ flex: 1, minWidth: 240 }}>
-          <Typography variant="h5" sx={{ fontWeight: 800 }}>الإعدادات الأكاديمية</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>{decisions ? 'القرارات والاعتمادات' : 'الإعدادات الأكاديمية'}</Typography>
           <Typography variant="body2" color="text.secondary">المكان المركزي لقواعد النظام الأكاديمي: نسبة النجاح، العبء الدراسي، الدوام، الانسحاب، الإعادة، التخرج وغيرها.</Typography>
         </Box>
         <Chip color={pending ? 'warning' : 'success'} label={pending ? `${pending} إعداداً بانتظار تحديد القيمة` : 'كل الإعدادات محددة'} />
@@ -111,15 +116,14 @@ export default function AcademicSettingsPage() {
       {message && <Alert severity="success" onClose={() => setMessage('')}>{message}</Alert>}
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
 
-      <Paper variant="outlined">
+      {decisions && <Paper variant="outlined">
         <Tabs value={main} onChange={(_, v: number) => setMain(v)}>
-          <Tab label="الإعدادات" />
-          <Tab label={`الاقتراحات${proposals.filter((p) => p.status === 'PENDING').length ? ` (${proposals.filter((p) => p.status === 'PENDING').length})` : ''}`} />
-          <Tab label="جهات الاعتماد" />
+          <Tab value={1} label={`الطلبات والقرارات${proposals.filter((p) => p.status === 'PENDING').length ? ` (${proposals.filter((p) => p.status === 'PENDING').length})` : ''}`} />
+          <Tab value={2} label="جهات الاعتماد" />
         </Tabs>
-      </Paper>
+      </Paper>}
 
-      {main === 1 && <ProposalsPanel proposals={proposals} defs={view.definitions} onChanged={(text) => { setMessage(text); load(); }} onError={setError} />}
+      {main === 1 && <ProposalsPanel role={user?.role ?? ''} proposals={proposals} defs={view.definitions} onChanged={(text) => { setMessage(text); load(); }} onError={setError} />}
       {main === 2 && <RulesPanel groups={view.groups} rules={rules} canSet={isAdmin} onChanged={() => { setMessage('تم تحديث جهة الاعتماد.'); load(); }} onError={setError} />}
 
       {main === 0 && <><Paper variant="outlined" sx={{ p: 2 }}>
@@ -276,11 +280,30 @@ function HistoryDialog({ def, onClose }: { def: AcademicSettingDef; onClose: () 
   );
 }
 
-function ProposalsPanel({ proposals, defs, onChanged, onError }: { proposals: AcademicProposal[]; defs: AcademicSettingDef[]; onChanged: (text: string) => void; onError: (text: string) => void }) {
+function ProposalsPanel({ role, proposals, defs, onChanged, onError }: { role: string; proposals: AcademicProposal[]; defs: AcademicSettingDef[]; onChanged: (text: string) => void; onError: (text: string) => void }) {
   const [deciding, setDeciding] = useState<{ p: AcademicProposal; approve: boolean } | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const defOf = (key: string) => defs.find((d) => d.key === key);
+  // إحالة قرار لا تملك الجهة اعتماده إلى الجهة المختصة (دور أو مستخدم).
+  const [referring, setReferring] = useState<AcademicProposal | null>(null);
+  const [targets, setTargets] = useState<ReferralTarget[]>([]);
+  const [target, setTarget] = useState('');
+  const [referNote, setReferNote] = useState('');
+  async function openRefer(p: AcademicProposal) {
+    setReferring(p); setReferNote(''); setTarget(`role:${p.approverRole}`);
+    getReferralTargets().then(setTargets).catch(() => setTargets([]));
+  }
+  async function submitRefer() {
+    if (!referring) return;
+    setBusy(true);
+    try {
+      const [kind, value] = target.split(':');
+      await referAcademicProposal(referring.id, { ...(kind === 'user' ? { toUserId: value } : { toRole: value }), note: referNote });
+      setReferring(null);
+      onChanged('تمت إحالة القرار إلى الجهة المختصة.');
+    } catch (cause) { onError(errorText(cause)); setReferring(null); } finally { setBusy(false); }
+  }
 
   async function submit() {
     if (!deciding) return;
@@ -312,9 +335,11 @@ function ProposalsPanel({ proposals, defs, onChanged, onError }: { proposals: Ac
                   <TableCell>
                     <Chip size="small" color={STATUS[p.status].color} label={STATUS[p.status].label} />
                     {p.status !== 'PENDING' && <Typography variant="caption" color="text.secondary" component="div">{p.decidedBy ?? ''}{p.decisionNote ? ` — ${p.decisionNote}` : ''}</Typography>}
+                    {p.status === 'PENDING' && p.referral && <Typography variant="caption" color="text.secondary" component="div">أُحيل إلى {p.referral.toUser ?? ROLE_DISPLAY[p.referral.toRole ?? ''] ?? '—'} بواسطة {p.referral.by ?? '—'}{p.referral.note ? ` — ${p.referral.note}` : ''}</Typography>}
                   </TableCell>
-                  <TableCell>{ROLE_LABEL[p.approverRole] ?? p.approverRole}</TableCell>
+                  <TableCell>{ROLE_DISPLAY[p.approverRole] ?? p.approverRole}</TableCell>
                   <TableCell>
+                    {p.canRefer && <Button size="small" variant="outlined" onClick={() => void openRefer(p)}>إحالة للجهة المختصة</Button>}
                     {p.canDecide && (
                       <Stack direction="row" spacing={1}>
                         <Button size="small" variant="contained" color="success" onClick={() => { setNote(''); setDeciding({ p, approve: true }); }}>اعتماد</Button>
@@ -328,6 +353,25 @@ function ProposalsPanel({ proposals, defs, onChanged, onError }: { proposals: Ac
           </TableBody>
         </Table>
       </TableContainer>
+      {referring && (
+        <Dialog open onClose={busy ? undefined : () => setReferring(null)} fullWidth maxWidth="xs">
+          <DialogTitle>إحالة القرار للجهة المختصة</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography variant="body2">{defOf(referring.key)?.label}: {defOf(referring.key) ? show(defOf(referring.key)!, referring.value) : String(referring.value)}. هذا الاقتراح تعتمده «{ROLE_DISPLAY[referring.approverRole] ?? referring.approverRole}» حسب هيكل الاعتماد، فيمكنك إحالته إليها أو إلى جهة أخرى مخوّلة.</Typography>
+              <TextField select label="الجهة المحال إليها" value={target} onChange={(e) => setTarget(e.target.value)}>
+                {Object.entries(ROLE_LABEL).filter(([code]) => code !== role).map(([code, label]) => <MenuItem key={code} value={`role:${code}`}>{label} (الدور)</MenuItem>)}
+                {targets.map((t) => <MenuItem key={t.id} value={`user:${t.id}`}>{t.name} — {ROLE_DISPLAY[t.role] ?? t.role}</MenuItem>)}
+              </TextField>
+              <TextField label="سبب الإحالة" value={referNote} onChange={(e) => setReferNote(e.target.value)} multiline minRows={2} required />
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setReferring(null)} disabled={busy}>إلغاء</Button>
+            <Button variant="contained" onClick={() => void submitRefer()} disabled={busy || referNote.trim().length < 3 || !target}>{busy ? 'جارٍ الإحالة...' : 'إحالة'}</Button>
+          </DialogActions>
+        </Dialog>
+      )}
       {deciding && (
         <Dialog open onClose={busy ? undefined : () => setDeciding(null)} fullWidth maxWidth="xs">
           <DialogTitle>{deciding.approve ? 'اعتماد الاقتراح' : 'رفض الاقتراح'}</DialogTitle>

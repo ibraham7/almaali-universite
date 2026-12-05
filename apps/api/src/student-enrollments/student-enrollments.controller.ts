@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Param,
+  Query,
   Post,
   Req,
   UseGuards,
@@ -265,6 +266,12 @@ export class StudentEnrollmentsController {
   @Roles('REGISTRAR', 'SYSTEM_ADMIN')
   create(@Body() dto: CreateStudentEnrollmentDto, @Req() request: AuthenticatedRequest) {
     return this.studentEnrollmentsService.create(dto, request.user.id);
+  }
+
+  @Get('monitor')
+  @Roles('REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  monitor(@Query('semesterId') semesterId?: string, @Query('status') status?: string) {
+    return this.studentEnrollmentsService.monitor({ semesterId, status });
   }
 
   @Get()
