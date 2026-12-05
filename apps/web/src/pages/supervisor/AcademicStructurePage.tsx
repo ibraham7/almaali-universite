@@ -893,8 +893,6 @@ export default function AcademicStructurePage() {
                             semesterNumber:
                                 number,
 
-                            requireMandatoryCourses:
-                                form.requireMandatoryCourses,
 
                             isActive:
                                 form.isActive,
@@ -923,8 +921,6 @@ export default function AcademicStructurePage() {
                         semesterNumber:
                             number,
 
-                        requireMandatoryCourses:
-                            form.requireMandatoryCourses,
 
                         isActive:
                             form.isActive,
@@ -1480,35 +1476,11 @@ export default function AcademicStructurePage() {
                                 />
                             )}
 
-                        {dialogType ===
-                            'semester' && (
-                                <FormControlLabel
-                                    control={
-                                        <Checkbox
-                                            checked={
-                                                form.requireMandatoryCourses
-                                            }
-                                            onChange={(
-                                                event,
-                                            ) =>
-                                                setForm(
-                                                    (
-                                                        current,
-                                                    ) => ({
-                                                        ...current,
-
-                                                        requireMandatoryCourses:
-                                                            event
-                                                                .target
-                                                                .checked,
-                                                    }),
-                                                )
-                                            }
-                                        />
-                                    }
-                                    label="إلزام الطالب بالمقررات الإجبارية لهذا الفصل"
-                                />
-                            )}
+                        {dialogType === 'semester' && (
+                            /^[12]$/.test(form.number.trim())
+                                ? <Alert severity="info" sx={{ alignItems: 'center' }}>فصل إلزامي (الأول والثاني): يُلزَم الطالب تلقائيًا بالمقررات الإجبارية في خطته، ويُصنَّف هكذا تلقائيًا من رقم الفصل.</Alert>
+                                : <Alert severity="warning" sx={{ alignItems: 'center' }}>فصل اختياري (الصيفي): لا يُلزَم الطالب بالمقررات الإجبارية، ويُصنَّف هكذا تلقائيًا من رقم الفصل.</Alert>
+                        )}
 
                         {dialogType ===
                             'semester' && (
