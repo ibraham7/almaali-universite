@@ -54,8 +54,8 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'deprivationAbsencePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الغياب التي توجب الحرمان', description: 'إذا تجاوز غياب الطالب في المقرر هذه النسبة يُحرم من المقرر.' },
   { key: 'excusedAbsenceMaxPercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'أقصى غياب بعذر مقبول', description: 'أعلى نسبة غياب تُقبل لها الأعذار الرسمية.' },
 
-  { key: 'addDropDays', group: 'registration', type: 'int', min: 0, max: 120, unit: 'يوم', label: 'مدة الحذف والإضافة', description: 'عدد الأيام من بدء الفصل التي يسمح فيها بالحذف والإضافة.' },
-  { key: 'withdrawalLastWeek', group: 'registration', type: 'int', min: 0, max: 30, unit: 'أسبوع', label: 'آخر أسبوع للانسحاب من مقرر', description: 'رقم آخر أسبوع في الفصل يسمح فيه بالانسحاب من مقرر.' },
+  { key: 'addDropDays', group: 'registration', type: 'int', termAware: true, min: 0, max: 120, unit: 'يوم', label: 'مدة الحذف والإضافة', description: 'عدد الأيام من بدء كل فصل دراسي التي يسمح فيها بالحذف والإضافة والاستبدال (أسبوعان = 14 يوماً حسب المادة 16 من القرار).' },
+  { key: 'withdrawalLastWeek', group: 'registration', type: 'int', termAware: true, min: 0, max: 30, unit: 'أسبوع', label: 'آخر أسبوع للانسحاب من مقرر', description: 'نهاية الأسبوع الذي يسمح حتى آخره بالانسحاب من مقرر، وتختلف حسب الفصل: الأسبوع 13 في الفصلين الأول والثاني، والأسبوع 6 في الفصل الصيفي (المادة 17).' },
   { key: 'maxWithdrawalCourses', group: 'registration', type: 'int', min: 0, max: 100, unit: 'مقرر', label: 'أقصى عدد انسحابات طوال الدراسة', description: 'أكبر عدد مقررات ينسحب منها الطالب خلال دراسته.' },
   { key: 'allowFullSemesterWithdrawal', group: 'registration', type: 'boolean', label: 'السماح بالانسحاب من الفصل كاملاً', description: 'عند التفعيل يستطيع الطالب تقديم طلب انسحاب من الفصل كله.' },
 

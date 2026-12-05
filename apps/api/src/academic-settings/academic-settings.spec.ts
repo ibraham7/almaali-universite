@@ -64,6 +64,8 @@ describe('academic settings', () => {
 
   it('only the load settings vary by term', () => {
     expect(defOf('maxCreditsPerSemester')!.termAware).toBe(true);
+    expect(defOf('withdrawalLastWeek')!.termAware).toBe(true);
+    expect(defOf('addDropDays')!.termAware).toBe(true);
     expect(defOf('passPercent')!.termAware).toBeUndefined();
     expect(defOf('maxCreditsPerSemester')!.terms).toEqual(['FIRST', 'SECOND']);
     expect(defOf('maxCreditsSummer')!.termAware).toBeUndefined();
