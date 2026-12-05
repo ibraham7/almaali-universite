@@ -74,7 +74,7 @@ describe('academic settings', () => {
   it('flags load and graduation conflicts', () => {
     expect(crossCheck({ maxCreditsSummer: 12, maxCreditsSummerGraduating: 9 })).not.toBeNull();
     expect(crossCheck({ maxCreditsSummer: 9, maxCreditsSummerGraduating: 12 })).toBeNull();
-    expect(crossCheck({ honorsMinAverage: 90, honorsMaxAverage: 85 })).not.toBeNull();
+    expect(defOf('honorsMaxAverage')).toBeUndefined();
     expect(crossCheck({ minGraduationCreditHours: 140, maxGraduationCreditHours: 132 })).not.toBeNull();
     expect(crossCheck({ minGraduationCreditHours: 132, maxGraduationCreditHours: 140 })).toBeNull();
   });
