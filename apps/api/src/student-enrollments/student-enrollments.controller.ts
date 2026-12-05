@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Param,
+  Query,
   Post,
   Req,
   UseGuards,
@@ -267,14 +268,20 @@ export class StudentEnrollmentsController {
     return this.studentEnrollmentsService.create(dto, request.user.id);
   }
 
+  @Get('monitor')
+  @Roles('REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  monitor(@Query('semesterId') semesterId?: string, @Query('status') status?: string) {
+    return this.studentEnrollmentsService.monitor({ semesterId, status });
+  }
+
   @Get()
-  @Roles('REGISTRAR', 'SYSTEM_ADMIN')
+  @Roles('REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   findAll() {
     return this.studentEnrollmentsService.findAll();
   }
 
   @Get('student/:studentId')
-  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN')
+  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   findByStudent(@Param('studentId') studentId: string, @Req() request: AuthenticatedRequest) {
     return this.studentEnrollmentsService.findByStudent(studentId, request.user.role === 'ADVISOR' ? request.user.id : undefined);
   }

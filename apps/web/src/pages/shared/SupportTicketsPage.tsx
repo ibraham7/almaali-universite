@@ -163,7 +163,7 @@ export default function SupportTicketsPage() {
       </Box>
     </Box>
       {tickets.length === 0 && <Typography color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>{isStaff ? 'لا توجد تذاكر واردة.' : 'لم ترسل تذاكر بعد.'}</Typography>}
-      <Stack direction="row" sx={{ p: 1, justifyContent: 'center' }}><Button disabled={page === 1} onClick={() => setPage(page - 1)}>السابق</Button><Button disabled={tickets.length < 30} onClick={() => setPage(page + 1)}>التالي</Button></Stack>
+      <Stack direction="row" spacing={1} sx={{ p: 1, justifyContent: "center" }}><Button disabled={page === 1} onClick={() => setPage(page - 1)}>السابق</Button><Button disabled={tickets.length < 30} onClick={() => setPage(page + 1)}>التالي</Button></Stack>
     </Card>
     <Grow in={Boolean(selected)} mountOnEnter unmountOnExit timeout={220} style={{ transformOrigin: 'center right' }}>
     <Card sx={{ borderRadius: 3, boxShadow: 3, minWidth: 0, maxHeight: { xs: 'none', lg: 'min(75vh, 760px)' }, overflowY: 'auto' }}><CardContent>

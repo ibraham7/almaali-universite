@@ -121,6 +121,9 @@ function roleLabel(
 
         case 'AFFAIRS_STAFF':
             return 'موظف شؤون الطلاب';
+
+        case 'ACADEMIC_AFFAIRS':
+            return 'الشؤون العلمية والأكاديمية';
     }
 }
 
@@ -951,7 +954,7 @@ export default function UsersPage() {
                                                     آخر دخول: {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('ar') : 'لم يسجل دخولًا بعد'}
                                                 </Typography>
                                                 {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5 }} onClick={(event) => { event.stopPropagation(); void openAdvisorScopes(user); }}>تعيين الكليات والاختصاصات</Button>}
-                                                {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5, ml: 1 }} onClick={(event) => { event.stopPropagation(); void openAssignmentHistory(user); }}>سجل تعيين الصلاحيات</Button>}
+                                                {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5, marginInlineStart: "8px" }} onClick={(event) => { event.stopPropagation(); void openAssignmentHistory(user); }}>سجل تعيين الصلاحيات</Button>}
                                             </Box>
                                         </Stack>
                                     </CardContent>
@@ -983,6 +986,7 @@ export default function UsersPage() {
                                 <MenuItem value="SYSTEM_ADMIN">مدير النظام</MenuItem>
                                 <MenuItem value="SITE_EDITOR">محرر الموقع</MenuItem>
                                 <MenuItem value="AFFAIRS_STAFF">موظف شؤون الطلاب</MenuItem>
+                                <MenuItem value="ACADEMIC_AFFAIRS">الشؤون العلمية والأكاديمية</MenuItem>
                             </Select>
                         </FormControl>
                     </Stack>

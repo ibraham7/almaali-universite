@@ -1,3 +1,4 @@
+import { isMandatorySemesterNumber } from '../semesters/semester-type.js';
 import {
   BadRequestException,
   ConflictException,
@@ -193,7 +194,7 @@ export class StudyPlansService {
         const created = await tx.academicYear.create({ data: { studyPlanId: plan.id, nameAr: level.nameAr, nameEn: level.nameEn, levelNumber: level.levelNumber } });
         levelIds.set(level.id, created.id);
         for (const semester of level.semesters) {
-          const copy = await tx.semester.create({ data: { academicYearId: created.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, requireMandatoryCourses: semester.requireMandatoryCourses, isActive: semester.isActive } });
+          const copy = await tx.semester.create({ data: { academicYearId: created.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, requireMandatoryCourses: isMandatorySemesterNumber(semester.semesterNumber), isActive: semester.isActive } });
           semesterIds.set(semester.id, copy.id);
         }
       }

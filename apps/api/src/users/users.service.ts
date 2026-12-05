@@ -21,7 +21,8 @@ type RoleCodeValue =
   | 'REGISTRAR'
   | 'SYSTEM_ADMIN'
   | 'SITE_EDITOR'
-  | 'AFFAIRS_STAFF';
+  | 'AFFAIRS_STAFF'
+  | 'ACADEMIC_AFFAIRS';
 
 interface FindUsersOptions {
   search?: string;
@@ -494,6 +495,7 @@ export class UsersService {
       'SYSTEM_ADMIN',
       'SITE_EDITOR',
       'AFFAIRS_STAFF',
+      'ACADEMIC_AFFAIRS',
     ];
 
     if (

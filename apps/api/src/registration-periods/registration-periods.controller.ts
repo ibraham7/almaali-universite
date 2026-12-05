@@ -28,7 +28,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 @Roles(
   'ADVISOR',
   'REGISTRAR',
-  'SYSTEM_ADMIN',
+  'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
 )
 export class RegistrationPeriodsController {
   constructor(

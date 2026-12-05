@@ -47,15 +47,14 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'maxCreditsGraduating', group: 'load', termType: 'MANDATORY', type: 'int', min: 0, max: 60, unit: 'ساعة', label: 'الحد الأعلى للساعات للمتوقع تخرجه', description: 'استثناء العبء الأعلى للطالب في فصل تخرجه الإلزامي (يختلف للكليات الطبية فيُحدَّد على مستوى الكلية).' },
   { key: 'honorsExtraCredits', group: 'load', termType: 'MANDATORY', type: 'int', min: 0, max: 12, unit: 'ساعة', label: 'الساعات الإضافية المسموحة للطالب المتفوق', description: 'عدد الساعات التي تُضاف إلى الحد الأعلى للطالب المتفوق إذا تحققت شروطه.' },
   { key: 'honorsMinAverage', group: 'load', termType: 'MANDATORY', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأدنى لمعدل الطالب المتفوق', description: 'أقل معدل (من 100) يستفيد به الطالب من الساعات الإضافية. يرتبط بنسبة النجاح: مثلاً 75 عندما النجاح 60، و70 عندما النجاح 50.' },
-  { key: 'honorsMaxAverage', group: 'load', termType: 'MANDATORY', type: 'decimal', min: 0, max: 100, unit: '%', label: 'الحد الأعلى لمعدل الطالب المتفوق (أقل من)', description: 'المعدل الذي يقل عنه الطالب ليستفيد من الساعات الإضافية: مثلاً أقل من 85 عندما النجاح 60، وأقل من 80 عندما النجاح 50.' },
 
   { key: 'attendanceHoursPerWeek', group: 'attendance', type: 'int', min: 1, max: 100, unit: 'ساعة', label: 'عدد ساعات الدوام الأسبوعية', description: 'عدد ساعات الدوام المطلوبة أسبوعياً.' },
   { key: 'minAttendancePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الحضور المطلوبة', description: 'أقل نسبة حضور لتقديم الامتحان النهائي.' },
   { key: 'deprivationAbsencePercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'نسبة الغياب التي توجب الحرمان', description: 'إذا تجاوز غياب الطالب في المقرر هذه النسبة يُحرم من المقرر.' },
   { key: 'excusedAbsenceMaxPercent', group: 'attendance', type: 'decimal', min: 0, max: 100, unit: '%', label: 'أقصى غياب بعذر مقبول', description: 'أعلى نسبة غياب تُقبل لها الأعذار الرسمية.' },
 
-  { key: 'addDropDays', group: 'registration', type: 'int', min: 0, max: 120, unit: 'يوم', label: 'مدة الحذف والإضافة', description: 'عدد الأيام من بدء الفصل التي يسمح فيها بالحذف والإضافة.' },
-  { key: 'withdrawalLastWeek', group: 'registration', type: 'int', min: 0, max: 30, unit: 'أسبوع', label: 'آخر أسبوع للانسحاب من مقرر', description: 'رقم آخر أسبوع في الفصل يسمح فيه بالانسحاب من مقرر.' },
+  { key: 'addDropDays', group: 'registration', type: 'int', termAware: true, min: 0, max: 120, unit: 'يوم', label: 'مدة الحذف والإضافة', description: 'عدد الأيام من بدء كل فصل دراسي التي يسمح فيها بالحذف والإضافة والاستبدال (أسبوعان = 14 يوماً حسب المادة 16 من القرار).' },
+  { key: 'withdrawalLastWeek', group: 'registration', type: 'int', termAware: true, min: 0, max: 30, unit: 'أسبوع', label: 'آخر أسبوع للانسحاب من مقرر', description: 'نهاية الأسبوع الذي يسمح حتى آخره بالانسحاب من مقرر، وتختلف حسب الفصل: الأسبوع 13 في الفصلين الأول والثاني، والأسبوع 6 في الفصل الصيفي (المادة 17).' },
   { key: 'maxWithdrawalCourses', group: 'registration', type: 'int', min: 0, max: 100, unit: 'مقرر', label: 'أقصى عدد انسحابات طوال الدراسة', description: 'أكبر عدد مقررات ينسحب منها الطالب خلال دراسته.' },
   { key: 'allowFullSemesterWithdrawal', group: 'registration', type: 'boolean', label: 'السماح بالانسحاب من الفصل كاملاً', description: 'عند التفعيل يستطيع الطالب تقديم طلب انسحاب من الفصل كله.' },
 
@@ -105,7 +104,6 @@ export function crossCheck(values: Record<string, AcademicSettingValueType | nul
   const pairs: Array<[string, string, string]> = [
     ['minCreditsPerSemester', 'maxCreditsPerSemester', 'الحد الأدنى للساعات يجب ألا يتجاوز الحد الأعلى.'],
     ['maxCreditsSummer', 'maxCreditsSummerGraduating', 'الحد الأعلى للصيفي يجب ألا يتجاوز حد الصيفي عند ضرورة التخرج.'],
-    ['honorsMinAverage', 'honorsMaxAverage', 'الحد الأدنى لمعدل المتفوق يجب ألا يتجاوز حده الأعلى.'],
     ['minCollegeRequirementsPercent', 'maxCollegeRequirementsPercent', 'الحد الأدنى لنسبة متطلبات الكلية يجب ألا يتجاوز الحد الأعلى.'],
     ['minGraduationCreditHours', 'maxGraduationCreditHours', 'الحد الأدنى لساعات التخرج يجب ألا يتجاوز الحد الأعلى.'],
     ['probationGpa', 'minGpaGood', 'معدل الإنذار يجب ألا يتجاوز الحد الأدنى للمعدل التراكمي.'],

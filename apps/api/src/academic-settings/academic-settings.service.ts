@@ -7,7 +7,9 @@ export interface SettingContext { collegeId?: string | null; collegeType?: Colle
 export const COLLEGE_TYPES: readonly CollegeType[] = ['THEORETICAL', 'APPLIED'];
 export const COLLEGE_TYPE_LABEL: Record<string, string> = { THEORETICAL: 'الكليات النظرية', APPLIED: 'الكليات التطبيقية' };
 export const TERMS: readonly AcademicTerm[] = ['ALL', 'FIRST', 'SECOND', 'SUMMER'];
-export const APPROVER_ROLES = ['SYSTEM_ADMIN', 'REGISTRAR'] as const;
+export const APPROVER_ROLES = ['SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'] as const;
+// من يقترح ويحيل: مدير النظام ودور الشؤون العلمية والأكاديمية (المسجّل اطلاع فقط).
+export const PROPOSER_ROLES = ['SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'] as const;
 export const DEFAULT_APPROVER = 'SYSTEM_ADMIN';
 export interface Actor { id: string; role: string }
 export interface SetInput { key: string; scope: AcademicSettingScope; scopeId?: string; term?: AcademicTerm; value: unknown; effectiveFrom: string; reason: string }
@@ -156,7 +158,7 @@ export class AcademicSettingsService {
     const where: { status?: 'PENDING' | 'APPROVED' | 'REJECTED' } = status === 'PENDING' || status === 'APPROVED' || status === 'REJECTED' ? { status } : {};
     const rows = await this.prisma.academicSettingProposal.findMany({ where, orderBy: { createdAt: 'desc' }, take: 200 });
     const rules = await this.rules();
-    const userIds = [...new Set(rows.flatMap((r) => [r.proposedByUserId, r.decidedByUserId]).filter((v): v is string => !!v))];
+    const userIds = [...new Set(rows.flatMap((r) => [r.proposedByUserId, r.decidedByUserId, r.referredByUserId, r.referredToUserId]).filter((v): v is string => !!v))];
     const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
     const names = new Map(users.map((u) => [u.id, u.displayName || u.username || u.email]));
     const [colleges, programs] = await Promise.all([this.prisma.college.findMany({ select: { id: true, nameAr: true } }), this.prisma.program.findMany({ select: { id: true, nameAr: true } })]);
@@ -168,9 +170,53 @@ export class AcademicSettingsService {
         id: r.id, key: r.key, value: r.value as AcademicSettingValueType, scope: r.scope, scopeId: r.scopeId || null, scopeName: r.scopeId ? scopeNames.get(r.scopeId) ?? null : null, term: r.term,
         effectiveFrom: iso(r.effectiveFrom), reason: r.reason, status: r.status, createdAt: r.createdAt,
         proposedBy: names.get(r.proposedByUserId) ?? null, decidedBy: r.decidedByUserId ? names.get(r.decidedByUserId) ?? null : null, decidedAt: r.decidedAt, decisionNote: r.decisionNote,
-        approverRole, canDecide: r.status === 'PENDING' && actor.role === approverRole && (r.proposedByUserId !== actor.id || actor.role === 'SYSTEM_ADMIN'),
+        approverRole,
+        referral: r.referredAt ? { toRole: r.referredToRole, toUserId: r.referredToUserId, toUser: r.referredToUserId ? names.get(r.referredToUserId) ?? null : null, by: r.referredByUserId ? names.get(r.referredByUserId) ?? null : null, at: r.referredAt, note: r.referralNote } : null,
+        canDecide: r.status === 'PENDING' && this.mayDecide(actor, approverRole, r) && (r.proposedByUserId !== actor.id || actor.role === 'SYSTEM_ADMIN'),
+        canRefer: r.status === 'PENDING' && (PROPOSER_ROLES as readonly string[]).includes(actor.role) && !this.mayDecide(actor, approverRole, r),
       };
     });
+  }
+
+  // يملك الاعتماد: جهة اعتماد الفئة، أو الجهة (دوراً أو مستخدماً) التي أُحيل إليها الاقتراح، بشرط أن يكون دوره من أدوار الاعتماد.
+  private mayDecide(actor: Actor, approverRole: string, proposal: { referredToRole?: string | null; referredToUserId?: string | null }): boolean {
+    if (!(APPROVER_ROLES as readonly string[]).includes(actor.role)) return false;
+    if (actor.role === approverRole) return true;
+    if (proposal.referredToUserId) return proposal.referredToUserId === actor.id;
+    return proposal.referredToRole === actor.role;
+  }
+
+  // المستخدمون الذين يصحّ الإحالة إليهم (أدوار الاعتماد).
+  async referralTargets(actor: Actor) {
+    const users = await this.prisma.user.findMany({ where: { status: 'ACTIVE', role: { code: { in: [...APPROVER_ROLES] } } }, select: { id: true, displayName: true, username: true, email: true, role: { select: { code: true } } }, orderBy: { createdAt: 'asc' }, take: 200 });
+    return users.filter((u) => u.id !== actor.id).map((u) => ({ id: u.id, name: u.displayName || u.username || u.email, role: u.role.code }));
+  }
+
+  // إحالة اقتراح لا تملك الجهة اعتماده إلى الجهة المختصة (دور أو مستخدم) مع سبب. لا تغيّر الاقتراح نفسه.
+  async refer(id: string, actor: Actor, target: { toRole?: string; toUserId?: string; note?: string }) {
+    if (!(PROPOSER_ROLES as readonly string[]).includes(actor.role)) throw new ForbiddenException('لا تملك صلاحية إحالة القرارات.');
+    const proposal = await this.prisma.academicSettingProposal.findUnique({ where: { id } });
+    if (!proposal) throw new NotFoundException('الاقتراح غير موجود.');
+    if (proposal.status !== 'PENDING') throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+    const approverRole = await this.approverRoleFor(proposal.key);
+    if (this.mayDecide(actor, approverRole, proposal)) throw new BadRequestException('تملك اعتماد هذا الاقتراح، فلا حاجة لإحالته.');
+    const note = (target.note ?? '').trim();
+    if (note.length < 3) throw new BadRequestException('اكتب سبب الإحالة.');
+    let toRole = target.toRole || approverRole;
+    let toUserId: string | null = null;
+    if (target.toUserId) {
+      const user = await this.prisma.user.findFirst({ where: { id: target.toUserId, status: 'ACTIVE', role: { code: { in: [...APPROVER_ROLES] } } }, select: { id: true, role: { select: { code: true } } } });
+      if (!user) throw new BadRequestException('المستخدم المحال إليه غير صالح للاعتماد.');
+      if (user.id === actor.id) throw new BadRequestException('لا يمكن الإحالة لنفسك.');
+      toUserId = user.id; toRole = user.role.code;
+    }
+    if (!(APPROVER_ROLES as readonly string[]).includes(toRole)) throw new BadRequestException('جهة الإحالة غير مسموحة.');
+    if (toRole === actor.role && !toUserId) throw new BadRequestException('اختر جهة غير دورك الحالي.');
+    await this.prisma.$transaction([
+      this.prisma.academicSettingProposal.update({ where: { id }, data: { referredToRole: toRole, referredToUserId: toUserId, referredByUserId: actor.id, referredAt: new Date(), referralNote: note } }),
+      this.prisma.auditLog.create({ data: { action: 'ACADEMIC_SETTING_REFERRED', entity: 'AcademicSettingProposal', entityId: id, userId: actor.id, details: JSON.stringify({ key: proposal.key, toRole, toUserId, note }) } }),
+    ]);
+    return { status: 'REFERRED' as const, toRole, toUserId };
   }
 
   async decide(id: string, actor: Actor, approve: boolean, note?: string) {
@@ -178,7 +224,7 @@ export class AcademicSettingsService {
     if (!proposal) throw new NotFoundException('الاقتراح غير موجود.');
     if (proposal.status !== 'PENDING') throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
     const approverRole = await this.approverRoleFor(proposal.key);
-    if (actor.role !== approverRole) throw new ForbiddenException('هذا الاقتراح تعتمده جهة أخرى حسب إعدادات الاعتماد.');
+    if (!this.mayDecide(actor, approverRole, proposal)) throw new ForbiddenException('هذا الاقتراح تعتمده جهة أخرى حسب إعدادات الاعتماد. يمكنك إحالته للجهة المختصة.');
     const selfApproved = proposal.proposedByUserId === actor.id;
     if (selfApproved && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('لا يجوز اعتماد اقتراح قدّمته بنفسك؛ يعتمده مستخدم آخر من الجهة المخوّلة.');
     const decisionNote = (note ?? '').trim();

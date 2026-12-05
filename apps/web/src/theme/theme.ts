@@ -138,6 +138,16 @@ export const theme = createTheme({
       },
     },
 
+    // أزرار الحوارات: MUI بدون RTL cache يضع المسافة بين الأزرار على الجهة الخاطئة فتلتصق. نستعمل gap بدل الهوامش.
+    MuiDialogActions: {
+      styleOverrides: {
+        root: {
+          gap: 8,
+          '&&& > :not(style) ~ :not(style)': { marginLeft: 0, marginRight: 0 },
+        },
+      },
+    },
+
     MuiButton: {
       defaultProps: {
         disableElevation: true,

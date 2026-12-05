@@ -22,6 +22,7 @@ enum RoleCode {
   SYSTEM_ADMIN
   SITE_EDITOR
   AFFAIRS_STAFF
+  ACADEMIC_AFFAIRS
 }
 
 enum ProgramLevel {
@@ -1327,6 +1328,12 @@ model AcademicSettingProposal {
   decisionNote     String?
   // النسخة النافذة الناتجة عن الاعتماد
   valueId          String?
+  // إحالة الاقتراح لجهة (دور أو مستخدم) تملك صلاحية الاعتماد.
+  referredToRole   String?
+  referredToUserId String?
+  referredByUserId String?
+  referredAt       DateTime?
+  referralNote     String?
 
   @@index([status, createdAt])
   @@index([key])

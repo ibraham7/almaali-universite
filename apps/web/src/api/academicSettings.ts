@@ -30,7 +30,8 @@ export async function setAcademicSetting(body: { key: string; scope: AcademicSco
 export type ProposalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface AcademicProposal {
   id: string; key: string; value: AcademicValue; scope: AcademicScope; scopeId: string | null; scopeName: string | null; term: AcademicTerm; effectiveFrom: string; reason: string;
-  status: ProposalStatus; createdAt: string; proposedBy: string | null; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; approverRole: string; canDecide: boolean;
+  status: ProposalStatus; createdAt: string; proposedBy: string | null; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; approverRole: string; canDecide: boolean; canRefer: boolean;
+  referral: { toRole: string | null; toUserId: string | null; toUser: string | null; by: string | null; at: string; note: string | null } | null;
 }
 export async function getAcademicProposals(status?: ProposalStatus) {
   return (await apiClient.get<AcademicProposal[]>('/academic-settings/proposals', { params: { status } })).data;
@@ -43,4 +44,12 @@ export async function getApprovalRules() {
 }
 export async function setApprovalRule(groupId: string, approverRole: string) {
   return (await apiClient.put<{ groupId: string; approverRole: string }>(`/academic-settings/approval-rules/${groupId}`, { approverRole })).data;
+}
+
+export interface ReferralTarget { id: string; name: string; role: string }
+export async function getReferralTargets() {
+  return (await apiClient.get<ReferralTarget[]>('/academic-settings/referral-targets')).data;
+}
+export async function referAcademicProposal(id: string, body: { toRole?: string; toUserId?: string; note: string }) {
+  return (await apiClient.post<{ status: 'REFERRED'; toRole: string; toUserId: string | null }>(`/academic-settings/proposals/${id}/refer`, body)).data;
 }

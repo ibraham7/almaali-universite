@@ -1,3 +1,4 @@
+import { isMandatorySemesterNumber } from './semester-type.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -124,8 +125,7 @@ export class SemestersService {
         nameAr: data.nameAr.trim(),
         nameEn: data.nameEn?.trim(),
         semesterNumber,
-        requireMandatoryCourses:
-          data.requireMandatoryCourses ?? false,
+        requireMandatoryCourses: isMandatorySemesterNumber(semesterNumber),
         isActive: data.isActive ?? true,
       },
     });
@@ -153,7 +153,7 @@ export class SemestersService {
     }
     await this.assertLevelAccess(semester.academicYearId, actor);
     // تفعيل/إيقاف الفصل (للتسجيل) إجراء تشغيلي مسموح حتى بعد الاعتماد، أما تغيير بنية الفصل فيتطلب مسودة.
-    const structural = data.nameAr !== undefined || data.nameEn !== undefined || data.semesterNumber !== undefined || data.requireMandatoryCourses !== undefined;
+    const structural = data.nameAr !== undefined || data.nameEn !== undefined || data.semesterNumber !== undefined;
     if (structural) await this.assertStructureEditable(semester.academicYearId);
 
     const semesterNumber =
@@ -183,10 +183,9 @@ export class SemestersService {
               semesterNumber,
             }
           : {}),
-        ...(data.requireMandatoryCourses !== undefined
+        ...(semesterNumber !== undefined
           ? {
-              requireMandatoryCourses:
-                data.requireMandatoryCourses,
+              requireMandatoryCourses: isMandatorySemesterNumber(semesterNumber),
             }
           : {}),
         ...(data.isActive !== undefined

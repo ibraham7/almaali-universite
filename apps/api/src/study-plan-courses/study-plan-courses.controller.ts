@@ -25,13 +25,14 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller('study-plan-courses')
 @UseGuards(
   JwtGuard,
   RolesGuard,
 )
+@ReadOnlyRoles('ACADEMIC_AFFAIRS')
 @Roles(
   'ADVISOR',
   'REGISTRAR',

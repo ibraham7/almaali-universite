@@ -135,7 +135,8 @@ export class UsersController {
       | 'REGISTRAR'
       | 'SYSTEM_ADMIN'
       | 'SITE_EDITOR'
-      | 'AFFAIRS_STAFF';
+      | 'AFFAIRS_STAFF'
+      | 'ACADEMIC_AFFAIRS';
     },
   ) {
     return this.usersService.updateRole(
