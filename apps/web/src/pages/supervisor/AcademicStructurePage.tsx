@@ -127,6 +127,13 @@ const emptyForm: DialogForm = {
     effectiveFrom: '',
 };
 
+// أسماء الفصول المعتمدة: النوع (إلزامي/اختياري) يُحدَّد تلقائياً من الاسم (الأول والثاني إلزاميان، الصيفي اختياري).
+const SEMESTER_OPTIONS = [
+    { number: '1', ar: 'الفصل الأول', en: 'First Semester' },
+    { number: '2', ar: 'الفصل الثاني', en: 'Second Semester' },
+    { number: '3', ar: 'الفصل الصيفي', en: 'Summer Semester' },
+];
+
 function getErrorMessage(
     error: unknown,
 ) {
@@ -1342,7 +1349,7 @@ export default function AcademicStructurePage() {
                             </TextField>
                         )}
 
-                        {dialogType !== 'program' && (<>
+                        {dialogType !== 'program' && dialogType !== 'semester' && (<>
                         <TextField
                             label="الاسم بالعربية"
                             value={form.nameAr}
@@ -1441,17 +1448,9 @@ export default function AcademicStructurePage() {
                             />
                         </>)}
 
-                        {(dialogType ===
-                            'level' ||
-                            dialogType ===
-                            'semester') && (
+                        {dialogType === 'level' && (
                                 <TextField
-                                    label={
-                                        dialogType ===
-                                            'level'
-                                            ? 'رقم المستوى'
-                                            : 'رقم الفصل'
-                                    }
+                                    label="رقم المستوى"
                                     type="number"
                                     value={
                                         form.number
@@ -1476,11 +1475,35 @@ export default function AcademicStructurePage() {
                                 />
                             )}
 
-                        {dialogType === 'semester' && (
-                            /^[12]$/.test(form.number.trim())
-                                ? <Alert severity="info" sx={{ alignItems: 'center' }}>فصل إلزامي (الأول والثاني): يُلزَم الطالب تلقائيًا بالمقررات الإجبارية في خطته، ويُصنَّف هكذا تلقائيًا من رقم الفصل.</Alert>
-                                : <Alert severity="warning" sx={{ alignItems: 'center' }}>فصل اختياري (الصيفي): لا يُلزَم الطالب بالمقررات الإجبارية، ويُصنَّف هكذا تلقائيًا من رقم الفصل.</Alert>
-                        )}
+                        {dialogType === 'semester' && (() => {
+                            const known = SEMESTER_OPTIONS.find((option) => option.ar === form.nameAr.trim());
+                            const options = known || !form.nameAr.trim() ? SEMESTER_OPTIONS : [...SEMESTER_OPTIONS, { number: form.number, ar: form.nameAr.trim(), en: form.nameEn }];
+                            const mandatory = form.number === '1' || form.number === '2';
+                            return (<>
+                                <TextField
+                                    select
+                                    required
+                                    label="اسم الفصل"
+                                    value={known || form.nameAr.trim() ? form.nameAr.trim() : ''}
+                                    onChange={(event) => {
+                                        const option = options.find((item) => item.ar === event.target.value);
+                                        if (option) setForm((current) => ({ ...current, nameAr: option.ar, nameEn: option.en, number: option.number }));
+                                    }}
+                                    helperText="يتم تحديد نوع الفصل تلقائيًا وفقًا للاسم المختار"
+                                    fullWidth
+                                >
+                                    {options.map((option) => <MenuItem key={option.ar} value={option.ar}>{option.ar}</MenuItem>)}
+                                </TextField>
+                                <TextField
+                                    label="نوع الفصل"
+                                    value={form.nameAr.trim() ? (mandatory ? 'إلزامي' : 'اختياري') : ''}
+                                    disabled
+                                    fullWidth
+                                    slotProps={{ input: { readOnly: true } }}
+                                    sx={{ '& .MuiInputBase-root': { bgcolor: 'action.hover' } }}
+                                />
+                            </>);
+                        })()}
 
                         {dialogType ===
                             'semester' && (
