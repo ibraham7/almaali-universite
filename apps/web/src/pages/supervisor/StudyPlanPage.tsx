@@ -1260,7 +1260,7 @@ export default function StudyPlanPage() {
                     <Stack
                       direction="row"
                       sx={{
-                        gap: 0.5,
+                        gap: 1,
                         justifyContent: {
                           xs: 'flex-end',
                           md: 'initial',

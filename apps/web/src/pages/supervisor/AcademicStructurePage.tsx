@@ -1774,7 +1774,7 @@ function StructureCard({
                     )}
                 </Box>
 
-                <Stack direction="row" spacing={0.5}>
+                <Stack direction="row" spacing={1}>
                     {extraActions}
                     {onEdit && <Button size="small" startIcon={<EditOutlinedIcon />} onClick={(event) => { event.stopPropagation(); onEdit(); }}>
                         تعديل
