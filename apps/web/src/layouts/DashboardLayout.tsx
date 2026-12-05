@@ -118,8 +118,8 @@ const AFFAIRS_SECTION_ICON: Record<string, ReactNode> = {
 };
 
 // ثلاثة مستويات بصرية موحّدة: مجموعة (١) ← صفحة (٢) ← قسم فرعي (٣). التمييز بخلفية هادئة ولون الأيقونة، بلا خطوط جانبية.
-const NAV_ACTIVE_BG = 'rgba(255,255,255,0.10)';
-const NAV_ACTIVE_BG_HOVER = 'rgba(255,255,255,0.13)';
+const NAV_ACTIVE_BG = 'rgba(213,170,85,0.16)';
+const NAV_ACTIVE_BG_HOVER = 'rgba(213,170,85,0.22)';
 const NAV_HOVER_BG = 'rgba(255,255,255,0.06)';
 const navIconSx = (size: number, color: string) => ({ minWidth: size + 14, color, '& svg': { fontSize: size } });
 // مستوى ٣: صف فرعي (أقسام شؤون الطلاب ولوحة الموقع).
@@ -130,8 +130,8 @@ const subRowSx = (active: boolean) => ({
   '&.Mui-selected:hover': { bgcolor: NAV_ACTIVE_BG_HOVER },
   '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' },
 });
-const subTextSx = (active: boolean) => ({ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, color: active ? universityColors.goldLight : 'inherit', lineHeight: 1.5 } });
-const subIconColor = (active: boolean) => (active ? universityColors.goldLight : 'rgba(255,255,255,0.55)');
+const subTextSx = (active: boolean) => ({ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, color: active ? universityColors.gold : 'inherit', lineHeight: 1.5 } });
+const subIconColor = (active: boolean) => (active ? universityColors.gold : 'rgba(255,255,255,0.55)');
 const SubDot = ({ active }: { active: boolean }) => <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: subIconColor(active), mx: 'auto' }} />;
 
 const navigationItems: NavigationItem[] = [
@@ -543,9 +543,9 @@ export default function DashboardLayout() {
               <ListItemButton
                 onClick={() => setAffairsGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
-                sx={{ minHeight: 38, px: 1.25, borderRadius: 2, color: hasActive ? universityColors.goldLight : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
+                sx={{ minHeight: 38, px: 1.25, borderRadius: 2, color: hasActive ? universityColors.gold : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
               >
-                <ListItemIcon sx={navIconSx(19, hasActive ? universityColors.goldLight : 'rgba(255,255,255,0.7)')}>{AFFAIRS_GROUP_ICON[group.key]}</ListItemIcon>
+                <ListItemIcon sx={navIconSx(19, hasActive ? universityColors.gold : 'rgba(255,255,255,0.7)')}>{AFFAIRS_GROUP_ICON[group.key]}</ListItemIcon>
                 <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: 700 } }} />
                 <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
@@ -589,11 +589,11 @@ export default function DashboardLayout() {
                   px: 1.5,
                   borderRadius: 2.5,
                   bgcolor: open ? 'rgba(255,255,255,0.05)' : 'transparent',
-                  color: hasActive ? universityColors.goldLight : '#FFFFFF',
+                  color: hasActive ? universityColors.gold : '#FFFFFF',
                   '&:hover': { bgcolor: NAV_HOVER_BG },
                 }}
               >
-                <ListItemIcon sx={navIconSx(22, hasActive ? universityColors.goldLight : 'rgba(255,255,255,0.8)')}>{NAV_GROUP_ICON[group.key]}</ListItemIcon>
+                <ListItemIcon sx={navIconSx(22, hasActive ? universityColors.gold : 'rgba(255,255,255,0.8)')}>{NAV_GROUP_ICON[group.key]}</ListItemIcon>
                 <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2 } }} />
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
@@ -767,13 +767,13 @@ export default function DashboardLayout() {
                     mb: 0.4,
                     px: 1.25,
                     borderRadius: 2.5,
-                    color: selected ? '#FFFFFF' : 'rgba(255,255,255,0.84)',
+                    color: selected ? universityColors.gold : 'rgba(255,255,255,0.84)',
                     '&.Mui-selected': { bgcolor: NAV_ACTIVE_BG },
                     '&.Mui-selected:hover': { bgcolor: NAV_ACTIVE_BG_HOVER },
                     '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' },
                   }}
                 >
-                  <ListItemIcon sx={navIconSx(21, selected ? universityColors.goldLight : 'rgba(255,255,255,0.68)')}>
+                  <ListItemIcon sx={navIconSx(21, selected ? universityColors.gold : 'rgba(255,255,255,0.68)')}>
                     {item.icon}
                   </ListItemIcon>
 
