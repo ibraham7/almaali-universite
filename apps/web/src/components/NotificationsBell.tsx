@@ -54,7 +54,7 @@ export default function NotificationsBell({ role }: { role: string }) {
       <Tooltip title="الإشعارات">
         <IconButton
           aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'} onClick={(e) => openMenu(e.currentTarget)}
-          sx={{ width: 40, height: 40, border: `1px solid ${universityColors.border}`, color: universityColors.navy, bgcolor: '#FFFFFF', me: 1 }}
+          sx={{ width: 40, height: 40, color: universityColors.navy, bgcolor: 'transparent', me: 1, '&:hover': { bgcolor: universityColors.softBlue } }}
         >
           <Badge badgeContent={unread} max={99} color="error" data-testid="bell-badge"><NotificationsRoundedIcon fontSize="small" /></Badge>
         </IconButton>

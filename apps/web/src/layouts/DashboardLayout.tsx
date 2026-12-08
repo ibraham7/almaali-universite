@@ -32,6 +32,7 @@ import {
 } from '@mui/material';
 
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
+import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
@@ -120,11 +121,13 @@ const AFFAIRS_SECTION_ICON: Record<string, ReactNode> = {
 // ثلاثة مستويات بصرية موحّدة: مجموعة (١) ← صفحة (٢) ← قسم فرعي (٣). التمييز بخلفية هادئة ولون الأيقونة، بلا خطوط جانبية.
 const NAV_ACTIVE_BG = 'rgba(213,170,85,0.16)';
 const NAV_ACTIVE_BG_HOVER = 'rgba(213,170,85,0.22)';
+// البند النشط بالمستوى الرئيسي: خلفية ذهبية ممتلئة ونص أبيض (حسب النموذج المعتمد).
+const NAV_ACTIVE_FILL = `linear-gradient(270deg, ${universityColors.gold} 0%, #B8914A 100%)`;
 const NAV_HOVER_BG = 'rgba(255,255,255,0.06)';
 const navIconSx = (size: number, color: string) => ({ minWidth: size + 14, color, '& svg': { fontSize: size } });
 // مستوى ٣: صف فرعي (أقسام شؤون الطلاب ولوحة الموقع).
 const subRowSx = (active: boolean) => ({
-  minHeight: 38, mb: 0.3, px: 1.25, borderRadius: 2,
+  minHeight: 38, mb: 0.3, px: 1.25, borderRadius: '10px',
   color: active ? '#FFFFFF' : 'rgba(255,255,255,0.74)',
   '&.Mui-selected': { bgcolor: NAV_ACTIVE_BG },
   '&.Mui-selected:hover': { bgcolor: NAV_ACTIVE_BG_HOVER },
@@ -365,6 +368,15 @@ function getRoleLabel(
   }
 }
 
+// عنوان الشريط العلوي في الصفحة الرئيسية لكل دور.
+const DASHBOARD_TITLES: Record<string, string> = {
+  STUDENT: 'لوحة الطالب',
+  ADVISOR: 'لوحة المرشد الأكاديمي',
+  REGISTRAR: 'لوحة مسجّل الجامعة',
+  SYSTEM_ADMIN: 'لوحة إدارة النظام',
+  ACADEMIC_AFFAIRS: 'لوحة الشؤون العلمية والأكاديمية',
+};
+
 function getPageTitle(
   pathname: string,
 ) {
@@ -543,7 +555,7 @@ export default function DashboardLayout() {
               <ListItemButton
                 onClick={() => setAffairsGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
-                sx={{ minHeight: 38, px: 1.25, borderRadius: 2, color: hasActive ? universityColors.gold : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
+                sx={{ minHeight: 38, px: 1.25, borderRadius: '10px', color: hasActive ? universityColors.gold : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
               >
                 <ListItemIcon sx={navIconSx(19, hasActive ? universityColors.gold : 'rgba(255,255,255,0.7)')}>{AFFAIRS_GROUP_ICON[group.key]}</ListItemIcon>
                 <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: 700 } }} />
@@ -587,7 +599,7 @@ export default function DashboardLayout() {
                   minHeight: 44,
                   mb: 0.5,
                   px: 1.5,
-                  borderRadius: 2.5,
+                  borderRadius: '12px',
                   bgcolor: open ? 'rgba(255,255,255,0.05)' : 'transparent',
                   color: hasActive ? universityColors.gold : '#FFFFFF',
                   '&:hover': { bgcolor: NAV_HOVER_BG },
@@ -607,10 +619,14 @@ export default function DashboardLayout() {
     );
   }
 
-  const pageTitle =
-    getPageTitle(
-      location.pathname,
-    );
+  // الرئيسية: «لوحة <الدور>» بأيقونة بيت؛ وباقي الصفحات: اسم الصفحة بأيقونتها من القائمة.
+  const onDashboard = location.pathname === '/dashboard';
+  const pageTitle = onDashboard
+    ? (DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
+    : getPageTitle(location.pathname);
+  const pageIcon = onDashboard
+    ? <HomeRoundedIcon />
+    : (navigationItems.find((item) => item.path !== '/dashboard' && location.pathname.startsWith(item.path))?.icon ?? <DashboardRoundedIcon />);
 
   function handleNavigate(
     path: string,
@@ -683,31 +699,11 @@ export default function DashboardLayout() {
             minWidth: 0,
           }}
         >
-          <Typography
-            sx={{
-              fontSize: 17,
-
-              fontWeight: 700,
-
-              lineHeight: 1.4,
-
-              color: '#FFFFFF',
-            }}
-          >
-            جامعة المعالي
+          <Typography sx={{ fontSize: 17, fontWeight: 800, lineHeight: 1.35, color: '#FFFFFF' }}>
+            جامعة المعالي الخاصة
           </Typography>
-
-          <Typography
-            sx={{
-              mt: 0.3,
-
-              fontSize: 11.5,
-
-              color:
-                'rgba(255,255,255,0.58)',
-            }}
-          >
-            نظام الإدارة الجامعية
+          <Typography dir="ltr" sx={{ mt: 0.3, fontSize: 10.5, fontWeight: 600, letterSpacing: 1.2, color: 'rgba(255,255,255,0.72)', textAlign: 'right' }}>
+            ALMAALI UNIVERSITY
           </Typography>
         </Box>
       </Box>
@@ -723,22 +719,6 @@ export default function DashboardLayout() {
           py: 2.5,
         }}
       >
-        <Typography
-          sx={{
-            px: 1.5,
-
-            mb: 1,
-
-            fontSize: 11,
-
-            fontWeight: 600,
-
-            color:
-              'rgba(255,255,255,0.6)',
-          }}
-        >
-          القائمة الرئيسية
-        </Typography>
 
         <List disablePadding>
           {renderSections(
@@ -763,17 +743,17 @@ export default function DashboardLayout() {
                   aria-current={selected ? 'page' : undefined}
                   onClick={() => handleNavigate(item.path)}
                   sx={{
-                    minHeight: 44,
-                    mb: 0.4,
-                    px: 1.25,
-                    borderRadius: 2.5,
-                    color: selected ? universityColors.gold : 'rgba(255,255,255,0.84)',
-                    '&.Mui-selected': { bgcolor: NAV_ACTIVE_BG },
-                    '&.Mui-selected:hover': { bgcolor: NAV_ACTIVE_BG_HOVER },
+                    minHeight: 46,
+                    mb: 0.5,
+                    px: 1.5,
+                    borderRadius: '12px',
+                    color: selected ? '#FFFFFF' : 'rgba(255,255,255,0.86)',
+                    '&.Mui-selected': { background: NAV_ACTIVE_FILL, boxShadow: '0 4px 14px rgba(0,0,0,0.18)' },
+                    '&.Mui-selected:hover': { background: NAV_ACTIVE_FILL, filter: 'brightness(1.05)' },
                     '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' },
                   }}
                 >
-                  <ListItemIcon sx={navIconSx(21, selected ? universityColors.gold : 'rgba(255,255,255,0.68)')}>
+                  <ListItemIcon sx={navIconSx(22, selected ? '#FFFFFF' : 'rgba(255,255,255,0.78)')}>
                     {item.icon}
                   </ListItemIcon>
 
@@ -818,113 +798,14 @@ export default function DashboardLayout() {
         </List>
       </Box>
 
-      <Box
-        sx={{
-          p: 1.5,
-
-          borderTop:
-            '1px solid rgba(255,255,255,0.08)',
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-
-            alignItems: 'center',
-
-            gap: 1.2,
-
-            p: 1.2,
-
-            borderRadius: 2.5,
-
-            bgcolor:
-              'rgba(255,255,255,0.045)',
-          }}
+      <Box sx={{ p: 1.5, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+        <ListItemButton
+          onClick={handleLogout}
+          sx={{ minHeight: 46, px: 1.5, borderRadius: '12px', color: 'rgba(255,255,255,0.86)', '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' } }}
         >
-          <Avatar
-            sx={{
-              width: 38,
-
-              height: 38,
-
-              bgcolor:
-                universityColors.gold,
-
-              color:
-                universityColors.navyDark,
-
-              fontSize: 15,
-
-              fontWeight: 700,
-            }}
-          >
-            {user?.email
-              ?.charAt(0)
-              .toUpperCase() ??
-              'U'}
-          </Avatar>
-
-          <Box
-            sx={{
-              flex: 1,
-
-              minWidth: 0,
-            }}
-          >
-            <Typography
-              noWrap
-              sx={{
-                fontSize: 12.5,
-
-                fontWeight: 600,
-
-                color: '#FFFFFF',
-              }}
-            >
-              {user?.email ??
-                'المستخدم'}
-            </Typography>
-
-            <Typography
-              sx={{
-                mt: 0.2,
-
-                fontSize: 10.5,
-
-                color:
-                  'rgba(255,255,255,0.48)',
-              }}
-            >
-              {getRoleLabel(
-                user?.role,
-              )}
-            </Typography>
-          </Box>
-
-          <Tooltip title="تسجيل الخروج">
-            <IconButton
-              onClick={
-                handleLogout
-              }
-              size="small"
-              sx={{
-                color:
-                  'rgba(255,255,255,0.55)',
-
-                '&:hover': {
-                  color:
-                    '#FFFFFF',
-
-                  bgcolor:
-                    'rgba(255,255,255,0.08)',
-                },
-              }}
-            >
-              <LogoutRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Box>
+          <ListItemIcon sx={navIconSx(22, 'rgba(255,255,255,0.78)')}><LogoutRoundedIcon /></ListItemIcon>
+          <ListItemText primary="تسجيل الخروج" sx={{ '& .MuiListItemText-primary': { fontSize: 13.5, fontWeight: 600 } }} />
+        </ListItemButton>
       </Box>
     </Box>
   );
@@ -1056,47 +937,15 @@ export default function DashboardLayout() {
               </IconButton>
             )}
 
-            <Box
-              sx={{
-                flex: 1,
-              }}
-            >
-              <Typography
-                sx={{
-                  fontSize: {
-                    xs: 17,
-
-                    md: 19,
-                  },
-
-                  fontWeight: 700,
-
-                  color:
-                    universityColors.navyDark,
-                }}
-              >
-                {pageTitle}
-              </Typography>
-
-              <Typography
-                sx={{
-                  display: {
-                    xs: 'none',
-
-                    sm: 'block',
-                  },
-
-                  mt: 0.2,
-
-                  fontSize: 11.5,
-
-                  color:
-                    universityColors.textSecondary,
-                }}
-              >
-                جامعة المعالي · نظام
-                الإدارة الجامعية
-              </Typography>
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <Box sx={{ display: 'grid', placeItems: 'center', color: universityColors.navy, '& svg': { fontSize: { xs: 24, md: 28 } } }}>
+                {pageIcon}
+              </Box>
+              <Box sx={{ minWidth: 0, pb: 0.5, borderBottom: `2px solid ${universityColors.gold}` }}>
+                <Typography noWrap component="div" sx={{ fontSize: { xs: 15.5, md: 19 }, fontWeight: 800, color: universityColors.navyDark, lineHeight: 1.5 }}>
+                  {pageTitle}
+                </Typography>
+              </Box>
             </Box>
 
             {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR'].includes(userRole) && <NotificationsBell role={userRole} />}
@@ -1110,14 +959,13 @@ export default function DashboardLayout() {
 
                   height: 40,
 
-                  border:
-                    `1px solid ${universityColors.border}`,
-
                   color:
                     universityColors.navy,
 
                   bgcolor:
-                    '#FFFFFF',
+                    'transparent',
+
+                  '&:hover': { bgcolor: universityColors.softBlue },
                 }}
               >
                 <LogoutRoundedIcon fontSize="small" />
