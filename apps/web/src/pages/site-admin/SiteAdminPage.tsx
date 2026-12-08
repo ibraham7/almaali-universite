@@ -5,6 +5,27 @@ import EntriesTab, { type EntriesTabProps } from './EntriesTab';
 import { ItemsTab, MessagesTab, SettingsTab } from './ContentTabs';
 import { resolveSiteAdminPath } from './siteAdminSections';
 import type { SiteItemKind } from '../../api/siteAdmin';
+import type { ReactNode } from 'react';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
+import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
+import TextFieldsRoundedIcon from '@mui/icons-material/TextFieldsRounded';
+import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
+import ApartmentRoundedIcon from '@mui/icons-material/ApartmentRounded';
+import NewspaperRoundedIcon from '@mui/icons-material/NewspaperRounded';
+import EventRoundedIcon from '@mui/icons-material/EventRounded';
+import BiotechRoundedIcon from '@mui/icons-material/BiotechRounded';
+import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
+import LocalLibraryRoundedIcon from '@mui/icons-material/LocalLibraryRounded';
+import FormatQuoteRoundedIcon from '@mui/icons-material/FormatQuoteRounded';
+import PermMediaRoundedIcon from '@mui/icons-material/PermMediaRounded';
+import MarkEmailUnreadRoundedIcon from '@mui/icons-material/MarkEmailUnreadRounded';
+
+// أيقونة كل قسم رئيسي (نفس أيقونات القائمة الجانبية).
+const SECTION_ICON: Record<string, ReactNode> = {
+  settings: <TextFieldsRoundedIcon />, items: <ViewListRoundedIcon />, academic: <ApartmentRoundedIcon />, news: <NewspaperRoundedIcon />,
+  events: <EventRoundedIcon />, research: <BiotechRoundedIcon />, graduates: <WorkspacePremiumRoundedIcon />, campus: <LocalLibraryRoundedIcon />,
+  testimonials: <FormatQuoteRoundedIcon />, media: <PermMediaRoundedIcon />, messages: <MarkEmailUnreadRoundedIcon />,
+};
 
 const ITEM_KIND: Record<string, SiteItemKind> = {
   stat: 'STAT', value: 'VALUE', goal: 'GOAL', milestone: 'MILESTONE', step: 'ADMISSION_STEP', faq: 'FAQ', newsCategory: 'NEWS_CATEGORY', org: 'ORG_NODE', quick: 'QUICK_LINK',
@@ -59,8 +80,12 @@ export default function SiteAdminPage() {
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" sx={{ fontWeight: 800 }}>{sub.label}</Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>لوحة الموقع › {section.label}. التغييرات تظهر للزوار فور حفظها أو نشرها.</Typography>
+      <PageHeader icon={SECTION_ICON[section.id] ?? <PublicRoundedIcon />} tone={section.group === 'content' ? 'blue' : 'gold'}>
+        <Box>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 800 }}>{sub.label}</Typography>
+          <Typography color="text.secondary">لوحة الموقع › {section.label}. التغييرات تظهر للزوار فور حفظها أو نشرها.</Typography>
+        </Box>
+      </PageHeader>
       {/* key: كل قسم فرعي يبدأ بحالة نظيفة (فلاتر، نماذج مفتوحة) */}
       <Box key={`${section.id}-${sub.id}`}>{content}</Box>
     </Box>

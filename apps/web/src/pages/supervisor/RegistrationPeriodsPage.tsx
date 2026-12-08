@@ -1,3 +1,5 @@
+import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -423,22 +425,7 @@ export default function RegistrationPeriodsPage() {
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: {
-            xs: 'column',
-            md: 'row',
-          },
-          justifyContent: 'space-between',
-          alignItems: {
-            xs: 'stretch',
-            md: 'center',
-          },
-          gap: 2,
-          mb: 4,
-        }}
-      >
+      <PageHeader icon={<DateRangeRoundedIcon />} tone="gold">
         <Box>
           <Typography
             variant="h4"
@@ -470,7 +457,7 @@ export default function RegistrationPeriodsPage() {
         >
           إضافة فترة تسجيل
         </Button>
-      </Box>
+      </PageHeader>
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>

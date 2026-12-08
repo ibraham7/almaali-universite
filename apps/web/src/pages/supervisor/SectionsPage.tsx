@@ -1,3 +1,5 @@
+import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -542,23 +544,7 @@ export default function SectionsPage() {
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: {
-            xs: 'column',
-            md: 'row',
-          },
-          justifyContent:
-            'space-between',
-          alignItems: {
-            xs: 'stretch',
-            md: 'center',
-          },
-          gap: 2,
-          mb: 4,
-        }}
-      >
+      <PageHeader icon={<ClassRoundedIcon />} tone="blue">
         <Box>
           <Typography
             variant="h4"
@@ -604,7 +590,7 @@ export default function SectionsPage() {
             إضافة شعبة
           </Button>
         </Stack>
-      </Box>
+      </PageHeader>
 
       {error && (
         <Alert

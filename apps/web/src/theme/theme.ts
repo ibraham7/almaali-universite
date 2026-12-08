@@ -9,7 +9,7 @@ export const universityColors = {
   goldDark: '#AA7D2E',
   goldLight: '#FBF3E2',
 
-  background: '#F5F7FA',
+  background: '#F4F6F9',
   paper: '#FFFFFF',
 
   text: '#172B3A',
@@ -18,6 +18,23 @@ export const universityColors = {
   border: '#E1E7EC',
   softBlue: '#EDF4FA',
   softGold: '#FCF7ED',
+
+  // ألوان الوحدات (بطاقات المؤشرات والوحدات): أزرق، أخضر، ذهبي
+  blue: '#2D63B8',
+  blueSoft: '#EAF1FB',
+  green: '#2E8A5F',
+  greenSoft: '#E8F5EE',
+  goldSoft: '#FBF3E2',
+};
+
+// نغمة لون موحّدة للبطاقات: main للأيقونة والعنوان، soft للخلفية، line للحدود.
+export type Tone = 'blue' | 'green' | 'gold' | 'navy' | 'red';
+export const TONES: Record<Tone, { main: string; soft: string; line: string }> = {
+  blue: { main: universityColors.blue, soft: universityColors.blueSoft, line: '#CFDDF3' },
+  green: { main: universityColors.green, soft: universityColors.greenSoft, line: '#CDE7D9' },
+  gold: { main: universityColors.goldDark, soft: universityColors.goldSoft, line: '#EFDDB8' },
+  navy: { main: universityColors.navy, soft: universityColors.softBlue, line: '#D3E0EC' },
+  red: { main: '#C84D57', soft: '#FCEDEE', line: '#F2CDD0' },
 };
 
 export const theme = createTheme({
@@ -195,9 +212,9 @@ export const theme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 14,
+          borderRadius: 16,
           border: `1px solid ${universityColors.border}`,
-          boxShadow: '0 2px 10px rgba(5, 39, 70, 0.035)',
+          boxShadow: '0 4px 16px rgba(5, 39, 70, 0.05)',
           backgroundImage: 'none',
         },
       },
@@ -207,6 +224,49 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           backgroundImage: 'none',
+        },
+        // اللوحات المحددة (outlined): زوايا وحدود متناسقة مع البطاقات
+        outlined: {
+          borderRadius: 14,
+          borderColor: universityColors.border,
+        },
+      },
+    },
+
+    MuiTableRow: {
+      styleOverrides: {
+        root: {
+          '&.MuiTableRow-hover:hover': { backgroundColor: '#F7F9FC' },
+        },
+      },
+    },
+
+    // التبويبات: مؤشر ذهبي والتبويب النشط بالكحلي
+    MuiTabs: {
+      styleOverrides: {
+        indicator: { height: 3, borderRadius: 3, backgroundColor: universityColors.gold },
+      },
+    },
+
+    MuiTab: {
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+          minHeight: 46,
+          color: universityColors.textSecondary,
+          '&.Mui-selected': { color: universityColors.navyDark, fontWeight: 800 },
+        },
+      },
+    },
+
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: {
+          fontSize: 18,
+          fontWeight: 800,
+          color: universityColors.navyDark,
+          borderBottom: `1px solid ${universityColors.border}`,
+          marginBottom: 12,
         },
       },
     },
@@ -332,9 +392,10 @@ export const theme = createTheme({
 
         head: {
           fontSize: 12.5,
-          fontWeight: 700,
+          fontWeight: 800,
           color: universityColors.navyDark,
-          backgroundColor: '#F7F9FB',
+          backgroundColor: '#F1F5F9',
+          borderBottom: `1px solid ${universityColors.border}`,
         },
 
         body: {

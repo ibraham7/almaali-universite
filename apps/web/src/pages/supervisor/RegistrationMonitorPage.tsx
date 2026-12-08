@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState } from 'react';
 import { Alert, Box, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
@@ -30,13 +31,12 @@ export default function RegistrationMonitorPage() {
 
   return (
     <Stack spacing={2}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-        <FactCheckRoundedIcon color="primary" />
+      <PageHeader icon={<FactCheckRoundedIcon />} tone="green">
         <Box sx={{ flex: 1, minWidth: 240 }}>
           <Typography variant="h5" sx={{ fontWeight: 800 }}>متابعة التسجيل الأكاديمي</Typography>
           <Typography variant="body2" color="text.secondary">متابعة حالات التسجيل والحذف والإضافة والانسحاب. للاطلاع فقط.</Typography>
         </Box>
-      </Box>
+      </PageHeader>
 
       {error && <Alert severity="error">{error}</Alert>}
 

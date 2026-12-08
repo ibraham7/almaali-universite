@@ -1,3 +1,5 @@
+import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -660,23 +662,7 @@ export default function StudyPlanPage() {
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: {
-            xs: 'column',
-            md: 'row',
-          },
-          justifyContent:
-            'space-between',
-          alignItems: {
-            xs: 'stretch',
-            md: 'center',
-          },
-          gap: 2,
-          mb: 4,
-        }}
-      >
+      <PageHeader icon={<AccountTreeRoundedIcon />} tone="green">
         <Box>
           <Typography
             variant="h4"
@@ -725,7 +711,7 @@ export default function StudyPlanPage() {
             إضافة مقرر
           </Button>
         </Stack>
-      </Box>
+      </PageHeader>
 
       {error && (
         <Alert

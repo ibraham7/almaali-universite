@@ -1,3 +1,5 @@
+import ForumRoundedIcon from '@mui/icons-material/ForumRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, ClickAwayListener, CircularProgress, Grow, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { apiClient } from '../../api/client';
@@ -135,8 +137,10 @@ export default function SupportTicketsPage() {
   }
   const staffReply = selected?.messages?.filter((message) => message.authorId !== selected.authorId).at(-1);
   return <Box sx={{ maxWidth: 1500, mx: 'auto', p: { xs: 1, md: 3 } }}>
-    <Typography variant="h4" sx={{ mb: 1 }}>{isStaff ? 'تذاكر الطلاب' : 'تذاكري'}</Typography>
-    <Typography color="text.secondary" sx={{ mb: 3 }}>{isStaff ? 'تظهر تذاكر الطلاب هنا فور إرسالها لمراجعتها والرد عليها.' : 'تذاكرك خاصة بك وبالمشرفين. يمكنك متابعة حالة كل تذكرة هنا.'}</Typography>
+    <PageHeader icon={<ForumRoundedIcon />} tone="blue"><Box>
+      <Typography variant="h4">{isStaff ? 'تذاكر الطلاب' : 'تذاكري'}</Typography>
+      <Typography color="text.secondary">{isStaff ? 'تظهر تذاكر الطلاب هنا فور إرسالها لمراجعتها والرد عليها.' : 'تذاكرك خاصة بك وبالمشرفين. يمكنك متابعة حالة كل تذكرة هنا.'}</Typography>
+    </Box></PageHeader>
     {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
     {!isStaff && <Card sx={{ mb: 3, borderRadius: 3 }}><CardContent component="form" onSubmit={create}>
       <Typography variant="h6" sx={{ mb: 2 }}>إرسال تذكرة جديدة</Typography>

@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
     Alert,
     Avatar,
@@ -528,7 +529,7 @@ export default function UsersPage() {
 
     return (
         <Box>
-            <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+            <PageHeader icon={<ManageAccountsRoundedIcon />} tone="gold">
               <Box>
                 <Typography
                     variant="h4"
@@ -559,7 +560,7 @@ export default function UsersPage() {
                 <Button variant="outlined" onClick={() => navigate('/students')}>إدارة بيانات الطلاب واستيرادها</Button>
                 <Button variant="outlined" onClick={() => void openAttemptLog()}>محاولات إنشاء الحساب</Button>
               </Stack>
-            </Box>
+            </PageHeader>
 
             {error && (
                 <Alert

@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { cohortRangeLabel } from '../../api/studyPlan';
 import {
     Alert,
@@ -988,7 +989,7 @@ export default function AcademicStructurePage() {
 
     return (
         <Box>
-            <Box sx={{ mb: 3 }}>
+            <PageHeader icon={<ApartmentRoundedIcon />} tone="blue"><Box>
                 <Typography
                     variant="h4"
                     sx={{
@@ -1013,7 +1014,7 @@ export default function AcademicStructurePage() {
                 {isAdvisor && <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 }}>
                     يمكنك إدارة الخطط والمستويات والفصول ضمن البرامج التي عيّنها المدير لحسابك. إنشاء الكليات والأقسام والبرامج متاح للمدير فقط.
                 </Typography>}
-            </Box>
+            </Box></PageHeader>
 
             {error && (
                 <Alert

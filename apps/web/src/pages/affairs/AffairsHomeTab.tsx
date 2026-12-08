@@ -1,17 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Card, CardActionArea, CardContent, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import FiberNewRoundedIcon from '@mui/icons-material/FiberNewRounded';
+import AssignmentIndRoundedIcon from '@mui/icons-material/AssignmentIndRounded';
+import HourglassBottomRoundedIcon from '@mui/icons-material/HourglassBottomRounded';
+import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
+import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
+import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
+import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
+import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
+import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded';
+import { ActivityRow, Panel, PanelEmpty, PanelGrid, StatTile } from '../../components/dashboard/DashboardKit';
+import type { Tone } from '../../theme/theme';
 import { getAffairsServices, getAffairsSummary, type AffairsServiceItem, type AffairsSummary } from '../../api/affairs';
 import { EVENT_LABEL, STATUS_LABEL, errorText, formatDate } from './affairsUi';
 
 // Each counter opens the list behind it (the requests tab with the same filters), so the number and the list always agree.
-const CARDS: { key: keyof AffairsSummary['counts']; label: string; color: string; params: Record<string, string> }[] = [
-  { key: 'new', label: 'طلبات جديدة', color: 'info.main', params: { view: 'new' } },
-  { key: 'mine', label: 'مسندة لي', color: 'primary.main', params: { view: 'mine' } },
-  { key: 'waiting', label: 'بانتظار الاستكمال', color: 'warning.main', params: { view: 'waiting' } },
-  { key: 'referred', label: 'محالة', color: 'secondary.main', params: { view: 'referred' } },
-  { key: 'doneToday', label: 'منجزة اليوم', color: 'success.main', params: { closedToday: 'true' } },
-  { key: 'overdue', label: 'متأخرة', color: 'error.main', params: { overdue: 'true' } },
+const CARDS: { key: keyof AffairsSummary['counts']; label: string; tone: Tone; icon: ReactNode; params: Record<string, string> }[] = [
+  { key: 'new', label: 'طلبات جديدة', tone: 'blue', icon: <FiberNewRoundedIcon />, params: { view: 'new' } },
+  { key: 'mine', label: 'مسندة لي', tone: 'navy', icon: <AssignmentIndRoundedIcon />, params: { view: 'mine' } },
+  { key: 'waiting', label: 'بانتظار الاستكمال', tone: 'gold', icon: <HourglassBottomRoundedIcon />, params: { view: 'waiting' } },
+  { key: 'referred', label: 'محالة', tone: 'blue', icon: <SwapHorizRoundedIcon />, params: { view: 'referred' } },
+  { key: 'doneToday', label: 'منجزة اليوم', tone: 'green', icon: <TaskAltRoundedIcon />, params: { closedToday: 'true' } },
+  { key: 'overdue', label: 'متأخرة', tone: 'red', icon: <ReportProblemRoundedIcon />, params: { overdue: 'true' } },
 ];
 
 function isoDay(d: Date) { return d.toISOString().slice(0, 10); }
@@ -60,50 +72,50 @@ export default function AffairsHomeTab() {
         </TextField>
       </Stack>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(6, 1fr)' }, gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(6, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2 } }}>
         {CARDS.map((card) => (
-          <Card key={card.key} variant="outlined">
-            <CardActionArea onClick={() => openList(card.params)} aria-label={`${card.label}: ${summary.counts[card.key]}`}>
-              <CardContent>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: card.color }} data-testid={`count-${card.key}`}>{summary.counts[card.key]}</Typography>
-                <Typography variant="body2" color="text.secondary">{card.label}</Typography>
-              </CardContent>
-            </CardActionArea>
-          </Card>
+          <StatTile
+            key={card.key}
+            label={card.label}
+            tone={card.tone}
+            icon={card.icon}
+            value={<span data-testid={`count-${card.key}`}>{summary.counts[card.key]}</span>}
+            onClick={() => openList(card.params)}
+          />
         ))}
       </Box>
 
-      <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: 'wrap' }}>
-        <Typography variant="body2">إجمالي الطلاب: <b data-testid="students-total">{summary.students.total}</b></Typography>
-        <Typography variant="body2">الطلاب المستمرون (حالتهم «مستمر»): <b data-testid="students-active">{summary.students.active}</b></Typography>
-      </Stack>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(6, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2 } }}>
+        <StatTile label="إجمالي الطلاب" tone="navy" icon={<GroupsRoundedIcon />} value={<span data-testid="students-total">{summary.students.total}</span>} />
+        <StatTile label="الطلاب المستمرون" hint="حالتهم «مستمر»" tone="green" icon={<GroupsRoundedIcon />} value={<span data-testid="students-active">{summary.students.active}</span>} />
+      </Box>
 
-      {summary.staffLoad && (
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <Typography sx={{ fontWeight: 700, mb: 1 }}>حجم العمل لكل موظف</Typography>
-          <Table size="small" aria-label="حجم العمل">
-            <TableHead><TableRow><TableCell>الموظف</TableCell><TableCell>مفتوح</TableCell><TableCell>منجز</TableCell></TableRow></TableHead>
-            <TableBody>
-              {summary.staffLoad.map((s) => <TableRow key={s.id} hover sx={{ cursor: 'pointer' }} onClick={() => openList({ staffId: s.id, view: 'open' })}><TableCell>{s.name}</TableCell><TableCell>{s.open}</TableCell><TableCell>{s.done}</TableCell></TableRow>)}
-              {summary.staffLoad.length === 0 && <TableRow><TableCell colSpan={3} align="center">لا يوجد موظفون بعد.</TableCell></TableRow>}
-            </TableBody>
-          </Table>
-        </Paper>
-      )}
-
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography sx={{ fontWeight: 700, mb: 1 }}>آخر الأحداث</Typography>
-        <Stack spacing={1}>
+      <PanelGrid>
+        <Panel title="آخر الأحداث" icon={<HistoryRoundedIcon />}>
+          {summary.recentEvents.length === 0 && <PanelEmpty text="لا توجد أحداث بعد." />}
           {summary.recentEvents.map((event) => (
-            <Typography key={event.id} variant="body2">
-              <b>{event.requestNumber}</b> · {event.serviceName} — {EVENT_LABEL[event.type] ?? event.type}
-              {event.type === 'STATUS_CHANGED' && event.toStatus ? ` (${STATUS_LABEL[event.toStatus]})` : ''}
-              <Box component="span" sx={{ color: 'text.secondary' }}> · {formatDate(event.createdAt, true)}</Box>
-            </Typography>
+            <ActivityRow
+              key={event.id}
+              icon={<EventNoteRoundedIcon />}
+              tone={event.type === 'STATUS_CHANGED' ? 'green' : 'blue'}
+              title={`${event.requestNumber} · ${event.serviceName} — ${EVENT_LABEL[event.type] ?? event.type}${event.type === 'STATUS_CHANGED' && event.toStatus ? ` (${STATUS_LABEL[event.toStatus]})` : ''}`}
+              time={formatDate(event.createdAt, true)}
+            />
           ))}
-          {summary.recentEvents.length === 0 && <Typography variant="body2" color="text.secondary">لا توجد أحداث بعد.</Typography>}
-        </Stack>
-      </Paper>
+        </Panel>
+
+        {summary.staffLoad && (
+          <Panel title="حجم العمل لكل موظف" icon={<BadgeRoundedIcon />} variant="navy">
+            <Table size="small" aria-label="حجم العمل">
+              <TableHead><TableRow><TableCell>الموظف</TableCell><TableCell>مفتوح</TableCell><TableCell>منجز</TableCell></TableRow></TableHead>
+              <TableBody>
+                {summary.staffLoad.map((s) => <TableRow key={s.id} hover sx={{ cursor: 'pointer' }} onClick={() => openList({ staffId: s.id, view: 'open' })}><TableCell>{s.name}</TableCell><TableCell>{s.open}</TableCell><TableCell>{s.done}</TableCell></TableRow>)}
+                {summary.staffLoad.length === 0 && <TableRow><TableCell colSpan={3} align="center">لا يوجد موظفون بعد.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </Panel>
+        )}
+      </PanelGrid>
     </Stack>
   );
 }

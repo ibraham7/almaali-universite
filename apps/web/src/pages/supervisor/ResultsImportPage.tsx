@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -412,61 +413,37 @@ export default function ResultsImportPage() {
         width: '100%',
       }}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: 'center',
-          mb: 0.7,
-        }}
-      >
-        <AssessmentRoundedIcon
+      <PageHeader icon={<AssessmentRoundedIcon />} tone="blue">
+        <Box>
+        <Typography
+          variant="h4" component="h1"
           sx={{
+            fontSize: {
+              xs: 22,
+              md: 26,
+            },
+            fontWeight: 700,
             color:
-              universityColors.goldDark,
+              universityColors.navyDark,
           }}
-        />
+        >
+          استيراد النتائج
+        </Typography>
 
         <Typography
           sx={{
-            fontSize: 12,
-            fontWeight: 600,
+            mt: 0.7,
+            fontSize: 12.5,
             color:
-              universityColors.goldDark,
+              universityColors.textSecondary,
           }}
         >
-          النتائج الأكاديمية
+          حمّل القالب الجاهز للفصل،
+          أدخل الدرجات في عمود score،
+          ثم ارفع نفس الملف.
         </Typography>
-      </Stack>
-
-      <Typography
-        component="h1"
-        sx={{
-          fontSize: {
-            xs: 22,
-            md: 26,
-          },
-          fontWeight: 700,
-          color:
-            universityColors.navyDark,
-        }}
-      >
-        استيراد النتائج
-      </Typography>
-
-      <Typography
-        sx={{
-          mt: 0.7,
-          mb: 3,
-          fontSize: 12.5,
-          color:
-            universityColors.textSecondary,
-        }}
-      >
-        حمّل القالب الجاهز للفصل،
-        أدخل الدرجات في عمود score،
-        ثم ارفع نفس الملف.
-      </Typography>
+        </Box>
+      </PageHeader>
 
       {error && (
         <Alert

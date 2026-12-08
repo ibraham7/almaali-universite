@@ -1,3 +1,5 @@
+import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -75,11 +77,7 @@ export default function AuditLogsPage() {
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto', pb: 4 }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{ mb: 2, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}
-      >
+      <PageHeader icon={<HistoryRoundedIcon />} tone="gold">
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>سجل العمليات</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
@@ -87,7 +85,7 @@ export default function AuditLogsPage() {
           </Typography>
         </Box>
         <Button startIcon={<RefreshRoundedIcon />} onClick={reload} disabled={loading}>تحديث</Button>
-      </Stack>
+      </PageHeader>
 
       <Paper
         variant="outlined"

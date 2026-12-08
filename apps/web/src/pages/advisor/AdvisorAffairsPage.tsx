@@ -1,3 +1,5 @@
+import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -270,7 +272,10 @@ export default function AdvisorAffairsPage() {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" sx={{ fontWeight: 800 }}>شؤون الطلاب — المشرف الأكاديمي</Typography>
+      <PageHeader icon={<SupportAgentRoundedIcon />} tone="gold" sx={{ mb: 0 }}><Box>
+        <Typography variant="h5">شؤون الطلاب — المشرف الأكاديمي</Typography>
+        <Typography color="text.secondary" sx={{ fontSize: 13.5 }}>المعاملات المحالة إليك من دائرة شؤون الطلاب.</Typography>
+      </Box></PageHeader>
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
       <Paper variant="outlined">
         <Tabs value={tab} onChange={(_, value: string) => setParams({ tab: value })} variant="scrollable" scrollButtons="auto" aria-label="أقسام شؤون الطلاب للمشرف">

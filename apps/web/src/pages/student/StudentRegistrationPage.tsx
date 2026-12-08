@@ -1,3 +1,5 @@
+import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -585,23 +587,7 @@ export default function StudentRegistrationPage() {
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: {
-            xs: 'column',
-            md: 'row',
-          },
-          alignItems: {
-            xs: 'stretch',
-            md: 'center',
-          },
-          justifyContent:
-            'space-between',
-          gap: 2,
-          mb: 3,
-        }}
-      >
+      <PageHeader icon={<MenuBookRoundedIcon />} tone="blue">
         <Box>
           <Typography
             variant="h4"
@@ -696,7 +682,7 @@ export default function StudentRegistrationPage() {
             تأكيد التسجيل
           </Button>
         </Stack>
-      </Box>
+      </PageHeader>
 
       {error && (
         <Alert

@@ -1,3 +1,5 @@
+import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack,
@@ -188,7 +190,7 @@ export default function StudyPlanWizardPage() {
 
   return (
     <Box>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+      <PageHeader icon={<AccountTreeRoundedIcon />} tone="green">
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 800 }}>{planId ? 'متابعة إنشاء الخطة الدراسية' : 'إنشاء خطة دراسية جديدة'}</Typography>
           <Typography color="text.secondary">
@@ -196,7 +198,7 @@ export default function StudyPlanWizardPage() {
           </Typography>
         </Box>
         <Button onClick={() => navigate('/supervisor/study-plan')}>خروج</Button>
-      </Stack>
+      </PageHeader>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
         {/* شريط الخطوات: خطوط الوصل بخصائص منطقية (تعمل صحيحًا مع الاتجاه من اليمين لليسار) وبلا خط زائد بعد الخطوة الأخيرة */}

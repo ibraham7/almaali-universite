@@ -1,3 +1,5 @@
+import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -61,10 +63,13 @@ export default function StudentRequestsPage() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h5" sx={{ fontWeight: 800 }}>طلباتي</Typography>
+      <PageHeader icon={<AssignmentRoundedIcon />} tone="green" sx={{ mb: 0 }}>
+        <Box>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>طلباتي</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: 13.5 }}>قدّم طلبات الخدمات الطلابية وتابع حالتها من هنا.</Typography>
+        </Box>
         <Button variant="contained" disabled={config?.onlineSubmissionEnabled === false} onClick={() => { setDialogError(''); setCreating(true); }}>طلب جديد</Button>
-      </Stack>
+      </PageHeader>
       {config?.onlineSubmissionEnabled === false && <Alert severity="warning">تقديم الطلبات إلكترونياً متوقف مؤقتاً. راجع دائرة شؤون الطلاب مباشرة.</Alert>}
       {services.some((item) => item.code === 'REGISTRATION_COMPLETION') && !rows.some((row) => row.service.code === 'REGISTRATION_COMPLETION') && (
         <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { const target = services.find((item) => item.code === 'REGISTRATION_COMPLETION'); if (target) { setServiceId(target.id); setSubject(target.nameAr); setDialogError(''); setCreating(true); } }}>إكمال التسجيل</Button>}>

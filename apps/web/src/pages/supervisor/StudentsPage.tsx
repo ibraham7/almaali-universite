@@ -1,3 +1,5 @@
+import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
     Alert,
     Box,
@@ -400,7 +402,7 @@ export default function StudentsPage() {
 
     return (
         <Box>
-            <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            <PageHeader icon={<GroupsRoundedIcon />} tone="green">
               <Box>
                 <Typography
                     variant="h4"
@@ -429,7 +431,7 @@ export default function StudentsPage() {
                 <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" onClick={() => setImportOpen(true)}>استيراد Excel</Button>
                 <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="contained" onClick={() => { setEditingStudent(null); setFormOpen(true); }}>إضافة طالب</Button>
               </Stack>}
-            </Box>
+            </PageHeader>
 
             {error && (
                 <Alert
