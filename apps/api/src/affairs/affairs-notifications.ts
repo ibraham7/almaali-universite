@@ -1,3 +1,5 @@
+import { publishLive } from '../notifications/live-notifications.js';
+
 // In-system notifications. The helpers write rows inside the same transaction as the action, so a notification
 // exists exactly when the action happened. Recipients read them through AffairsNotificationsService.
 
@@ -10,6 +12,8 @@ export async function notifyUsers(tx: any, userIds: (string | null | undefined)[
   await tx.affairsNotification.createMany({
     data: unique.map((userId) => ({ userId, kind: input.kind, title: input.title, body: input.body ?? null, requestId: input.requestId ?? null })),
   });
+  // بث لحظي يُسلَّم بعد نجاح المعاملة فقط (pg_notify).
+  await publishLive(tx, unique, input);
 }
 
 // Active unit managers; when none has been named yet, the system admins, so a request never waits unseen.
