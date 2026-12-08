@@ -1,3 +1,5 @@
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { PageHeader } from '../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Alert, Box, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
 import { getMfaStatus, mfaBegin, mfaConfirm, mfaDisable, mfaRecoveryCodes, type MfaEnrollment, type MfaStatus } from '../api/auth';
@@ -38,8 +40,10 @@ export default function SecurityPage() {
 
   return (
     <Box sx={{ maxWidth: 560 }}>
-      <Typography variant="h5" sx={{ mb: 0.5 }}>الأمان</Typography>
-      <Typography color="text.secondary" sx={{ mb: 3, fontSize: 14 }}>حماية حسابك بخطوة تحقق ثانية من هاتفك.</Typography>
+      <PageHeader icon={<LockOutlinedIcon />} tone="gold"><Box>
+        <Typography variant="h5">الأمان</Typography>
+        <Typography color="text.secondary" sx={{ fontSize: 14 }}>حماية حسابك بخطوة تحقق ثانية من هاتفك.</Typography>
+      </Box></PageHeader>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>

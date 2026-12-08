@@ -1,3 +1,5 @@
+import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -460,16 +462,7 @@ export default function CoursesPage() {
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          justifyContent: 'space-between',
-          alignItems: { xs: 'stretch', sm: 'center' },
-          gap: 2,
-          mb: 3,
-        }}
-      >
+      <PageHeader icon={<MenuBookRoundedIcon />} tone="blue">
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>
             المقررات الدراسية
@@ -485,7 +478,7 @@ export default function CoursesPage() {
             إضافة مقرر
           </Button>
         </Stack>
-      </Box>
+      </PageHeader>
 
       {importOpen && <CourseImportDialog onClose={() => setImportOpen(false)} onImported={() => void loadData()} />}
 

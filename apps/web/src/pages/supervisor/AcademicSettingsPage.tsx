@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography,
@@ -100,14 +101,13 @@ export default function AcademicSettingsPage({ section = 'settings' }: { section
 
   return (
     <Stack spacing={2}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-        <TuneRoundedIcon color="primary" />
+      <PageHeader icon={<TuneRoundedIcon />} tone="blue">
         <Box sx={{ flex: 1, minWidth: 240 }}>
           <Typography variant="h5" sx={{ fontWeight: 800 }}>{decisions ? 'القرارات والاعتمادات' : 'الإعدادات الأكاديمية'}</Typography>
           <Typography variant="body2" color="text.secondary">المكان المركزي لقواعد النظام الأكاديمي: نسبة النجاح، العبء الدراسي، الدوام، الانسحاب، الإعادة، التخرج وغيرها.</Typography>
         </Box>
         <Chip color={pending ? 'warning' : 'success'} label={pending ? `${pending} إعداداً بانتظار تحديد القيمة` : 'كل الإعدادات محددة'} />
-      </Box>
+      </PageHeader>
 
       {!canEdit && <Alert severity="info">الاطلاع فقط.</Alert>}
       <Alert severity="info" sx={{ '& .MuiAlert-message': { width: '100%' } }}>

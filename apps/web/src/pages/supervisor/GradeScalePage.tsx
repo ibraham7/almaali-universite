@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -392,61 +393,37 @@ export default function GradeScalePage() {
         width: '100%',
       }}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: 'center',
-          mb: 0.7,
-        }}
-      >
-        <GradingRoundedIcon
+      <PageHeader icon={<GradingRoundedIcon />} tone="gold">
+        <Box>
+        <Typography
+          variant="h4" component="h1"
           sx={{
+            fontSize: {
+              xs: 22,
+              md: 26,
+            },
+            fontWeight: 700,
             color:
-              universityColors.goldDark,
+              universityColors.navyDark,
           }}
-        />
+        >
+          سلم الدرجات
+        </Typography>
 
         <Typography
           sx={{
-            fontSize: 12,
-            fontWeight: 600,
+            mt: 0.7,
+            fontSize: 12.5,
             color:
-              universityColors.goldDark,
+              universityColors.textSecondary,
           }}
         >
-          النتائج والمعدل
+          حدد نطاقات الدرجات ونقاط
+          المعدل وحالة النجاح. لا يفترض
+          النظام مقياس 4 أو 5 من تلقاء نفسه.
         </Typography>
-      </Stack>
-
-      <Typography
-        component="h1"
-        sx={{
-          fontSize: {
-            xs: 22,
-            md: 26,
-          },
-          fontWeight: 700,
-          color:
-            universityColors.navyDark,
-        }}
-      >
-        سلم الدرجات
-      </Typography>
-
-      <Typography
-        sx={{
-          mt: 0.7,
-          mb: 3,
-          fontSize: 12.5,
-          color:
-            universityColors.textSecondary,
-        }}
-      >
-        حدد نطاقات الدرجات ونقاط
-        المعدل وحالة النجاح. لا يفترض
-        النظام مقياس 4 أو 5 من تلقاء نفسه.
-      </Typography>
+        </Box>
+      </PageHeader>
 
       {error && (
         <Alert

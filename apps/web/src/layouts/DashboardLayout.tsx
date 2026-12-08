@@ -377,6 +377,12 @@ const DASHBOARD_TITLES: Record<string, string> = {
   ACADEMIC_AFFAIRS: 'لوحة الشؤون العلمية والأكاديمية',
 };
 
+// صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).
+const OFF_MENU_TITLES: Array<[string, string]> = [
+  ['/grade-scale', 'سلم الدرجات'],
+  ['/results/import', 'استيراد النتائج'],
+];
+
 function getPageTitle(
   pathname: string,
 ) {
@@ -401,6 +407,7 @@ function getPageTitle(
 
   return (
     item?.label ??
+    OFF_MENU_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ??
     'نظام إدارة الجامعة'
   );
 }

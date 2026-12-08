@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, ButtonBase, Paper, Skeleton, Typography } from '@mui/material';
+import { Box, ButtonBase, Paper, Skeleton, Typography, type SxProps, type Theme } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
@@ -55,6 +55,34 @@ export function WelcomeBanner({ title, description, icon }: { title: string; des
           }}
         />
       )}
+    </Paper>
+  );
+}
+
+/* ---------------- رأس الصفحة ---------------- */
+
+// رأس موحّد لصفحات النظام: أيقونة الصفحة + خط ذهبي + (العنوان والوصف كما تكتبهما الصفحة) + أزرار الإجراءات.
+// الأبناء: العنصر الأول كتلة العنوان، وما بعده أزرار الإجراءات (تنزل لسطر مستقل على الجوال).
+export function PageHeader({ icon, tone = 'navy', children, sx }: { icon: ReactNode; tone?: Tone; children: ReactNode; sx?: SxProps<Theme> }) {
+  const t = TONES[tone];
+  return (
+    <Paper
+      elevation={0}
+      sx={[{
+        display: 'grid', alignItems: 'center', columnGap: { xs: 1.5, md: 2 }, rowGap: 1.5,
+        gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', md: 'auto minmax(0, 1fr) auto' },
+        p: { xs: 2, md: 2.5 }, mb: { xs: 2, md: 3 }, borderRadius: '16px',
+        border: `1px solid ${universityColors.border}`, boxShadow: cardShadow,
+        background: 'linear-gradient(270deg, #FFFFFF 0%, #F6F8FB 60%, #EEF2F7 100%)',
+        '& > :nth-of-type(n+3)': { gridColumn: { xs: '1 / -1', md: 'auto' }, justifySelf: { xs: 'stretch', md: 'end' } },
+        '& .MuiTypography-h4, & .MuiTypography-h5': { fontSize: { xs: 19, md: 23 }, fontWeight: 800, lineHeight: 1.45, color: universityColors.navyDark, mb: 0.4 },
+      }, ...(Array.isArray(sx) ? sx : [sx])]}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, md: 1.75 }, alignSelf: 'stretch' }}>
+        <Box sx={{ width: { xs: 42, md: 50 }, height: { xs: 42, md: 50 }, borderRadius: '12px', display: 'grid', placeItems: 'center', bgcolor: t.soft, color: t.main, '& svg': { fontSize: { xs: 24, md: 28 } } }}>{icon}</Box>
+        <Box sx={{ width: 3, alignSelf: 'stretch', minHeight: 36, borderRadius: '2px', bgcolor: universityColors.gold }} />
+      </Box>
+      {children}
     </Paper>
   );
 }

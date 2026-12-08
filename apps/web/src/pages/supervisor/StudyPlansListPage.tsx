@@ -1,3 +1,5 @@
+import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -105,7 +107,7 @@ export default function StudyPlansListPage() {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' }, mb: 2 }}>
+      <PageHeader icon={<AccountTreeRoundedIcon />} tone="green">
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 800 }}>الخطط الدراسية</Typography>
           <Typography color="text.secondary">كل خطة بإصداراتها ودفعتها وحالتها. المعتمدة مقفلة، وأي تعديل يكون بإصدار جديد لا يؤثر على طلابها.</Typography>
@@ -114,7 +116,7 @@ export default function StudyPlansListPage() {
           <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/manage')}>إدارة المقررات والمتطلبات</Button>
           <Button variant="contained" onClick={() => navigate('/supervisor/study-plan/new')}>إنشاء خطة جديدة</Button>
         </Stack>}
-      </Stack>
+      </PageHeader>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}

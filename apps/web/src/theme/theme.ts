@@ -224,6 +224,49 @@ export const theme = createTheme({
         root: {
           backgroundImage: 'none',
         },
+        // اللوحات المحددة (outlined): زوايا وحدود متناسقة مع البطاقات
+        outlined: {
+          borderRadius: 14,
+          borderColor: universityColors.border,
+        },
+      },
+    },
+
+    MuiTableRow: {
+      styleOverrides: {
+        root: {
+          '&.MuiTableRow-hover:hover': { backgroundColor: '#F7F9FC' },
+        },
+      },
+    },
+
+    // التبويبات: مؤشر ذهبي والتبويب النشط بالكحلي
+    MuiTabs: {
+      styleOverrides: {
+        indicator: { height: 3, borderRadius: 3, backgroundColor: universityColors.gold },
+      },
+    },
+
+    MuiTab: {
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+          minHeight: 46,
+          color: universityColors.textSecondary,
+          '&.Mui-selected': { color: universityColors.navyDark, fontWeight: 800 },
+        },
+      },
+    },
+
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: {
+          fontSize: 18,
+          fontWeight: 800,
+          color: universityColors.navyDark,
+          borderBottom: `1px solid ${universityColors.border}`,
+          marginBottom: 12,
+        },
       },
     },
 
@@ -348,9 +391,10 @@ export const theme = createTheme({
 
         head: {
           fontSize: 12.5,
-          fontWeight: 700,
+          fontWeight: 800,
           color: universityColors.navyDark,
-          backgroundColor: '#F7F9FB',
+          backgroundColor: '#F1F5F9',
+          borderBottom: `1px solid ${universityColors.border}`,
         },
 
         body: {

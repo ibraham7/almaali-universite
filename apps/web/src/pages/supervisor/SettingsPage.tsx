@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
     Alert,
     Box,
@@ -441,65 +442,11 @@ export default function SettingsPage() {
                 width: '100%',
             }}
         >
-            <Box
-                sx={{
-                    mb: 3,
-
-                    display: 'flex',
-
-                    justifyContent:
-                        'space-between',
-
-                    alignItems: {
-                        xs: 'flex-start',
-
-                        md: 'center',
-                    },
-
-                    flexDirection: {
-                        xs: 'column',
-
-                        md: 'row',
-                    },
-
-                    gap: 2,
-                }}
-            >
+            <PageHeader icon={<SettingsRoundedIcon />} tone="gold">
                 <Box>
-                    <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{
-                            alignItems:
-                                'center',
-
-                            mb: 0.7,
-                        }}
-                    >
-                        <SettingsRoundedIcon
-                            sx={{
-                                fontSize: 20,
-
-                                color:
-                                    universityColors.goldDark,
-                            }}
-                        />
-
-                        <Typography
-                            sx={{
-                                fontSize: 12,
-
-                                fontWeight: 600,
-
-                                color:
-                                    universityColors.goldDark,
-                            }}
-                        >
-                            إدارة النظام
-                        </Typography>
-                    </Stack>
 
                     <Typography
+                        variant="h4"
                         component="h1"
                         sx={{
                             fontSize: {
@@ -580,7 +527,7 @@ export default function SettingsPage() {
                             : 'حفظ الإعدادات'}
                     </Button>
                 </Stack>
-            </Box>
+            </PageHeader>
 
             {error && (
                 <Alert
