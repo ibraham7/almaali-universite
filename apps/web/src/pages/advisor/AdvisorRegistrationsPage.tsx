@@ -1,3 +1,5 @@
+import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
   Alert,
   Box,
@@ -238,16 +240,7 @@ export default function AdvisorRegistrationsPage() {
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: { xs: 'stretch', md: 'center' },
-          flexDirection: { xs: 'column', md: 'row' },
-          gap: 2,
-          mb: 4,
-        }}
-      >
+      <PageHeader icon={<AssignmentTurnedInRoundedIcon />} tone="blue">
         <Box>
           <Typography variant="h4">طلبات تسجيل الطلاب</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
@@ -265,7 +258,7 @@ export default function AdvisorRegistrationsPage() {
             تحديث
           </Button>
         </Stack>
-      </Box>
+      </PageHeader>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}

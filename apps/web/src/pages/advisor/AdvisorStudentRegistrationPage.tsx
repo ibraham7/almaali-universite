@@ -1,3 +1,5 @@
+import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Card, CardContent, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -85,8 +87,10 @@ export default function AdvisorStudentRegistrationPage() {
   }
 
   return <Box>
-    <Typography variant="h4" sx={{ mb: 1 }}>تسجيل مواد لطالب</Typography>
-    <Typography color="text.secondary" sx={{ mb: 3 }}>ابحث بالرقم الجامعي، ثم اختر مواد فصل واحد. عند الحفظ تُضاف مباشرةً ويُؤكد التسجيل بعد اجتياز قيود النظام.</Typography>
+    <PageHeader icon={<HowToRegRoundedIcon />} tone="blue"><Box>
+      <Typography variant="h4">تسجيل مواد لطالب</Typography>
+      <Typography color="text.secondary">ابحث بالرقم الجامعي، ثم اختر مواد فصل واحد. عند الحفظ تُضاف مباشرةً ويُؤكد التسجيل بعد اجتياز قيود النظام.</Typography>
+    </Box></PageHeader>
     <Card sx={{ mb: 3 }}><CardContent component="form" onSubmit={searchStudent}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
         <TextField fullWidth label="الرقم الجامعي" value={universityId} onChange={(event) => setUniversityId(event.target.value)} required />

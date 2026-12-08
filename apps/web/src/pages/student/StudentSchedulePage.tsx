@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import {
     Alert,
     Box,
@@ -341,23 +342,7 @@ export default function StudentSchedulePage() {
 
     return (
         <Box>
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: {
-                        xs: 'column',
-                        md: 'row',
-                    },
-                    alignItems: {
-                        xs: 'stretch',
-                        md: 'center',
-                    },
-                    justifyContent:
-                        'space-between',
-                    gap: 2,
-                    mb: 3,
-                }}
-            >
+            <PageHeader icon={<CalendarMonthRoundedIcon />} tone="gold">
                 <Box>
                     <Typography
                         variant="h4"
@@ -400,7 +385,7 @@ export default function StudentSchedulePage() {
                         }}
                     />
                 )}
-            </Box>
+            </PageHeader>
 
             {error && (
                 <Alert
