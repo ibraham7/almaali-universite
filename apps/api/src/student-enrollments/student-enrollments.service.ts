@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { LINKS, notifyAfter, studentLabel } from '../notifications/notify.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateStudentEnrollmentDto } from './dto/create-student-enrollment.dto.js';
 import { AddEnrollmentItemDto } from './dto/add-enrollment-item.dto.js';
@@ -1273,6 +1274,14 @@ export class StudentEnrollmentsService {
         }),
       });
 
+      // المرشد صاحب الموافقة: يصله طلب التسجيل لحظة إرساله.
+      await notifyAfter(this.prisma, [existingApproval?.advisorId ?? advisorId], {
+        kind: 'REGISTRATION_PENDING',
+        title: 'طلب تسجيل بانتظار موافقتك',
+        body: `${studentLabel(enrollment.student)} — ${enrollment.items.length} مادة`,
+        link: LINKS.advisorRegistrations,
+      });
+
       return pendingEnrollment;
     }
 
@@ -1310,6 +1319,17 @@ export class StudentEnrollmentsService {
         advisorApprovalRequired: false,
       }),
     });
+
+    // ثبّته غير الطالب (المرشد بالتسجيل المباشر أو المسجّل): نُعلم الطالب.
+    const confirmedBy = actorUserId ?? userId;
+    if (confirmedBy && confirmedBy !== enrollment.student.userId) {
+      await notifyAfter(this.prisma, [enrollment.student.userId], {
+        kind: 'REGISTRATION_CONFIRMED',
+        title: 'تم تثبيت تسجيلك',
+        body: `${enrollment.items.length} مادة مسجلة لهذا الفصل.`,
+        link: LINKS.studentRegistration,
+      });
+    }
 
     return confirmedEnrollment;
   }
@@ -1439,6 +1459,20 @@ export class StudentEnrollmentsService {
         reason,
       }),
     });
+
+    // حذفها المرشد أو المسجّل نيابة عن الطالب: نُعلم الطالب.
+    const droppedBy = actorUserId ?? userId;
+    if (droppedBy && droppedBy !== item.enrollment.student.userId) {
+      await notifyAfter(this.prisma, [item.enrollment.student.userId], async () => {
+        const course = await this.prisma.course.findUnique({ where: { id: item.courseId }, select: { nameAr: true, code: true } });
+        return {
+          kind: 'REGISTRATION_COURSE_DROPPED',
+          title: 'حُذفت مادة من تسجيلك',
+          body: [course ? `${course.nameAr} (${course.code})` : null, reason].filter(Boolean).join(' — ') || null,
+          link: LINKS.studentRegistration,
+        };
+      });
+    }
 
     return {
       success: true,

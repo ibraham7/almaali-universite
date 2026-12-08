@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { LINKS, notifyAfter, studentLabel } from '../notifications/notify.js';
+
+const preview = (text: string) => (text.length > 140 ? `${text.slice(0, 140)}…` : text);
 
 @Injectable()
 export class EnrollmentMessagesService {
@@ -108,7 +111,7 @@ export class EnrollmentMessagesService {
   ) {
     const enrollment = await this.getStudentEnrollmentByUserId(userId);
 
-    return this.prisma.enrollmentMessage.create({
+    const created = await this.prisma.enrollmentMessage.create({
       data: {
         enrollmentId: enrollment.id,
         senderUserId: userId,
@@ -116,6 +119,15 @@ export class EnrollmentMessagesService {
         message: this.normalizeMessage(message),
       },
     });
+
+    // المرشد صاحب طلب التسجيل يصله إشعار بالرسالة.
+    const approval = await this.prisma.advisorApproval.findFirst({ where: { enrollmentId: enrollment.id }, orderBy: { createdAt: 'desc' }, select: { advisorId: true } });
+    await notifyAfter(this.prisma, [approval?.advisorId], async () => {
+      const student = await this.prisma.student.findFirst({ where: { userId }, select: { fullName: true, firstName: true, middleName: true, familyName: true, universityId: true } });
+      return { kind: 'ENROLLMENT_MESSAGE', title: `رسالة جديدة من ${studentLabel(student)}`, body: preview(created.message), link: LINKS.advisorRegistrations };
+    });
+
+    return created;
   }
 
   async getForAdvisor(
@@ -147,7 +159,7 @@ export class EnrollmentMessagesService {
       advisorId,
     );
 
-    return this.prisma.enrollmentMessage.create({
+    const created = await this.prisma.enrollmentMessage.create({
       data: {
         enrollmentId,
         senderUserId: advisorId,
@@ -155,5 +167,11 @@ export class EnrollmentMessagesService {
         message: this.normalizeMessage(message),
       },
     });
+
+    // الطالب صاحب التسجيل يصله إشعار برسالة مرشده.
+    const enrollment = await this.prisma.studentEnrollment.findUnique({ where: { id: enrollmentId }, select: { student: { select: { userId: true } } } });
+    await notifyAfter(this.prisma, [enrollment?.student.userId], { kind: 'ENROLLMENT_MESSAGE', title: 'رسالة جديدة من مرشدك الأكاديمي', body: preview(created.message), link: LINKS.studentRegistration });
+
+    return created;
   }
 }

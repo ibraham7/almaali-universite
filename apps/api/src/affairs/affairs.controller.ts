@@ -139,20 +139,20 @@ export class AffairsController {
   me(@Req() req: AuthenticatedRequest) { return this.affairs.me(req.user); }
 
   // ----- notifications (everyone reads only their own) -----
-  @Get('notifications') @Roles('STUDENT', 'ADVISOR', ...STAFF)
+  @Get('notifications') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
   listNotifications(@Query() query: ListNotificationsQueryDto, @Req() req: AuthenticatedRequest) { return this.notifications.list(req.user, query.unread === 'true', query.page ?? 1); }
 
   // بث لحظي (SSE) لإشعارات المستخدم نفسه. التوثيق بنفس ترويسة Authorization (بلا توكن في الرابط).
-  @Get('notifications/stream') @Roles('STUDENT', 'ADVISOR', ...STAFF) @SkipThrottle()
+  @Get('notifications/stream') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF) @SkipThrottle()
   notificationsStream(@Req() req: AuthenticatedRequest, @Res() res: Response) { this.hub.attach(req.user.id, req, res); }
 
-  @Get('notifications/unread-count') @Roles('STUDENT', 'ADVISOR', ...STAFF)
+  @Get('notifications/unread-count') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
   unreadCount(@Req() req: AuthenticatedRequest) { return this.notifications.unreadCount(req.user); }
 
-  @Post('notifications/read-all') @Roles('STUDENT', 'ADVISOR', ...STAFF)
+  @Post('notifications/read-all') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
   readAll(@Req() req: AuthenticatedRequest) { return this.notifications.markAllRead(req.user); }
 
-  @Post('notifications/:id/read') @Roles('STUDENT', 'ADVISOR', ...STAFF)
+  @Post('notifications/:id/read') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
   readOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.notifications.markRead(id, req.user); }
 
   // ----- reports -----

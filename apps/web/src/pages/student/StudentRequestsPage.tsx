@@ -11,6 +11,7 @@ import { checkUpload, errorText, formatDate } from '../affairs/affairsUi';
 import AttachmentsPanel from '../affairs/AttachmentsPanel';
 import { DOCUMENT_STATUS_LABEL } from '../affairs/affairsUi';
 import { StatusChip, Timeline } from '../affairs/AffairsBits';
+import { useLiveRefresh } from '../../api/liveNotifications';
 
 export default function StudentRequestsPage() {
   const [rows, setRows] = useState<StudentMyRequest[]>([]);
@@ -32,6 +33,7 @@ export default function StudentRequestsPage() {
   const load = useCallback(() => getMyAffairsRequests()
     .then((list) => { setRows(list); setError(''); })
     .catch((cause) => setError(errorText(cause, 'تعذر تحميل طلباتك.'))), []);
+  useLiveRefresh(load, (kind) => kind.startsWith('REQUEST_') || kind.startsWith('DOCUMENT_'));
   useEffect(() => { void load(); getMyAffairsServices().then(setServices).catch(() => undefined); getMyAffairsConfig().then(setConfig).catch(() => undefined); }, [load]);
   useEffect(() => {
     if (!wanted) return;

@@ -31,6 +31,7 @@ import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { useLiveRefresh } from '../../api/liveNotifications';
 
 import {
   advisorAddRegistrationCourse,
@@ -102,6 +103,8 @@ export default function AdvisorRegistrationsPage() {
       setLoading(false);
     }
   }, []);
+
+  useLiveRefresh(loadData, (kind) => kind === 'REGISTRATION_PENDING');
 
   useEffect(() => {
     void loadData();

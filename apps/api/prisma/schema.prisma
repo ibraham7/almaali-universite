@@ -1089,6 +1089,8 @@ model AffairsNotification {
   title     String
   body      String?
   requestId String?
+  // صفحة الإشعار لغير طلبات الشؤون (التسجيل، الرسائل، التذاكر، القرارات)
+  link      String?
   isRead    Boolean   @default(false)
   readAt    DateTime?
   createdAt DateTime  @default(now())

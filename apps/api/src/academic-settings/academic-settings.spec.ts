@@ -109,8 +109,10 @@ function approvalHarness(opts: { approverRole?: string; proposal?: Partial<Recor
     academicSettingProposal: { updateMany: vi.fn(async () => ({ count: 1 })), update: vi.fn(async () => ({})) },
     academicSettingValue: { create: vi.fn(async ({ data }: { data: unknown }) => { created.push(data); return { id: 'v1' }; }) },
     auditLog: { create: vi.fn(async () => ({})) },
+    affairsNotification: { createMany: vi.fn(async () => ({ count: 1 })) },
   };
   const prisma = {
+    affairsNotification: { createMany: vi.fn(async () => ({ count: 1 })) },
     academicSettingProposal: { findUnique: vi.fn(async () => proposal), updateMany: vi.fn(async () => ({ count: 1 })), update: vi.fn(async () => ({})) },
     user: { findFirst: vi.fn(async () => ({ id: 'target', role: { code: 'SYSTEM_ADMIN' } })) },
     academicApprovalRule: { findUnique: vi.fn(async () => (opts.approverRole ? { approverRole: opts.approverRole } : null)) },
@@ -151,6 +153,9 @@ describe('settings approval workflow', () => {
     await expect(no.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, false, '')).rejects.toThrow('سبب الرفض');
     await expect(no.svc.decide('p1', { id: 'admin', role: 'SYSTEM_ADMIN' }, false, 'غير مناسب')).resolves.toMatchObject({ status: 'REJECTED' });
     expect(no.tx.academicSettingValue.create).not.toHaveBeenCalled();
+    // صاحب الاقتراح يُبلَّغ بالاعتماد (داخل المعاملة) وبالرفض
+    expect(ok.tx.affairsNotification.createMany.mock.calls[0][0].data).toEqual([expect.objectContaining({ userId: 'proposer', kind: 'DECISION_APPROVED', link: '/academic-decisions' })]);
+    expect(no.prisma.affairsNotification.createMany.mock.calls[0][0].data).toEqual([expect.objectContaining({ userId: 'proposer', kind: 'DECISION_REJECTED' })]);
   });
 
   it('cannot decide twice, and an expired effective date blocks approval', async () => {

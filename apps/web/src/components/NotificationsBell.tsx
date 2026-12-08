@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, AlertTitle, Badge, Box, Button, Divider, IconButton, Popover, Portal, Snackbar, Stack, Tooltip, Typography } from '@mui/material';
 import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead, type NotificationItem } from '../api/affairs';
-import { useLiveNotifications, type LiveNotification } from '../api/liveNotifications';
+import { announceLiveNotification, useLiveNotifications, type LiveNotification } from '../api/liveNotifications';
 import { universityColors } from '../theme/theme';
 
 const POLL_MS = 60_000;
@@ -33,6 +33,7 @@ export default function NotificationsBell({ role }: { role: string }) {
   const menuOpen = Boolean(anchor);
   const onLive = useCallback((item: LiveNotification) => {
     setToast(item);
+    announceLiveNotification(item);
     if (menuOpen) void loadList(); else void refreshCount();
   }, [menuOpen, loadList, refreshCount]);
   const live = useLiveNotifications(onLive);
@@ -51,6 +52,8 @@ export default function NotificationsBell({ role }: { role: string }) {
   }
 
   const requestPath = (requestId: string) => (role === 'STUDENT' ? `/student/requests?open=${requestId}` : role === 'ADVISOR' ? `/advisor/affairs?request=${requestId}` : `/affairs?tab=requests&open=${requestId}`);
+  // وجهة الإشعار: طلب شؤون (حسب الدور)، أو صفحة الوحدة المرسلة (التسجيل، الرسائل، التذاكر، القرارات).
+  const targetOf = (item: { requestId?: string | null; link?: string | null }) => (item.requestId ? requestPath(item.requestId) : item.link && item.link.startsWith('/') ? item.link : null);
 
   function go(item: NotificationItem) {
     if (!item.isRead) {
@@ -58,7 +61,8 @@ export default function NotificationsBell({ role }: { role: string }) {
       setItems((list) => list.map((x) => (x.id === item.id ? { ...x, isRead: true } : x)));
     }
     setAnchor(null);
-    if (item.requestId) navigate(requestPath(item.requestId));
+    const target = targetOf(item);
+    if (target) navigate(target);
   }
 
   async function readAll() {
@@ -105,7 +109,7 @@ export default function NotificationsBell({ role }: { role: string }) {
         <Alert
           severity="info" variant="filled" onClose={() => setToast(null)} role="status"
           sx={{ width: 340, maxWidth: '92vw', bgcolor: universityColors.navy, '& .MuiAlert-icon': { color: universityColors.gold } }}
-          action={toast?.requestId ? <Button color="inherit" size="small" onClick={() => { const id = toast.requestId!; setToast(null); navigate(requestPath(id)); }}>عرض</Button> : undefined}
+          action={toast && targetOf(toast) ? <Button color="inherit" size="small" onClick={() => { const target = targetOf(toast)!; setToast(null); navigate(target); }}>عرض</Button> : undefined}
         >
           <AlertTitle sx={{ fontWeight: 800, mb: toast?.body ? 0.25 : 0 }}>{toast?.title}</AlertTitle>
           {toast?.body}

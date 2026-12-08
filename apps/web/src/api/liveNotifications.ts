@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 const MIN_RETRY_MS = 3_000;
 const MAX_RETRY_MS = 60_000;
 
-export interface LiveNotification { kind: string; title: string; body?: string | null; requestId?: string | null }
+export interface LiveNotification { kind: string; title: string; body?: string | null; requestId?: string | null; link?: string | null }
 
 // يقرأ أحداث SSE من نص متدفق: الحدث ينتهي بسطر فارغ، وأسطره «event:» و«data:».
 function parseEvents(buffer: string): { events: { event: string; data: string }[]; rest: string } {
@@ -85,4 +85,26 @@ export function useLiveNotifications(onNotification: (item: LiveNotification) =>
   }, []);
 
   return connected;
+}
+
+// يبثّه الجرس داخل الصفحة عند كل إشعار لحظي، فتحدّث الصفحة المفتوحة بياناتها بلا إعادة تحميل.
+export const LIVE_NOTIFICATION_EVENT = 'almaali:live-notification';
+
+export function announceLiveNotification(item: LiveNotification) {
+  window.dispatchEvent(new CustomEvent<LiveNotification>(LIVE_NOTIFICATION_EVENT, { detail: item }));
+}
+
+// تحدّث الصفحة بياناتها عند وصول إشعار يخصها (حسب نوعه).
+export function useLiveRefresh(reload: () => unknown, kinds: (kind: string) => boolean) {
+  const reloadRef = useRef(reload);
+  const kindsRef = useRef(kinds);
+  useEffect(() => { reloadRef.current = reload; kindsRef.current = kinds; }, [reload, kinds]);
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const kind = (event as CustomEvent<LiveNotification>).detail?.kind;
+      if (kind && kindsRef.current(kind)) void reloadRef.current();
+    };
+    window.addEventListener(LIVE_NOTIFICATION_EVENT, listener);
+    return () => window.removeEventListener(LIVE_NOTIFICATION_EVENT, listener);
+  }, []);
 }

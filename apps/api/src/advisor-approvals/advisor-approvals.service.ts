@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { LINKS, notifyAfter, notifyUsers } from '../notifications/notify.js';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service.js';
 import { UpdateAdvisorApprovalDto } from './dto/update-advisor-approval.dto.js';
 
@@ -401,6 +402,11 @@ export class AdvisorApprovalsService {
         },
       });
 
+      await notifyAfter(this.prisma, [approval.enrollment.student.userId], async () => {
+        const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { nameAr: true, code: true } });
+        return { kind: 'REGISTRATION_COURSE_ADDED', title: 'أضاف مرشدك مادة إلى تسجيلك', body: course ? `${course.nameAr} (${course.code})` : null, link: LINKS.studentRegistration };
+      });
+
       return this.findOneForAdvisor(approvalId, advisorId);
     } finally {
       await this.prisma.studentEnrollment.updateMany({
@@ -551,6 +557,13 @@ export class AdvisorApprovalsService {
           }),
         },
       });
+
+      await notifyUsers(tx, [approval.enrollment.student.userId], {
+        kind: 'REGISTRATION_CANCELLED',
+        title: 'ألغى مرشدك تسجيلك',
+        body: note?.trim() || null,
+        link: LINKS.studentRegistration,
+      });
     });
 
     return this.findOneForAdvisor(approvalId, advisorId);
@@ -632,6 +645,10 @@ export class AdvisorApprovalsService {
           }),
         },
       });
+
+      await notifyUsers(tx, [approval.enrollment.student.userId], dto.status === 'APPROVED'
+        ? { kind: 'REGISTRATION_APPROVED', title: 'وافق مرشدك على تسجيلك', body: note, link: LINKS.studentRegistration }
+        : { kind: 'REGISTRATION_REJECTED', title: 'رفض مرشدك تسجيلك', body: note, link: LINKS.studentRegistration });
     });
 
     return this.findOneForAdvisor(approvalId, advisorId);

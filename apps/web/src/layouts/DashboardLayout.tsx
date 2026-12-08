@@ -958,7 +958,7 @@ export default function DashboardLayout() {
               </Box>
             </Box>
 
-            {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR'].includes(userRole) && <NotificationsBell role={userRole} />}
+            {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR', 'ACADEMIC_AFFAIRS'].includes(userRole) && <NotificationsBell role={userRole} />}
 
             <Tooltip title="تسجيل الخروج">
               <IconButton

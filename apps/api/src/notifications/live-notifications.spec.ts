@@ -39,7 +39,7 @@ describe('live notifications', () => {
     await publishLive(tx, [], { kind: 'X', title: 't' });
     await publishLive({}, ['a'], { kind: 'X', title: 't' });
     expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
-    expect(liveMessages(['a'], { kind: 'X', title: 't' })).toEqual([{ u: ['a'], n: { kind: 'X', title: 't', body: null, requestId: null } }]);
+    expect(liveMessages(['a'], { kind: 'X', title: 't' })).toEqual([{ u: ['a'], n: { kind: 'X', title: 't', body: null, requestId: null, link: null } }]);
   });
 
   it('notifyUsers writes the rows first, then publishes to the same recipients', async () => {
