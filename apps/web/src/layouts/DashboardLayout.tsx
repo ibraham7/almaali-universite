@@ -119,22 +119,26 @@ const AFFAIRS_SECTION_ICON: Record<string, ReactNode> = {
 };
 
 // ثلاثة مستويات بصرية موحّدة: مجموعة (١) ← صفحة (٢) ← قسم فرعي (٣). التمييز بخلفية هادئة ولون الأيقونة، بلا خطوط جانبية.
-const NAV_ACTIVE_BG = 'rgba(213,170,85,0.16)';
-const NAV_ACTIVE_BG_HOVER = 'rgba(213,170,85,0.22)';
 // البند النشط بالمستوى الرئيسي: خلفية ذهبية ممتلئة ونص أبيض (حسب النموذج المعتمد).
 const NAV_ACTIVE_FILL = `linear-gradient(270deg, ${universityColors.gold} 0%, #B8914A 100%)`;
 const NAV_HOVER_BG = 'rgba(255,255,255,0.06)';
-const navIconSx = (size: number, color: string) => ({ minWidth: size + 14, color, '& svg': { fontSize: size } });
+// عمود أيقونات موحّد لكل المستويات: الأيقونات والعناوين تبدأ من نفس الحافة اليمنى.
+const NAV_ICON_COL = 36;
+const NAV_ROW_PX = '10px';
+const navIconSx = (size: number, color: string) => ({ minWidth: NAV_ICON_COL, width: NAV_ICON_COL, justifyContent: 'center', mr: 0, ml: 1, color, '& svg': { fontSize: size } });
 // مستوى ٣: صف فرعي (أقسام شؤون الطلاب ولوحة الموقع).
 const subRowSx = (active: boolean) => ({
-  minHeight: 38, mb: 0.3, px: 1.25, borderRadius: '10px',
+  minHeight: 40, mb: 0.3, px: NAV_ROW_PX, borderRadius: '10px',
   color: active ? '#FFFFFF' : 'rgba(255,255,255,0.74)',
-  '&.Mui-selected': { bgcolor: NAV_ACTIVE_BG },
-  '&.Mui-selected:hover': { bgcolor: NAV_ACTIVE_BG_HOVER },
+  // البند النشط (أعمق مستوى فقط): نفس التعبئة الذهبية للمستوى الرئيسي حتى يتميز عن كل ما حوله.
+  '&.Mui-selected': { background: NAV_ACTIVE_FILL, boxShadow: '0 4px 14px rgba(0,0,0,0.18)' },
+  '&.Mui-selected:hover': { background: NAV_ACTIVE_FILL, filter: 'brightness(1.05)' },
   '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' },
 });
-const subTextSx = (active: boolean) => ({ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, color: active ? universityColors.gold : 'inherit', lineHeight: 1.5 } });
-const subIconColor = (active: boolean) => (active ? universityColors.gold : 'rgba(255,255,255,0.55)');
+const subTextSx = (active: boolean) => ({ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, color: active ? '#FFFFFF' : 'inherit', lineHeight: 1.5 } });
+const subIconColor = (active: boolean) => (active ? '#FFFFFF' : 'rgba(255,255,255,0.55)');
+// أب يحوي البند النشط (مجموعة أو قسم له فروع): نص وأيقونة ذهبية بلا تعبئة.
+const parentActiveColor = universityColors.gold;
 const SubDot = ({ active }: { active: boolean }) => <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: subIconColor(active), mx: 'auto' }} />;
 
 const navigationItems: NavigationItem[] = [
@@ -486,22 +490,18 @@ export default function DashboardLayout() {
       const firstOfGroup = Boolean(section.group) && SITE_ADMIN_SECTIONS[index - 1]?.group !== section.group;
       return (
         <Box key={section.id}>
-          {firstOfGroup && <Typography sx={{ px: 1.5, pt: 0.5, pb: 0.5, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{SITE_ADMIN_GROUP_LABEL}</Typography>}
+          {firstOfGroup && <Typography sx={{ px: NAV_ROW_PX, pt: 0.5, pb: 0.5, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{SITE_ADMIN_GROUP_LABEL}</Typography>}
           <ListItemButton
-            selected={active}
-            aria-current={active ? 'page' : undefined}
             aria-expanded={expanded}
             onClick={() => { if (active) { setSiteCollapsed((value) => !value); return; } setSiteCollapsed(false); handleNavigate(`/site-admin?tab=${section.id}`); }}
-            sx={{
-              ...subRowSx(active),
-            }}
+            sx={{ ...subRowSx(false), color: active ? parentActiveColor : 'rgba(255,255,255,0.74)' }}
           >
-            <ListItemIcon sx={navIconSx(19, subIconColor(active))}>{siteSectionIcon[section.id]}</ListItemIcon>
-            <ListItemText primary={section.label} sx={subTextSx(active)} />
+            <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{siteSectionIcon[section.id]}</ListItemIcon>
+            <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, lineHeight: 1.5 } }} />
             <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
           </ListItemButton>
           <Collapse in={expanded} timeout="auto" unmountOnExit>
-            <List disablePadding aria-label={section.label} sx={{ mr: 2.5, mb: 0.6 }}>
+            <List disablePadding aria-label={section.label} sx={{ mb: 0.6 }}>
               {section.subs.map((sub) => {
                 const subActive = currentSub.id === sub.id;
                 return (
@@ -562,14 +562,14 @@ export default function DashboardLayout() {
               <ListItemButton
                 onClick={() => setAffairsGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
-                sx={{ minHeight: 38, px: 1.25, borderRadius: '10px', color: hasActive ? universityColors.gold : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
+                sx={{ minHeight: 40, px: NAV_ROW_PX, borderRadius: '10px', color: hasActive ? universityColors.gold : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
               >
                 <ListItemIcon sx={navIconSx(19, hasActive ? universityColors.gold : 'rgba(255,255,255,0.7)')}>{AFFAIRS_GROUP_ICON[group.key]}</ListItemIcon>
                 <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: 700 } }} />
                 <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <List disablePadding aria-label={group.label} sx={{ mr: 2.5 }}>
+                <List disablePadding aria-label={group.label}>
                   {items.map((section) => sectionButton(section, true))}
                 </List>
               </Collapse>
@@ -605,7 +605,7 @@ export default function DashboardLayout() {
                 sx={{
                   minHeight: 44,
                   mb: 0.5,
-                  px: 1.5,
+                  px: NAV_ROW_PX,
                   borderRadius: '12px',
                   bgcolor: open ? 'rgba(255,255,255,0.05)' : 'transparent',
                   color: hasActive ? universityColors.gold : '#FFFFFF',
@@ -617,7 +617,7 @@ export default function DashboardLayout() {
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <Box sx={{ mr: 1.5 }}>{items.map(renderItem)}</Box>
+                <Box>{items.map(renderItem)}</Box>
               </Collapse>
             </Box>
           );
@@ -743,24 +743,27 @@ export default function DashboardLayout() {
                       item.path,
                     );
 
+              // صفحة لها أقسام فرعية (عدا «شؤون الطلاب» برئيسيتها): القسم الفرعي هو النشط، والصفحة الأم ذهبية بلا تعبئة.
+              const parentOfActive = selected && item.path !== '/affairs' && Boolean(subSectionsOf(item.path));
+              const filled = selected && !parentOfActive;
               const button = (
                 <ListItemButton
                   key={item.path}
-                  selected={selected}
-                  aria-current={selected ? 'page' : undefined}
+                  selected={filled}
+                  aria-current={filled ? 'page' : undefined}
                   onClick={() => handleNavigate(item.path)}
                   sx={{
                     minHeight: 46,
                     mb: 0.5,
-                    px: 1.5,
+                    px: NAV_ROW_PX,
                     borderRadius: '12px',
-                    color: selected ? '#FFFFFF' : 'rgba(255,255,255,0.86)',
+                    color: filled ? '#FFFFFF' : parentOfActive ? parentActiveColor : 'rgba(255,255,255,0.86)',
                     '&.Mui-selected': { background: NAV_ACTIVE_FILL, boxShadow: '0 4px 14px rgba(0,0,0,0.18)' },
                     '&.Mui-selected:hover': { background: NAV_ACTIVE_FILL, filter: 'brightness(1.05)' },
                     '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' },
                   }}
                 >
-                  <ListItemIcon sx={navIconSx(22, selected ? '#FFFFFF' : 'rgba(255,255,255,0.78)')}>
+                  <ListItemIcon sx={navIconSx(22, filled ? '#FFFFFF' : parentOfActive ? parentActiveColor : 'rgba(255,255,255,0.78)')}>
                     {item.icon}
                   </ListItemIcon>
 
@@ -780,7 +783,7 @@ export default function DashboardLayout() {
                 <Box key={item.path}>
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
-                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mr: 2.5, mb: 0.8 }}>
+                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mb: 0.8 }}>
                       {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
@@ -808,7 +811,7 @@ export default function DashboardLayout() {
       <Box sx={{ p: 1.5, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
         <ListItemButton
           onClick={handleLogout}
-          sx={{ minHeight: 46, px: 1.5, borderRadius: '12px', color: 'rgba(255,255,255,0.86)', '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' } }}
+          sx={{ minHeight: 46, px: NAV_ROW_PX, borderRadius: '12px', color: 'rgba(255,255,255,0.86)', '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' } }}
         >
           <ListItemIcon sx={navIconSx(22, 'rgba(255,255,255,0.78)')}><LogoutRoundedIcon /></ListItemIcon>
           <ListItemText primary="تسجيل الخروج" sx={{ '& .MuiListItemText-primary': { fontSize: 13.5, fontWeight: 600 } }} />
