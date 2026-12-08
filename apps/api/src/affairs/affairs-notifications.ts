@@ -1,16 +1,8 @@
 // In-system notifications. The helpers write rows inside the same transaction as the action, so a notification
 // exists exactly when the action happened. Recipients read them through AffairsNotificationsService.
-
-export interface NotificationInput { kind: string; title: string; body?: string | null; requestId?: string | null }
-
-// `tx` is the Prisma client or a transaction client.
-export async function notifyUsers(tx: any, userIds: (string | null | undefined)[], input: NotificationInput) {
-  const unique = [...new Set(userIds.filter((x): x is string => !!x))];
-  if (unique.length === 0) return;
-  await tx.affairsNotification.createMany({
-    data: unique.map((userId) => ({ userId, kind: input.kind, title: input.title, body: input.body ?? null, requestId: input.requestId ?? null })),
-  });
-}
+// The writer is shared by every module (notifications/notify.ts); it is re-exported here for the affairs code.
+import type { NotificationInput } from '../notifications/notify.js';
+export { notifyUsers, type NotificationInput } from '../notifications/notify.js';
 
 // Active unit managers; when none has been named yet, the system admins, so a request never waits unseen.
 export async function managerRecipients(tx: any): Promise<string[]> {

@@ -1,0 +1,58 @@
+import { Logger } from '@nestjs/common';
+import { publishLive } from './live-notifications.js';
+
+// إشعارات داخل النظام لكل الأدوار. تُكتب الصفوف ثم يُبث الإشعار لحظيًا (pg_notify) في نفس المعاملة،
+// فلا يصل إشعار عن إجراء لم يكتمل. `tx` هو عميل Prisma أو عميل المعاملة.
+
+export interface NotificationInput {
+  kind: string;
+  title: string;
+  body?: string | null;
+  // طلب شؤون الطلاب (يفتحه الجرس حسب الدور)
+  requestId?: string | null;
+  // صفحة الإشعار لباقي الوحدات، مسار داخلي يبدأ بـ «/»
+  link?: string | null;
+}
+
+export async function notifyUsers(tx: any, userIds: (string | null | undefined)[], input: NotificationInput) {
+  const unique = [...new Set(userIds.filter((x): x is string => !!x))];
+  if (unique.length === 0) return;
+  const link = input.link && input.link.startsWith('/') ? input.link : null;
+  await tx.affairsNotification.createMany({
+    data: unique.map((userId) => ({ userId, kind: input.kind, title: input.title, body: input.body ?? null, requestId: input.requestId ?? null, link })),
+  });
+  await publishLive(tx, unique, { ...input, link });
+}
+
+// المستخدمون النشطون بأدوار معيّنة (مثلًا: المسجّل ومدير النظام لتذاكر الدعم).
+export async function activeUsersWithRoles(tx: any, roles: string[], exceptUserId?: string | null): Promise<string[]> {
+  const users = await tx.user.findMany({ where: { status: 'ACTIVE', role: { code: { in: roles } } }, select: { id: true } });
+  return users.map((u: { id: string }) => u.id).filter((id: string) => id !== exceptUserId);
+}
+
+const logger = new Logger('Notifications');
+
+// للإشعار بعد إجراء اكتمل خارج معاملة: فشل الإشعار لا يُفشل الإجراء نفسه، يُسجَّل فقط.
+export async function notifyAfter(tx: any, userIds: (string | null | undefined)[], input: NotificationInput | (() => Promise<NotificationInput | null>)) {
+  try {
+    const resolved = typeof input === 'function' ? await input() : input;
+    if (resolved) await notifyUsers(tx, userIds, resolved);
+  } catch (error) {
+    logger.warn(`تعذر إرسال إشعار ${typeof input === 'function' ? '' : input.kind}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+// اسم الطالب للعرض في نص الإشعار: «الاسم (الرقم الجامعي)».
+export function studentLabel(student: { fullName?: string | null; firstName?: string | null; middleName?: string | null; familyName?: string | null; universityId?: string | null } | null | undefined) {
+  if (!student) return 'طالب';
+  const name = student.fullName || [student.firstName, student.middleName, student.familyName].filter(Boolean).join(' ') || 'طالب';
+  return student.universityId ? `${name} (${student.universityId})` : name;
+}
+
+// روابط صفحات الإشعار حسب الجهة المستلمة.
+export const LINKS = {
+  studentRegistration: '/student/registration',
+  advisorRegistrations: '/advisor/registrations',
+  supportTickets: '/support-tickets',
+  academicDecisions: '/academic-decisions',
+} as const;

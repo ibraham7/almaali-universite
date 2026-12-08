@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AcademicSettingScope, AcademicTerm, CollegeType } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { activeUsersWithRoles, LINKS, notifyAfter, notifyUsers } from '../notifications/notify.js';
 import { ACADEMIC_GROUPS, ACADEMIC_SETTING_DEFS, AcademicSettingValueType, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
 
 export interface SettingContext { collegeId?: string | null; collegeType?: CollegeType | null; programId?: string | null; date?: Date; term?: AcademicTerm | null }
@@ -147,6 +148,10 @@ export class AcademicSettingsService {
         await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_PROPOSED', entity: 'AcademicSettingProposal', entityId: created.id, userId, details: JSON.stringify({ key: input.key, scope: input.scope, scopeId: scopeId || null, term, from: before, to: input.value, effectiveFrom: input.effectiveFrom, reason }) } });
         return created;
       });
+      // الجهة المخوّلة بالاعتماد يصلها الاقتراح لحظة تقديمه.
+      await notifyAfter(this.prisma, await this.approverRoleFor(input.key).then((role) => activeUsersWithRoles(this.prisma, [role], userId)).catch(() => []), {
+        kind: 'DECISION_PROPOSED', title: 'اقتراح بانتظار اعتمادك', body: `${defOf(input.key)?.label ?? input.key} — ${reason}`, link: LINKS.academicDecisions,
+      });
       return { id: row.id, status: row.status };
     } catch (error) {
       if ((error as { code?: string }).code === 'P2002') throw new ConflictException('يوجد اقتراح معلّق لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما.');
@@ -216,6 +221,9 @@ export class AcademicSettingsService {
       this.prisma.academicSettingProposal.update({ where: { id }, data: { referredToRole: toRole, referredToUserId: toUserId, referredByUserId: actor.id, referredAt: new Date(), referralNote: note } }),
       this.prisma.auditLog.create({ data: { action: 'ACADEMIC_SETTING_REFERRED', entity: 'AcademicSettingProposal', entityId: id, userId: actor.id, details: JSON.stringify({ key: proposal.key, toRole, toUserId, note }) } }),
     ]);
+    await notifyAfter(this.prisma, toUserId ? [toUserId] : await activeUsersWithRoles(this.prisma, [toRole], actor.id).catch(() => []), {
+      kind: 'DECISION_REFERRED', title: 'أُحيل إليك اقتراح للاعتماد', body: `${defOf(proposal.key)?.label ?? proposal.key} — ${note}`, link: LINKS.academicDecisions,
+    });
     return { status: 'REFERRED' as const, toRole, toUserId };
   }
 
@@ -233,6 +241,7 @@ export class AcademicSettingsService {
       const result = await this.prisma.academicSettingProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REJECTED', decidedByUserId: actor.id, decidedAt: new Date(), decisionNote } });
       if (result.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
       await this.prisma.auditLog.create({ data: { action: 'ACADEMIC_SETTING_REJECTED', entity: 'AcademicSettingProposal', entityId: id, userId: actor.id, details: JSON.stringify({ key: proposal.key, note: decisionNote }) } });
+      if (!selfApproved) await notifyAfter(this.prisma, [proposal.proposedByUserId], { kind: 'DECISION_REJECTED', title: 'رُفض اقتراحك', body: `${defOf(proposal.key)?.label ?? proposal.key} — ${decisionNote}`, link: LINKS.academicDecisions });
       return { status: 'REJECTED' as const };
     }
 
@@ -244,6 +253,7 @@ export class AcademicSettingsService {
         if (claimed.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
         const created = await tx.academicSettingValue.create({ data: { key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, term: proposal.term, value: proposal.value as never, effectiveFrom: checked.effectiveFrom, reason: proposal.reason, createdByUserId: proposal.proposedByUserId } });
         await tx.academicSettingProposal.update({ where: { id }, data: { valueId: created.id } });
+        if (!selfApproved) await notifyUsers(tx, [proposal.proposedByUserId], { kind: 'DECISION_APPROVED', title: 'اعتُمد اقتراحك', body: defOf(proposal.key)?.label ?? proposal.key, link: LINKS.academicDecisions });
         await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_APPROVED', entity: 'AcademicSettingValue', entityId: created.id, userId: actor.id, details: JSON.stringify({ proposalId: id, key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId || null, term: proposal.term, from: checked.before, to: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason, proposedBy: proposal.proposedByUserId, selfApproved }) } });
         return created;
       });

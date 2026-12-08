@@ -15,6 +15,7 @@ import {
   type AcademicProposal, type AcademicScope, type AcademicTerm, type AcademicSettingDef, type AcademicSettingHistoryRow, type AcademicSettingsView, type AcademicSettingVersion, type AcademicValue,
 } from '../../api/academicSettings';
 import { errorText } from '../affairs/affairsUi';
+import { useLiveRefresh } from '../../api/liveNotifications';
 
 // جهات الاعتماد المتاحة للاختيار.
 const ROLE_LABEL: Record<string, string> = { SYSTEM_ADMIN: 'مدير النظام', ACADEMIC_AFFAIRS: 'الشؤون العلمية والأكاديمية' };
@@ -64,7 +65,9 @@ export default function AcademicSettingsPage({ section = 'settings' }: { section
   }, [scope, scopeId, term, asOf, programs]);
 
   const [reload, setReload] = useState(0);
+
   const load = useCallback(() => setReload((n) => n + 1), []);
+  useLiveRefresh(load, (kind) => kind.startsWith('DECISION_'));
 
   useEffect(() => {
     let alive = true;

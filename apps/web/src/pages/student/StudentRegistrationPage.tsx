@@ -40,6 +40,7 @@ import {
 } from 'react';
 
 import axios from 'axios';
+import { useLiveRefresh } from '../../api/liveNotifications';
 
 import {
   addMyEnrollmentItem,
@@ -261,6 +262,8 @@ export default function StudentRegistrationPage() {
         setLoading(false);
       }
     }, []);
+
+  useLiveRefresh(loadRegistration, (kind) => kind.startsWith('REGISTRATION_'));
 
   useEffect(() => {
     void loadRegistration();

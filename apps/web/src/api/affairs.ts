@@ -195,7 +195,7 @@ export const getMyAffairsConfig = () => get<{ onlineSubmissionEnabled: boolean; 
 
 // who am I / notifications
 export interface AffairsMe { role: string; staffId: string | null; isStaff: boolean; isManager: boolean; canManage: boolean }
-export interface NotificationItem { id: string; kind: string; title: string; body: string | null; requestId: string | null; isRead: boolean; createdAt: string }
+export interface NotificationItem { id: string; kind: string; title: string; body: string | null; requestId: string | null; link?: string | null; isRead: boolean; createdAt: string }
 export const getAffairsMe = () => get<AffairsMe>('/affairs/me');
 export const getNotifications = (unreadOnly: boolean, page: number) => get<{ items: NotificationItem[]; hasMore: boolean; page: number; unread: number }>('/affairs/notifications', { unread: unreadOnly ? 'true' : undefined, page });
 export const getUnreadCount = () => get<{ unread: number }>('/affairs/notifications/unread-count');

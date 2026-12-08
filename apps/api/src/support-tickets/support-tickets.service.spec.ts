@@ -20,6 +20,7 @@ describe('SupportTicketsService privacy and replies', () => {
       },
       program: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn().mockResolvedValue(null) },
       supportTicketMessage: { create: vi.fn().mockResolvedValue({ id: 'reply-a' }) },
+      affairsNotification: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
       $transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) => work(prisma)),
     };
     return { prisma, service: new SupportTicketsService(prisma as unknown as PrismaService) };
@@ -58,5 +59,8 @@ describe('SupportTicketsService privacy and replies', () => {
     await service.reply(ticket.id, 'a reply', advisor);
     expect(prisma.supportTicket.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { status: 'ANSWERED' } }));
     expect(prisma.supportTicketMessage.create).toHaveBeenCalledWith({ data: { ticketId: ticket.id, body: 'a reply', authorId: advisor.id } });
+    // صاحب التذكرة يصله إشعار بالرد في نفس المعاملة
+    const written = prisma.affairsNotification.createMany.mock.calls[0][0].data;
+    expect(written).toEqual([expect.objectContaining({ userId: ticket.authorId, kind: 'TICKET_ANSWERED', link: '/support-tickets' })]);
   });
 });

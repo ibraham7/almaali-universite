@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import { Alert, Box, Button, Card, CardContent, Chip, ClickAwayListener, CircularProgress, Grow, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
+import { useLiveRefresh } from '../../api/liveNotifications';
 
 type Ticket = { id: string; authorId: string; author?: { name: string; universityId?: string | null; programName?: string | null; departmentName?: string | null; collegeName?: string | null } | null; category: string; title: string; description: string; imageData?: string | null; status: string; createdAt: string; messages?: { id: string; body: string; authorId: string; createdAt: string }[] };
 const statuses: Record<string, string> = { NEW: 'بانتظار المراجعة', IN_REVIEW: 'قيد المراجعة', ANSWERED: 'تم الرد عليها', ACKNOWLEDGED: 'قيد المراجعة', IN_PROGRESS: 'قيد المراجعة', RESOLVED: 'تم الرد عليها' };
@@ -78,6 +79,8 @@ export default function SupportTicketsPage() {
       setTickets(response.data);
     } catch { setError('تعذر تحميل التذاكر.'); }
   }, [page]);
+  useLiveRefresh(refresh, (kind) => kind.startsWith('TICKET_'));
+
   useEffect(() => {
     void refresh();
     if (!isStaff) return;
