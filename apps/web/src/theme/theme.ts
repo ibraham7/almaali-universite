@@ -28,12 +28,13 @@ export const universityColors = {
 };
 
 // نغمة لون موحّدة للبطاقات: main للأيقونة والعنوان، soft للخلفية، line للحدود.
-export type Tone = 'blue' | 'green' | 'gold' | 'navy';
+export type Tone = 'blue' | 'green' | 'gold' | 'navy' | 'red';
 export const TONES: Record<Tone, { main: string; soft: string; line: string }> = {
   blue: { main: universityColors.blue, soft: universityColors.blueSoft, line: '#CFDDF3' },
   green: { main: universityColors.green, soft: universityColors.greenSoft, line: '#CDE7D9' },
   gold: { main: universityColors.goldDark, soft: universityColors.goldSoft, line: '#EFDDB8' },
   navy: { main: universityColors.navy, soft: universityColors.softBlue, line: '#D3E0EC' },
+  red: { main: '#C84D57', soft: '#FCEDEE', line: '#F2CDD0' },
 };
 
 export const theme = createTheme({

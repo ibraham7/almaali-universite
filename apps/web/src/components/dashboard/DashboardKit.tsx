@@ -89,8 +89,8 @@ export function PageHeader({ icon, tone = 'navy', children, sx }: { icon: ReactN
 
 /* ---------------- بطاقة المؤشر ---------------- */
 
-export function StatTile({ label, value, icon, tone = 'blue', hint, loading, to }: {
-  label: string; value: ReactNode; icon: ReactNode; tone?: Tone; hint?: string; loading?: boolean; to?: string;
+export function StatTile({ label, value, icon, tone = 'blue', hint, loading, to, onClick }: {
+  label: string; value: ReactNode; icon: ReactNode; tone?: Tone; hint?: string; loading?: boolean; to?: string; onClick?: () => void;
 }) {
   const navigate = useNavigate();
   const t = TONES[tone];
@@ -115,9 +115,9 @@ export function StatTile({ label, value, icon, tone = 'blue', hint, loading, to 
     backgroundImage: `linear-gradient(to left, #FFFFFF 55%, ${t.soft} 100%)`,
     transition: 'box-shadow .2s, transform .2s',
   } as const;
-  if (!to) return <Box sx={sx}>{body}</Box>;
+  if (!to && !onClick) return <Box sx={sx}>{body}</Box>;
   return (
-    <ButtonBase onClick={() => navigate(to)} sx={{ ...sx, '&:hover': { boxShadow: '0 8px 24px rgba(5, 39, 70, 0.1)', transform: 'translateY(-2px)' } }}>
+    <ButtonBase onClick={onClick ?? (() => { if (to) navigate(to); })} sx={{ ...sx, '&:hover': { boxShadow: '0 8px 24px rgba(5, 39, 70, 0.1)', transform: 'translateY(-2px)' } }}>
       {body}
     </ButtonBase>
   );
