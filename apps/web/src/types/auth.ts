@@ -9,6 +9,7 @@ export interface AuthUser {
 export interface LoginRequest {
   username: string;
   password: string;
+  portal?: 'student' | 'staff';
 }
 
 export interface SessionResponse {

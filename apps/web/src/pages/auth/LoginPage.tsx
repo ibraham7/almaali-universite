@@ -57,7 +57,6 @@ type View = 'portal' | Portal;
 
 // البوابة تحديد واجهة فقط: أي حساب صحيح يدخل من أيّ بوابة ويُوجَّه حسب دوره (الـ API والأمان بلا تغيير).
 // إذا اختلفت البوابة عن نوع الحساب نعرض إرشادًا قبل المتابعة.
-const isStudentRole = (role: string) => role === 'STUDENT';
 
 const QUICK = [
   { icon: <MenuBookRoundedIcon />, label: 'الخطط الدراسية' },
@@ -130,47 +129,35 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // إرشاد عند دخول حساب من بوابة لا تخصّه: يُعرض قبل المتابعة للوحة المناسبة.
-  const [notice, setNotice] = useState('');
 
   // بعد كلمة السر: قد نحتاج رمز المصادقة الثنائية أو إعدادها لأول مرة.
   const [stage, setStage] = useState<{ kind: 'credentials' } | { kind: 'mfa' | 'setup'; token: string }>({ kind: 'credentials' });
 
-  if (isAuthenticated && user && !notice) {
+  if (isAuthenticated && user) {
     return <Navigate to={DEFAULT_ROUTE} replace />;
   }
 
-  const finish = (role: string) => {
-    const fromStudentPortal = view === 'student';
-    const mismatch = view !== 'portal' && fromStudentPortal !== isStudentRole(role);
-    if (mismatch) {
-      setNotice(
-        isStudentRole(role)
-          ? 'هذا حساب طالب، وبوابة الطلاب هي المخصّصة له. سنوجّهك إلى لوحتك.'
-          : 'هذا حساب موظف أو إدارة، وبوابة الموظفين والإدارة هي المخصّصة له. سنوجّهك إلى لوحتك.',
-      );
-      return;
-    }
-    navigate(DEFAULT_ROUTE, { replace: true });
-  };
+  // الخادم يرفض الحساب المخالف للبوابة قبل إنشاء الجلسة، فهنا نتابع مباشرة للوحة.
+  const finish = () => navigate(DEFAULT_ROUTE, { replace: true });
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const outcome = await login({ username, password });
+      const outcome = await login({ username, password, portal: view === 'student' ? 'student' : 'staff' });
       if (outcome.kind !== 'session') {
         setPassword('');
         setStage({ kind: outcome.kind, token: outcome.token });
         return;
       }
-      finish(outcome.user.role);
+      finish();
     } catch (cause) {
       setErrorTick((n) => n + 1);
       // رسالة القفل المؤقت (429) تُعرض كما هي ليعرف المستخدم السبب.
+      // 429 (قفل مؤقت) و403 (حساب من النوع الآخر) رسالتهما من الخادم وتُعرض كما هي.
       setError(
-        axios.isAxiosError(cause) && cause.response?.status === 429
+        axios.isAxiosError(cause) && (cause.response?.status === 429 || cause.response?.status === 403)
           ? mfaErrorText(cause)
           : 'تعذر تسجيل الدخول. تأكد من اسم المستخدم وكلمة المرور.',
       );
@@ -180,7 +167,8 @@ export default function LoginPage() {
   };
 
   const finishSession = (session: Parameters<typeof startSession>[0]) => {
-    finish(startSession(session).role);
+    startSession(session);
+    finish();
   };
 
   const back = () => {
@@ -267,13 +255,8 @@ export default function LoginPage() {
             [MOTION]: { animation: `${rise} .7s backwards cubic-bezier(.2,.8,.2,1)` },
           }}
         >
-          <Box key={notice ? 'notice' : view + stage.kind} sx={{ [MOTION]: { animation: `${fade} .35s backwards ease-out` } }}>
-          {notice ? (
-            <Box sx={{ textAlign: 'center' }}>
-              <Alert severity="info" sx={{ mb: 3, textAlign: 'start' }}>{notice}</Alert>
-              <Button variant="contained" onClick={() => navigate(DEFAULT_ROUTE, { replace: true })} endIcon={<ArrowBackRoundedIcon />} sx={{ minHeight: 48, px: 4 }}>متابعة</Button>
-            </Box>
-          ) : view === 'portal' ? (
+          <Box key={view + stage.kind} sx={{ [MOTION]: { animation: `${fade} .35s backwards ease-out` } }}>
+          {view === 'portal' ? (
             <>
               <Box sx={{ textAlign: 'center', mb: { xs: 3, md: 2 } }}>
                 <Typography sx={{ fontSize: { xs: 16, md: 18 }, fontWeight: 600, color: '#3B4A5E' }}>مرحباً بكم في</Typography>

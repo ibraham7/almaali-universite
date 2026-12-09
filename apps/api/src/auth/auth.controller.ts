@@ -13,7 +13,7 @@ export class AuthController {
   @Post('login')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   login(@Body() body: LoginDto) {
-    return this.authService.login(body.username, body.password, body.device_token);
+    return this.authService.login(body.username, body.password, body.device_token, body.portal);
   }
 
   @Post('student-signup')
