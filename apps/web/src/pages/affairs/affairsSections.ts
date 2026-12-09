@@ -17,10 +17,11 @@ export type AffairsSectionId = (typeof AFFAIRS_SECTIONS)[number]['id'];
 
 // «المعاملات المتعثرة» لمدير النظام ومدير الوحدة فقط. مدير النظام يرى تسعة أقسام (بلا الموظفين والمتعثرة).
 export const ADMIN_AFFAIRS_SECTION_IDS: ReadonlyArray<AffairsSectionId> = ['home', 'files', 'requests', 'services', 'documents', 'referrals', 'reports', 'operations', 'settings'];
-export const affairsSectionsFor = (canManage: boolean, role?: string) =>
+// «الموظفون وتوزيع المهام» لموظفي الشؤون ومدير الوحدة فقط: مسجّل الجامعة العادي (بلا ملف شؤون) يرى بقية الأقسام للاطلاع والمتابعة.
+export const affairsSectionsFor = (canManage: boolean, role?: string, isStaff = true) =>
   role === 'SYSTEM_ADMIN'
     ? AFFAIRS_SECTIONS.filter((section) => ADMIN_AFFAIRS_SECTION_IDS.includes(section.id))
-    : AFFAIRS_SECTIONS.filter((section) => section.id !== 'stuck' || canManage);
+    : AFFAIRS_SECTIONS.filter((section) => (section.id !== 'stuck' || canManage) && (section.id !== 'staff' || isStaff));
 
 // وصف كل قسم (يظهر تحت العنوان).
 export const AFFAIRS_SECTION_DESCRIPTIONS: Partial<Record<AffairsSectionId, string>> = {

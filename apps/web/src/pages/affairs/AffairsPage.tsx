@@ -46,8 +46,9 @@ export default function AffairsPage() {
   const [params] = useSearchParams();
   // «المعاملات المتعثرة» لمدير النظام ومدير الوحدة فقط.
   const [canManage, setCanManage] = useState(role === 'SYSTEM_ADMIN');
-  useEffect(() => { getAffairsMe().then((me) => setCanManage(me.canManage)).catch(() => undefined); }, []);
-  const sections = affairsSectionsFor(canManage, role);
+  const [isStaff, setIsStaff] = useState(role !== 'REGISTRAR');
+  useEffect(() => { getAffairsMe().then((me) => { setCanManage(me.canManage); setIsStaff(me.isStaff || role === 'SYSTEM_ADMIN'); }).catch(() => undefined); }, [role]);
+  const sections = affairsSectionsFor(canManage, role, isStaff);
   const current = sections.find((s) => s.id === params.get('tab')) ?? sections[0];
 
   return (
