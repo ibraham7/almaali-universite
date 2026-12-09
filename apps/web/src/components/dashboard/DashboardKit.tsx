@@ -41,7 +41,7 @@ export function WelcomeBanner({ title, description, icon }: { title: string; des
       </Box>
       {!image && (
         // بلا صورة مرفوعة: شعار الجامعة كعلامة مائية خفيفة (يُستبدل بصورة المبنى من لوحة الموقع ← صورة خلفية الرئيسية).
-        <Box aria-hidden component="img" src="/logo-ui.webp" alt="" sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', insetInlineEnd: 24, top: '50%', transform: 'translateY(-50%)', height: '130%', opacity: 0.06, pointerEvents: 'none' }} />
+        <Box aria-hidden component="img" src="/logo-ui.webp" alt="" sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', insetInlineEnd: 32, top: '50%', transform: 'translateY(-50%)', height: '78%', maxHeight: 110, opacity: 0.07, pointerEvents: 'none' }} />
       )}
       {image && (
         <Box
