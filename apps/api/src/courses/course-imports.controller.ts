@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 import { CourseImportsService, MAX_FILE_BYTES, type CourseImportOptions } from './course-imports.service.js';
 
 interface UploadedExcelFile { buffer: Buffer; originalname: string }
@@ -11,7 +11,8 @@ interface UploadedExcelFile { buffer: Buffer; originalname: string }
 // استيراد كتالوج المقررات من Excel: للمسجّل ومدير النظام فقط.
 @Controller('courses/import')
 @UseGuards(JwtGuard, RolesGuard)
-@Roles('REGISTRAR', 'SYSTEM_ADMIN')
+@ReadOnlyRoles('REGISTRAR')
+@Roles('SYSTEM_ADMIN')
 export class CourseImportsController {
   constructor(private readonly imports: CourseImportsService) {}
 

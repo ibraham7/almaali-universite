@@ -66,6 +66,7 @@ import {
 
 import CourseImportDialog from './CourseImportDialog';
 import { useAuth } from '../../auth/AuthContext';
+import { isAcademicReadOnly } from '../../auth/academicAccess';
 
 interface CourseForm {
   code: string;
@@ -156,7 +157,8 @@ export default function CoursesPage() {
   const [prerequisiteCourse, setPrerequisiteCourse] = useState<Course | null>(null);
   const [selectedPrerequisiteIds, setSelectedPrerequisiteIds] = useState<string[]>([]);
   const { user } = useAuth();
-  const canImport = user?.role === 'REGISTRAR' || user?.role === 'SYSTEM_ADMIN';
+  const readOnly = isAcademicReadOnly(user);
+  const canImport = user?.role === 'SYSTEM_ADMIN';
   const [importOpen, setImportOpen] = useState(false);
   const [form, setForm] = useState<CourseForm>(emptyForm);
 
@@ -474,9 +476,9 @@ export default function CoursesPage() {
 
         <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
           {canImport && <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => setImportOpen(true)}>استيراد من Excel</Button>}
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
+          {!readOnly && <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
             إضافة مقرر
-          </Button>
+          </Button>}
         </Stack>
       </PageHeader>
 
@@ -591,11 +593,11 @@ export default function CoursesPage() {
                       {course.nameEn && <Typography color="text.secondary" sx={{ fontSize: 12 }}>{course.nameEn}</Typography>}
                     </Box>
 
-                    <Stack direction="row" spacing={0.5}>
+                    {!readOnly && <Stack direction="row" spacing={0.5}>
                       <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => openEdit(course)}>
                         تعديل
                       </Button>
-                    </Stack>
+                    </Stack>}
                   </Stack>
 
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
@@ -646,11 +648,11 @@ export default function CoursesPage() {
 
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
                       <Button size="small" variant="outlined" onClick={() => openPrerequisites(course)}>
-                        إدارة المتطلبات
+                        {readOnly ? 'عرض المتطلبات' : 'إدارة المتطلبات'}
                       </Button>
-                      <Button size="small" onClick={() => void toggleStatus(course)}>
+                      {!readOnly && <Button size="small" onClick={() => void toggleStatus(course)}>
                         {course.status === 'ACTIVE' ? 'تعطيل' : 'تفعيل'}
-                      </Button>
+                      </Button>}
                     </Stack>
                   </Box>
                 </CardContent>
@@ -935,7 +937,7 @@ export default function CoursesPage() {
                 {prerequisiteCourse.code} — {prerequisiteCourse.nameAr}
               </Typography>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              {!readOnly && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                 <FormControl fullWidth>
                   <InputLabel>المقرر</InputLabel>
                   <Select
@@ -968,7 +970,7 @@ export default function CoursesPage() {
                 >
                   إضافة المحدد
                 </Button>
-              </Stack>
+              </Stack>}
 
               <Box>
                 <Typography sx={{ fontWeight: 600, mb: 1.5 }}>المتطلبات الحالية</Typography>

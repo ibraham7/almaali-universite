@@ -15,15 +15,15 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller('section-schedules')
 @UseGuards(
   JwtGuard,
   RolesGuard,
 )
+@ReadOnlyRoles('REGISTRAR')
 @Roles(
-  'REGISTRAR',
   'SYSTEM_ADMIN',
 )
 export class SectionSchedulesController {

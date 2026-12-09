@@ -21,10 +21,9 @@ import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
   JwtGuard,
   RolesGuard,
 )
-@ReadOnlyRoles('ACADEMIC_AFFAIRS')
+@ReadOnlyRoles('ACADEMIC_AFFAIRS', 'REGISTRAR')
 @Roles(
   'ADVISOR',
-  'REGISTRAR',
   'SYSTEM_ADMIN',
 )
 export class AcademicYearsController {

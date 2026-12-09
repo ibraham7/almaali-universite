@@ -1,5 +1,7 @@
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
+import { useAuth } from '../../auth/AuthContext';
+import { isAcademicReadOnly } from '../../auth/academicAccess';
 import {
   Alert,
   Box,
@@ -129,6 +131,8 @@ function formatDateTime(value?: string | null) {
 }
 
 export default function RegistrationPeriodsPage() {
+  const { user } = useAuth();
+  const readOnly = isAcademicReadOnly(user);
   const [studyPlans, setStudyPlans] =
     useState<StudyPlan[]>([]);
   const [levels, setLevels] =
@@ -449,14 +453,14 @@ export default function RegistrationPeriodsPage() {
           </Typography>
         </Box>
 
-        <Button
+        {!readOnly && <Button
           variant="contained"
           startIcon={<AddRoundedIcon />}
           disabled={!semesterId || actionLoading}
           onClick={openCreateDialog}
         >
           إضافة فترة تسجيل
-        </Button>
+        </Button>}
       </PageHeader>
 
       {error && (
@@ -720,14 +724,14 @@ export default function RegistrationPeriodsPage() {
                         },
                       }}
                     >
-                      <IconButton
+                      {!readOnly && <IconButton
                         disabled={actionLoading}
                         onClick={() =>
                           openEditDialog(period)
                         }
                       >
                         <EditOutlinedIcon />
-                      </IconButton>
+                      </IconButton>}
 
                     </Stack>
                   </Box>

@@ -215,6 +215,9 @@ function App() {
             />
             <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN']} />}>
               <Route path="/students" element={<StudentsPage />} />
+            </Route>
+            {/* إنشاء الخطط وتعديلها وإدارة مقرراتها: المسجّل اطلاع فقط (يرى القائمة وتفاصيل الخطة) */}
+            <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'SYSTEM_ADMIN']} />}>
               <Route
                 path="/supervisor/study-plan/manage"
                 element={<StudyPlanPage />}

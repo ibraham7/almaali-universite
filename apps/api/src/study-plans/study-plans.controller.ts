@@ -23,10 +23,9 @@ import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
   JwtGuard,
   RolesGuard,
 )
-@ReadOnlyRoles('ACADEMIC_AFFAIRS')
+@ReadOnlyRoles('ACADEMIC_AFFAIRS', 'REGISTRAR')
 @Roles(
   'ADVISOR',
-  'REGISTRAR',
   'SYSTEM_ADMIN',
 )
 export class StudyPlansController {
@@ -72,7 +71,7 @@ export class StudyPlansController {
 
   // الاعتماد وإنشاء إصدار جديد: للمسجّل ومدير النظام. المرشد يجهّز المسودات فقط.
   @Post(':id/approve')
-  @Roles('REGISTRAR', 'SYSTEM_ADMIN')
+  @Roles('SYSTEM_ADMIN')
   approve(
     @Param('id') id: string,
     @Req() request: Request & { user: { id: string; role: string } },
@@ -92,7 +91,7 @@ export class StudyPlansController {
   }
 
   @Post(':id/new-version')
-  @Roles('REGISTRAR', 'SYSTEM_ADMIN')
+  @Roles('SYSTEM_ADMIN')
   createVersion(
     @Param('id') id: string,
     @Req() request: Request & { user: { id: string; role: string } },
