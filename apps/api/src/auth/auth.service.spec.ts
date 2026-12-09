@@ -140,6 +140,39 @@ describe('AuthService', () => {
     expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'student-1' }, data: { lastLoginAt: expect.any(Date), failedLoginCount: 0, lockedUntil: null } }));
   });
 
+  describe('portal separation', () => {
+    const account = async (role: string) => ({
+      id: 'u-1', email: 'x@example.edu', status: 'ACTIVE',
+      passwordHash: await argon2.hash('valid-password'), role: { code: role },
+    });
+
+    it('rejects a staff account from the student portal and issues no session', async () => {
+      usersService.findByEmail.mockResolvedValue(await account('REGISTRAR'));
+      await expect(service.login('x@example.edu', 'valid-password', undefined, 'student')).rejects.toThrow('بوابة الموظفين والإدارة');
+      expect(prisma.user.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lastLoginAt: expect.any(Date) }) }));
+    });
+
+    it('rejects a student account from the staff portal and issues no session', async () => {
+      usersService.findByEmail.mockResolvedValue(await account('STUDENT'));
+      await expect(service.login('x@example.edu', 'valid-password', undefined, 'staff')).rejects.toThrow('بوابة الطلاب');
+      expect(prisma.user.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lastLoginAt: expect.any(Date) }) }));
+    });
+
+    it('accepts matching portals and requests without a portal', async () => {
+      usersService.findByEmail.mockResolvedValue(await account('STUDENT'));
+      await expect(service.login('x@example.edu', 'valid-password', undefined, 'student')).resolves.toMatchObject({ access_token: 'token' });
+      usersService.findByEmail.mockResolvedValue(await account('REGISTRAR'));
+      await expect(service.login('x@example.edu', 'valid-password', undefined, 'staff')).resolves.toMatchObject({ access_token: 'token' });
+      await expect(service.login('x@example.edu', 'valid-password')).resolves.toMatchObject({ access_token: 'token' });
+    });
+
+    it('does not reveal the account type when the password is wrong', async () => {
+      usersService.findByEmail.mockResolvedValue(await account('REGISTRAR'));
+      prisma.user.update.mockResolvedValue({ failedLoginCount: 1 });
+      await expect(service.login('x@example.edu', 'wrong', undefined, 'student')).rejects.toThrow('Invalid credentials');
+    });
+  });
+
   it('still logs in when writing lastLoginAt fails (schema repair, DB hiccup)', async () => {
     usersService.findByEmail.mockResolvedValue({
       id: 'student-1', email: 'student@example.edu', status: 'ACTIVE',

@@ -4,6 +4,7 @@ import {
   MaxLength,
   MinLength,
   IsOptional,
+  IsIn,
 } from 'class-validator';
 
 export class LoginDto {
@@ -22,4 +23,9 @@ export class LoginDto {
   @IsString()
   @MaxLength(2000)
   device_token?: string;
+
+  // البوابة التي جاء منها الطلب: يرفض الخادم الحساب إن لم يطابق نوعه (طالب/موظف). اختياري للتوافق مع عملاء آخرين.
+  @IsOptional()
+  @IsIn(['student', 'staff'])
+  portal?: 'student' | 'staff';
 }

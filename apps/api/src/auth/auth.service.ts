@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -93,7 +93,7 @@ export class AuthService {
     }
   }
 
-  async login(username: string, password: string, deviceToken?: string) {
+  async login(username: string, password: string, deviceToken?: string, portal?: 'student' | 'staff') {
     const normalizedUsername = username.trim().toLocaleLowerCase();
     const testLoginsEnabled =
       process.env.NODE_ENV !== 'production' &&
@@ -131,6 +131,18 @@ export class AuthService {
     if (!isPasswordValid || user.status !== 'ACTIVE') {
       if (!isPasswordValid) await this.recordLoginFailure(user.id);
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // فصل البوابتين: بعد التحقق من كلمة السر وقبل أي رمز ثنائي أو جلسة، يُرفض الحساب إن لم يطابق نوعه البوابة.
+    // (لا يُكشف نوع الحساب لمن لا يملك كلمة السر، ولا يُحتسب هذا الرفض محاولة فاشلة.)
+    if (portal) {
+      const isStudent = user.role.code === 'STUDENT';
+      if (isStudent && portal === 'staff') {
+        throw new ForbiddenException('هذا حساب طالب. استخدم بوابة الطلاب لتسجيل الدخول.');
+      }
+      if (!isStudent && portal === 'student') {
+        throw new ForbiddenException('هذا حساب موظف أو إدارة. استخدم بوابة الموظفين والإدارة لتسجيل الدخول.');
+      }
     }
 
     const display = studentLogin?.user?.email ? username.trim() : user.username ?? user.email;
