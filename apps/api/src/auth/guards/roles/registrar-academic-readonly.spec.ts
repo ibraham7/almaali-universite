@@ -2,6 +2,11 @@ import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
 import { RolesGuard } from './roles.guard.js';
+import { ClassroomsController } from '../../../classrooms/classrooms.controller.js';
+import { CollegesController } from '../../../colleges/colleges.controller.js';
+import { DepartmentsController } from '../../../departments/departments.controller.js';
+import { ProgramsController } from '../../../programs/programs.controller.js';
+import { TeachersController } from '../../../teachers/teachers.controller.js';
 import { AcademicYearsController } from '../../../academic-years/academic-years.controller.js';
 import { CourseImportsController } from '../../../courses/course-imports.controller.js';
 import { CoursesController } from '../../../courses/courses.controller.js';
@@ -24,6 +29,11 @@ const controllers = [
   SemestersController,
   StudyPlanCoursesController,
   StudyPlansController,
+  CollegesController,
+  DepartmentsController,
+  ProgramsController,
+  ClassroomsController,
+  TeachersController,
 ];
 
 function routesOf(controller: new (...args: never[]) => unknown) {

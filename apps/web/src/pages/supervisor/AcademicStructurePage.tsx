@@ -1049,7 +1049,7 @@ export default function AcademicStructurePage() {
                     <AccountBalanceRoundedIcon />
                 }
                 addLabel="إضافة كلية"
-                showAdd={!isAdvisor}
+                showAdd={!isAdvisor && !academicReadOnly}
                 onAdd={() =>
                     openCreate('college')
                 }
@@ -1073,13 +1073,13 @@ export default function AcademicStructurePage() {
                                     college.id,
                                 )
                             }
-                            onEdit={!isAdvisor ? () =>
+                            onEdit={!isAdvisor && !academicReadOnly ? () =>
                                 openEdit(
                                     'college',
                                     college,
                                 ) : undefined}
                             inactive={college.isActive === false}
-                            onToggleActive={!isAdvisor ? () => void toggleActive('college', college.id, college.nameAr, college.isActive === false) : undefined}
+                            onToggleActive={!isAdvisor && !academicReadOnly ? () => void toggleActive('college', college.id, college.nameAr, college.isActive === false) : undefined}
                         />
                     ),
                 )}
@@ -1092,7 +1092,7 @@ export default function AcademicStructurePage() {
                 }
                 addLabel="إضافة قسم"
                 disabledHint="اختر كلية أولاً: اضغط على بطاقة الكلية من قسم «الكليات»."
-                showAdd={!isAdvisor}
+                showAdd={!isAdvisor && !academicReadOnly}
                 disabled={
                     !selectedCollegeId
                 }
@@ -1123,13 +1123,13 @@ export default function AcademicStructurePage() {
                                     department.id,
                                 )
                             }
-                            onEdit={!isAdvisor ? () =>
+                            onEdit={!isAdvisor && !academicReadOnly ? () =>
                                 openEdit(
                                     'department',
                                     department,
                                 ) : undefined}
                             inactive={department.isActive === false}
-                            onToggleActive={!isAdvisor ? () => void toggleActive('department', department.id, department.nameAr, department.isActive === false) : undefined}
+                            onToggleActive={!isAdvisor && !academicReadOnly ? () => void toggleActive('department', department.id, department.nameAr, department.isActive === false) : undefined}
                         />
                     ),
                 )}
@@ -1142,7 +1142,7 @@ export default function AcademicStructurePage() {
                 }
                 addLabel="إضافة برنامج"
                 disabledHint="اختر القسم / التخصص أولاً: اضغط على بطاقة القسم من قسم «الأقسام» فوق (وإن لم يكن موجوداً أضفه بزر «إضافة قسم»). البرنامج (بكالوريوس، دبلوم...) يُضاف تحت قسم."
-                showAdd={!isAdvisor}
+                showAdd={!isAdvisor && !academicReadOnly}
                 disabled={
                     !selectedDepartmentId
                 }
@@ -1169,13 +1169,13 @@ export default function AcademicStructurePage() {
                                     program.id,
                                 )
                             }
-                            onEdit={!isAdvisor ? () =>
+                            onEdit={!isAdvisor && !academicReadOnly ? () =>
                                 openEdit(
                                     'program',
                                     program,
                                 ) : undefined}
                             inactive={program.isActive === false}
-                            onToggleActive={!isAdvisor ? () => void toggleActive('program', program.id, program.nameAr, program.isActive === false) : undefined}
+                            onToggleActive={!isAdvisor && !academicReadOnly ? () => void toggleActive('program', program.id, program.nameAr, program.isActive === false) : undefined}
                         />
                     ),
                 )}

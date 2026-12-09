@@ -14,16 +14,16 @@ import { ProgramsService } from './programs.service.js';
 
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller('programs')
 @UseGuards(
   JwtGuard,
   RolesGuard,
 )
+@ReadOnlyRoles('REGISTRAR')
 @Roles(
   'ADVISOR',
-  'REGISTRAR',
   'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
 )
 export class ProgramsController {
@@ -33,7 +33,6 @@ export class ProgramsController {
 
   @Post()
   @Roles(
-    'REGISTRAR',
     'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
   )
   create(
@@ -50,7 +49,6 @@ export class ProgramsController {
 
   @Patch(':id')
   @Roles(
-    'REGISTRAR',
     'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
   )
   update(

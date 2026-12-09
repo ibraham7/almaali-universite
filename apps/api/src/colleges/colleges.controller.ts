@@ -29,10 +29,9 @@ import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
   JwtGuard,
   RolesGuard,
 )
-@ReadOnlyRoles('ACADEMIC_AFFAIRS')
+@ReadOnlyRoles('ACADEMIC_AFFAIRS', 'REGISTRAR')
 @Roles(
   'ADVISOR',
-  'REGISTRAR',
   'SYSTEM_ADMIN',
 )
 export class CollegesController {
@@ -42,7 +41,6 @@ export class CollegesController {
 
   @Post()
   @Roles(
-    'REGISTRAR',
     'SYSTEM_ADMIN',
   )
   create(
@@ -62,7 +60,6 @@ export class CollegesController {
 
   @Patch(':id')
   @Roles(
-    'REGISTRAR',
     'SYSTEM_ADMIN',
   )
   update(
