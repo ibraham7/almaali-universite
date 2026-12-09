@@ -30,15 +30,15 @@ export default function ContactPage() {
   return (
     <SitePage title="اتصل بنا">
       <Block>
-        <div className="two" style={hasInfo ? undefined : { gridTemplateColumns: '1fr', maxWidth: 680 }}>
+        <div className="two contact-grid" style={hasInfo ? undefined : { gridTemplateColumns: '1fr', maxWidth: 680 }}>
           {hasInfo && (
-            <div>
+            <div className="cinfo">
               {s.contactAddress && <p>📍 {s.contactAddress}</p>}
               {s.contactPhone && <p>📞 <a href={`tel:${s.contactPhone.replace(/\s/g, '')}`}><span dir="ltr">{s.contactPhone}</span></a></p>}
               {s.contactEmail && <p>✉️ <a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p>}
               {s.contactHours && <p>🕒 {s.contactHours}</p>}
               <SocialTags settings={s} />
-              {mapOk && <iframe className="map" title="خريطة الموقع" src={s.contactMapUrl} loading="lazy" referrerPolicy="no-referrer" />}
+              {mapOk && <div className="mapbox"><iframe className="map" title="خريطة الموقع" src={s.contactMapUrl} loading="lazy" referrerPolicy="no-referrer" /></div>}
               {s.contactMapUrl && !mapOk && <p><a href={s.contactMapUrl} target="_blank" rel="noopener noreferrer">عرض الموقع على الخريطة ←</a></p>}
             </div>
           )}
@@ -50,7 +50,7 @@ export default function ContactPage() {
             <label htmlFor="cf-message">الرسالة *</label><textarea id="cf-message" rows={5} required maxLength={3000} value={form.message} onChange={set('message')} />
             {/* فخ للروبوتات: مخفي عن المستخدم وقارئات الشاشة، ويجب أن يبقى فارغًا */}
             <div className="hp" aria-hidden><label>الموقع<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label></div>
-            <p><button className="btn" type="submit" disabled={state.kind === 'sending'}>{state.kind === 'sending' ? 'جارٍ الإرسال...' : 'إرسال'}</button></p>
+            <p className="fsend"><button className="btn" type="submit" disabled={state.kind === 'sending'}>{state.kind === 'sending' ? 'جارٍ الإرسال...' : 'إرسال'}</button></p>
             {state.kind === 'done' && <div className="ok" role="status">وصلتنا رسالتك، وسنتواصل معك قريبًا.</div>}
             {state.kind === 'error' && <div className="err" role="alert">{state.text}</div>}
           </form>

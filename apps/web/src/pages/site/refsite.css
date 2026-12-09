@@ -808,3 +808,13 @@
 .rs footer .fcol .soc a:hover{background:rgba(255,255,255,.3);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)}
 .rs .soc a:focus-visible{outline:2px solid var(--g,#d5aa55);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.rs .soc a{transition:none}.rs .soc a:hover{transform:none}}
+
+/* صفحة اتصل بنا: عمودان بنفس الارتفاع؛ الخريطة تملأ ما تبقى فينتهي العمودان عند نفس الحد السفلي */
+.rs .contact-grid{align-items:stretch}
+.rs .contact-grid .cinfo{display:flex;flex-direction:column;min-width:0}
+.rs .contact-grid .cinfo .mapbox{flex:1 1 0;min-height:300px;position:relative}
+.rs .contact-grid .cinfo .mapbox iframe.map{position:absolute;inset:0;width:100%;height:100%}
+.rs .contact-grid form.f{display:flex;flex-direction:column;box-sizing:border-box}
+.rs .contact-grid form.f .fsend{margin:18px 0 0}
+.rs .contact-grid form.f .fsend:last-child{margin-bottom:0}
+.rs .contact-grid form.f > h2{margin-bottom:6px}
