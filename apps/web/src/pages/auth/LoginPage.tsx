@@ -41,7 +41,7 @@ import axios from 'axios';
 const DEFAULT_ROUTE = '/dashboard';
 
 const NAVY = '#041F3C';
-const NAVY_MID = '#0B4277';
+const NAVY_MID = '#1565B8';
 const GOLD = '#D8AA4B';
 const GOLD_DARK = '#B98B31';
 
@@ -69,9 +69,9 @@ const QUICK = [
 // وإن لم يوجد يُتجاهل ويبقى التدرّج وحده.
 const BACKGROUND = [
   'radial-gradient(1100px 520px at 18% 8%, rgba(216,170,75,0.20), transparent 62%)',
-  'radial-gradient(900px 600px at 85% 90%, rgba(95,149,232,0.28), transparent 60%)',
-  'linear-gradient(180deg, rgba(4,31,60,0.62) 0%, rgba(11,66,119,0.55) 55%, rgba(4,31,60,0.82) 100%)',
-  'linear-gradient(135deg, #041F3C 0%, #0B4277 55%, #1B5FA8 100%)',
+  'radial-gradient(900px 600px at 85% 90%, rgba(110,175,255,0.40), transparent 60%)',
+  'linear-gradient(180deg, rgba(10,60,120,0.25) 0%, rgba(21,101,184,0.20) 55%, rgba(10,60,120,0.40) 100%)',
+  'linear-gradient(135deg, #0A3F7E 0%, #1565B8 55%, #2E86E6 100%)',
 ].join(', ');
 
 function PortalCard({ tone, icon, title, text, delay, onOpen }: { tone: 'gold' | 'navy'; icon: ReactNode; title: string; text: string; delay: number; onOpen: () => void }) {
@@ -211,13 +211,13 @@ export default function LoginPage() {
         sx={{
           display: { xs: 'none', md: 'block' }, position: 'absolute', top: 0, bottom: 0, left: 0, width: '46%', pointerEvents: 'none',
           backgroundImage: 'url(/login-bg.jpg)', backgroundSize: 'cover', backgroundPosition: 'center',
-          filter: 'brightness(1.28) contrast(1.06) saturate(1.12)',
-          WebkitMaskImage: 'linear-gradient(to left, transparent 0%, rgba(0,0,0,0.55) 30%, #000 70%)',
-          maskImage: 'linear-gradient(to left, transparent 0%, rgba(0,0,0,0.55) 30%, #000 70%)',
+          filter: 'brightness(1.45) contrast(1.08) saturate(1.15)',
+          WebkitMaskImage: 'linear-gradient(to left, transparent 0%, rgba(0,0,0,0.75) 22%, #000 55%)',
+          maskImage: 'linear-gradient(to left, transparent 0%, rgba(0,0,0,0.75) 22%, #000 55%)',
         }}
       />
       {/* لمسة ضوء دافئة فوق الصورة لتحسين الإضاءة */}
-      <Box aria-hidden sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', top: 0, bottom: 0, left: 0, width: '46%', pointerEvents: 'none', background: 'radial-gradient(ellipse at 30% 25%, rgba(255,226,160,0.30), transparent 60%), linear-gradient(180deg, rgba(4,31,60,0) 55%, rgba(4,31,60,0.55) 100%)' }} />
+      <Box aria-hidden sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', top: 0, bottom: 0, left: 0, width: '46%', pointerEvents: 'none', background: 'radial-gradient(ellipse at 30% 25%, rgba(255,226,160,0.30), transparent 60%), linear-gradient(180deg, rgba(10,60,120,0) 65%, rgba(10,60,120,0.25) 100%)' }} />
       {/* العبارة على الجهة اليسرى */}
       <Box sx={{ display: { xs: 'none', lg: 'flex' }, position: 'absolute', left: 64, bottom: '22%', width: '28%', maxWidth: 420, zIndex: 1, flexDirection: 'column', gap: 1.5, pointerEvents: 'none' }}>
         <Box sx={{ width: 56, height: 3, borderRadius: 2, background: `linear-gradient(90deg, ${GOLD}, transparent)` }} />
@@ -229,7 +229,7 @@ export default function LoginPage() {
 
       {/* توهّجات متحركة بالخلفية */}
       <Box aria-hidden sx={{ position: 'absolute', width: 520, height: 520, borderRadius: '50%', top: '-12%', insetInlineStart: '-8%', pointerEvents: 'none', background: 'radial-gradient(circle, rgba(216,170,75,0.22), transparent 65%)', [MOTION]: { transform: 'translate(calc(var(--mx) * 26px), calc(var(--my) * 18px))', transition: 'transform .35s ease-out' } }} />
-      <Box aria-hidden sx={{ position: 'absolute', width: 640, height: 640, borderRadius: '50%', bottom: '-20%', insetInlineEnd: '-10%', pointerEvents: 'none', background: 'radial-gradient(circle, rgba(95,149,232,0.30), transparent 65%)', [MOTION]: { transform: 'translate(calc(var(--mx) * -34px), calc(var(--my) * -22px))', transition: 'transform .35s ease-out' } }} />
+      <Box aria-hidden sx={{ position: 'absolute', width: 640, height: 640, borderRadius: '50%', bottom: '-20%', insetInlineEnd: '-10%', pointerEvents: 'none', background: 'radial-gradient(circle, rgba(110,175,255,0.42), transparent 65%)', [MOTION]: { transform: 'translate(calc(var(--mx) * -34px), calc(var(--my) * -22px))', transition: 'transform .35s ease-out' } }} />
 
       {/* الشريط العلوي: الشعار + شعار النص */}
       <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: { xs: 2, md: 6 }, pt: { xs: 2, md: 3 } }}>
