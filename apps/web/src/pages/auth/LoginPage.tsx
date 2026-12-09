@@ -219,9 +219,9 @@ export default function LoginPage() {
       {/* لمسة ضوء دافئة فوق الصورة لتحسين الإضاءة */}
       <Box aria-hidden sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', top: 0, bottom: 0, left: 0, width: '46%', pointerEvents: 'none', background: 'radial-gradient(ellipse at 30% 25%, rgba(255,226,160,0.30), transparent 60%), linear-gradient(180deg, rgba(10,60,120,0) 65%, rgba(10,60,120,0.25) 100%)' }} />
       {/* العبارة على الجهة اليسرى */}
-      <Box sx={{ display: { xs: 'none', lg: 'flex' }, position: 'absolute', left: 64, bottom: '22%', width: '28%', maxWidth: 420, zIndex: 1, flexDirection: 'column', gap: 1.5, pointerEvents: 'none' }}>
+      <Box sx={{ display: { xs: 'none', lg: 'flex' }, position: 'absolute', left: 16, bottom: '13%', width: '24%', maxWidth: 420, zIndex: 1, flexDirection: 'column', gap: 1.5, pointerEvents: 'none' }}>
         <Box sx={{ width: 56, height: 3, borderRadius: 2, background: `linear-gradient(90deg, ${GOLD}, transparent)` }} />
-        <Typography sx={{ fontSize: 34, fontWeight: 800, lineHeight: 1.6, color: '#fff', textShadow: '0 2px 18px rgba(2,15,32,0.65)' }}>
+        <Typography sx={{ fontSize: 34, fontWeight: 800, lineHeight: 1.6, color: '#fff', textShadow: '0 2px 6px rgba(2,15,32,0.85), 0 2px 22px rgba(2,15,32,0.8)' }}>
           من رحاب المعرفة...
           <Box component="span" sx={{ display: 'block', color: '#F3D58B' }}>نصنع المستقبل</Box>
         </Typography>
