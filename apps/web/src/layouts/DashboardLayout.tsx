@@ -305,7 +305,7 @@ const navigationItems: NavigationItem[] = [
     label: 'سجل العمليات',
     path: '/audit-logs',
     icon: <HistoryRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
+    roles: ['SYSTEM_ADMIN'],
   },
 
   {

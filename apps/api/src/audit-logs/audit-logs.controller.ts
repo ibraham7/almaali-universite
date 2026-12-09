@@ -12,18 +12,15 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 
-import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller('audit-logs')
 @UseGuards(
   JwtGuard,
   RolesGuard,
 )
-@ReadOnlyRoles('ACADEMIC_AFFAIRS')
-@Roles(
-  'REGISTRAR',
-  'SYSTEM_ADMIN',
-)
+// سجل العمليات الكامل لمدير النظام فقط.
+@Roles('SYSTEM_ADMIN')
 export class AuditLogsController {
   constructor(
     private readonly auditLogsService: AuditLogsService,
