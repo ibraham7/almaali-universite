@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 const MIN_RETRY_MS = 3_000;
 const MAX_RETRY_MS = 60_000;
 
-export interface LiveNotification { kind: string; title: string; body?: string | null; requestId?: string | null; link?: string | null }
+export interface LiveNotification { kind: string; title: string; body?: string | null; requestId?: string | null; link?: string | null; level?: string | null }
 
 // يقرأ أحداث SSE من نص متدفق: الحدث ينتهي بسطر فارغ، وأسطره «event:» و«data:».
 function parseEvents(buffer: string): { events: { event: string; data: string }[]; rest: string } {

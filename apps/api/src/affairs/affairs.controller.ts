@@ -140,7 +140,7 @@ export class AffairsController {
 
   // ----- notifications (everyone reads only their own) -----
   @Get('notifications') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
-  listNotifications(@Query() query: ListNotificationsQueryDto, @Req() req: AuthenticatedRequest) { return this.notifications.list(req.user, query.unread === 'true', query.page ?? 1); }
+  listNotifications(@Query() query: ListNotificationsQueryDto, @Req() req: AuthenticatedRequest) { return this.notifications.list(req.user, query.unread === 'true', query.page ?? 1, { read: query.read, group: query.group, from: query.from, to: query.to, pageSize: query.pageSize }); }
 
   // بث لحظي (SSE) لإشعارات المستخدم نفسه. التوثيق بنفس ترويسة Authorization (بلا توكن في الرابط).
   @Get('notifications/stream') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF) @SkipThrottle()

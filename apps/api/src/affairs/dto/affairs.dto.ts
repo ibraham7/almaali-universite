@@ -392,4 +392,20 @@ export class ListNotificationsQueryDto {
 
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100000)
   page?: number;
+
+  // سجل الإشعارات: مقروء، المجموعة، الفترة (yyyy-mm-dd)، وحجم الصفحة
+  @IsOptional() @IsIn(['read'])
+  read?: string;
+
+  @IsOptional() @IsIn(['registration', 'messages', 'tickets', 'decisions', 'requests', 'deadlines'])
+  group?: string;
+
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(50)
+  pageSize?: number;
 }

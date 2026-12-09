@@ -1091,11 +1091,17 @@ model AffairsNotification {
   requestId String?
   // صفحة الإشعار لغير طلبات الشؤون (التسجيل، الرسائل، التذاكر، القرارات)
   link      String?
+  // مستوى تنبيه المهلة (WARN, URGENT, DUE, OVERDUE, SEVERE) وفارغ لباقي الإشعارات
+  level     String?
+  // «كيان:رقمه:المستوى»: فريد مع المستخدم، فلا يتكرر نفس المستوى لنفس الشخص أبدًا
+  dedupeKey String?
   isRead    Boolean   @default(false)
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
+  @@unique([userId, dedupeKey])
   @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
 }
 
 // ============================================================

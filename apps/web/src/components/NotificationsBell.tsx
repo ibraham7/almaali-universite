@@ -5,6 +5,8 @@ import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead, type NotificationItem } from '../api/affairs';
 import { announceLiveNotification, useLiveNotifications, type LiveNotification } from '../api/liveNotifications';
 import { universityColors } from '../theme/theme';
+import { levelStyle, notificationTarget } from './notificationLevel';
+import LevelChip from './LevelChip';
 
 const POLL_MS = 60_000;
 
@@ -14,6 +16,13 @@ function ago(value: string) {
   if (minutes < 60) return `منذ ${minutes} د`;
   if (minutes < 60 * 24) return `منذ ${Math.round(minutes / 60)} س`;
   return new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(value));
+}
+
+// لون خلفية التنبيه اللحظي: كحلي عادي، وللمهل حسب الخطورة (ذهبي داكن للعاجل، أحمر للموعد وما بعده).
+function toastColor(level?: string | null) {
+  const style = levelStyle(level);
+  if (!style) return universityColors.navy;
+  return style.tone === 'blue' ? universityColors.blue : style.tone === 'gold' ? universityColors.goldDark : style.strong ? '#8E2F38' : '#C84D57';
 }
 
 // In-system notifications for the signed-in person (student or staff). Read marks are kept; nothing is deleted.
@@ -51,9 +60,7 @@ export default function NotificationsBell({ role }: { role: string }) {
     void loadList();
   }
 
-  const requestPath = (requestId: string) => (role === 'STUDENT' ? `/student/requests?open=${requestId}` : role === 'ADVISOR' ? `/advisor/affairs?request=${requestId}` : `/affairs?tab=requests&open=${requestId}`);
-  // وجهة الإشعار: طلب شؤون (حسب الدور)، أو صفحة الوحدة المرسلة (التسجيل، الرسائل، التذاكر، القرارات).
-  const targetOf = (item: { requestId?: string | null; link?: string | null }) => (item.requestId ? requestPath(item.requestId) : item.link && item.link.startsWith('/') ? item.link : null);
+  const targetOf = (item: { requestId?: string | null; link?: string | null }) => notificationTarget(role, item);
 
   function go(item: NotificationItem) {
     if (!item.isRead) {
@@ -93,11 +100,16 @@ export default function NotificationsBell({ role }: { role: string }) {
               key={item.id} role="listitem" component="button" type="button" onClick={() => go(item)}
               sx={{ all: 'unset', display: 'block', width: '100%', boxSizing: 'border-box', cursor: 'pointer', p: 1.5, borderBottom: 1, borderColor: 'divider', bgcolor: item.isRead ? 'transparent' : 'action.hover', '&:hover': { bgcolor: 'action.selected' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}
             >
+              <LevelChip level={item.level} />
               <Typography variant="body2" sx={{ fontWeight: item.isRead ? 400 : 700 }}>{item.title}</Typography>
               {item.body && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{item.body}</Typography>}
               <Typography variant="caption" color="text.secondary">{ago(item.createdAt)}</Typography>
             </Box>
           ))}
+        </Box>
+        <Divider />
+        <Box sx={{ p: 0.75, textAlign: 'center' }}>
+          <Button size="small" onClick={() => { setAnchor(null); navigate('/notifications'); }}>عرض الكل</Button>
         </Box>
       </Popover>
       {/* Portal: الشريط العلوي فيه blur يجعل position:fixed نسبيًا له، فنرسم التنبيه في جسم الصفحة */}
@@ -108,9 +120,10 @@ export default function NotificationsBell({ role }: { role: string }) {
       >
         <Alert
           severity="info" variant="filled" onClose={() => setToast(null)} role="status"
-          sx={{ width: 340, maxWidth: '92vw', bgcolor: universityColors.navy, '& .MuiAlert-icon': { color: universityColors.gold } }}
+          sx={{ width: 340, maxWidth: '92vw', bgcolor: toastColor(toast?.level), '& .MuiAlert-icon': { color: universityColors.gold } }}
           action={toast && targetOf(toast) ? <Button color="inherit" size="small" onClick={() => { const target = targetOf(toast)!; setToast(null); navigate(target); }}>عرض</Button> : undefined}
         >
+          {toast?.level && <Box sx={{ mb: 0.5 }}><LevelChip level={toast.level} onDark /></Box>}
           <AlertTitle sx={{ fontWeight: 800, mb: toast?.body ? 0.25 : 0 }}>{toast?.title}</AlertTitle>
           {toast?.body}
         </Alert>
