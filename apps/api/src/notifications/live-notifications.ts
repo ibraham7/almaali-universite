@@ -3,7 +3,7 @@
 
 export const LIVE_CHANNEL = 'almaali_notifications';
 
-export interface LivePayload { kind: string; title: string; body?: string | null; requestId?: string | null; link?: string | null }
+export interface LivePayload { kind: string; title: string; body?: string | null; requestId?: string | null; link?: string | null; level?: string | null }
 export interface LiveMessage { u: string[]; n: LivePayload }
 
 // حدّ حجم رسالة NOTIFY في PostgreSQL 8000 بايت. نقتطع النص ونقسّم المستلمين على دفعات.
@@ -17,6 +17,7 @@ export function liveMessages(userIds: string[], input: LivePayload): LiveMessage
     body: input.body ? input.body.slice(0, MAX_BODY) : null,
     requestId: input.requestId ?? null,
     link: input.link ?? null,
+    level: input.level ?? null,
   };
   const out: LiveMessage[] = [];
   for (let i = 0; i < userIds.length; i += IDS_PER_MESSAGE) out.push({ u: userIds.slice(i, i + IDS_PER_MESSAGE), n });

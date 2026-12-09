@@ -35,6 +35,7 @@ const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const StudentSignupPage = lazy(() => import('./pages/auth/StudentSignupPage'));
 const DashboardPage = lazy(() => import('./pages/shared/DashboardPage'));
 const SupportTicketsPage = lazy(() => import('./pages/shared/SupportTicketsPage'));
+const NotificationsLogPage = lazy(() => import('./pages/shared/NotificationsLogPage'));
 const StudentRegistrationPage = lazy(() => import('./pages/student/StudentRegistrationPage'));
 const StudentSchedulePage = lazy(() => import('./pages/student/StudentSchedulePage'));
 const StudentAcademicStatusPage = lazy(() => import('./pages/student/StudentAcademicStatusPage'));
@@ -110,6 +111,7 @@ function App() {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/support-tickets" element={<SupportTicketsPage />} />
+            <Route path="/notifications" element={<NotificationsLogPage />} />
             <Route path="/security" element={<SecurityPage />} />
           </Route>
         </Route>

@@ -195,9 +195,11 @@ export const getMyAffairsConfig = () => get<{ onlineSubmissionEnabled: boolean; 
 
 // who am I / notifications
 export interface AffairsMe { role: string; staffId: string | null; isStaff: boolean; isManager: boolean; canManage: boolean }
-export interface NotificationItem { id: string; kind: string; title: string; body: string | null; requestId: string | null; link?: string | null; isRead: boolean; createdAt: string }
+export interface NotificationItem { id: string; kind: string; title: string; body: string | null; requestId: string | null; link?: string | null; level?: string | null; isRead: boolean; createdAt: string }
 export const getAffairsMe = () => get<AffairsMe>('/affairs/me');
 export const getNotifications = (unreadOnly: boolean, page: number) => get<{ items: NotificationItem[]; hasMore: boolean; page: number; unread: number }>('/affairs/notifications', { unread: unreadOnly ? 'true' : undefined, page });
+export interface NotificationLogFilters { read?: boolean; unread?: boolean; group?: string; from?: string; to?: string; pageSize?: number }
+export const getNotificationLog = (page: number, f: NotificationLogFilters = {}) => get<{ items: NotificationItem[]; hasMore: boolean; page: number; pageSize: number; total: number; unread: number }>('/affairs/notifications', { page, unread: f.unread ? 'true' : undefined, read: f.read ? 'read' : undefined, group: f.group || undefined, from: f.from || undefined, to: f.to || undefined, pageSize: f.pageSize });
 export const getUnreadCount = () => get<{ unread: number }>('/affairs/notifications/unread-count');
 export const markNotificationRead = (id: string) => post<{ unread: number }>(`/affairs/notifications/${id}/read`, {});
 export const markAllNotificationsRead = () => post<{ unread: number }>('/affairs/notifications/read-all', {});

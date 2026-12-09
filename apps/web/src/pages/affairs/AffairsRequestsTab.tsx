@@ -52,7 +52,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
     .then((result) => { setRows(result.items); setTotal(result.total); setPageSize(result.pageSize); setError(''); })
     .catch((cause) => setError(errorText(cause, 'تعذر تحميل الطلبات.'))), [view, query, serviceId, channel, extra, page]);
 
-  useLiveRefresh(load, (kind) => kind.startsWith('REQUEST_') || kind.startsWith('REFERRAL') || ['UNASSIGNED', 'ATTACHMENT_FROM_STUDENT', 'OVERDUE', 'WAITING'].includes(kind));
+  useLiveRefresh(load, (kind) => kind.startsWith('REQUEST_') || kind.startsWith('REFERRAL') || kind.startsWith('DEADLINE_') || ['UNASSIGNED', 'ATTACHMENT_FROM_STUDENT', 'OVERDUE', 'WAITING'].includes(kind));
   useEffect(() => { void load(); }, [load]);
 
   const [now] = useState(() => Date.now());
