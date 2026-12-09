@@ -18,16 +18,16 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller('registration-periods')
 @UseGuards(
   JwtGuard,
   RolesGuard,
 )
+@ReadOnlyRoles('REGISTRAR')
 @Roles(
   'ADVISOR',
-  'REGISTRAR',
   'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS',
 )
 export class RegistrationPeriodsController {

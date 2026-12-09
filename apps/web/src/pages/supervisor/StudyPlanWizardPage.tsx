@@ -43,7 +43,7 @@ export default function StudyPlanWizardPage() {
   const { planId: routePlanId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canApprove = user?.role === 'REGISTRAR' || user?.role === 'SYSTEM_ADMIN';
+  const canApprove = user?.role === 'SYSTEM_ADMIN';
 
   const [planId, setPlanId] = useState<string | null>(routePlanId ?? null);
   const [step, setStep] = useState(0);

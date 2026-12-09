@@ -17,24 +17,25 @@ import { CreateCoursePrerequisiteDto } from './dto/create-course-prerequisite.dt
 import { SetCoursePrerequisitesDto } from './dto/set-course-prerequisites.dto.js';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller('courses')
 @UseGuards(JwtGuard, RolesGuard)
-@Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+@ReadOnlyRoles('REGISTRAR')
+@Roles('ADVISOR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
 export class CoursesController {
   constructor(
     private readonly coursesService: CoursesService,
   ) {}
 
   @Post()
-  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  @Roles('ADVISOR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   create(@Body() createCourseDto: CreateCourseDto, @Req() request: Request & { user: { id: string; role: string } }) {
     return this.coursesService.create(createCourseDto, request.user);
   }
 
   @Patch(':id')
-  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  @Roles('ADVISOR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   update(
     @Param('id') id: string,
     @Body() dto: UpdateCourseDto,
@@ -45,7 +46,7 @@ export class CoursesController {
 
 
   @Post('prerequisites')
-  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  @Roles('ADVISOR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   addPrerequisite(
     @Body() dto: CreateCoursePrerequisiteDto,
     @Req() request: Request & { user: { id: string; role: string } },
@@ -54,7 +55,7 @@ export class CoursesController {
   }
 
   @Post(':courseId/prerequisites/bulk')
-  @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
+  @Roles('ADVISOR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS')
   addPrerequisitesBulk(
     @Param('courseId') courseId: string,
     @Body() dto: SetCoursePrerequisitesDto,

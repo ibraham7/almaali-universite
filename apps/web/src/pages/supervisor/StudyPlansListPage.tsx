@@ -12,6 +12,7 @@ import { STUDY_PLAN_STATUS_LABEL, approveStudyPlan, createStudyPlanVersion, type
 import { apiClient } from '../../api/client';
 import { cohortRangeLabel, cohortShortLabel, getPlanStructure, type PlanStructure } from '../../api/studyPlan';
 import { useAuth } from '../../auth/AuthContext';
+import { isAcademicReadOnly } from '../../auth/academicAccess';
 import PlanStructureTables from './PlanStructureTables';
 
 interface PlanRow {
@@ -42,8 +43,8 @@ export default function StudyPlansListPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const viewOnly = user?.role === 'ACADEMIC_AFFAIRS';
-  const canApprove = user?.role === 'REGISTRAR' || user?.role === 'SYSTEM_ADMIN';
+  const viewOnly = user?.role === 'ACADEMIC_AFFAIRS' || isAcademicReadOnly(user);
+  const canApprove = user?.role === 'SYSTEM_ADMIN';
 
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [loading, setLoading] = useState(true);

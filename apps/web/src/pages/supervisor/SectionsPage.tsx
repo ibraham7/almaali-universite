@@ -1,5 +1,7 @@
 import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
+import { useAuth } from '../../auth/AuthContext';
+import { isAcademicReadOnly } from '../../auth/academicAccess';
 import {
   Alert,
   Box,
@@ -122,6 +124,8 @@ function getErrorMessage(error: unknown) {
 }
 
 export default function SectionsPage() {
+  const { user } = useAuth();
+  const readOnly = isAcademicReadOnly(user);
   const [studyPlans, setStudyPlans] =
     useState<StudyPlan[]>([]);
   const [levels, setLevels] =
@@ -568,7 +572,7 @@ export default function SectionsPage() {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        {!readOnly && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <Button
             variant="outlined"
             disabled={!semesterId || actionLoading}
@@ -589,7 +593,7 @@ export default function SectionsPage() {
           >
             إضافة شعبة
           </Button>
-        </Stack>
+        </Stack>}
       </PageHeader>
 
       {error && (
@@ -921,7 +925,7 @@ export default function SectionsPage() {
                         },
                       }}
                     >
-                      <IconButton
+                      {!readOnly && <IconButton
                         disabled={
                           actionLoading
                         }
@@ -932,7 +936,7 @@ export default function SectionsPage() {
                         }
                       >
                         <EditOutlinedIcon />
-                      </IconButton>
+                      </IconButton>}
 
                     </Stack>
                   </Box>

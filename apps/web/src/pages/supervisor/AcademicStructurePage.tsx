@@ -37,6 +37,7 @@ import {
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { isAcademicReadOnly } from '../../auth/academicAccess';
 import { getMyAdvisorPrograms } from '../../api/advisors';
 
 import {
@@ -177,6 +178,8 @@ export default function AcademicStructurePage() {
     const navigate = useNavigate();
     const { user } = useAuth();
     const isAdvisor = user?.role === 'ADVISOR';
+    // المسجّل اطلاع فقط على الخطط والمستويات والفصول (الخادم يرفض الكتابة)
+    const academicReadOnly = isAcademicReadOnly(user);
     const [colleges, setColleges] =
         useState<College[]>([]);
 
@@ -1184,6 +1187,7 @@ export default function AcademicStructurePage() {
                     <MenuBookRoundedIcon />
                 }
                 addLabel="إضافة خطة"
+                showAdd={!academicReadOnly}
                 disabledHint="اختر البرنامج أولاً: اضغط على بطاقة البرنامج من قسم «البرامج»."
                 disabled={
                     !selectedProgramId
@@ -1219,12 +1223,12 @@ export default function AcademicStructurePage() {
                                     plan.id,
                                 )
                             }
-                            onEdit={plan.status === undefined || plan.status === 'DRAFT' ? () =>
+                            onEdit={!academicReadOnly && (plan.status === undefined || plan.status === 'DRAFT') ? () =>
                                 openEdit(
                                     'studyPlan',
                                     plan,
                                 ) : undefined}
-                            extraActions={!isAdvisor ? (<>
+                            extraActions={!isAdvisor && !academicReadOnly ? (<>
                                 {plan.status === 'DRAFT' && <Button size="small" onClick={(event) => { event.stopPropagation(); navigate(`/supervisor/study-plan/${plan.id}/edit`); }}>متابعة الإنشاء</Button>}
                                 {plan.status === 'DRAFT' && <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); void planAction('approve', plan.id, plan.nameAr); }}>اعتماد</Button>}
                                 {plan.status === 'APPROVED' && <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); void planAction('version', plan.id, plan.nameAr); }}>إصدار جديد</Button>}
@@ -1237,6 +1241,7 @@ export default function AcademicStructurePage() {
             <StructureSection
                 title="المستويات"
                 addLabel="إضافة مستوى"
+                showAdd={!academicReadOnly}
                 disabledHint="اختر الخطة الدراسية أولاً: اضغط على بطاقة الخطة من قسم «الخطط الدراسية»."
                 disabled={
                     !selectedStudyPlanId
@@ -1262,7 +1267,7 @@ export default function AcademicStructurePage() {
                                     level.id,
                                 )
                             }
-                            onEdit={() =>
+                            onEdit={academicReadOnly ? undefined : () =>
                                 openEdit(
                                     'level',
                                     level,
@@ -1276,6 +1281,7 @@ export default function AcademicStructurePage() {
             <StructureSection
                 title="الفصول"
                 addLabel="إضافة فصل"
+                showAdd={!academicReadOnly}
                 disabledHint="اختر المستوى أولاً: اضغط على بطاقة المستوى من قسم «المستويات»."
                 disabled={
                     !selectedLevelId
@@ -1302,7 +1308,7 @@ export default function AcademicStructurePage() {
                                     ? ''
                                     : ' • غير نشط'
                                 }`}
-                            onEdit={() =>
+                            onEdit={academicReadOnly ? undefined : () =>
                                 openEdit(
                                     'semester',
                                     semester,
