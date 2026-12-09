@@ -72,11 +72,11 @@ export class AffairsController {
   updateService(@Param('id') id: string, @Body() body: UpdateServiceDto, @Req() req: AuthenticatedRequest) { return this.affairs.updateService(id, body, req.user); }
 
   @Get('staff') @Roles(...STAFF)
-  listStaff() { return this.affairs.listStaff(); }
+  async listStaff(@Req() req: AuthenticatedRequest) { await this.affairs.assertStaffPageAccess(req.user); return this.affairs.listStaff(); }
 
   // Must come before `staff/:id` routes (different verb/shape, but keep the literal path first).
   @Get('staff/candidates') @Roles(...STAFF)
-  staffCandidates() { return this.affairs.staffCandidates(); }
+  async staffCandidates(@Req() req: AuthenticatedRequest) { await this.affairs.assertStaffPageAccess(req.user); return this.affairs.staffCandidates(); }
 
   @Post('staff') @Roles('SYSTEM_ADMIN')
   createStaff(@Body() body: CreateStaffDto, @Req() req: AuthenticatedRequest) { return this.affairs.createStaff(body, req.user); }

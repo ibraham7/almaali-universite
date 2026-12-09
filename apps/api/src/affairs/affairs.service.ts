@@ -126,6 +126,13 @@ export class AffairsService {
   }
 
   // ---------- staff ----------
+  // صفحة «الموظفون وتوزيع المهام»: مدير النظام وموظفو الشؤون الفعّالون فقط؛ مسجّل الجامعة العادي (بلا ملف شؤون) مستثنى.
+  async assertStaffPageAccess(user: AffairsUser) {
+    if (user.role === 'SYSTEM_ADMIN') return;
+    const staff = await this.prisma.affairsStaff.findUnique({ where: { userId: user.id }, select: { isActive: true } });
+    if (!staff?.isActive) throw new ForbiddenException('صفحة الموظفين وتوزيع المهام لموظفي شؤون الطلاب ومدير الوحدة فقط.');
+  }
+
   async listStaff() {
     const staff = await this.prisma.affairsStaff.findMany({
       orderBy: { createdAt: 'asc' },
@@ -186,6 +193,7 @@ export class AffairsService {
   }
 
   async updateStaff(id: string, dto: UpdateStaffDto, user: AffairsUser) {
+    await this.assertStaffPageAccess(user);
     if (!(await canManage(this.prisma, user))) throw new ForbiddenException('إدارة الموظفين لمدير النظام أو مدير الوحدة.');
     if (dto.isManager !== undefined && user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('تعيين مدير الوحدة لمدير النظام فقط.');
     const found = await this.prisma.affairsStaff.findUnique({ where: { id } });

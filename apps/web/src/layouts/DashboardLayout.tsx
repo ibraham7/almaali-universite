@@ -460,13 +460,14 @@ export default function DashboardLayout() {
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
   const [canManageAffairs, setCanManageAffairs] = useState(userRole === 'SYSTEM_ADMIN');
+  const [isAffairsMember, setIsAffairsMember] = useState(userRole !== 'REGISTRAR');
   useEffect(() => {
     if (!canSeeAffairs(user)) return;
-    getAffairsMe().then((me) => setCanManageAffairs(me.canManage)).catch(() => undefined);
-  }, [user]);
+    getAffairsMe().then((me) => { setCanManageAffairs(me.canManage); setIsAffairsMember(me.isStaff || userRole === 'SYSTEM_ADMIN'); }).catch(() => undefined);
+  }, [user, userRole]);
   // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع
   const subSectionsOf = (path: string): ReadonlyArray<{ id: string; label: string }> | null => {
-    if (path === '/affairs') return affairsSectionsFor(canManageAffairs, userRole);
+    if (path === '/affairs') return affairsSectionsFor(canManageAffairs, userRole, isAffairsMember);
     if (path === '/site-admin') return SITE_ADMIN_SECTIONS;
     return null;
   };
@@ -582,7 +583,7 @@ export default function DashboardLayout() {
 
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
-    if (staffOnly) return renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole), true, false);
+    if (staffOnly) return renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false);
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
     const loose = visibleItems.filter((item) => !grouped.has(item.path));
     return (
