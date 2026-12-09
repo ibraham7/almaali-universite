@@ -20,7 +20,6 @@ import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import BalanceRoundedIcon from '@mui/icons-material/BalanceRounded';
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import RuleRoundedIcon from '@mui/icons-material/RuleRounded';
 import ApartmentRoundedIcon from '@mui/icons-material/ApartmentRounded';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
@@ -201,13 +200,11 @@ function AcademicAffairsDashboard() {
           title="القرارات والرقابة" icon={<BalanceRoundedIcon />} tone="gold" allTo="/academic-decisions"
           links={[
             { label: 'القرارات والاعتمادات', to: '/academic-decisions', icon: <FactCheckRoundedIcon /> },
-            { label: 'سجل التعديلات', to: '/audit-logs', icon: <HistoryRoundedIcon /> },
           ]}
         />
       </ModuleGrid>
 
       <PanelGrid>
-        <RecentActivityPanel />
         <AnnouncementsPanel />
       </PanelGrid>
     </>
@@ -472,18 +469,17 @@ function AdministrationDashboard({ role }: { role: string }) {
           />
         ) : (
           <ModuleCard
-            title="المتابعة والرقابة" icon={<BalanceRoundedIcon />} tone="gold" allTo="/audit-logs"
+            title="المتابعة والرقابة" icon={<BalanceRoundedIcon />} tone="gold" allTo="/affairs"
             links={[
               { label: 'شؤون الطلاب', to: '/affairs', icon: <SupportAgentRoundedIcon /> },
               { label: 'الإعدادات الأكاديمية', to: '/academic-settings', icon: <TuneRoundedIcon /> },
-              { label: 'سجل العمليات', to: '/audit-logs', icon: <HistoryRoundedIcon /> },
             ]}
           />
         )}
       </ModuleGrid>
 
       <PanelGrid>
-        <RecentActivityPanel />
+        {isAdmin && <RecentActivityPanel />}
         <AnnouncementsPanel />
       </PanelGrid>
     </>

@@ -147,6 +147,12 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/academic-settings" element={<AcademicSettingsPage />} />
+          </Route>
+        </Route>
+
+        {/* سجل العمليات الكامل: مدير النظام فقط */}
+        <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN']} />}>
+          <Route element={<DashboardLayout />}>
             <Route path="/audit-logs" element={<AuditLogsPage />} />
           </Route>
         </Route>
