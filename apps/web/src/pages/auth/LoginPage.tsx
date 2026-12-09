@@ -231,9 +231,9 @@ export default function LoginPage() {
       {/* لمسة ضوء دافئة فوق الصورة لتحسين الإضاءة */}
       <Box aria-hidden sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', top: 0, bottom: 0, left: 0, width: '46%', pointerEvents: 'none', background: 'radial-gradient(ellipse at 30% 25%, rgba(255,226,160,0.30), transparent 60%), linear-gradient(180deg, rgba(4,31,60,0) 55%, rgba(4,31,60,0.55) 100%)' }} />
       {/* العبارة على الجهة اليسرى */}
-      <Box sx={{ display: { xs: 'none', md: 'flex' }, position: 'absolute', left: { md: 48, lg: 72 }, bottom: '22%', width: '30%', maxWidth: 420, zIndex: 1, flexDirection: 'column', gap: 1.5, pointerEvents: 'none' }}>
+      <Box sx={{ display: { xs: 'none', lg: 'flex' }, position: 'absolute', left: 64, bottom: '22%', width: '28%', maxWidth: 420, zIndex: 1, flexDirection: 'column', gap: 1.5, pointerEvents: 'none' }}>
         <Box sx={{ width: 56, height: 3, borderRadius: 2, background: `linear-gradient(90deg, ${GOLD}, transparent)` }} />
-        <Typography sx={{ fontSize: { md: 26, lg: 34 }, fontWeight: 800, lineHeight: 1.6, color: '#fff', textShadow: '0 2px 18px rgba(2,15,32,0.65)' }}>
+        <Typography sx={{ fontSize: 34, fontWeight: 800, lineHeight: 1.6, color: '#fff', textShadow: '0 2px 18px rgba(2,15,32,0.65)' }}>
           من رحاب المعرفة...
           <Box component="span" sx={{ display: 'block', color: '#F3D58B' }}>نصنع المستقبل</Box>
         </Typography>
@@ -252,7 +252,7 @@ export default function LoginPage() {
             <Typography sx={{ fontSize: 11, letterSpacing: 1.6, opacity: 0.8 }}>ALMAALI UNIVERSITY</Typography>
           </Box>
         </Box>
-        <Typography sx={{ display: { xs: 'none', md: 'block' }, fontSize: 22, fontWeight: 700, color: '#F3D58B', fontStyle: 'italic' }}>بالعلم .. نصنع المستقبل</Typography>
+        <Typography sx={{ display: { xs: 'none', md: 'block', lg: 'none' }, fontSize: 22, fontWeight: 700, color: '#F3D58B', fontStyle: 'italic', textShadow: '0 2px 14px rgba(2,15,32,0.85)' }}>بالعلم .. نصنع المستقبل</Typography>
       </Box>
 
       {/* البطاقة الزجاجية */}
