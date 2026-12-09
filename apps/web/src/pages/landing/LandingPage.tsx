@@ -18,22 +18,26 @@ import { FULL_NAME, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
 
 // سلايدر الرئيسية: الشريحة الأولى هي الهيرو (children)، والبقية من إعدادات الموقع. تبديل تلقائي يتوقف عند المرور/التركيز، وتمرير باللمس وأسهم.
 interface SlideData { image?: string; title: string; text: string; btn: string; link: string }
-const SLIDE_MS = 7000;
+// انتقال تلقائي كل 5.5 ثانية، ويمكن التنقل يدويًا (أسهم، نقاط، سحب، لوحة المفاتيح) دون أن يتوقف التلقائي.
+const SLIDE_MS = 5500;
 const safeLink = (link: string) => (/^\/(?!\/)[^\s]*$/.test(link) || /^https:\/\/[^\s]+$/i.test(link) ? link : '');
 
 function HeroSlider({ slides, children, firstStyle, firstShade }: { slides: SlideData[]; children: ReactElement; firstStyle: CSSProperties; firstShade: boolean }) {
   const total = slides.length + 1;
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // hover: مؤشر الفأرة فوق الشريحة. touching: الإصبع على الشاشة. stopped: إيقاف يدوي بزر الإيقاف.
+  const [hover, setHover] = useState(false);
+  const [touching, setTouching] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const paused = hover || touching || stopped;
   const touchX = useRef<number | null>(null);
-  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const go = useCallback((next: number) => setIndex(((next % total) + total) % total), [total]);
 
   useEffect(() => {
-    if (total < 2 || paused || reduce) return undefined;
+    if (total < 2 || paused) return undefined;
     const timer = window.setTimeout(() => setIndex((current) => (current + 1) % total), SLIDE_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, total, reduce]);
+  }, [index, paused, total]);
 
   const first = index === 0;
   return (
@@ -41,14 +45,12 @@ function HeroSlider({ slides, children, firstStyle, firstShade }: { slides: Slid
       className={`hero hero-slider${total > 1 ? ' multi' : ''}`}
       aria-roledescription="carousel"
       aria-label="الشرائح الرئيسية"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-      onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setPaused(true); }}
+      onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
+      onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(false); }}
+      onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setTouching(true); }}
       onTouchEnd={(event) => {
         if (touchX.current !== null) { const dx = event.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1)); }
-        touchX.current = null; setPaused(false);
+        touchX.current = null; setTouching(false);
       }}
       onKeyDown={(event) => { if (event.key === 'ArrowLeft') go(index + 1); if (event.key === 'ArrowRight') go(index - 1); }}
     >
@@ -77,6 +79,7 @@ function HeroSlider({ slides, children, firstStyle, firstShade }: { slides: Slid
         <>
           <button type="button" className="hs-nav prev" aria-label="الشريحة السابقة" onClick={() => go(index - 1)}>›</button>
           <button type="button" className="hs-nav next" aria-label="الشريحة التالية" onClick={() => go(index + 1)}>‹</button>
+          <button type="button" className="hs-nav hs-toggle" aria-label={stopped ? 'تشغيل التنقل التلقائي' : 'إيقاف التنقل التلقائي'} aria-pressed={stopped} onClick={() => setStopped((v) => !v)}>{stopped ? '▶' : '❚❚'}</button>
           <div className="hs-dots" role="tablist" aria-label="اختيار الشريحة">
             {Array.from({ length: total }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`شريحة ${i + 1}`} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
           </div>

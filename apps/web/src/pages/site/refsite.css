@@ -735,6 +735,7 @@
 .rs .hs-nav:hover{background:#fff;color:var(--p)}
 .rs .hs-nav.prev{inset-inline-start:14px}
 .rs .hs-nav.next{inset-inline-end:14px}
+.rs .hs-nav.hs-toggle{top:auto;bottom:96px;margin-top:0;transform:none;inset-inline-end:14px;width:34px;height:34px;font-size:.7rem;letter-spacing:-1px}
 .rs .hs-dots{position:absolute;bottom:78px;inset-inline:0;display:flex;justify-content:center;gap:8px;z-index:5}
 .rs .hs-dots button{width:10px;height:10px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.4);cursor:pointer;transition:width .3s,background .3s}
 .rs .hs-dots button.on{width:30px;background:#fff}
