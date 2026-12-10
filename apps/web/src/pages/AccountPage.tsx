@@ -26,12 +26,12 @@ export default function AccountPage() {
     return () => { alive = false; };
   }, []);
 
-  const tab: Tab = isStudent && rawTab === 'permissions' ? 'info' : rawTab;
   const effective = useMemo(() => (profile?.effective ?? []).filter((e) => !filter.trim() || `${e.nameAr} ${e.moduleLabel}`.includes(filter.trim())), [profile, filter]);
   const u = profile?.user;
   // الطالب ما بحتاج يشوف صلاحيات وأدوار وظيفية: بياناته وأمانه فقط. (الاسم المعروض من JWT/الدور قبل تحميل الملف)
   const isStudent = (() => { try { return JSON.parse(localStorage.getItem('auth_user') ?? '{}')?.role === 'STUDENT'; } catch { return false; } })() || u?.legacyRole === 'STUDENT';
 
+  const tab: Tab = isStudent && rawTab === 'permissions' ? 'info' : rawTab;
   return (
     <Box dir="rtl" sx={{ width: '100%', maxWidth: 1000 }}>
       <PageHeader icon={<PersonRoundedIcon />} tone="navy">
