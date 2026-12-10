@@ -24,3 +24,9 @@ export function allocateSeats(studentKeys: string[], rooms: Array<{ id: string; 
   }
   return { seats, shortage: Math.max(0, studentKeys.length - i) };
 }
+
+// عدد المراقبين المقترح لقاعة (نسبة مراقب لكل N طالب). النسبة المعتمدة تحدّدها الجامعة؛ هذه قيمة استرشادية فقط.
+export const SUGGESTED_STUDENTS_PER_INVIGILATOR = 25;
+export function suggestedInvigilators(seated: number, perInvigilator = SUGGESTED_STUDENTS_PER_INVIGILATOR): number {
+  return seated <= 0 ? 0 : Math.max(1, Math.ceil(seated / perInvigilator));
+}

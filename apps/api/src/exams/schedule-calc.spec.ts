@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocateSeats, overlaps, validateSlot } from './schedule-calc.js';
+import { allocateSeats, overlaps, suggestedInvigilators, validateSlot } from './schedule-calc.js';
 
 describe('schedule-calc', () => {
   it('validateSlot', () => {
@@ -19,5 +19,12 @@ describe('schedule-calc', () => {
     expect(r.seats.map((s) => `${s.key}:${s.roomId}:${s.seat}`)).toEqual(['a:r1:1', 'b:r1:2', 'c:r2:1', 'd:r2:2']);
     expect(r.shortage).toBe(1);
     expect(allocateSeats([], [{ id: 'r', capacity: 5 }])).toEqual({ seats: [], shortage: 0 });
+  });
+  it('suggestedInvigilators', () => {
+    expect(suggestedInvigilators(0)).toBe(0);
+    expect(suggestedInvigilators(1)).toBe(1);
+    expect(suggestedInvigilators(25)).toBe(1);
+    expect(suggestedInvigilators(26)).toBe(2);
+    expect(suggestedInvigilators(60, 20)).toBe(3);
   });
 });

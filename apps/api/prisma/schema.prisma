@@ -422,6 +422,7 @@ model Teacher {
   phone          String?
   qualification  String?
   specialization String?
+  examInvigilations ExamInvigilator[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -587,6 +588,7 @@ model Classroom {
   sections CourseSection[]
   examSessionRooms ExamSessionRoom[]
   examSeats        ExamSeat[]
+  examInvigilators ExamInvigilator[]
 }
 
 model CourseSection {
@@ -1704,6 +1706,8 @@ model ExamSession {
 
   rooms ExamSessionRoom[]
   seats ExamSeat[]
+  invigilators ExamInvigilator[]
+  incidents    ExamIncident[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1736,4 +1740,72 @@ model ExamSeat {
 
   @@unique([sessionId, enrollmentItemId])
   @@unique([sessionId, classroomId, seatNumber])
+}
+
+enum InvigilatorRole {
+  HEAD
+  INVIGILATOR
+}
+
+enum ExamAttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum ExamIncidentType {
+  CHEATING
+  ILLNESS
+  DISRUPTION
+  ID_ISSUE
+  OTHER
+}
+
+// مراقب (أستاذ مسجّل) في قاعة ضمن موعد امتحان.
+model ExamInvigilator {
+  id          String          @id @default(uuid())
+  sessionId   String
+  classroomId String
+  teacherId   String
+  role        InvigilatorRole @default(INVIGILATOR)
+  assignedById String?
+
+  session   ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  classroom Classroom   @relation(fields: [classroomId], references: [id])
+  teacher   Teacher     @relation(fields: [teacherId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([sessionId, teacherId])
+  @@index([teacherId])
+}
+
+// حضور الطالب في الامتحان (يوم الامتحان).
+model ExamAttendance {
+  id               String               @id @default(uuid())
+  sessionId        String
+  enrollmentItemId String
+  status           ExamAttendanceStatus
+  note             String?
+  recordedById     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([sessionId, enrollmentItemId])
+}
+
+model ExamIncident {
+  id               String           @id @default(uuid())
+  sessionId        String
+  classroomId      String?
+  enrollmentItemId String?
+  type             ExamIncidentType
+  description      String
+  reportedById     String
+
+  session ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
 }

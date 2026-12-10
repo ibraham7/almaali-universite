@@ -7,6 +7,7 @@ import { GradeSheetsService } from './grade-sheets.service.js';
 import { AppealsService } from './appeals.service.js';
 import { EligibilityService } from './eligibility.service.js';
 import { ScheduleService } from './schedule.service.js';
+import { ExamDayService } from './exam-day.service.js';
 
 interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
 
@@ -16,7 +17,7 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService) {}
 
   @Get('exam-types') @RequirePermission(...ANY, 'results.exam_types.manage')
   examTypes() { return this.sheets.examTypes(); }
@@ -105,4 +106,22 @@ export class ExamsController {
   scheduleUnpublish(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.unpublish(req.user, id); }
   @Post('schedule/:id/cancel') @RequirePermission('results.exam_schedule.manage')
   scheduleCancel(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.cancel(req.user, id); }
+
+  @Get('invigilation/mine') @RequirePermission('results.exam_day.update', 'results.invigilation.manage')
+  myInvigilation(@Req() req: AuthRequest) { return this.day.mine(req.user); }
+  @Get('invigilation/session/:id') @RequirePermission('results.exam_day.update', 'results.invigilation.manage')
+  invigilation(@Param('id') id: string, @Req() req: AuthRequest) { return this.day.invigilation(req.user, id); }
+  @Post('invigilation/session/:id/assign') @RequirePermission('results.invigilation.manage')
+  assign(@Param('id') id: string, @Body() body: { classroomId?: string; teacherId?: string; role?: string }, @Req() req: AuthRequest) { return this.day.assign(req.user, id, body ?? {}); }
+  @Post('invigilation/session/:id/unassign') @RequirePermission('results.invigilation.manage')
+  unassign(@Param('id') id: string, @Body() body: { assignmentId?: string }, @Req() req: AuthRequest) { return this.day.unassign(req.user, id, body?.assignmentId ?? ''); }
+
+  @Get('exam-day/session/:id/room/:classroomId') @RequirePermission('results.exam_day.update', 'results.invigilation.manage')
+  examDayRoom(@Param('id') id: string, @Param('classroomId') classroomId: string, @Req() req: AuthRequest) { return this.day.room(req.user, id, classroomId); }
+  @Put('exam-day/session/:id/attendance') @RequirePermission('results.exam_day.update', 'results.invigilation.manage')
+  attendance(@Param('id') id: string, @Body() body: { classroomId?: string; entries?: Array<{ enrollmentItemId?: string; status?: string }> }, @Req() req: AuthRequest) { return this.day.recordAttendance(req.user, id, body ?? {}); }
+  @Post('exam-day/session/:id/incident') @RequirePermission('results.exam_day.update', 'results.invigilation.manage')
+  incident(@Param('id') id: string, @Body() body: { classroomId?: string; type?: string; description?: string; enrollmentItemId?: string }, @Req() req: AuthRequest) { return this.day.reportIncident(req.user, id, body ?? {}); }
+  @Get('exam-day/session/:id/summary') @RequirePermission('results.invigilation.manage')
+  daySummary(@Param('id') id: string, @Req() req: AuthRequest) { return this.day.summary(req.user, id); }
 }
