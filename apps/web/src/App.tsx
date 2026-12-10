@@ -65,6 +65,8 @@ const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPag
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const ExamGradesPage = lazy(() => import('./pages/exams/ExamGradesPage'));
 const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
+const ExamAppealsPage = lazy(() => import('./pages/exams/ExamAppealsPage'));
+const StudentAppealsPage = lazy(() => import('./pages/exams/StudentAppealsPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
 
 function DashboardHome() {
@@ -125,11 +127,13 @@ function App() {
           <Route element={<DashboardLayout />}>
             <Route path="/exams/grades" element={<ExamGradesPage />} />
             <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
+            <Route path="/exams/appeals" element={<ExamAppealsPage />} />
           </Route>
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/student/appeals" element={<StudentAppealsPage />} />
             <Route
               path="/student/registration"
               element={<StudentRegistrationPage />}

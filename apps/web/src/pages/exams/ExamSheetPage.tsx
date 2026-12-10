@@ -71,6 +71,9 @@ export default function ExamSheetPage() {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [dialog, setDialog] = useState<null | 'return' | 'unpublish' | 'components'>(null);
+  const [resolving, setResolving] = useState<null | { id: string; name: string }>(null);
+  const [rScores, setRScores] = useState<Record<string, string>>({});
+  const [rNote, setRNote] = useState('');
   const [deadline, setDeadline] = useState('');
   const reload = useCallback(() => setTick((n) => n + 1), []);
 
@@ -191,7 +194,10 @@ export default function ExamSheetPage() {
                         ) : (special ? '—' : (e.scores[c.id] ?? '—'))}
                       </TableCell>
                     ))}
-                    <TableCell sx={{ fontWeight: 800 }}>{special ? '—' : (e.total ?? '—')}</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {special ? '—' : (e.total ?? '—')}
+                      {caps.canResolveSpecial && e.status !== 'NORMAL' && <Button size="small" sx={{ mr: 1 }} onClick={() => { setResolving({ id: e.id, name: e.name }); setRScores({}); setRNote(''); }}>استكمال</Button>}
+                    </TableCell>
                   </TableRow>
                 );
               })}
@@ -217,6 +223,24 @@ export default function ExamSheetPage() {
       <NoteDialog open={dialog === 'return'} title="إعادة الكشف للتعديل" label="سبب الإعادة (يراه الأستاذ)" onClose={() => setDialog(null)} onConfirm={(n) => { setDialog(null); run(() => examsApi.returnSheet(sheetId, n), 'أُعيد الكشف للتعديل.'); }} />
       <NoteDialog open={dialog === 'unpublish'} title="سحب نشر النتائج" label="سبب سحب النشر (يُسجَّل في التدقيق)" onClose={() => setDialog(null)} onConfirm={(n) => { setDialog(null); run(() => examsApi.unpublish(sheetId, n), 'سُحب النشر وحُذفت النتائج المنشورة من السجل.'); }} />
       {dialog === 'components' && <ComponentsDialog open components={data.components} onClose={() => setDialog(null)} onSave={(rows) => { setDialog(null); run(() => examsApi.setComponents(sheetId, rows), 'حُدّث توزيع الدرجات.'); }} />}
+
+      <Dialog open={Boolean(resolving)} onClose={() => setResolving(null)} fullWidth maxWidth="sm">
+        <DialogTitle>استكمال علامة {resolving?.name}</DialogTitle>
+        <DialogContent>
+          <Alert severity="info" sx={{ my: 1 }}>تُصدر لهذا الطالب نتيجة رسمية بالعلامات التي تدخلها، ويُسجَّل الإجراء مع السبب في التدقيق.</Alert>
+          <Stack spacing={1.5} sx={{ mt: 1 }}>
+            {data.components.map((c) => <TextField key={c.id} size="small" type="number" label={`${c.nameAr} (من ${c.maxScore})`} value={rScores[c.id] ?? ''} onChange={(ev) => setRScores({ ...rScores, [c.id]: ev.target.value })} slotProps={{ htmlInput: { min: 0, max: c.maxScore, step: 0.25 } }} />)}
+            <TextField multiline minRows={2} label="السبب (مثلاً: امتحان تكميلي بتاريخ ...)" value={rNote} onChange={(ev) => setRNote(ev.target.value)} />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setResolving(null)}>إلغاء</Button>
+          <Button variant="contained" disabled={busy || rNote.trim().length < 3 || data.components.some((c) => (rScores[c.id] ?? '') === '')} onClick={() => {
+            const r = resolving; if (!r) return; setResolving(null);
+            run(() => examsApi.resolveEntry(sheetId, r.id, Object.fromEntries(data.components.map((c) => [c.id, Number(rScores[c.id])])), rNote.trim()), 'استُكملت العلامة وصدرت النتيجة.');
+          }}>إصدار النتيجة</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

@@ -72,6 +72,7 @@ import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
@@ -176,6 +177,12 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT'],
   },
 
+  {
+    label: 'تظلّمات النتائج',
+    path: '/student/appeals',
+    icon: <GavelRoundedIcon />,
+    roles: ['STUDENT'],
+  },
   {
     label: 'طلباتي',
     path: '/student/requests',
@@ -316,6 +323,12 @@ const navigationItems: NavigationItem[] = [
     roles: ['SYSTEM_ADMIN'],
   },
 
+  {
+    label: 'تظلّمات الطلاب',
+    path: '/exams/appeals',
+    icon: <GavelRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
   {
     label: 'كشوف العلامات',
     path: '/exams/grades',

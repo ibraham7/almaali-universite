@@ -8,7 +8,7 @@ export const SHEET_STATUS_LABELS: Record<SheetStatus, string> = {
 };
 export const ENTRY_STATUS_LABELS: Record<EntryStatus, string> = { NORMAL: 'عادي', ABSENT: 'غائب', DEPRIVED: 'محروم', POSTPONED: 'مؤجّل', WITHDRAWN: 'منسحب' };
 export const EVENT_LABELS: Record<string, string> = {
-  CREATED: 'إنشاء الكشف', SUBMITTED: 'رفع للاعتماد', APPROVED: 'اعتماد', RETURNED: 'إعادة للتعديل', PUBLISHED: 'نشر النتائج', UNPUBLISHED: 'سحب النشر',
+  CREATED: 'إنشاء الكشف', SUBMITTED: 'رفع للاعتماد', APPROVED: 'اعتماد', RETURNED: 'إعادة للتعديل', PUBLISHED: 'نشر النتائج', UNPUBLISHED: 'سحب النشر', SPECIAL_RESOLVED: 'استكمال حالة خاصة', APPEAL_ACCEPTED: 'قبول تظلّم',
 };
 
 export interface ExamType { id: string; code: string; nameAr: string; defaultMax: number | null; sortOrder: number; isActive: boolean }
@@ -22,7 +22,7 @@ export interface SheetList { rows: SheetRow[]; programName: string | null; canMa
 export interface SheetEntry { id: string; universityId: string; name: string; status: EntryStatus; scores: Record<string, number | null>; total: number | null; complete: boolean }
 export interface SheetCaps {
   anyAccess: boolean; canEnter: boolean; canSubmit: boolean; canManage: boolean; canEditStructure: boolean; canApprove: boolean; approveLabel: string | null;
-  canReturn: boolean; canPublish: boolean; canUnpublish: boolean; deadlinePassed: boolean; isTeacher: boolean;
+  canReturn: boolean; canPublish: boolean; canUnpublish: boolean; canResolveSpecial: boolean; deadlinePassed: boolean; isTeacher: boolean;
 }
 export interface SheetEvent { id: string; action: string; from: SheetStatus | null; to: SheetStatus | null; note: string | null; by: string; at: string }
 export interface SheetDetail {
@@ -32,7 +32,23 @@ export interface SheetDetail {
 }
 export interface TeacherRow { id: string; name: string; user: { id: string; name: string } | null }
 
+export type AppealStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
+export const APPEAL_LABELS: Record<AppealStatus, string> = { SUBMITTED: 'مقدَّم', UNDER_REVIEW: 'قيد المراجعة', ACCEPTED: 'مقبول', REJECTED: 'مرفوض', WITHDRAWN: 'مسحوب' };
+export interface MyResult { id: string; courseCode: string; courseName: string; semester: string; score: number; gradeLabel: string; passed: boolean; publishedAt: string | null; canAppeal: boolean; openAppealId: string | null; deadline: string | null }
+export interface MyAppeal { id: string; courseName: string; status: AppealStatus; reason: string; oldScore: number; newScore: number | null; response: string | null; createdAt: string; decidedAt: string | null }
+export interface AppealRow {
+  id: string; status: AppealStatus; studentId: string; studentName: string; courseCode: string; courseName: string; semester: string; reason: string;
+  oldScore: number; newScore: number | null; response: string | null; createdAt: string; decidedAt: string | null; canReview: boolean; canDecide: boolean;
+}
+
 export const examsApi = {
+  myAppeals: async () => (await apiClient.get<{ windowDays: number; results: MyResult[]; appeals: MyAppeal[] }>('/student/appeals')).data,
+  submitAppeal: async (courseResultId: string, reason: string) => (await apiClient.post('/student/appeals', { courseResultId, reason })).data,
+  withdrawAppeal: async (id: string) => (await apiClient.post(`/student/appeals/${id}/withdraw`)).data,
+  appeals: async (status?: string) => (await apiClient.get<AppealRow[]>('/exams/appeals', { params: status ? { status } : {} })).data,
+  reviewAppeal: async (id: string) => (await apiClient.post(`/exams/appeals/${id}/review`)).data,
+  decideAppeal: async (id: string, body: { accept: boolean; newScore?: number; response: string }) => (await apiClient.post(`/exams/appeals/${id}/decide`, body)).data,
+  resolveEntry: async (sheetId: string, entryId: string, scores: Record<string, number | null>, note: string) => (await apiClient.post<{ total: number; gradeLabel: string }>(`/exams/sheets/${sheetId}/entries/${entryId}/resolve`, { scores, note })).data,
   types: async () => (await apiClient.get<ExamType[]>('/exams/exam-types')).data,
   createType: async (body: { code: string; nameAr: string; defaultMax: number | null; sortOrder?: number }) => (await apiClient.post<ExamType>('/exams/exam-types', body)).data,
   updateType: async (id: string, body: Partial<Pick<ExamType, 'nameAr' | 'defaultMax' | 'sortOrder' | 'isActive'>>) => (await apiClient.patch<ExamType>(`/exams/exam-types/${id}`, body)).data,
