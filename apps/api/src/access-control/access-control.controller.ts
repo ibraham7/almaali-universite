@@ -14,6 +14,10 @@ interface AuthRequest extends Request { user: { id: string; email: string; role:
 export class AccessControlController {
   constructor(private readonly access: AccessControlService) {}
 
+  // ملف المستخدم الحالي نفسه (قراءة فقط): متاح لأي حساب مسجّل دخوله دون صلاحية خاصة.
+  @Get('me')
+  me(@Req() req: AuthRequest) { return this.access.profile(req.user.id); }
+
   @Get('overview') @RequirePermission('access.roles.view', 'access.permissions.view')
   overview() { return this.access.overview(); }
 

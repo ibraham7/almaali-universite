@@ -9,7 +9,7 @@ import { mfaErrorText } from './auth/mfaError';
 const codeProps = { htmlInput: { inputMode: 'numeric' as const, dir: 'ltr', maxLength: 16, style: { textAlign: 'center' as const, letterSpacing: 4 } } };
 
 // صفحة الأمان الشخصية: تفعيل/إيقاف المصادقة الثنائية وتجديد رموز الطوارئ.
-export default function SecurityPage() {
+export default function SecurityPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [status, setStatus] = useState<MfaStatus | null>(null);
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -40,10 +40,10 @@ export default function SecurityPage() {
 
   return (
     <Box sx={{ maxWidth: 560 }}>
-      <PageHeader icon={<LockOutlinedIcon />} tone="gold"><Box>
+      {!embedded && <PageHeader icon={<LockOutlinedIcon />} tone="gold"><Box>
         <Typography variant="h5">الأمان</Typography>
         <Typography color="text.secondary" sx={{ fontSize: 14 }}>حماية حسابك بخطوة تحقق ثانية من هاتفك.</Typography>
-      </Box></PageHeader>
+      </Box></PageHeader>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>

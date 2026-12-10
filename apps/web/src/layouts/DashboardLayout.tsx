@@ -341,8 +341,8 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN'],
   },
   {
-    label: 'الأمان',
-    path: '/security',
+    label: 'حسابي',
+    path: '/account',
     icon: <LockOutlinedIcon />,
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS'],
   },

@@ -272,7 +272,7 @@ function StudentDashboard() {
           title="الدعم والحساب" icon={<SupportAgentRoundedIcon />} tone="gold"
           links={[
             { label: 'المشكلات والاقتراحات', to: '/support-tickets', icon: <ForumRoundedIcon /> },
-            { label: 'الأمان', to: '/security', icon: <LockOutlinedIcon /> },
+            { label: 'حسابي', to: '/account', icon: <LockOutlinedIcon /> },
           ]}
         />
       </ModuleGrid>
