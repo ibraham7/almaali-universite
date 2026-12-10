@@ -1645,3 +1645,37 @@ model GradeAppeal {
   @@index([courseResultId])
   @@index([status])
 }
+
+enum EligibilityOverride {
+  ALLOW
+  DENY
+}
+
+// أهلية الطالب لدخول امتحان مقرر: نسبة الغياب المُدخلة واستثناء يدوي بسبب. الحرمان بالغياب يُحسب من حدّ الإعدادات الأكاديمية.
+model ExamEligibility {
+  id               String               @id @default(uuid())
+  enrollmentItemId String               @unique
+  absencePercent   Decimal?
+  override         EligibilityOverride?
+  overrideReason   String?
+  updatedById      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// منع مالي: يوقف دخول الطالب لامتحانات الفصل حتى يُرفع.
+model StudentFinancialHold {
+  id         String  @id @default(uuid())
+  studentId  String
+  semesterId String
+  active     Boolean @default(true)
+  reason     String
+  setById    String?
+  liftedById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, semesterId])
+}

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import type { GradeEntryStatus, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
+import { EligibilityService } from './eligibility.service.js';
 import { APPROVAL_STAGES, EDITABLE, computeTotal, findScale, normalizeComponents, validateScores, type Component, type Scores } from './grade-calc.js';
 
 const ENTRY_STATUSES: GradeEntryStatus[] = ['NORMAL', 'ABSENT', 'DEPRIVED', 'POSTPONED', 'WITHDRAWN'];
@@ -22,7 +23,7 @@ interface Ctx {
 
 @Injectable()
 export class GradeSheetsService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService, private readonly eligibility: EligibilityService) {}
 
   private async audit(userId: string, action: string, entityId: string, details: unknown) {
     await this.prisma.auditLog.create({ data: { action, entity: 'GradeSheet', entityId, userId, details: JSON.stringify(details) } });
@@ -215,6 +216,7 @@ export class GradeSheetsService {
     const uname = new Map(users.map((u) => [u.id, u.displayName ?? u.username ?? '—']));
     const components = ctx.sheet.components as unknown as Component[];
     const caps = await this.capabilities(actor, ctx);
+    const elig = await this.eligibility.evaluateItems(entries.map((e) => e.enrollmentItemId), ctx.section.semesterId);
     return {
       id: ctx.sheet.id, status: ctx.sheet.status, returnNote: ctx.sheet.returnNote, entryDeadline: ctx.sheet.entryDeadline, publishedAt: ctx.sheet.publishedAt,
       course: { code: ctx.section.course.code, name: ctx.section.course.nameAr, sectionNumber: ctx.section.sectionNumber }, teacherName: ctx.section.teacher?.name ?? null,
@@ -222,7 +224,7 @@ export class GradeSheetsService {
       entries: entries.map((e) => {
         const st = e.enrollmentItem.enrollment.student;
         const scores = (e.scores ?? {}) as Scores;
-        return { id: e.id, universityId: st.universityId, name: studentName(st), status: e.status, scores, total: e.total == null ? null : Number(e.total), complete: computeTotal(components, e.status, scores).complete };
+        return { id: e.id, universityId: st.universityId, name: studentName(st), status: e.status, scores, total: e.total == null ? null : Number(e.total), complete: computeTotal(components, e.status, scores).complete, eligible: elig.map.get(e.enrollmentItemId)?.allowed ?? true, eligibilityReasons: elig.map.get(e.enrollmentItemId)?.reasons ?? [] };
       }).sort((a, b) => a.universityId.localeCompare(b.universityId)),
       events: events.map((e) => ({ id: e.id, action: e.action, from: e.fromStatus, to: e.toStatus, note: e.note, by: e.userId ? uname.get(e.userId) ?? '—' : '—', at: e.createdAt })),
       caps,
@@ -276,6 +278,20 @@ export class GradeSheetsService {
     return { saved: updates.length };
   }
 
+  // تحويل الطلاب غير المؤهلين إلى «محروم» في الكشف (تُمسح علاماتهم، ويُسجَّل ذلك بالتدقيق).
+  async applyEligibility(actor: Actor, sheetId: string) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canEnter) throw new ForbiddenException('لا تملك صلاحية تعديل هذا الكشف الآن.');
+    const entries = await this.prisma.gradeEntry.findMany({ where: { sheetId, status: 'NORMAL' }, include: { enrollmentItem: { select: { enrollment: { select: { student: { select: { universityId: true } } } } } } } });
+    const elig = await this.eligibility.evaluateItems(entries.map((e) => e.enrollmentItemId), ctx.section.semesterId);
+    const targets = entries.filter((e) => elig.map.get(e.enrollmentItemId)?.allowed === false);
+    await this.prisma.$transaction([
+      ...targets.map((e) => this.prisma.gradeEntry.update({ where: { id: e.id }, data: { status: 'DEPRIVED', scores: {}, total: null } })),
+      this.prisma.auditLog.createMany({ data: targets.map((e) => ({ action: 'GRADE_ENTRY_CHANGED', entity: 'GradeEntry', entityId: e.id, userId: actor.id, details: JSON.stringify({ sheetId, student: e.enrollmentItem.enrollment.student.universityId, old: { status: e.status, scores: e.scores, total: e.total == null ? null : Number(e.total) }, new: { status: 'DEPRIVED' }, reasons: elig.map.get(e.enrollmentItemId)?.reasons }) })) }),
+    ]);
+    return { applied: targets.length };
+  }
+
   async setComponents(actor: Actor, sheetId: string, raw: unknown) {
     const { ctx, caps } = await this.requireCtx(actor, sheetId);
     if (!caps.canEditStructure) throw new ForbiddenException('لا تملك صلاحية تعديل مكوّنات هذا الكشف في حالته الحالية.');
@@ -326,6 +342,9 @@ export class GradeSheetsService {
     const components = ctx.sheet.components as unknown as Component[];
     const incomplete = entries.filter((e) => !computeTotal(components, e.status, (e.scores ?? {}) as Scores).complete).length;
     if (incomplete) throw new BadRequestException(`${incomplete} طالب بعلامات غير مكتملة. أكمل الإدخال أو حدّد حالة خاصة.`);
+    const elig = await this.eligibility.evaluateItems(entries.map((e) => e.enrollmentItemId), ctx.section.semesterId);
+    const denied = entries.filter((e) => e.status === 'NORMAL' && elig.map.get(e.enrollmentItemId)?.allowed === false).length;
+    if (denied) throw new BadRequestException(`${denied} طالب غير مؤهل لدخول الامتحان (حرمان أو منع) وعلاماتهم عادية. استعمل «تطبيق الحرمان» أو استثنِهم من صفحة الأهلية.`);
     const scales = await this.prisma.gradeScale.findMany({ where: { universityId: ctx.universityId, isActive: true } });
     if (!scales.length) throw new BadRequestException('لا يوجد سلم علامات فعّال للجامعة.');
     const bad = entries.filter((e) => e.total != null && findScale(scales, Number(e.total)).error).map((e) => Number(e.total));

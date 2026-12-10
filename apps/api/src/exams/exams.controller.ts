@@ -5,6 +5,7 @@ import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { GradeSheetsService } from './grade-sheets.service.js';
 import { AppealsService } from './appeals.service.js';
+import { EligibilityService } from './eligibility.service.js';
 
 interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
 
@@ -14,7 +15,7 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService) {}
 
   @Get('exam-types') @RequirePermission(...ANY, 'results.exam_types.manage')
   examTypes() { return this.sheets.examTypes(); }
@@ -67,4 +68,16 @@ export class ExamsController {
   appealReview(@Param('id') id: string, @Req() req: AuthRequest) { return this.appeals.review(req.user, id); }
   @Post('appeals/:id/decide') @RequirePermission('results.appeals.approve')
   appealDecide(@Param('id') id: string, @Body() body: { accept?: boolean; newScore?: unknown; response?: string }, @Req() req: AuthRequest) { return this.appeals.decide(req.user, id, body ?? {}); }
+
+  @Post('sheets/:id/apply-eligibility') @RequirePermission('results.sheets.update', 'results.grades.create')
+  applyEligibility(@Param('id') id: string, @Req() req: AuthRequest) { return this.sheets.applyEligibility(req.user, id); }
+
+  @Get('eligibility/section/:sectionId') @RequirePermission('results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage')
+  eligibilitySection(@Param('sectionId') sectionId: string, @Req() req: AuthRequest) { return this.eligibility.section(req.user, sectionId); }
+  @Put('eligibility/:itemId/absence') @RequirePermission('results.eligibility.update')
+  setAbsence(@Param('itemId') itemId: string, @Body() body: { absencePercent?: number | null }, @Req() req: AuthRequest) { return this.eligibility.setAbsence(req.user, itemId, body?.absencePercent === undefined ? Number.NaN : body.absencePercent); }
+  @Put('eligibility/:itemId/override') @RequirePermission('results.eligibility.approve')
+  setOverride(@Param('itemId') itemId: string, @Body() body: { override?: string | null; reason?: string }, @Req() req: AuthRequest) { return this.eligibility.setOverride(req.user, itemId, body ?? {}); }
+  @Put('eligibility/:itemId/hold') @RequirePermission('results.financial_hold.manage')
+  setHold(@Param('itemId') itemId: string, @Body() body: { active?: boolean; reason?: string }, @Req() req: AuthRequest) { return this.eligibility.setHold(req.user, itemId, body ?? {}); }
 }

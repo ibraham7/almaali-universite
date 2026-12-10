@@ -93,6 +93,10 @@ export const PERMISSIONS: PermissionDef[] = [
   d('results', 'appeals', 'VIEW', 'عرض تظلّمات الطلاب', 'الاطلاع على تظلّمات الطلاب على النتائج ومراجعتها ضمن نطاقه.', { enforced: true }),
   d('results', 'appeals', 'APPROVE', 'البتّ في تظلّمات الطلاب', 'قبول التظلّم وتعديل النتيجة المنشورة أو رفضه.', { sensitive: true, enforced: true }),
   d('results', 'special_status', 'UPDATE', 'استكمال الحالات الخاصة بعد النشر', 'إدخال علامة طالب كان غائباً أو مؤجّلاً أو محروماً وإصدار نتيجته بعد نشر الكشف.', { sensitive: true, enforced: true }),
+  d('results', 'eligibility', 'VIEW', 'عرض أهلية الطلاب للامتحان', 'الاطلاع على أهلية الطلاب (الغياب، المنع المالي) وبطاقات الامتحان ضمن نطاقه.', { enforced: true }),
+  d('results', 'eligibility', 'UPDATE', 'إدخال نسب الغياب', 'إدخال نسبة غياب الطالب في المقرر ليُحسب الحرمان.', { enforced: true }),
+  d('results', 'eligibility', 'APPROVE', 'استثناء الطالب من الحرمان أو منعه', 'السماح للمحروم بدخول الامتحان أو منع طالب بقرار مسجّل بسبب.', { sensitive: true, enforced: true }),
+  d('results', 'financial_hold', 'MANAGE', 'المنع المالي من الامتحانات', 'وضع منع مالي على طالب في فصل ورفعه.', { sensitive: true, enforced: true }),
   d('results', 'scales', 'MANAGE', 'إدارة سلالم الدرجات', 'ضبط سلالم الدرجات والتقديرات.', { sensitive: true }),
 
   // --- الإعدادات ---
@@ -139,8 +143,9 @@ export const SEEDED_ROLES = [
   { code: 'FACULTY_MEMBER', nameAr: 'عضو هيئة تدريسية', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.sheets.view', 'results.grades.create'] },
   { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['results.sheets.view', 'results.department_approval.approve'] },
   { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.sheets.view', 'results.dean_approval.approve'] },
-  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view'] },
-  { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update'] },
+  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update'] },
+  { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update', 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve'] },
+  { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage'] },
 ];
 
 // قواعد التعارض (فصل المهام): الجمع بين الصلاحيتين عند مستخدم واحد يحتاج مراجعة.
