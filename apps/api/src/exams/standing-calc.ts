@@ -3,12 +3,12 @@ export interface ResultRow { courseId: string; credits: number; gradePoint: numb
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// تبقى آخر نتيجة لكل مقرر فقط (الإعادة تحلّ محلّ السابقة). الأحدث بالترتيب الزمني للفصل ثم وقت التسجيل.
+// تُحتسب أعلى علامة للمقرر عند الإعادة (قرار الجامعة). عند التساوي الأحدث.
 export function latestPerCourse<T extends ResultRow>(rows: T[]): T[] {
   const best = new Map<string, T>();
   for (const r of rows) {
     const cur = best.get(r.courseId);
-    if (!cur || r.semesterOrder > cur.semesterOrder || (r.semesterOrder === cur.semesterOrder && r.at > cur.at)) best.set(r.courseId, r);
+    if (!cur || r.gradePoint > cur.gradePoint || (r.gradePoint === cur.gradePoint && (r.semesterOrder > cur.semesterOrder || (r.semesterOrder === cur.semesterOrder && r.at > cur.at)))) best.set(r.courseId, r);
   }
   return [...best.values()];
 }
@@ -21,7 +21,7 @@ export function gpaOf(rows: Array<Pick<ResultRow, 'credits' | 'gradePoint'>>): n
 
 export interface SemesterSummary { semesterId: string; order: number; gpa: number | null; cumGpa: number | null; credits: number; earned: number }
 
-// ملخص كل فصل بترتيبه الزمني مع المعدل التراكمي حتى ذلك الفصل (بحسب آخر نتيجة لكل مقرر حتى حينه).
+// ملخص كل فصل بترتيبه الزمني مع المعدل التراكمي حتى ذلك الفصل (بحسب أعلى نتيجة لكل مقرر حتى حينه).
 export function summarize(rows: ResultRow[]): SemesterSummary[] {
   const orders = [...new Set(rows.map((r) => r.semesterOrder))].sort((a, b) => a - b);
   return orders.map((o) => {

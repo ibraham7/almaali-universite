@@ -8,9 +8,10 @@ describe('standing-calc', () => {
     expect(gpaOf([{ credits: 3, gradePoint: 4 }, { credits: 1, gradePoint: 2 }])).toBe(3.5);
     expect(gpaOf([])).toBeNull();
   });
-  it('latestPerCourse: الإعادة تحلّ محلّ السابقة', () => {
-    const rows = latestPerCourse([r('a', 3, 1, 1, false), r('a', 3, 3, 2), r('b', 3, 2, 1)]);
+  it('latestPerCourse: عند الإعادة تُحتسب أعلى علامة', () => {
+    const rows = latestPerCourse([r('a', 3, 1, 1, false), r('a', 3, 3, 2), r('b', 3, 2, 1), r('b', 3, 1, 2)]);
     expect(rows.find((x) => x.courseId === 'a')?.gradePoint).toBe(3);
+    expect(rows.find((x) => x.courseId === 'b')?.gradePoint).toBe(2);
     expect(rows).toHaveLength(2);
   });
   it('summarize: المعدل التراكمي يتغيّر مع الفصول', () => {

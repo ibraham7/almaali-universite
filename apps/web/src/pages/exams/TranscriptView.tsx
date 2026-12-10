@@ -35,7 +35,7 @@ export default function TranscriptView({ t }: { t: Transcript }) {
           </Panel>
         </Box>
       ))}
-      <Typography sx={{ mt: 2, fontSize: 12, color: universityColors.textSecondary }}>كشف غير رسمي للاطلاع — بتاريخ {new Date(t.generatedAt).toLocaleDateString('ar')}. الإعادة تحلّ علامتها محلّ السابقة في المعدل التراكمي.</Typography>
+      <Typography sx={{ mt: 2, fontSize: 12, color: universityColors.textSecondary }}>كشف غير رسمي للاطلاع — بتاريخ {new Date(t.generatedAt).toLocaleDateString('ar')}. عند الإعادة تُحتسب أعلى علامة للمقرر في المعدل التراكمي.</Typography>
     </Box>
   );
 }

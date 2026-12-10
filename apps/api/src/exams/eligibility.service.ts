@@ -36,6 +36,13 @@ export class EligibilityService {
     return { programId: program.id, collegeId: program.college?.id ?? program.department?.college.id ?? null, semesterName: sem.nameAr };
   }
 
+  // علامة النجاح (نسبة من 100) بحسب تصنيف الكلية من الإعدادات؛ null إن لم تُدخَل فيُعتمد علم «ناجح» في سلم الدرجات.
+  async passPercentFor(semesterId: string): Promise<number | null> {
+    const sc = await this.scopeOfSemester(semesterId);
+    const v = await this.settings.resolve<number>('passPercent', { programId: sc.programId, collegeId: sc.collegeId });
+    return typeof v === 'number' ? v : null;
+  }
+
   async threshold(programId: string, collegeId: string | null): Promise<number | null> {
     const v = await this.settings.resolve<number>('deprivationAbsencePercent', { programId, collegeId });
     return typeof v === 'number' ? v : null;

@@ -377,11 +377,12 @@ export class GradeSheetsService {
     const entries = await this.prisma.gradeEntry.findMany({ where: { sheetId }, include: { enrollmentItem: { select: { id: true, courseId: true, enrollment: { select: { studentId: true } } } } } });
     const scales = await this.prisma.gradeScale.findMany({ where: { universityId: ctx.universityId, isActive: true } });
     const results: Prisma.CourseResultUncheckedCreateInput[] = [];
+    const pass = await this.eligibility.passPercentFor(ctx.section.semesterId);
     for (const e of entries) {
       if (e.status !== 'NORMAL' || e.total == null) continue;
       const m = findScale(scales, Number(e.total));
       if (!m.scale) throw new BadRequestException(m.error);
-      results.push({ enrollmentItemId: e.enrollmentItem.id, studentId: e.enrollmentItem.enrollment.studentId, courseId: e.enrollmentItem.courseId, semesterId: ctx.section.semesterId, gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: Number(e.total), gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed });
+      results.push({ enrollmentItemId: e.enrollmentItem.id, studentId: e.enrollmentItem.enrollment.studentId, courseId: e.enrollmentItem.courseId, semesterId: ctx.section.semesterId, gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: Number(e.total), gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: pass == null ? m.scale.passed : Number(e.total) >= pass });
     }
     await this.prisma.$transaction([
       ...results.map((r) => this.prisma.courseResult.upsert({ where: { enrollmentItemId: r.enrollmentItemId }, create: r, update: { gradeScaleId: r.gradeScaleId, sourceSheetId: r.sourceSheetId, score: r.score, gradeLabel: r.gradeLabel, gradePoint: r.gradePoint, passed: r.passed } })),
@@ -425,12 +426,14 @@ export class GradeSheetsService {
     const m = findScale(scales, total);
     if (!m.scale) throw new BadRequestException(m.error);
     const item = entry.enrollmentItem;
+    const pass = await this.eligibility.passPercentFor(ctx.section.semesterId);
+    const passedNow = pass == null ? m.scale.passed : total >= pass;
     await this.prisma.$transaction([
       this.prisma.gradeEntry.update({ where: { id: entry.id }, data: { status: 'NORMAL', scores: v.scores as unknown as Prisma.InputJsonValue, total } }),
       this.prisma.courseResult.upsert({
         where: { enrollmentItemId: item.id },
-        create: { enrollmentItemId: item.id, studentId: item.enrollment.studentId, courseId: item.courseId, semesterId: ctx.section.semesterId, gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: total, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed },
-        update: { gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: total, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed },
+        create: { enrollmentItemId: item.id, studentId: item.enrollment.studentId, courseId: item.courseId, semesterId: ctx.section.semesterId, gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: total, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: passedNow },
+        update: { gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: total, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: passedNow },
       }),
       this.prisma.auditLog.create({ data: { action: 'GRADE_SPECIAL_RESOLVED', entity: 'GradeEntry', entityId: entry.id, userId: actor.id, details: JSON.stringify({ sheetId, student: item.enrollment.student.universityId, oldStatus: entry.status, total, note }) } }),
       this.prisma.gradeSheetEvent.create({ data: { sheetId, action: 'SPECIAL_RESOLVED', userId: actor.id, fromStatus: 'PUBLISHED', toStatus: 'PUBLISHED', note: `${item.enrollment.student.universityId}: ${total} — ${note}`.slice(0, 500) } }),

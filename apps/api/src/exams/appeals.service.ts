@@ -1,3 +1,4 @@
+import { EligibilityService } from './eligibility.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -12,7 +13,7 @@ const fullName = (s: { fullName: string | null; firstName: string; middleName: s
 
 @Injectable()
 export class AppealsService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService, private readonly eligibility: EligibilityService) {}
 
   private async audit(userId: string, action: string, entityId: string, details: unknown) {
     await this.prisma.auditLog.create({ data: { action, entity: 'GradeAppeal', entityId, userId, details: JSON.stringify(details) } });
@@ -155,8 +156,10 @@ export class AppealsService {
     const scales = await this.prisma.gradeScale.findMany({ where: { universityId: sc.universityId, isActive: true } });
     const m = findScale(scales, n);
     if (!m.scale) throw new BadRequestException(m.error);
+    const pass = await this.eligibility.passPercentFor(a.semesterId);
+    const passedNow = pass == null ? m.scale.passed : n >= pass;
     await this.prisma.$transaction([
-      this.prisma.courseResult.update({ where: { id: result.id }, data: { score: n, gradeScaleId: m.scale.id, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed } }),
+      this.prisma.courseResult.update({ where: { id: result.id }, data: { score: n, gradeScaleId: m.scale.id, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: passedNow } }),
       this.prisma.gradeAppeal.update({ where: { id }, data: { status: 'ACCEPTED', newScore: n, response, decidedById: actor.id, decidedAt: new Date() } }),
       this.prisma.auditLog.create({ data: { action: 'GRADE_APPEAL_ACCEPTED', entity: 'GradeAppeal', entityId: id, userId: actor.id, details: JSON.stringify({ courseResultId: result.id, oldScore: Number(a.oldScore), newScore: n, response }) } }),
       ...(a.sheetId ? [this.prisma.gradeSheetEvent.create({ data: { sheetId: a.sheetId, action: 'APPEAL_ACCEPTED', userId: actor.id, fromStatus: 'PUBLISHED', toStatus: 'PUBLISHED', note: `تظلّم مقبول: ${Number(a.oldScore)} ← ${n}` } })] : []),
