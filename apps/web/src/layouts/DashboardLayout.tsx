@@ -72,6 +72,7 @@ import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
@@ -177,6 +178,12 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT'],
   },
 
+  {
+    label: 'بطاقة الامتحان',
+    path: '/student/exam-card',
+    icon: <BadgeRoundedIcon />,
+    roles: ['STUDENT'],
+  },
   {
     label: 'تظلّمات النتائج',
     path: '/student/appeals',
@@ -323,6 +330,12 @@ const navigationItems: NavigationItem[] = [
     roles: ['SYSTEM_ADMIN'],
   },
 
+  {
+    label: 'أهلية الامتحانات',
+    path: '/exams/eligibility',
+    icon: <HowToRegRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
   {
     label: 'تظلّمات الطلاب',
     path: '/exams/appeals',

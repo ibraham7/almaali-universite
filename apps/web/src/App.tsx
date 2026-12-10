@@ -65,6 +65,8 @@ const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPag
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const ExamGradesPage = lazy(() => import('./pages/exams/ExamGradesPage'));
 const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
+const ExamEligibilityPage = lazy(() => import('./pages/exams/ExamEligibilityPage'));
+const StudentExamCardPage = lazy(() => import('./pages/exams/StudentExamCardPage'));
 const ExamAppealsPage = lazy(() => import('./pages/exams/ExamAppealsPage'));
 const StudentAppealsPage = lazy(() => import('./pages/exams/StudentAppealsPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
@@ -128,12 +130,14 @@ function App() {
             <Route path="/exams/grades" element={<ExamGradesPage />} />
             <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
             <Route path="/exams/appeals" element={<ExamAppealsPage />} />
+            <Route path="/exams/eligibility" element={<ExamEligibilityPage />} />
           </Route>
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/student/appeals" element={<StudentAppealsPage />} />
+            <Route path="/student/exam-card" element={<StudentExamCardPage />} />
             <Route
               path="/student/registration"
               element={<StudentRegistrationPage />}

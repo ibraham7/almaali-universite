@@ -136,6 +136,7 @@ export default function ExamSheetPage() {
       <Panel title="الإجراءات">
         <Stack direction="row" spacing={1} useFlexGap sx={{ p: 2, flexWrap: 'wrap', alignItems: 'center' }}>
           {editable && <Button variant="outlined" disabled={busy || !dirty.size} onClick={() => run(() => Promise.resolve(), `حُفظت العلامات.`, { withSave: true })}>حفظ{dirty.size ? ` (${dirty.size})` : ''}</Button>}
+          {editable && data.entries.some((e) => !e.eligible && e.status === 'NORMAL') && <Button color="warning" variant="outlined" disabled={busy} onClick={() => run(() => examsApi.applyEligibility(sheetId), 'طُبّق الحرمان على غير المؤهلين.', { withSave: true })}>تطبيق الحرمان ({data.entries.filter((e) => !e.eligible && e.status === 'NORMAL').length})</Button>}
           {caps.canSubmit && <Button variant="contained" disabled={busy} onClick={() => run(() => examsApi.submit(sheetId), 'رُفع الكشف للاعتماد.', { withSave: true })}>رفع للاعتماد</Button>}
           {caps.canApprove && <Button variant="contained" color="success" disabled={busy || dirty.size > 0} onClick={() => run(() => examsApi.approve(sheetId), 'تم الاعتماد.')}>{caps.approveLabel ?? 'اعتماد'}</Button>}
           {caps.canReturn && <Button color="warning" variant="outlined" disabled={busy} onClick={() => setDialog('return')}>إعادة للتعديل</Button>}
@@ -174,7 +175,7 @@ export default function ExamSheetPage() {
                 return (
                   <TableRow key={e.id} hover>
                     <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{e.universityId}</TableCell>
-                    <TableCell>{e.name}</TableCell>
+                    <TableCell>{e.name}{!e.eligible && <Typography component="div" sx={{ fontSize: 11, color: universityColors.textSecondary }}>غير مؤهل: {e.eligibilityReasons.join('، ')}</Typography>}</TableCell>
                     <TableCell>
                       {editable ? (
                         <TextField select size="small" value={d.status} onChange={(ev) => mark(e.id, { ...d, status: ev.target.value as EntryStatus })} sx={{ minWidth: 100 }}>
