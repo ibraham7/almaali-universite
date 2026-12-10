@@ -18,42 +18,53 @@ import { FULL_NAME, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
 
 // سلايدر الرئيسية: الشريحة الأولى هي الهيرو (children)، والبقية من إعدادات الموقع. تبديل تلقائي يتوقف عند المرور/التركيز، وتمرير باللمس وأسهم.
 interface SlideData { image?: string; title: string; text: string; btn: string; link: string }
-// انتقال تلقائي كل 5.5 ثانية، ويمكن التنقل يدويًا (أسهم، نقاط، سحب، لوحة المفاتيح) دون أن يتوقف التلقائي.
+// انتقال تلقائي كل 5.5 ثانية يتوقف عند مرور المؤشر أو لمس الشاشة، ولا يعمل لمن فعّل «تقليل الحركة». التنقل يدويًا بالأسهم والنقاط والسحب ولوحة المفاتيح.
 const SLIDE_MS = 5500;
 const safeLink = (link: string) => (/^\/(?!\/)[^\s]*$/.test(link) || /^https:\/\/[^\s]+$/i.test(link) ? link : '');
 
-function HeroSlider({ slides, children, firstStyle, firstShade }: { slides: SlideData[]; children: ReactElement; firstStyle: CSSProperties; firstShade: boolean }) {
+// أسهم SVG بدل الأحرف: الأحرف ‹ › تنعكس تلقائيًا في الاتجاه RTL فكانت الأسهم معكوسة.
+function Chevron({ dir }: { dir: 'left' | 'right' }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d={dir === 'right' ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function HeroSlider({ slides, children, art, firstStyle, firstShade }: { slides: SlideData[]; children: ReactElement; art: ReactElement; firstStyle: CSSProperties; firstShade: boolean }) {
   const total = slides.length + 1;
   const [index, setIndex] = useState(0);
-  // hover: مؤشر الفأرة فوق الشريحة. touching: الإصبع على الشاشة. stopped: إيقاف يدوي بزر الإيقاف.
+  // hover: مؤشر الفأرة فوق الشريحة. touching: الإصبع على الشاشة.
   const [hover, setHover] = useState(false);
   const [touching, setTouching] = useState(false);
-  const [stopped, setStopped] = useState(false);
-  const paused = hover || touching || stopped;
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const paused = hover || touching;
   const touchX = useRef<number | null>(null);
   const go = useCallback((next: number) => setIndex(((next % total) + total) % total), [total]);
 
   useEffect(() => {
-    if (total < 2 || paused) return undefined;
+    if (total < 2 || paused || reduce) return undefined;
     const timer = window.setTimeout(() => setIndex((current) => (current + 1) % total), SLIDE_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, total]);
+  }, [index, paused, total, reduce]);
 
   const first = index === 0;
   return (
     <section
-      className={`hero hero-slider${total > 1 ? ' multi' : ''}`}
+      className={`hero hero-slider${total > 1 ? ' multi' : ''}${paused || reduce ? ' is-paused' : ''}`}
       aria-roledescription="carousel"
       aria-label="الشرائح الرئيسية"
       onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
       onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(false); }}
       onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setTouching(true); }}
       onTouchEnd={(event) => {
-        if (touchX.current !== null) { const dx = event.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1)); }
+        if (touchX.current !== null) { const dx = event.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(index + (dx > 0 ? 1 : -1)); }
         touchX.current = null; setTouching(false);
       }}
       onKeyDown={(event) => { if (event.key === 'ArrowLeft') go(index + 1); if (event.key === 'ArrowRight') go(index - 1); }}
     >
+      {/* الشعار ثابت فوق كل الشرائح (سطح المكتب)، وعلى الجوال يبقى داخل الشريحة الأولى */}
+      <div className="hs-art" aria-hidden><div className="wrap"><span />{art}</div></div>
       <div className={`hs hs-first${first ? ' on' : ''}`} aria-hidden={!first} {...(!first ? { inert: true } : {})} style={firstStyle}>{firstShade && <i className="hero-shade" aria-hidden />}{children}</div>
       {slides.map((slide, i) => {
         const on = index === i + 1;
@@ -77,9 +88,8 @@ function HeroSlider({ slides, children, firstStyle, firstShade }: { slides: Slid
       })}
       {total > 1 && (
         <>
-          <button type="button" className="hs-nav prev" aria-label="الشريحة السابقة" onClick={() => go(index - 1)}>›</button>
-          <button type="button" className="hs-nav next" aria-label="الشريحة التالية" onClick={() => go(index + 1)}>‹</button>
-          <button type="button" className="hs-nav hs-toggle" aria-label={stopped ? 'تشغيل التنقل التلقائي' : 'إيقاف التنقل التلقائي'} aria-pressed={stopped} onClick={() => setStopped((v) => !v)}>{stopped ? '▶' : '❚❚'}</button>
+          <button type="button" className="hs-nav prev" aria-label="الشريحة السابقة" onClick={() => go(index - 1)}><Chevron dir="right" /></button>
+          <button type="button" className="hs-nav next" aria-label="الشريحة التالية" onClick={() => go(index + 1)}><Chevron dir="left" /></button>
           <div className="hs-dots" role="tablist" aria-label="اختيار الشريحة">
             {Array.from({ length: total }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`شريحة ${i + 1}`} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
           </div>
@@ -133,9 +143,26 @@ export default function LandingPage() {
   })).filter((slide) => slide.image || slide.title);
   const firstBackground = heroImage ? { backgroundImage: `url("${heroImage}")` } : { backgroundImage: 'linear-gradient(135deg,#0b2f68,#12489a 55%,#2f6fd0)' };
 
+  // الشعار التفاعلي: يُعرض ثابتًا فوق الشرائح (سطح المكتب) وداخل الشريحة الأولى (الجوال)؛ CSS يختار أيهما يظهر.
+  const artEl = (
+  <div
+    className="hero-art"
+    onClick={(event) => { const art = event.currentTarget; art.classList.remove('burst'); void art.offsetWidth; art.classList.add('burst'); }}
+  >
+    <div className="halo" aria-hidden>
+      <div className="halo-in">
+        <i className="glow" /><i className="pl" /><i className="pl b" /><i className="bu" />
+        <i className="ring r1" /><i className="ring r2" />
+        <i className="orbit o1"><b /></i><i className="orbit o2"><b /></i><i className="orbit o3"><b /></i>
+      </div>
+    </div>
+    <div className="hero-card"><img src={SITE_LOGO} alt="شعار الجامعة" /></div>
+  </div>
+  );
+
   return (
     <SiteShell title={FULL_NAME}>
-      <HeroSlider slides={slides} firstStyle={firstBackground} firstShade={Boolean(heroImage)}>
+      <HeroSlider slides={slides} art={artEl} firstStyle={firstBackground} firstShade={Boolean(heroImage)}>
         <div className="wrap">
           <div className="hero-txt">
             <span className="chip">أهلاً بك في</span>
@@ -144,19 +171,7 @@ export default function LandingPage() {
             {hasAdmission ? <Link className="btn" to="/admission">القبول والتسجيل</Link> : <Link className="btn" to="/login">بوابة الطالب</Link>}
             {hasAbout && <Link className="btn alt" to="/about">تعرّف علينا</Link>}
           </div>
-          <div
-            className="hero-art"
-            onClick={(event) => { const art = event.currentTarget; art.classList.remove('burst'); void art.offsetWidth; art.classList.add('burst'); }}
-          >
-            <div className="halo" aria-hidden>
-              <div className="halo-in">
-                <i className="glow" /><i className="pl" /><i className="pl b" /><i className="bu" />
-                <i className="ring r1" /><i className="ring r2" />
-                <i className="orbit o1"><b /></i><i className="orbit o2"><b /></i><i className="orbit o3"><b /></i>
-              </div>
-            </div>
-            <div className="hero-card"><img src={SITE_LOGO} alt="شعار الجامعة" /></div>
-          </div>
+          {artEl}
         </div>
       </HeroSlider>
 
