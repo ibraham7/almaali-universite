@@ -80,9 +80,16 @@ export const PERMISSIONS: PermissionDef[] = [
 
   // --- النتائج والدرجات ---
   d('results', 'grades', 'VIEW', 'عرض الدرجات', 'استعراض نتائج الطلاب ودرجاتهم.', { sensitive: true }),
-  d('results', 'grades', 'CREATE', 'إدخال الدرجات', 'إدخال درجات المقررات.', { sensitive: true }),
+  d('results', 'grades', 'CREATE', 'إدخال الدرجات', 'إدخال درجات المقررات.', { sensitive: true, enforced: true }),
   d('results', 'grades', 'APPROVE', 'اعتماد الدرجات', 'اعتماد النتائج وإعلانها.', { sensitive: true }),
   d('results', 'grades', 'EXPORT', 'تصدير الدرجات', 'تصدير كشوف الدرجات.', { sensitive: true }),
+  d('results', 'sheets', 'VIEW', 'عرض كشوف العلامات', 'استعراض كشوف علامات الشعب وحالتها ضمن النطاق.', { sensitive: true, enforced: true }),
+  d('results', 'sheets', 'UPDATE', 'إدارة كشوف العلامات', 'إنشاء الكشوف وتعريف مكوّناتها وموعد القفل وإعادة فتحها والإدخال نيابة عن الأستاذ وربط الأساتذة بحساباتهم.', { sensitive: true, enforced: true }),
+  d('results', 'exam_types', 'MANAGE', 'إدارة أنواع الامتحانات', 'تعريف أنواع الامتحانات (أعمال فصل، نصفي، نهائي، عملي...) التي تُبنى منها مكوّنات العلامة.', { enforced: true }),
+  d('results', 'department_approval', 'APPROVE', 'اعتماد رئيس القسم للعلامات', 'مرحلة اعتماد رئيس القسم لكشوف العلامات ضمن قسمه.', { sensitive: true, enforced: true }),
+  d('results', 'dean_approval', 'APPROVE', 'اعتماد العميد للعلامات', 'مرحلة اعتماد العميد لكشوف العلامات ضمن كليته.', { sensitive: true, enforced: true }),
+  d('results', 'final_approval', 'APPROVE', 'الاعتماد النهائي للعلامات', 'المرحلة الأخيرة من الاعتماد (قسم الامتحانات) قبل النشر.', { sensitive: true, enforced: true }),
+  d('results', 'publication', 'MANAGE', 'نشر النتائج وسحبها', 'نشر النتائج المعتمدة للطلاب أو سحبها من النشر.', { sensitive: true, enforced: true }),
   d('results', 'scales', 'MANAGE', 'إدارة سلالم الدرجات', 'ضبط سلالم الدرجات والتقديرات.', { sensitive: true }),
 
   // --- الإعدادات ---
@@ -126,11 +133,19 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
 // دور وظيفي غير نظامي جاهز للتعديل: لمديري الوحدات الذين يديرون صلاحيات موظفيهم ضمن نطاقهم.
 export const SEEDED_ROLES = [
   { code: 'UNIT_MANAGER', nameAr: 'مدير وحدة', description: 'يدير صلاحيات الموظفين ضمن نطاق وحدته، ولا يمنح إلا ما يملكه.', keys: ['access.roles.view', 'access.permissions.view', 'access.profile.view', 'access.assignments.manage', 'access.overrides.manage', 'access.delegations.manage'] },
+  { code: 'FACULTY_MEMBER', nameAr: 'عضو هيئة تدريسية', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.sheets.view', 'results.grades.create'] },
+  { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['results.sheets.view', 'results.department_approval.approve'] },
+  { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.sheets.view', 'results.dean_approval.approve'] },
+  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage'] },
+  { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.sheets.view', 'results.final_approval.approve', 'results.publication.manage'] },
 ];
 
 // قواعد التعارض (فصل المهام): الجمع بين الصلاحيتين عند مستخدم واحد يحتاج مراجعة.
 export const CONFLICT_RULES: Array<{ id: string; label: string; keys: [string, string] }> = [
   { id: 'grades-enter-approve', label: 'الجمع بين إدخال الدرجات واعتمادها', keys: ['results.grades.create', 'results.grades.approve'] },
+  { id: 'grades-enter-dept', label: 'الجمع بين إدخال الدرجات واعتماد رئيس القسم', keys: ['results.grades.create', 'results.department_approval.approve'] },
+  { id: 'grades-enter-dean', label: 'الجمع بين إدخال الدرجات واعتماد العميد', keys: ['results.grades.create', 'results.dean_approval.approve'] },
+  { id: 'grades-enter-final', label: 'الجمع بين إدخال الدرجات والاعتماد النهائي', keys: ['results.grades.create', 'results.final_approval.approve'] },
   { id: 'settings-propose-approve', label: 'الجمع بين اقتراح الإعدادات الأكاديمية واعتمادها', keys: ['settings.academic.create', 'settings.academic.approve'] },
   { id: 'roles-edit-assign', label: 'الجمع بين تعديل صلاحيات الأدوار وإسنادها للمستخدمين', keys: ['access.role_permissions.update', 'access.assignments.manage'] },
   { id: 'users-create-audit', label: 'الجمع بين إنشاء الحسابات وعرض سجل التدقيق', keys: ['users.accounts.create', 'oversight.audit.view'] },

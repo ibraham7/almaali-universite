@@ -36,6 +36,7 @@ import { SupportTicketsModule } from './support-tickets/support-tickets.module.j
 import { AffairsModule } from './affairs/affairs.module.js';
 import { SiteModule } from './site/site.module.js';
 import { AccessControlModule } from './access-control/access-control.module.js';
+import { ExamsModule } from './exams/exams.module.js';
 import { AccountModule } from './account/account.module.js';
 
 @Module({
@@ -73,6 +74,7 @@ import { AccountModule } from './account/account.module.js';
     AffairsModule,
     SiteModule,
     AccessControlModule,
+    ExamsModule,
     AccountModule,
   ],
 

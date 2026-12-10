@@ -122,6 +122,27 @@ export class AccessControlService implements OnModuleInit {
     return keys.some((k) => grants.has(k));
   }
 
+  // هل يملك المنفّذ أيّاً من الصلاحيات ضمن نطاق الهدف؟ (للمسارات التي تتحقق من النطاق: كشوف العلامات...)
+  async hasWithin(actor: Actor, keys: string[], target: Scope) {
+    if (actor.role === 'SYSTEM_ADMIN') return true;
+    const grants = await this.grants(actor.id);
+    for (const key of keys) {
+      const scopes = grants.get(key);
+      if (scopes && (await this.within(scopes, target))) return true;
+    }
+    return false;
+  }
+
+  // يحسب صلاحيات المنفّذ مرة واحدة ويعيد دالة تفحص أي مفتاح ضمن نطاق الهدف (تجنباً لتكرار الاستعلامات).
+  async scopeChecker(actor: Actor, target: Scope): Promise<(key: string) => Promise<boolean>> {
+    if (actor.role === 'SYSTEM_ADMIN') return async () => true;
+    const grants = await this.grants(actor.id);
+    return async (key: string) => {
+      const scopes = grants.get(key);
+      return Boolean(scopes && (await this.within(scopes, target)));
+    };
+  }
+
   /* ---------- النطاق ---------- */
 
   private async ancestry(scope: Scope): Promise<Scope[]> {

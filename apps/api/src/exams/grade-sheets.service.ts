@@ -1,0 +1,407 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { GradeEntryStatus, Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
+import { APPROVAL_STAGES, EDITABLE, computeTotal, findScale, normalizeComponents, validateScores, type Component, type Scores } from './grade-calc.js';
+
+const ENTRY_STATUSES: GradeEntryStatus[] = ['NORMAL', 'ABSENT', 'DEPRIVED', 'POSTPONED', 'WITHDRAWN'];
+const ACTIVE_ENROLLMENT = ['APPROVED', 'CONFIRMED'] as const;
+const REVIEW_STATUSES = ['SUBMITTED', 'DEPT_APPROVED', 'DEAN_APPROVED', 'FINAL_APPROVED'] as const;
+
+const studentName = (s: { fullName: string | null; firstName: string; middleName: string | null; familyName: string }) =>
+  s.fullName?.trim() || [s.firstName, s.middleName, s.familyName].filter(Boolean).join(' ');
+
+interface Ctx {
+  sheet: Prisma.GradeSheetGetPayload<Record<string, never>>;
+  section: { id: string; sectionNumber: string; semesterId: string; course: { id: string; code: string; nameAr: string }; teacher: { id: string; name: string; userId: string | null } | null };
+  programId: string;
+  programName: string;
+  semesterLabel: string;
+  universityId: string;
+}
+
+@Injectable()
+export class GradeSheetsService {
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService) {}
+
+  private async audit(userId: string, action: string, entityId: string, details: unknown) {
+    await this.prisma.auditLog.create({ data: { action, entity: 'GradeSheet', entityId, userId, details: JSON.stringify(details) } });
+  }
+
+  private async event(sheetId: string, action: string, userId: string, from: Ctx['sheet']['status'] | null, to: Ctx['sheet']['status'] | null, note?: string) {
+    await this.prisma.gradeSheetEvent.create({ data: { sheetId, action, userId, fromStatus: from, toStatus: to, note: note ?? null } });
+  }
+
+  // سياق الشعبة: البرنامج الذي يحدّد النطاق (الفصل ← السنة ← الخطة ← البرنامج) وجامعته.
+  private async contextFor(section: Ctx['section']): Promise<Pick<Ctx, 'programId' | 'programName' | 'semesterLabel' | 'universityId'>> {
+    const semester = await this.prisma.semester.findUnique({
+      where: { id: section.semesterId },
+      include: { academicYear: { include: { studyPlan: { include: { program: { include: { college: true, department: { include: { college: true } } } } } } } } },
+    });
+    if (!semester) throw new NotFoundException('فصل الشعبة غير موجود.');
+    const program = semester.academicYear.studyPlan.program;
+    const universityId = program.college?.universityId ?? program.department?.college.universityId;
+    if (!universityId) throw new BadRequestException('تعذّر تحديد الجامعة لهذا البرنامج.');
+    return { programId: program.id, programName: program.nameAr, semesterLabel: `${semester.academicYear.levelNumber ? `المستوى ${semester.academicYear.levelNumber} - ` : ''}${semester.nameAr}`, universityId };
+  }
+
+  private async loadCtx(sheetId: string): Promise<Ctx> {
+    const sheet = await this.prisma.gradeSheet.findUnique({ where: { id: sheetId } });
+    if (!sheet) throw new NotFoundException('كشف العلامات غير موجود.');
+    const section = await this.prisma.courseSection.findUnique({ where: { id: sheet.sectionId }, select: { id: true, sectionNumber: true, semesterId: true, course: { select: { id: true, code: true, nameAr: true } }, teacher: { select: { id: true, name: true, userId: true } } } });
+    if (!section) throw new NotFoundException('الشعبة غير موجودة.');
+    return { sheet, section, ...(await this.contextFor(section)) };
+  }
+
+  // الصلاحيات الفعلية للمنفّذ على كشف بعينه (تُفرض في الخادم وتُعرض للواجهة).
+  private async capabilities(actor: Actor, ctx: Ctx) {
+    const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: ctx.programId });
+    const [view, grades, manage, dept, dean, fin, publish] = await Promise.all(
+      ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'].map(has),
+    );
+    const isTeacher = ctx.section.teacher?.userId === actor.id;
+    const status = ctx.sheet.status;
+    const deadlinePassed = Boolean(ctx.sheet.entryDeadline && ctx.sheet.entryDeadline.getTime() < Date.now());
+    const mayEnter = manage || (isTeacher && grades);
+    const stage = APPROVAL_STAGES[status];
+    const stagePerms: Record<string, boolean> = { 'results.department_approval.approve': dept, 'results.dean_approval.approve': dean, 'results.final_approval.approve': fin };
+    const stageAllowed = stage ? stagePerms[stage.permission] : false;
+    const ownSubmission = ctx.sheet.submittedById === actor.id && actor.role !== 'SYSTEM_ADMIN';
+    return {
+      anyAccess: isTeacher || view || grades || manage || dept || dean || fin || publish,
+      canEnter: EDITABLE.includes(status) && mayEnter && (!deadlinePassed || manage),
+      canSubmit: EDITABLE.includes(status) && mayEnter && (!deadlinePassed || manage),
+      canManage: manage,
+      canEditStructure: manage && EDITABLE.includes(status),
+      canApprove: Boolean(stage) && Boolean(stageAllowed) && !ownSubmission,
+      approveLabel: stage?.label ?? null,
+      canReturn: (REVIEW_STATUSES as readonly string[]).includes(status) && (Boolean(stageAllowed) || manage || (status === 'FINAL_APPROVED' && publish)),
+      canPublish: status === 'FINAL_APPROVED' && publish,
+      canUnpublish: status === 'PUBLISHED' && publish,
+      deadlinePassed,
+      isTeacher,
+    };
+  }
+
+  /* ---------- أنواع الامتحانات ---------- */
+
+  examTypes() { return this.prisma.examType.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }] }); }
+
+  async createExamType(body: { code?: string; nameAr?: string; defaultMax?: number | null; sortOrder?: number }, userId: string) {
+    const code = (body.code ?? '').trim().toUpperCase();
+    const nameAr = (body.nameAr ?? '').trim();
+    if (!/^[A-Z0-9_]{2,30}$/.test(code)) throw new BadRequestException('الرمز: حروف إنجليزية كبيرة وأرقام وشرطة سفلية (2-30).');
+    if (nameAr.length < 2 || nameAr.length > 60) throw new BadRequestException('اسم النوع بين حرفين و60 حرفاً.');
+    const defaultMax = body.defaultMax == null ? null : Number(body.defaultMax);
+    if (defaultMax != null && (!Number.isFinite(defaultMax) || defaultMax <= 0 || defaultMax > 100)) throw new BadRequestException('الدرجة الافتراضية بين 0 و100.');
+    if (await this.prisma.examType.findUnique({ where: { code } })) throw new ConflictException('هذا الرمز مستخدم.');
+    const row = await this.prisma.examType.create({ data: { code, nameAr, defaultMax, sortOrder: Number(body.sortOrder) || 0 } });
+    await this.audit(userId, 'EXAM_TYPE_CREATED', row.id, { code, nameAr, defaultMax });
+    return row;
+  }
+
+  async updateExamType(id: string, body: { nameAr?: string; defaultMax?: number | null; sortOrder?: number; isActive?: boolean }, userId: string) {
+    const found = await this.prisma.examType.findUnique({ where: { id } });
+    if (!found) throw new NotFoundException('النوع غير موجود.');
+    const data: Prisma.ExamTypeUpdateInput = {};
+    if (body.nameAr !== undefined) { const n = body.nameAr.trim(); if (n.length < 2 || n.length > 60) throw new BadRequestException('اسم النوع بين حرفين و60 حرفاً.'); data.nameAr = n; }
+    if (body.defaultMax !== undefined) { const m = body.defaultMax == null ? null : Number(body.defaultMax); if (m != null && (!Number.isFinite(m) || m <= 0 || m > 100)) throw new BadRequestException('الدرجة الافتراضية بين 0 و100.'); data.defaultMax = m; }
+    if (body.sortOrder !== undefined) data.sortOrder = Number(body.sortOrder) || 0;
+    if (typeof body.isActive === 'boolean') data.isActive = body.isActive;
+    const row = await this.prisma.examType.update({ where: { id }, data });
+    await this.audit(userId, 'EXAM_TYPE_UPDATED', id, body);
+    return row;
+  }
+
+  /* ---------- القوائم والخيارات ---------- */
+
+  async semesters() {
+    const grouped = await this.prisma.courseSection.groupBy({ by: ['semesterId'] });
+    const semesters = await this.prisma.semester.findMany({
+      where: { id: { in: grouped.map((g) => g.semesterId) } },
+      include: { academicYear: { include: { studyPlan: { include: { program: { select: { nameAr: true } } } } } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return semesters.map((s) => ({ id: s.id, label: `${s.academicYear.studyPlan.program.nameAr} — ${s.academicYear.levelNumber ? `المستوى ${s.academicYear.levelNumber} — ` : ''}${s.nameAr}` }));
+  }
+
+  async list(actor: Actor, q: { semesterId?: string; status?: string }) {
+    if (!q.semesterId) throw new BadRequestException('اختر الفصل.');
+    const sections = await this.prisma.courseSection.findMany({
+      where: { semesterId: q.semesterId },
+      select: { id: true, sectionNumber: true, semesterId: true, course: { select: { id: true, code: true, nameAr: true } }, teacher: { select: { id: true, name: true, userId: true } }, gradeSheet: true },
+      orderBy: [{ course: { code: 'asc' } }, { sectionNumber: 'asc' }],
+    });
+    if (!sections.length) return { rows: [], programName: null };
+    const base = await this.contextFor(sections[0] as Ctx['section']);
+    const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: base.programId });
+    const keys = ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'];
+    const anyKey = (await Promise.all(keys.map(has))).some(Boolean);
+    const canManage = await has('results.sheets.update');
+    const counts = await this.prisma.gradeEntry.groupBy({ by: ['sheetId'], _count: { _all: true }, where: { sheetId: { in: sections.map((s) => s.gradeSheet?.id).filter((x): x is string => Boolean(x)) } } });
+    const complete = await this.prisma.gradeEntry.groupBy({ by: ['sheetId'], _count: { _all: true }, where: { sheetId: { in: counts.map((c) => c.sheetId) }, OR: [{ total: { not: null } }, { status: { not: 'NORMAL' } }] } });
+    const total = new Map(counts.map((c) => [c.sheetId, c._count._all]));
+    const done = new Map(complete.map((c) => [c.sheetId, c._count._all]));
+    const rows = sections
+      .filter((s) => anyKey || s.teacher?.userId === actor.id)
+      .map((s) => ({
+        sectionId: s.id, sheetId: s.gradeSheet?.id ?? null, status: s.gradeSheet?.status ?? null,
+        courseCode: s.course.code, courseName: s.course.nameAr, sectionNumber: s.sectionNumber, teacherName: s.teacher?.name ?? null,
+        students: s.gradeSheet ? total.get(s.gradeSheet.id) ?? 0 : 0, entered: s.gradeSheet ? done.get(s.gradeSheet.id) ?? 0 : 0,
+        entryDeadline: s.gradeSheet?.entryDeadline ?? null, isMine: s.teacher?.userId === actor.id,
+      }))
+      .filter((r) => !q.status || r.status === q.status);
+    return { rows, programName: base.programName, canManage };
+  }
+
+  /* ---------- إنشاء الكشوف ---------- */
+
+  private async defaultComponents(): Promise<Component[]> {
+    const types = await this.prisma.examType.findMany({ where: { isActive: true, defaultMax: { not: null } }, orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }] });
+    if (!types.length) throw new BadRequestException('عرّف أنواع الامتحانات ودرجاتها الافتراضية أولاً (مجموعها 100) أو حدّد مكوّنات الكشف يدوياً.');
+    const r = normalizeComponents(types.map((t) => ({ nameAr: t.nameAr, maxScore: Number(t.defaultMax) })));
+    if (r.error) throw new BadRequestException(`أنواع الامتحانات الفعالة: ${r.error}`);
+    return r.components;
+  }
+
+  private async rosterItems(sectionId: string) {
+    return this.prisma.enrollmentItem.findMany({
+      where: { sectionId, status: 'ACTIVE', enrollment: { status: { in: [...ACTIVE_ENROLLMENT] } } },
+      select: { id: true },
+    });
+  }
+
+  async createSheet(actor: Actor, body: { sectionId?: string; components?: unknown }) {
+    const section = await this.prisma.courseSection.findUnique({ where: { id: body.sectionId ?? '' }, select: { id: true, sectionNumber: true, semesterId: true, course: { select: { id: true, code: true, nameAr: true } }, teacher: { select: { id: true, name: true, userId: true } }, gradeSheet: { select: { id: true } } } });
+    if (!section) throw new NotFoundException('الشعبة غير موجودة.');
+    const base = await this.contextFor(section);
+    const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: base.programId });
+    if (!(await has('results.sheets.update'))) throw new ForbiddenException('لا تملك صلاحية إنشاء كشوف العلامات لهذا البرنامج.');
+    if (section.gradeSheet) throw new ConflictException('للشعبة كشف علامات موجود.');
+    let components: Component[];
+    if (body.components) { const r = normalizeComponents(body.components); if (r.error) throw new BadRequestException(r.error); components = r.components; } else components = await this.defaultComponents();
+    const items = await this.rosterItems(section.id);
+    const sheet = await this.prisma.gradeSheet.create({ data: { sectionId: section.id, components: components as unknown as Prisma.InputJsonValue, createdById: actor.id, entries: { create: items.map((i) => ({ enrollmentItemId: i.id })) } } });
+    await this.event(sheet.id, 'CREATED', actor.id, null, 'DRAFT');
+    await this.audit(actor.id, 'GRADE_SHEET_CREATED', sheet.id, { sectionId: section.id, students: items.length });
+    return { id: sheet.id };
+  }
+
+  async createBulk(actor: Actor, semesterId: string | undefined) {
+    if (!semesterId) throw new BadRequestException('اختر الفصل.');
+    const sections = await this.prisma.courseSection.findMany({ where: { semesterId, gradeSheet: null }, select: { id: true } });
+    let created = 0; const skipped: string[] = [];
+    for (const s of sections) {
+      try { await this.createSheet(actor, { sectionId: s.id }); created += 1; } catch (e) { if (e instanceof BadRequestException && created === 0 && skipped.length === 0) throw e; skipped.push(s.id); }
+    }
+    return { created, skipped: skipped.length };
+  }
+
+  /* ---------- التفاصيل ---------- */
+
+  async detail(actor: Actor, sheetId: string) {
+    let ctx = await this.loadCtx(sheetId);
+    const caps0 = await this.capabilities(actor, ctx);
+    if (!caps0.anyAccess) throw new ForbiddenException('لا تملك صلاحية على هذا الكشف.');
+    if (EDITABLE.includes(ctx.sheet.status)) await this.syncRoster(ctx.sheet.id, ctx.section.id);
+    ctx = { ...ctx, sheet: (await this.prisma.gradeSheet.findUniqueOrThrow({ where: { id: sheetId } })) };
+    const [entries, events] = await Promise.all([
+      this.prisma.gradeEntry.findMany({ where: { sheetId }, include: { enrollmentItem: { select: { enrollment: { select: { student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } } } } } } } }),
+      this.prisma.gradeSheetEvent.findMany({ where: { sheetId }, orderBy: { createdAt: 'asc' }, take: 200 }),
+    ]);
+    const userIds = [...new Set(events.map((e) => e.userId).filter((x): x is string => Boolean(x)))];
+    const users = await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true } });
+    const uname = new Map(users.map((u) => [u.id, u.displayName ?? u.username ?? '—']));
+    const components = ctx.sheet.components as unknown as Component[];
+    const caps = await this.capabilities(actor, ctx);
+    return {
+      id: ctx.sheet.id, status: ctx.sheet.status, returnNote: ctx.sheet.returnNote, entryDeadline: ctx.sheet.entryDeadline, publishedAt: ctx.sheet.publishedAt,
+      course: { code: ctx.section.course.code, name: ctx.section.course.nameAr, sectionNumber: ctx.section.sectionNumber }, teacherName: ctx.section.teacher?.name ?? null,
+      programName: ctx.programName, semesterLabel: ctx.semesterLabel, components,
+      entries: entries.map((e) => {
+        const st = e.enrollmentItem.enrollment.student;
+        const scores = (e.scores ?? {}) as Scores;
+        return { id: e.id, universityId: st.universityId, name: studentName(st), status: e.status, scores, total: e.total == null ? null : Number(e.total), complete: computeTotal(components, e.status, scores).complete };
+      }).sort((a, b) => a.universityId.localeCompare(b.universityId)),
+      events: events.map((e) => ({ id: e.id, action: e.action, from: e.fromStatus, to: e.toStatus, note: e.note, by: e.userId ? uname.get(e.userId) ?? '—' : '—', at: e.createdAt })),
+      caps,
+    };
+  }
+
+  // مزامنة قائمة الطلاب مع التسجيل الفعلي أثناء الإدخال (طالب أُضيف/أُسقط).
+  private async syncRoster(sheetId: string, sectionId: string) {
+    const items = new Set((await this.rosterItems(sectionId)).map((i) => i.id));
+    const existing = await this.prisma.gradeEntry.findMany({ where: { sheetId }, select: { id: true, enrollmentItemId: true, total: true, scores: true } });
+    const have = new Set(existing.map((e) => e.enrollmentItemId));
+    const toAdd = [...items].filter((id) => !have.has(id));
+    const toRemove = existing.filter((e) => !items.has(e.enrollmentItemId) && e.total == null && Object.keys((e.scores ?? {}) as object).length === 0).map((e) => e.id);
+    if (toAdd.length) await this.prisma.gradeEntry.createMany({ data: toAdd.map((enrollmentItemId) => ({ sheetId, enrollmentItemId })), skipDuplicates: true });
+    if (toRemove.length) await this.prisma.gradeEntry.deleteMany({ where: { id: { in: toRemove } } });
+  }
+
+  /* ---------- الإدخال ---------- */
+
+  private async requireCtx(actor: Actor, sheetId: string) {
+    const ctx = await this.loadCtx(sheetId);
+    return { ctx, caps: await this.capabilities(actor, ctx) };
+  }
+
+  async saveEntries(actor: Actor, sheetId: string, body: { entries?: Array<{ id?: string; status?: string; scores?: unknown }> }) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!EDITABLE.includes(ctx.sheet.status)) throw new ConflictException('الكشف مقفل للتعديل في حالته الحالية.');
+    if (!caps.canEnter) throw new ForbiddenException(caps.deadlinePassed ? 'انتهى موعد الإدخال.' : 'لا تملك صلاحية إدخال علامات هذا الكشف.');
+    const list = body.entries ?? [];
+    if (!Array.isArray(list) || list.length === 0 || list.length > 500) throw new BadRequestException('أرسل من 1 إلى 500 سطر.');
+    const components = ctx.sheet.components as unknown as Component[];
+    const current = await this.prisma.gradeEntry.findMany({ where: { sheetId, id: { in: list.map((e) => e.id ?? '') } }, include: { enrollmentItem: { select: { enrollment: { select: { student: { select: { universityId: true } } } } } } } });
+    const byId = new Map(current.map((e) => [e.id, e]));
+    const updates: Array<{ id: string; status: GradeEntryStatus; scores: Scores; total: number | null; old: unknown; sid: string }> = [];
+    for (const row of list) {
+      const cur = row.id ? byId.get(row.id) : undefined;
+      if (!cur) throw new BadRequestException('سطر غير تابع لهذا الكشف.');
+      const status = (row.status ?? cur.status) as GradeEntryStatus;
+      if (!ENTRY_STATUSES.includes(status)) throw new BadRequestException('حالة الطالب غير صالحة.');
+      const v = validateScores(components, row.scores ?? cur.scores);
+      if (v.error) throw new BadRequestException(`${cur.enrollmentItem.enrollment.student.universityId}: ${v.error}`);
+      const scores = status === 'NORMAL' ? v.scores : {};
+      const { total } = computeTotal(components, status, scores);
+      const same = cur.status === status && JSON.stringify(cur.scores ?? {}) === JSON.stringify(scores);
+      if (!same) updates.push({ id: cur.id, status, scores, total, old: { status: cur.status, scores: cur.scores, total: cur.total == null ? null : Number(cur.total) }, sid: cur.enrollmentItem.enrollment.student.universityId });
+    }
+    await this.prisma.$transaction([
+      ...updates.map((u) => this.prisma.gradeEntry.update({ where: { id: u.id }, data: { status: u.status, scores: u.scores as unknown as Prisma.InputJsonValue, total: u.total } })),
+      this.prisma.auditLog.createMany({ data: updates.map((u) => ({ action: 'GRADE_ENTRY_CHANGED', entity: 'GradeEntry', entityId: u.id, userId: actor.id, details: JSON.stringify({ sheetId, student: u.sid, old: u.old, new: { status: u.status, scores: u.scores, total: u.total } }) })) }),
+    ]);
+    return { saved: updates.length };
+  }
+
+  async setComponents(actor: Actor, sheetId: string, raw: unknown) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canEditStructure) throw new ForbiddenException('لا تملك صلاحية تعديل مكوّنات هذا الكشف في حالته الحالية.');
+    const r = normalizeComponents(raw);
+    if (r.error) throw new BadRequestException(r.error);
+    const next = r.components; const old = ctx.sheet.components as unknown as Component[];
+    const removed = old.filter((c) => !next.some((n) => n.id === c.id));
+    const entries = await this.prisma.gradeEntry.findMany({ where: { sheetId } });
+    for (const e of entries) {
+      const scores = (e.scores ?? {}) as Scores;
+      for (const c of removed) if (typeof scores[c.id] === 'number') throw new BadRequestException(`لا يمكن حذف «${c.nameAr}» لأن فيه درجات مُدخلة. امسحها أولاً.`);
+      for (const c of next) if (typeof scores[c.id] === 'number' && scores[c.id] > c.maxScore) throw new BadRequestException(`درجات مُدخلة في «${c.nameAr}» تتجاوز الحد الجديد (${c.maxScore}).`);
+    }
+    await this.prisma.$transaction([
+      this.prisma.gradeSheet.update({ where: { id: sheetId }, data: { components: next as unknown as Prisma.InputJsonValue } }),
+      ...entries.map((e) => { const { total } = computeTotal(next, e.status, (e.scores ?? {}) as Scores); return this.prisma.gradeEntry.update({ where: { id: e.id }, data: { total } }); }),
+    ]);
+    await this.audit(actor.id, 'GRADE_SHEET_COMPONENTS_CHANGED', sheetId, { old, new: next });
+    await this.event(sheetId, 'COMPONENTS_CHANGED', actor.id, ctx.sheet.status, ctx.sheet.status);
+    return { ok: true };
+  }
+
+  async setDeadline(actor: Actor, sheetId: string, value: string | null | undefined) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canManage) throw new ForbiddenException('لا تملك صلاحية تحديد موعد القفل.');
+    let date: Date | null = null;
+    if (value) { date = new Date(value); if (Number.isNaN(date.getTime())) throw new BadRequestException('تاريخ غير صالح.'); }
+    await this.prisma.gradeSheet.update({ where: { id: sheetId }, data: { entryDeadline: date } });
+    await this.audit(actor.id, 'GRADE_SHEET_DEADLINE_SET', sheetId, { from: ctx.sheet.entryDeadline, to: date });
+    return { entryDeadline: date };
+  }
+
+  /* ---------- المراحل ---------- */
+
+  private async transition(sheetId: string, from: Ctx['sheet']['status'], to: Ctx['sheet']['status'], actorId: string, action: string, extra: Prisma.GradeSheetUpdateInput = {}, note?: string) {
+    const res = await this.prisma.gradeSheet.updateMany({ where: { id: sheetId, status: from }, data: { status: to, ...(extra as object) } });
+    if (res.count !== 1) throw new ConflictException('تغيّرت حالة الكشف أثناء العملية. حدّث الصفحة.');
+    await this.event(sheetId, action, actorId, from, to, note);
+    await this.audit(actorId, `GRADE_SHEET_${action}`, sheetId, { from, to, note });
+  }
+
+  async submit(actor: Actor, sheetId: string) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canSubmit) throw new ForbiddenException('لا يمكنك رفع هذا الكشف في حالته أو صلاحياتك الحالية.');
+    await this.syncRoster(sheetId, ctx.section.id);
+    const entries = await this.prisma.gradeEntry.findMany({ where: { sheetId } });
+    if (!entries.length) throw new BadRequestException('لا يوجد طلاب مسجّلون في هذه الشعبة.');
+    const components = ctx.sheet.components as unknown as Component[];
+    const incomplete = entries.filter((e) => !computeTotal(components, e.status, (e.scores ?? {}) as Scores).complete).length;
+    if (incomplete) throw new BadRequestException(`${incomplete} طالب بعلامات غير مكتملة. أكمل الإدخال أو حدّد حالة خاصة.`);
+    const scales = await this.prisma.gradeScale.findMany({ where: { universityId: ctx.universityId, isActive: true } });
+    if (!scales.length) throw new BadRequestException('لا يوجد سلم علامات فعّال للجامعة.');
+    const bad = entries.filter((e) => e.total != null && findScale(scales, Number(e.total)).error).map((e) => Number(e.total));
+    if (bad.length) throw new BadRequestException(`علامات لا تطابق سلم العلامات: ${[...new Set(bad)].slice(0, 5).join('، ')}.`);
+    await this.transition(sheetId, ctx.sheet.status, 'SUBMITTED', actor.id, 'SUBMITTED', { submittedById: actor.id, submittedAt: new Date(), returnNote: null });
+    return { status: 'SUBMITTED' };
+  }
+
+  async approve(actor: Actor, sheetId: string) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    const stage = APPROVAL_STAGES[ctx.sheet.status];
+    if (!stage) throw new ConflictException('الكشف ليس بمرحلة اعتماد.');
+    if (!caps.canApprove) throw new ForbiddenException(ctx.sheet.submittedById === actor.id ? 'لا يمكنك اعتماد كشف رفعته بنفسك.' : `لا تملك صلاحية ${stage.label} لهذا الكشف.`);
+    await this.transition(sheetId, ctx.sheet.status, stage.next, actor.id, 'APPROVED');
+    return { status: stage.next };
+  }
+
+  async returnSheet(actor: Actor, sheetId: string, note: string | undefined) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canReturn) throw new ForbiddenException('لا تملك صلاحية إعادة هذا الكشف.');
+    const text = (note ?? '').trim();
+    if (text.length < 3) throw new BadRequestException('اكتب سبب الإعادة.');
+    await this.transition(sheetId, ctx.sheet.status, 'RETURNED', actor.id, 'RETURNED', { returnNote: text.slice(0, 500) }, text.slice(0, 500));
+    return { status: 'RETURNED' };
+  }
+
+  async publish(actor: Actor, sheetId: string) {
+    const { ctx, caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canPublish) throw new ForbiddenException('لا تملك صلاحية النشر أو الكشف ليس جاهزاً للنشر.');
+    const entries = await this.prisma.gradeEntry.findMany({ where: { sheetId }, include: { enrollmentItem: { select: { id: true, courseId: true, enrollment: { select: { studentId: true } } } } } });
+    const scales = await this.prisma.gradeScale.findMany({ where: { universityId: ctx.universityId, isActive: true } });
+    const results: Prisma.CourseResultUncheckedCreateInput[] = [];
+    for (const e of entries) {
+      if (e.status !== 'NORMAL' || e.total == null) continue;
+      const m = findScale(scales, Number(e.total));
+      if (!m.scale) throw new BadRequestException(m.error);
+      results.push({ enrollmentItemId: e.enrollmentItem.id, studentId: e.enrollmentItem.enrollment.studentId, courseId: e.enrollmentItem.courseId, semesterId: ctx.section.semesterId, gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: Number(e.total), gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed });
+    }
+    await this.prisma.$transaction([
+      ...results.map((r) => this.prisma.courseResult.upsert({ where: { enrollmentItemId: r.enrollmentItemId }, create: r, update: { gradeScaleId: r.gradeScaleId, sourceSheetId: r.sourceSheetId, score: r.score, gradeLabel: r.gradeLabel, gradePoint: r.gradePoint, passed: r.passed } })),
+      this.prisma.gradeSheet.update({ where: { id: sheetId }, data: { publishedAt: new Date() } }),
+    ]);
+    await this.transition(sheetId, 'FINAL_APPROVED', 'PUBLISHED', actor.id, 'PUBLISHED', {}, `${results.length} نتيجة`);
+    return { status: 'PUBLISHED', results: results.length };
+  }
+
+  async unpublish(actor: Actor, sheetId: string, note: string | undefined) {
+    const { caps } = await this.requireCtx(actor, sheetId);
+    if (!caps.canUnpublish) throw new ForbiddenException('لا تملك صلاحية سحب النشر أو الكشف غير منشور.');
+    const text = (note ?? '').trim();
+    if (text.length < 3) throw new BadRequestException('اكتب سبب سحب النشر.');
+    // الحذف النهائي ممنوع افتراضياً في قاعدة البيانات؛ سحب النشر إجراء مقصود ومُدقَّق فيُسمح به داخل المعاملة فقط.
+    const removed = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.allow_hard_delete', 'on', true)`;
+      return tx.courseResult.deleteMany({ where: { sourceSheetId: sheetId } });
+    });
+    await this.transition(sheetId, 'PUBLISHED', 'FINAL_APPROVED', actor.id, 'UNPUBLISHED', { publishedAt: null }, text.slice(0, 500));
+    return { status: 'FINAL_APPROVED', removed: removed.count };
+  }
+
+  /* ---------- ربط الأساتذة بالحسابات ---------- */
+
+  async teachers() {
+    const rows = await this.prisma.teacher.findMany({ orderBy: { name: 'asc' }, include: { user: { select: { id: true, username: true, displayName: true } } } });
+    return rows.map((t) => ({ id: t.id, name: t.name, user: t.user ? { id: t.user.id, name: t.user.displayName ?? t.user.username ?? '—' } : null }));
+  }
+
+  async linkTeacher(actor: Actor, teacherId: string, userId: string | null | undefined) {
+    const t = await this.prisma.teacher.findUnique({ where: { id: teacherId } });
+    if (!t) throw new NotFoundException('الأستاذ غير موجود.');
+    if (userId) {
+      if (!(await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }))) throw new NotFoundException('المستخدم غير موجود.');
+      const taken = await this.prisma.teacher.findFirst({ where: { userId, NOT: { id: teacherId } } });
+      if (taken) throw new ConflictException('هذا الحساب مرتبط بأستاذ آخر.');
+    }
+    await this.prisma.teacher.update({ where: { id: teacherId }, data: { userId: userId ?? null } });
+    await this.audit(actor.id, 'TEACHER_USER_LINKED', teacherId, { userId: userId ?? null });
+    return { ok: true };
+  }
+}

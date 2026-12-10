@@ -1,0 +1,59 @@
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
+import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
+import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
+import { GradeSheetsService } from './grade-sheets.service.js';
+
+interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
+
+// أي صلاحية من هذه تفتح المسار؛ والنطاق (برنامج/قسم/كلية) يتحقق منه الخادم داخل الخدمة لكل كشف.
+const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'];
+
+@Controller('exams')
+@UseGuards(JwtGuard, RolesGuard, PermissionGuard)
+export class ExamsController {
+  constructor(private readonly sheets: GradeSheetsService) {}
+
+  @Get('exam-types') @RequirePermission(...ANY, 'results.exam_types.manage')
+  examTypes() { return this.sheets.examTypes(); }
+  @Post('exam-types') @RequirePermission('results.exam_types.manage')
+  createType(@Body() body: { code?: string; nameAr?: string; defaultMax?: number | null; sortOrder?: number }, @Req() req: AuthRequest) { return this.sheets.createExamType(body ?? {}, req.user.id); }
+  @Patch('exam-types/:id') @RequirePermission('results.exam_types.manage')
+  updateType(@Param('id') id: string, @Body() body: { nameAr?: string; defaultMax?: number | null; sortOrder?: number; isActive?: boolean }, @Req() req: AuthRequest) { return this.sheets.updateExamType(id, body ?? {}, req.user.id); }
+
+  @Get('semesters') @RequirePermission(...ANY)
+  semesters() { return this.sheets.semesters(); }
+
+  @Get('sheets') @RequirePermission(...ANY)
+  list(@Query() q: { semesterId?: string; status?: string }, @Req() req: AuthRequest) { return this.sheets.list(req.user, q); }
+  @Post('sheets') @RequirePermission('results.sheets.update')
+  create(@Body() body: { sectionId?: string; components?: unknown }, @Req() req: AuthRequest) { return this.sheets.createSheet(req.user, body ?? {}); }
+  @Post('sheets/bulk') @RequirePermission('results.sheets.update')
+  bulk(@Body() body: { semesterId?: string }, @Req() req: AuthRequest) { return this.sheets.createBulk(req.user, body?.semesterId); }
+
+  @Get('sheets/:id') @RequirePermission(...ANY)
+  detail(@Param('id') id: string, @Req() req: AuthRequest) { return this.sheets.detail(req.user, id); }
+  @Put('sheets/:id/entries') @RequirePermission('results.grades.create', 'results.sheets.update')
+  saveEntries(@Param('id') id: string, @Body() body: { entries?: Array<{ id?: string; status?: string; scores?: unknown }> }, @Req() req: AuthRequest) { return this.sheets.saveEntries(req.user, id, body ?? {}); }
+  @Put('sheets/:id/components') @RequirePermission('results.sheets.update')
+  components(@Param('id') id: string, @Body() body: { components?: unknown }, @Req() req: AuthRequest) { return this.sheets.setComponents(req.user, id, body?.components); }
+  @Put('sheets/:id/deadline') @RequirePermission('results.sheets.update')
+  deadline(@Param('id') id: string, @Body() body: { entryDeadline?: string | null }, @Req() req: AuthRequest) { return this.sheets.setDeadline(req.user, id, body?.entryDeadline); }
+
+  @Post('sheets/:id/submit') @RequirePermission('results.grades.create', 'results.sheets.update')
+  submit(@Param('id') id: string, @Req() req: AuthRequest) { return this.sheets.submit(req.user, id); }
+  @Post('sheets/:id/approve') @RequirePermission('results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve')
+  approve(@Param('id') id: string, @Req() req: AuthRequest) { return this.sheets.approve(req.user, id); }
+  @Post('sheets/:id/return') @RequirePermission('results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.sheets.update', 'results.publication.manage')
+  returnSheet(@Param('id') id: string, @Body() body: { note?: string }, @Req() req: AuthRequest) { return this.sheets.returnSheet(req.user, id, body?.note); }
+  @Post('sheets/:id/publish') @RequirePermission('results.publication.manage')
+  publish(@Param('id') id: string, @Req() req: AuthRequest) { return this.sheets.publish(req.user, id); }
+  @Post('sheets/:id/unpublish') @RequirePermission('results.publication.manage')
+  unpublish(@Param('id') id: string, @Body() body: { note?: string }, @Req() req: AuthRequest) { return this.sheets.unpublish(req.user, id, body?.note); }
+
+  @Get('teachers') @RequirePermission('results.sheets.update')
+  teachers() { return this.sheets.teachers(); }
+  @Put('teachers/:id/user') @RequirePermission('results.sheets.update')
+  linkTeacher(@Param('id') id: string, @Body() body: { userId?: string | null }, @Req() req: AuthRequest) { return this.sheets.linkTeacher(req.user, id, body?.userId); }
+}

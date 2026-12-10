@@ -284,10 +284,10 @@ model User {
   mfaLastStep       Int?
   mfaRecoveryHashes String[]   @default([])
   // بيانات الاتصال والصورة الشخصية التي يعدّلها المستخدم بنفسه (البريد البديل غير موثّق بعد).
-  phone         String?
-  recoveryEmail String?
-  avatarMime    String?
-  avatarData    Bytes?
+  phone             String?
+  recoveryEmail     String?
+  avatarMime        String?
+  avatarData        Bytes?
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])
@@ -297,6 +297,7 @@ model User {
   advisorCollegeAssignments AdvisorCollegeAssignment[]
   affairsStaff              AffairsStaff?
 
+  teacherProfile      Teacher?                 @relation("TeacherUser")
   roleAssignments     RoleAssignment[]         @relation("AssignmentUser")
   permissionOverrides UserPermissionOverride[] @relation("OverrideUser")
   delegationsGiven    Delegation[]             @relation("DelegationFrom")
@@ -412,6 +413,9 @@ model SupportTicketMessage {
 
 model Teacher {
   id             String  @id @default(uuid())
+  // ربط اختياري بحساب مستخدم ليُدخل علامات شعبه بنفسه.
+  userId         String? @unique
+  user           User?   @relation("TeacherUser", fields: [userId], references: [id], onDelete: SetNull)
   name           String
   email          String?
   phone          String?
@@ -602,6 +606,7 @@ model CourseSection {
   classroom       Classroom?        @relation(fields: [classroomId], references: [id])
   schedules       SectionSchedule[]
   enrollmentItems EnrollmentItem[]
+  gradeSheet      GradeSheet?
 
   @@unique([courseId, semesterId, sectionNumber])
 }
@@ -665,10 +670,11 @@ model EnrollmentItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  enrollment StudentEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
-  course     Course            @relation(fields: [courseId], references: [id])
-  section    CourseSection     @relation(fields: [sectionId], references: [id])
-  result     CourseResult?
+  enrollment   StudentEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  course       Course            @relation(fields: [courseId], references: [id])
+  section      CourseSection     @relation(fields: [sectionId], references: [id])
+  result       CourseResult?
+  gradeEntries GradeEntry[]
 
   @@unique([enrollmentId, courseId])
   @@unique([enrollmentId, sectionId])
@@ -707,6 +713,8 @@ model CourseResult {
   courseId         String
   semesterId       String
   gradeScaleId     String?
+  // إن جاءت النتيجة من كشف علامات معتمد (لسحبها عند إلغاء النشر).
+  sourceSheetId    String?
 
   score      Decimal
   gradeLabel String
@@ -1516,4 +1524,88 @@ model Delegation {
 
   @@index([toUserId])
   @@index([fromUserId])
+}
+
+// ---------- كشوف العلامات واعتمادها (قسم الامتحانات: المرحلة 1) ----------
+// DRAFT: إدخال. SUBMITTED: بانتظار رئيس القسم. DEPT_APPROVED: بانتظار العميد. DEAN_APPROVED: بانتظار الاعتماد النهائي.
+// FINAL_APPROVED: جاهز للنشر. PUBLISHED: منشور للطلاب. RETURNED: أُعيد للمدخِل مع ملاحظة.
+enum GradeSheetStatus {
+  DRAFT
+  SUBMITTED
+  DEPT_APPROVED
+  DEAN_APPROVED
+  FINAL_APPROVED
+  PUBLISHED
+  RETURNED
+}
+
+// NORMAL: علامة عادية. الباقي رموز حالة بدل العلامة (لا تدخل المعدل قبل تحديد سياسة الجامعة).
+enum GradeEntryStatus {
+  NORMAL
+  ABSENT
+  DEPRIVED
+  POSTPONED
+  WITHDRAWN
+}
+
+model ExamType {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  nameAr     String
+  defaultMax Decimal?
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model GradeSheet {
+  id            String           @id @default(uuid())
+  sectionId     String           @unique
+  status        GradeSheetStatus @default(DRAFT)
+  // [{ id, nameAr, maxScore }] ومجموع الدرجات العظمى = 100.
+  components    Json
+  entryDeadline DateTime?
+  returnNote    String?
+  submittedById String?
+  submittedAt   DateTime?
+  publishedAt   DateTime?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  section CourseSection     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  entries GradeEntry[]
+  events  GradeSheetEvent[]
+}
+
+model GradeEntry {
+  id               String           @id @default(uuid())
+  sheetId          String
+  enrollmentItemId String
+  status           GradeEntryStatus @default(NORMAL)
+  // { [componentId]: number }
+  scores           Json             @default("{}")
+  total            Decimal?
+  updatedAt        DateTime         @updatedAt
+
+  sheet          GradeSheet     @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  enrollmentItem EnrollmentItem @relation(fields: [enrollmentItemId], references: [id], onDelete: Cascade)
+
+  @@unique([sheetId, enrollmentItemId])
+}
+
+model GradeSheetEvent {
+  id         String            @id @default(uuid())
+  sheetId    String
+  action     String
+  fromStatus GradeSheetStatus?
+  toStatus   GradeSheetStatus?
+  userId     String?
+  note       String?
+  createdAt  DateTime          @default(now())
+
+  sheet GradeSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+
+  @@index([sheetId, createdAt])
 }
