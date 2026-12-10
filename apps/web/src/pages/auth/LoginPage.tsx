@@ -319,6 +319,7 @@ export default function LoginPage() {
               />
               {capsOn && <Typography role="status" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 2, fontSize: 12.5, color: '#9A6B12' }}><KeyboardCapslockRoundedIcon fontSize="small" /> زر الأحرف الكبيرة (Caps Lock) مفعّل</Typography>}
 
+              <Typography sx={{ mb: 2, mt: capsOn ? 0 : -1.5, fontSize: 13.5 }}><MuiLink component={Link} to="/forgot-password" underline="hover" sx={{ color: NAVY_MID, fontWeight: 600 }}>نسيت كلمة المرور؟</MuiLink></Typography>
               <Button
                 fullWidth variant="contained" type="submit" disabled={loading}
                 endIcon={!loading ? <ArrowBackRoundedIcon /> : undefined}

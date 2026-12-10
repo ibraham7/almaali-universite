@@ -29,6 +29,7 @@ import {
 
 import { AuthMfaController } from './auth-mfa.controller.js';
 import { AuthMfaService } from './auth-mfa.service.js';
+import { PasswordRecoveryService } from './password-recovery.service.js';
 
 import {
   JwtStrategy,
@@ -69,6 +70,7 @@ import {
   providers: [
     AuthService,
     AuthMfaService,
+    PasswordRecoveryService,
     JwtStrategy,
     JwtGuard,
     RolesGuard,

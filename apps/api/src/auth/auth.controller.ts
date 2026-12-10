@@ -2,13 +2,25 @@ import { Body, Controller, Headers, HttpCode, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { AuthService } from './auth.service.js';
+import { PasswordRecoveryService } from './password-recovery.service.js';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-recovery.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { CompleteStudentSignupDto, StudentSignupDto } from './dto/student-signup.dto.js';
 import { BootstrapAdminDto } from './dto/bootstrap-admin.dto.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService, private readonly recovery: PasswordRecoveryService) {}
+
+  @Post('forgot-password')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(200)
+  forgotPassword(@Body() body: ForgotPasswordDto) { return this.recovery.request(body.identifier); }
+
+  @Post('reset-password')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(200)
+  resetPassword(@Body() body: ResetPasswordDto) { return this.recovery.reset(body.token, body.newPassword); }
 
   @Post('login')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })

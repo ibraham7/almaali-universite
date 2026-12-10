@@ -297,6 +297,7 @@ model User {
   advisorCollegeAssignments AdvisorCollegeAssignment[]
   affairsStaff              AffairsStaff?
 
+  passwordResetTokens PasswordResetToken[]
   roleAssignments     RoleAssignment[]         @relation("AssignmentUser")
   permissionOverrides UserPermissionOverride[] @relation("OverrideUser")
   delegationsGiven    Delegation[]             @relation("DelegationFrom")
@@ -1516,4 +1517,17 @@ model Delegation {
 
   @@index([toUserId])
   @@index([fromUserId])
+}
+
+// رموز استعادة كلمة المرور: يُخزَّن تجزئة الرمز فقط (لا الرمز نفسه)، صلاحية قصيرة، وتُستعمل مرة واحدة.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

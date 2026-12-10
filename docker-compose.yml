@@ -19,6 +19,14 @@ services:
       MFA_DISABLED: ${MFA_DISABLED:-}
       MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
       CORS_ORIGINS: https://uni.novanoai.online,https://almaali-web.onrender.com
+      # Password recovery email (SMTP). Leave empty until the university provides the sender mailbox; recovery links are then not sent.
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-https://uni.novanoai.online}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     ports:
       - "127.0.0.1:13000:3000"
     healthcheck:

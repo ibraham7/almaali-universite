@@ -37,6 +37,7 @@ import { AffairsModule } from './affairs/affairs.module.js';
 import { SiteModule } from './site/site.module.js';
 import { AccessControlModule } from './access-control/access-control.module.js';
 import { AccountModule } from './account/account.module.js';
+import { MailModule } from './mail/mail.module.js';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { AccountModule } from './account/account.module.js';
     SiteModule,
     AccessControlModule,
     AccountModule,
+    MailModule,
   ],
 
   controllers: [AppController],

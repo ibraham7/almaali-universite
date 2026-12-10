@@ -70,3 +70,6 @@ export async function mfaBegin() { return (await apiClient.post<MfaEnrollment>('
 export async function mfaConfirm(code: string) { return (await apiClient.post<{ recoveryCodes: string[] }>('/auth/mfa/confirm', { code })).data; }
 export async function mfaDisable(password: string, code: string) { return (await apiClient.post<{ enabled: boolean }>('/auth/mfa/disable', { password, code })).data; }
 export async function mfaRecoveryCodes(password: string, code: string) { return (await apiClient.post<{ recoveryCodes: string[] }>('/auth/mfa/recovery-codes', { password, code })).data; }
+
+export async function forgotPasswordRequest(identifier: string) { return (await apiClient.post<{ message: string }>('/auth/forgot-password', { identifier })).data; }
+export async function resetPasswordRequest(token: string, newPassword: string) { return (await apiClient.post<{ message: string }>('/auth/reset-password', { token, newPassword })).data; }

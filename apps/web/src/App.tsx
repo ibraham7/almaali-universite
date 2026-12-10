@@ -62,6 +62,7 @@ const AcademicSettingsPage = lazy(() => import('./pages/supervisor/AcademicSetti
 const RegistrationMonitorPage = lazy(() => import('./pages/supervisor/RegistrationMonitorPage'));
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
+const PasswordRecoveryPage = lazy(() => import('./pages/auth/PasswordRecoveryPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
 
@@ -103,6 +104,8 @@ function App() {
         <Route path="/sitemap" element={<SitemapPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<StudentSignupPage />} />
+        <Route path="/forgot-password" element={<PasswordRecoveryPage mode="forgot" />} />
+        <Route path="/reset-password" element={<PasswordRecoveryPage mode="reset" />} />
         <Route path="/verify/:code?" element={<VerifyDocumentPage />} />
 
         <Route element={<ProtectedRoute />}>
