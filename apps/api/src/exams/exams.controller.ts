@@ -8,6 +8,7 @@ import { AppealsService } from './appeals.service.js';
 import { EligibilityService } from './eligibility.service.js';
 import { ScheduleService } from './schedule.service.js';
 import { ExamDayService } from './exam-day.service.js';
+import { ReportsService } from './reports.service.js';
 
 interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
 
@@ -17,7 +18,16 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService, private readonly reports: ReportsService) {}
+
+  @Get('reports/stats/:semesterId') @RequirePermission('results.reports.view')
+  repStats(@Param('semesterId') id: string, @Req() req: AuthRequest) { return this.reports.semesterStats(req.user, id); }
+  @Get('reports/standing/:semesterId') @RequirePermission('results.reports.view')
+  repStanding(@Param('semesterId') id: string, @Req() req: AuthRequest) { return this.reports.standingList(req.user, id); }
+  @Get('reports/students') @RequirePermission('results.reports.view')
+  repStudents(@Query('q') q: string, @Req() req: AuthRequest) { return this.reports.searchStudents(req.user, q ?? ''); }
+  @Get('reports/transcript/:studentId') @RequirePermission('results.reports.view')
+  repTranscript(@Param('studentId') id: string, @Req() req: AuthRequest) { return this.reports.transcriptForStaff(req.user, id); }
 
   @Get('exam-types') @RequirePermission(...ANY, 'results.exam_types.manage')
   examTypes() { return this.sheets.examTypes(); }

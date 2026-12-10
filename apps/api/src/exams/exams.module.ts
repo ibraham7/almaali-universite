@@ -6,9 +6,10 @@ import { GradeSheetsService } from './grade-sheets.service.js';
 import { AcademicSettingsModule } from '../academic-settings/academic-settings.module.js';
 import { EligibilityService } from './eligibility.service.js';
 import { ScheduleService } from './schedule.service.js';
+import { ReportsService } from './reports.service.js';
 import { ExamDayService } from './exam-day.service.js';
 import { AppealsService } from './appeals.service.js';
 import { StudentAppealsController } from './student-appeals.controller.js';
 
-@Module({ imports: [PrismaModule, AccessControlModule, AcademicSettingsModule], controllers: [ExamsController, StudentAppealsController], providers: [GradeSheetsService, AppealsService, EligibilityService, ScheduleService, ExamDayService] })
+@Module({ imports: [PrismaModule, AccessControlModule, AcademicSettingsModule], controllers: [ExamsController, StudentAppealsController], providers: [GradeSheetsService, AppealsService, EligibilityService, ScheduleService, ExamDayService, ReportsService] })
 export class ExamsModule {}
