@@ -1,6 +1,6 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, ButtonBase, Paper, Skeleton, Typography, type SxProps, type Theme } from '@mui/material';
+import { Box, Button, ButtonBase, Collapse, Paper, Skeleton, Typography, type SxProps, type Theme } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
@@ -253,4 +253,44 @@ export function AnnouncementRow({ title, date, tone = 'blue', onClick }: { title
 
 export function PanelEmpty({ text }: { text: string }) {
   return <Typography sx={{ py: 3, textAlign: 'center', fontSize: 12.5, color: universityColors.textSecondary }}>{text}</Typography>;
+}
+
+
+/* ---------------- صف إعداد قابل للتوسيع ---------------- */
+
+// صف بأسلوب صفحة الإعدادات: أيقونة + عنوان ووصف، ملخّص القيم الحالية في الوسط، وزر «عرض التفاصيل» يفتح محتوى التعديل.
+export function SettingRow({ icon, title, description, summary, children, defaultOpen = false }: {
+  icon: ReactNode; title: string; description: string; summary: ReactNode; children?: ReactNode; defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <Paper elevation={0} sx={{ borderRadius: '16px', border: `1px solid ${universityColors.border}`, boxShadow: cardShadow, mb: { xs: 1.5, md: 2 }, overflow: 'hidden', bgcolor: '#FFFFFF' }}>
+      <Box sx={{ display: 'grid', alignItems: 'center', gap: { xs: 1.5, md: 2.5 }, p: { xs: 1.75, md: 2.25 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(220px, 300px) minmax(0, 1fr) auto' } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75, minWidth: 0 }}>
+          <Box sx={{ flexShrink: 0, width: 54, height: 54, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: universityColors.softBlue, color: universityColors.navy, '& svg': { fontSize: 28 } }}>{icon}</Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="h2" sx={{ fontSize: 16, fontWeight: 800, color: universityColors.navyDark }}>{title}</Typography>
+            <Typography sx={{ mt: 0.25, fontSize: 12, color: universityColors.textSecondary }}>{description}</Typography>
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, minWidth: 0 }}>{summary}</Box>
+        {children && (
+          <Button variant="outlined" size="small" onClick={() => setOpen((v) => !v)} aria-expanded={open} sx={{ justifySelf: { xs: 'stretch', md: 'end' }, borderRadius: '10px', px: 2, whiteSpace: 'nowrap', bgcolor: universityColors.softBlue, borderColor: 'transparent', color: universityColors.navy, '&:hover': { bgcolor: universityColors.blueSoft, borderColor: 'transparent' } }}>
+            {open ? 'إخفاء التفاصيل' : 'عرض التفاصيل'}
+          </Button>
+        )}
+      </Box>
+      {children && <Collapse in={open} unmountOnExit={false}><Box sx={{ px: { xs: 1.75, md: 2.25 }, pb: 2.25, pt: 0.5, borderTop: `1px dashed ${universityColors.border}` }}><Box sx={{ pt: 2 }}>{children}</Box></Box></Collapse>}
+    </Paper>
+  );
+}
+
+// قيمة ملخّصة داخل SettingRow: عنوان صغير فوق القيمة.
+export function SettingValue({ label, value, ltr }: { label: string; value: ReactNode; ltr?: boolean }) {
+  return (
+    <Box sx={{ minWidth: 120, flex: '1 1 140px', maxWidth: 280, px: 2, py: 1, textAlign: 'center', borderRadius: '12px', bgcolor: '#F7F9FC', border: `1px solid ${universityColors.border}` }}>
+      <Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{label}</Typography>
+      <Typography dir={ltr ? 'ltr' : undefined} sx={{ mt: 0.25, fontSize: 14, fontWeight: 700, color: universityColors.navyDark, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{value === '' || value == null ? '—' : value}</Typography>
+    </Box>
+  );
 }

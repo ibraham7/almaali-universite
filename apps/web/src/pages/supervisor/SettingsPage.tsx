@@ -1,12 +1,9 @@
-import { PageHeader } from '../../components/dashboard/DashboardKit';
+import { SettingRow, SettingValue, WelcomeBanner } from '../../components/dashboard/DashboardKit';
 import {
     Alert,
     Box,
     Button,
-    Card,
-    CardContent,
     CircularProgress,
-    Divider,
     Stack,
     TextField,
     Typography,
@@ -25,7 +22,7 @@ import {
 import axios from 'axios';
 
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
-import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
+import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import SecurityRoundedIcon from '@mui/icons-material/SecurityRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
@@ -435,604 +432,81 @@ export default function SettingsPage() {
         );
     }
 
+    const dirty = Boolean(university) && (
+        form.nameAr !== university!.nameAr || form.nameEn !== university!.nameEn
+        || form.minGpaForFutureYears !== String(university!.minGpaForFutureYears)
+        || form.allowedFutureYears !== String(university!.allowedFutureYears)
+        || form.requiredElectiveCredits !== String(university!.requiredElectiveCredits)
+    );
+
     return (
-        <Box
-            dir="rtl"
-            sx={{
-                width: '100%',
-            }}
-        >
-            <PageHeader icon={<SettingsRoundedIcon />} tone="gold">
-                <Box>
+        <Box dir="rtl" sx={{ width: '100%' }}>
+            <WelcomeBanner
+                icon={<SettingsRoundedIcon />}
+                title="إعدادات النظام"
+                description="إدارة الإعدادات العامة للمنظومة وقواعد التسجيل الأكاديمي المعتمدة."
+            />
 
-                    <Typography
-                        variant="h4"
-                        component="h1"
-                        sx={{
-                            fontSize: {
-                                xs: 22,
-
-                                md: 26,
-                            },
-
-                            fontWeight: 700,
-
-                            color:
-                                universityColors.navyDark,
-                        }}
-                    >
-                        إعدادات النظام
-                    </Typography>
-
-                    <Typography
-                        sx={{
-                            mt: 0.7,
-
-                            maxWidth: 700,
-
-                            fontSize: 12.5,
-
-                            color:
-                                universityColors.textSecondary,
-                        }}
-                    >
-                        إعدادات الجامعة وقواعد
-                        التسجيل الأكاديمي المعتمدة
-                        في النظام.
-                    </Typography>
-                </Box>
-
-                <Stack
-                    direction="row"
-                    spacing={1}
-                >
-                    <Button
-                        variant="outlined"
-                        startIcon={
-                            <RefreshRoundedIcon />
-                        }
-                        disabled={
-                            saving ||
-                            !university
-                        }
-                        onClick={
-                            handleReset
-                        }
-                    >
-                        تراجع
-                    </Button>
-
-                    <Button
-                        variant="contained"
-                        startIcon={
-                            saving ? (
-                                <CircularProgress
-                                    size={17}
-                                    color="inherit"
-                                />
-                            ) : (
-                                <SaveRoundedIcon />
-                            )
-                        }
-                        disabled={
-                            saving ||
-                            !university
-                        }
-                        onClick={() =>
-                            void handleSave()
-                        }
-                    >
-                        {saving
-                            ? 'جاري الحفظ...'
-                            : 'حفظ الإعدادات'}
-                    </Button>
-                </Stack>
-            </PageHeader>
-
-            {error && (
-                <Alert
-                    severity="error"
-                    onClose={() =>
-                        setError('')
-                    }
-                    sx={{
-                        mb: 2.5,
-                    }}
-                >
-                    {error}
-                </Alert>
-            )}
-
-            {success && (
-                <Alert
-                    severity="success"
-                    onClose={() =>
-                        setSuccess('')
-                    }
-                    sx={{
-                        mb: 2.5,
-                    }}
-                >
-                    {success}
-                </Alert>
-            )}
+            {error && <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>{error}</Alert>}
+            {success && <Alert severity="success" onClose={() => setSuccess('')} sx={{ mb: 2 }}>{success}</Alert>}
 
             {university && (
                 <>
-                    <Card
-                        sx={{
-                            boxShadow: 'none',
-
-                            mb: 2.5,
-                        }}
+                    <SettingRow
+                        icon={<AccountBalanceRoundedIcon />}
+                        title="البيانات الأساسية للجامعة"
+                        description="اسم الجامعة المعتمد داخل النظام"
+                        summary={(
+                            <>
+                                <SettingValue label="الاسم بالعربية" value={form.nameAr} />
+                                <SettingValue label="الاسم بالإنجليزية" value={form.nameEn} ltr />
+                            </>
+                        )}
                     >
-                        <CardContent
-                            sx={{
-                                p: {
-                                    xs: 2,
+                        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
+                            <TextField label="اسم الجامعة بالعربية" value={form.nameAr} onChange={(event) => updateField('nameAr', event.target.value)} fullWidth />
+                            <TextField label="اسم الجامعة بالإنجليزية" value={form.nameEn} onChange={(event) => updateField('nameEn', event.target.value)} fullWidth slotProps={{ htmlInput: { dir: 'ltr' } }} />
+                        </Box>
+                    </SettingRow>
 
-                                    md: 3,
-                                },
-
-                                '&:last-child':
-                                {
-                                    pb: {
-                                        xs: 2,
-
-                                        md: 3,
-                                    },
-                                },
-                            }}
-                        >
-                            <Stack
-                                direction="row"
-                                spacing={1.5}
-                                sx={{
-                                    alignItems:
-                                        'center',
-
-                                    mb: 3,
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        width: 44,
-
-                                        height: 44,
-
-                                        borderRadius: 2,
-
-                                        bgcolor:
-                                            universityColors.softBlue,
-
-                                        color:
-                                            universityColors.navy,
-
-                                        display: 'flex',
-
-                                        alignItems:
-                                            'center',
-
-                                        justifyContent:
-                                            'center',
-                                    }}
-                                >
-                                    <SchoolRoundedIcon />
-                                </Box>
-
-                                <Box>
-                                    <Typography
-                                        sx={{
-                                            fontSize: 16,
-
-                                            fontWeight:
-                                                700,
-
-                                            color:
-                                                universityColors.navyDark,
-                                        }}
-                                    >
-                                        إعدادات الجامعة
-                                    </Typography>
-
-                                    <Typography
-                                        sx={{
-                                            mt: 0.3,
-
-                                            fontSize:
-                                                11.5,
-
-                                            color:
-                                                universityColors.textSecondary,
-                                        }}
-                                    >
-                                        البيانات الأساسية
-                                        للجامعة المستخدمة
-                                        داخل النظام.
-                                    </Typography>
-                                </Box>
-                            </Stack>
-
-                            <Box
-                                sx={{
-                                    display: 'grid',
-
-                                    gridTemplateColumns:
-                                    {
-                                        xs: '1fr',
-
-                                        md: 'repeat(2, minmax(0, 1fr))',
-                                    },
-
-                                    gap: 2,
-                                }}
-                            >
-                                <TextField
-                                    label="اسم الجامعة بالعربية"
-                                    value={
-                                        form.nameAr
-                                    }
-                                    onChange={(
-                                        event,
-                                    ) =>
-                                        updateField(
-                                            'nameAr',
-                                            event.target
-                                                .value,
-                                        )
-                                    }
-                                    fullWidth
-                                />
-
-                                <TextField
-                                    label="اسم الجامعة بالإنجليزية"
-                                    value={form.nameEn}
-                                    onChange={(event) =>
-                                        updateField(
-                                            'nameEn',
-                                            event.target.value,
-                                        )
-                                    }
-                                    fullWidth
-                                    slotProps={{
-                                        htmlInput: {
-                                            dir: 'ltr',
-                                        },
-                                    }}
-                                />
-                            </Box>
-                        </CardContent>
-                    </Card>
-
-                    <Card
-                        sx={{
-                            boxShadow: 'none',
-
-                            mb: 2.5,
-                        }}
+                    <SettingRow
+                        icon={<TuneRoundedIcon />}
+                        title="قواعد التسجيل"
+                        description="القيم التي يعتمد عليها نظام التسجيل الأكاديمي"
+                        summary={(
+                            <>
+                                <SettingValue label="حد المعدل للمستويات المستقبلية" value={form.minGpaForFutureYears} />
+                                <SettingValue label="المستويات المستقبلية المسموحة" value={form.allowedFutureYears} />
+                                <SettingValue label="الساعات الاختيارية المطلوبة" value={form.requiredElectiveCredits} />
+                            </>
+                        )}
                     >
-                        <CardContent
-                            sx={{
-                                p: {
-                                    xs: 2,
+                        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+                            <TextField type="number" label="حد المعدل للمستويات المستقبلية" value={form.minGpaForFutureYears} onChange={(event) => updateField('minGpaForFutureYears', event.target.value)} helperText="القيمة الافتراضية المعتمدة حاليًا: 2" fullWidth slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
+                            <TextField type="number" label="المستويات المستقبلية المسموحة" value={form.allowedFutureYears} onChange={(event) => updateField('allowedFutureYears', event.target.value)} helperText="عدد المستويات المستقبلية التي يسمح النظام بها" fullWidth slotProps={{ htmlInput: { min: 0, step: 1 } }} />
+                            <TextField type="number" label="الساعات الاختيارية المطلوبة" value={form.requiredElectiveCredits} onChange={(event) => updateField('requiredElectiveCredits', event.target.value)} helperText="إجمالي الساعات الاختيارية المطلوبة" fullWidth slotProps={{ htmlInput: { min: 0, step: 1 } }} />
+                        </Box>
+                    </SettingRow>
 
-                                    md: 3,
-                                },
-
-                                '&:last-child':
-                                {
-                                    pb: {
-                                        xs: 2,
-
-                                        md: 3,
-                                    },
-                                },
-                            }}
-                        >
-                            <Stack
-                                direction="row"
-                                spacing={1.5}
-                                sx={{
-                                    alignItems:
-                                        'center',
-
-                                    mb: 3,
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        width: 44,
-
-                                        height: 44,
-
-                                        borderRadius: 2,
-
-                                        bgcolor:
-                                            universityColors.softBlue,
-
-                                        color:
-                                            universityColors.navy,
-
-                                        display: 'flex',
-
-                                        alignItems:
-                                            'center',
-
-                                        justifyContent:
-                                            'center',
-                                    }}
-                                >
-                                    <TuneRoundedIcon />
-                                </Box>
-
-                                <Box>
-                                    <Typography
-                                        sx={{
-                                            fontSize: 16,
-
-                                            fontWeight:
-                                                700,
-
-                                            color:
-                                                universityColors.navyDark,
-                                        }}
-                                    >
-                                        قواعد التسجيل
-                                    </Typography>
-
-                                    <Typography
-                                        sx={{
-                                            mt: 0.3,
-
-                                            fontSize:
-                                                11.5,
-
-                                            color:
-                                                universityColors.textSecondary,
-                                        }}
-                                    >
-                                        القيم العامة التي
-                                        يعتمد عليها نظام
-                                        التسجيل الأكاديمي.
-                                    </Typography>
-                                </Box>
-                            </Stack>
-
-                            <Box
-                                sx={{
-                                    display: 'grid',
-
-                                    gridTemplateColumns:
-                                    {
-                                        xs: '1fr',
-
-                                        md: 'repeat(3, minmax(0, 1fr))',
-                                    },
-
-                                    gap: 2,
-                                }}
-                            >
-                                <TextField
-                                    type="number"
-                                    label="حد المعدل للمستويات المستقبلية"
-                                    value={
-                                        form.minGpaForFutureYears
-                                    }
-                                    onChange={(
-                                        event,
-                                    ) =>
-                                        updateField(
-                                            'minGpaForFutureYears',
-                                            event.target
-                                                .value,
-                                        )
-                                    }
-                                    helperText="القيمة الافتراضية المعتمدة حاليًا: 2"
-                                    fullWidth
-                                    slotProps={{
-                                        htmlInput: {
-                                            min: 0,
-
-                                            step: 0.01,
-                                        },
-                                    }}
-                                />
-
-                                <TextField
-                                    type="number"
-                                    label="المستويات المستقبلية المسموحة"
-                                    value={
-                                        form.allowedFutureYears
-                                    }
-                                    onChange={(
-                                        event,
-                                    ) =>
-                                        updateField(
-                                            'allowedFutureYears',
-                                            event.target
-                                                .value,
-                                        )
-                                    }
-                                    helperText="عدد المستويات المستقبلية التي يسمح النظام بها"
-                                    fullWidth
-                                    slotProps={{
-                                        htmlInput: {
-                                            min: 0,
-
-                                            step: 1,
-                                        },
-                                    }}
-                                />
-
-                                <TextField
-                                    type="number"
-                                    label="الساعات الاختيارية المطلوبة"
-                                    value={
-                                        form.requiredElectiveCredits
-                                    }
-                                    onChange={(
-                                        event,
-                                    ) =>
-                                        updateField(
-                                            'requiredElectiveCredits',
-                                            event.target
-                                                .value,
-                                        )
-                                    }
-                                    helperText="إجمالي الساعات الاختيارية المطلوبة"
-                                    fullWidth
-                                    slotProps={{
-                                        htmlInput: {
-                                            min: 0,
-
-                                            step: 1,
-                                        },
-                                    }}
-                                />
-                            </Box>
-
-                            <Alert
-                                severity="info"
-                                sx={{
-                                    mt: 2.5,
-                                }}
-                            >
-                                هذه القيم أصبحت
-                                محفوظة فعليًا في قاعدة
-                                البيانات. ربطها بقواعد
-                                أهلية التسجيل سيتم في
-                                مرحلة قواعد التسجيل
-                                التالية.
-                            </Alert>
-                        </CardContent>
-                    </Card>
-
-                    <Card
-                        sx={{
-                            boxShadow: 'none',
-                        }}
-                    >
-                        <CardContent
-                            sx={{
-                                p: {
-                                    xs: 2,
-
-                                    md: 3,
-                                },
-                            }}
-                        >
-                            <Stack
-                                direction="row"
-                                spacing={1.5}
-                                sx={{
-                                    alignItems:
-                                        'center',
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        width: 44,
-
-                                        height: 44,
-
-                                        borderRadius: 2,
-
-                                        bgcolor:
-                                            universityColors.softBlue,
-
-                                        color:
-                                            universityColors.navy,
-
-                                        display: 'flex',
-
-                                        alignItems:
-                                            'center',
-
-                                        justifyContent:
-                                            'center',
-
-                                        flexShrink: 0,
-                                    }}
-                                >
-                                    <SecurityRoundedIcon />
-                                </Box>
-
-                                <Box
-                                    sx={{
-                                        flex: 1,
-                                    }}
-                                >
-                                    <Typography
-                                        sx={{
-                                            fontSize: 16,
-
-                                            fontWeight:
-                                                700,
-
-                                            color:
-                                                universityColors.navyDark,
-                                        }}
-                                    >
-                                        المستخدمون
-                                        والصلاحيات
-                                    </Typography>
-
-                                    <Typography
-                                        sx={{
-                                            mt: 0.3,
-
-                                            fontSize:
-                                                11.5,
-
-                                            color:
-                                                universityColors.textSecondary,
-                                        }}
-                                    >
-                                        إدارة أدوار
-                                        المستخدمين وحالات
-                                        الحسابات تتم من صفحة
-                                        المستخدمين.
-                                    </Typography>
-                                </Box>
-
-                                <Button
-                                    variant="outlined"
-                                    startIcon={
-                                        <GroupsRoundedIcon />
-                                    }
-                                    onClick={() =>
-                                        navigate(
-                                            '/users',
-                                        )
-                                    }
-                                >
-                                    إدارة المستخدمين
-                                </Button>
-                            </Stack>
-                        </CardContent>
-                    </Card>
-
-                    <Divider
-                        sx={{
-                            my: 3,
-                        }}
+                    <SettingRow
+                        icon={<SecurityRoundedIcon />}
+                        title="المستخدمون والصلاحيات"
+                        description="أدوار المستخدمين وحالات الحسابات"
+                        summary={<Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>تتم الإدارة من صفحة المستخدمين.</Typography>}
                     />
 
-                    <Typography
-                        sx={{
-                            fontSize: 11.5,
-
-                            color:
-                                universityColors.textSecondary,
-                        }}
-                    >
-                        آخر تحديث:{' '}
-                        {new Date(
-                            university.updatedAt,
-                        ).toLocaleString(
-                            'ar',
-                        )}
-                    </Typography>
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1, mt: 2.5 }}>
+                        <Button variant="contained" startIcon={saving ? <CircularProgress size={17} color="inherit" /> : <SaveRoundedIcon />} disabled={saving || !dirty} onClick={() => void handleSave()} sx={{ px: 3, borderRadius: '10px' }}>
+                            {saving ? 'جاري الحفظ...' : 'حفظ التغييرات'}
+                        </Button>
+                        <Button variant="outlined" startIcon={<RefreshRoundedIcon />} disabled={saving || !dirty} onClick={handleReset} sx={{ px: 3, borderRadius: '10px' }}>
+                            إعادة ضبط القيم
+                        </Button>
+                        <Button variant="text" startIcon={<GroupsRoundedIcon />} onClick={() => navigate('/users')}>إدارة المستخدمين</Button>
+                        <Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary, ms: 'auto' }}>
+                            آخر تحديث: {new Date(university.updatedAt).toLocaleString('ar')}
+                        </Typography>
+                    </Stack>
                 </>
             )}
         </Box>
