@@ -35,6 +35,7 @@ import { EnrollmentMessagesModule } from './enrollment-messages/enrollment-messa
 import { SupportTicketsModule } from './support-tickets/support-tickets.module.js';
 import { AffairsModule } from './affairs/affairs.module.js';
 import { SiteModule } from './site/site.module.js';
+import { AccessControlModule } from './access-control/access-control.module.js';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { SiteModule } from './site/site.module.js';
     SupportTicketsModule,
     AffairsModule,
     SiteModule,
+    AccessControlModule,
   ],
 
   controllers: [AppController],

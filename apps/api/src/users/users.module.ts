@@ -6,10 +6,12 @@ import { UsersService } from './users.service.js';
 import { UsersController } from './users.controller.js';
 
 import { PrismaModule } from '../prisma/prisma.module.js';
+import { AccessControlModule } from '../access-control/access-control.module.js';
 
 @Module({
   imports: [
     PrismaModule,
+    AccessControlModule,
 
     PassportModule.register({
       defaultStrategy: 'jwt',

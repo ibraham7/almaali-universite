@@ -8,6 +8,8 @@ import {
     Reflector,
 } from '@nestjs/core';
 
+import { PERMISSION_KEY } from '../../../access-control/permission.constants.js';
+
 import {
     READ_ONLY_ROLES_KEY,
     ROLES_KEY,
@@ -29,6 +31,9 @@ export class RolesGuard
     canActivate(
         context: ExecutionContext,
     ): boolean {
+        // مسار مُرحَّل لنظام الصلاحيات: يقرّر PermissionGuard بدل @Roles.
+        if (this.reflector.get<string[] | undefined>(PERMISSION_KEY, context.getHandler())?.length) return true;
+
         const requiredRoles =
             this.reflector.getAllAndOverride<
                 string[]
