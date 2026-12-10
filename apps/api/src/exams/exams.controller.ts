@@ -6,6 +6,7 @@ import { PermissionGuard, RequirePermission } from '../access-control/require-pe
 import { GradeSheetsService } from './grade-sheets.service.js';
 import { AppealsService } from './appeals.service.js';
 import { EligibilityService } from './eligibility.service.js';
+import { ScheduleService } from './schedule.service.js';
 
 interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
 
@@ -15,7 +16,7 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService) {}
 
   @Get('exam-types') @RequirePermission(...ANY, 'results.exam_types.manage')
   examTypes() { return this.sheets.examTypes(); }
@@ -80,4 +81,28 @@ export class ExamsController {
   setOverride(@Param('itemId') itemId: string, @Body() body: { override?: string | null; reason?: string }, @Req() req: AuthRequest) { return this.eligibility.setOverride(req.user, itemId, body ?? {}); }
   @Put('eligibility/:itemId/hold') @RequirePermission('results.financial_hold.manage')
   setHold(@Param('itemId') itemId: string, @Body() body: { active?: boolean; reason?: string }, @Req() req: AuthRequest) { return this.eligibility.setHold(req.user, itemId, body ?? {}); }
+
+  @Get('rooms') @RequirePermission('results.exam_schedule.view', 'results.exam_schedule.update')
+  rooms() { return this.schedule.rooms(); }
+  @Post('rooms') @RequirePermission('results.exam_schedule.update')
+  createRoom(@Body() body: { name?: string; capacity?: number | null }, @Req() req: AuthRequest) { return this.schedule.saveRoom(null, body ?? {}, req.user.id); }
+  @Patch('rooms/:id') @RequirePermission('results.exam_schedule.update')
+  updateRoom(@Param('id') id: string, @Body() body: { name?: string; capacity?: number | null }, @Req() req: AuthRequest) { return this.schedule.saveRoom(id, body ?? {}, req.user.id); }
+
+  @Get('schedule') @RequirePermission('results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage')
+  scheduleList(@Query('semesterId') semesterId: string | undefined, @Req() req: AuthRequest) { return this.schedule.list(req.user, semesterId); }
+  @Post('schedule') @RequirePermission('results.exam_schedule.update')
+  scheduleCreate(@Body() body: Record<string, unknown>, @Req() req: AuthRequest) { return this.schedule.save(req.user, null, body ?? {}); }
+  @Put('schedule/:id') @RequirePermission('results.exam_schedule.update')
+  scheduleUpdate(@Param('id') id: string, @Body() body: Record<string, unknown>, @Req() req: AuthRequest) { return this.schedule.save(req.user, id, body ?? {}); }
+  @Post('schedule/:id/allocate') @RequirePermission('results.exam_schedule.update')
+  scheduleAllocate(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.allocate(req.user, id); }
+  @Get('schedule/:id/seating') @RequirePermission('results.exam_schedule.view', 'results.exam_schedule.update')
+  scheduleSeating(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.seating(req.user, id); }
+  @Post('schedule/:id/publish') @RequirePermission('results.exam_schedule.manage')
+  schedulePublish(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.publish(req.user, id); }
+  @Post('schedule/:id/unpublish') @RequirePermission('results.exam_schedule.manage')
+  scheduleUnpublish(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.unpublish(req.user, id); }
+  @Post('schedule/:id/cancel') @RequirePermission('results.exam_schedule.manage')
+  scheduleCancel(@Param('id') id: string, @Req() req: AuthRequest) { return this.schedule.cancel(req.user, id); }
 }

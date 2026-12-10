@@ -585,6 +585,8 @@ model Classroom {
   updatedAt DateTime @updatedAt
 
   sections CourseSection[]
+  examSessionRooms ExamSessionRoom[]
+  examSeats        ExamSeat[]
 }
 
 model CourseSection {
@@ -1678,4 +1680,60 @@ model StudentFinancialHold {
   updatedAt DateTime @updatedAt
 
   @@unique([studentId, semesterId])
+}
+
+enum ExamSessionStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+// موعد امتحان مقرر في فصل (يجلس عليه طلاب كل شعب المقرر). العنوان مثل «نهائي» أو «نصفي».
+model ExamSession {
+  id         String            @id @default(uuid())
+  courseId   String
+  semesterId String
+  title      String
+  date       DateTime          @db.Date
+  startTime  String
+  endTime    String
+  status     ExamSessionStatus @default(DRAFT)
+  note       String?
+  createdById String?
+  publishedAt DateTime?
+
+  rooms ExamSessionRoom[]
+  seats ExamSeat[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([courseId, semesterId, title])
+  @@index([semesterId])
+  @@index([date])
+}
+
+model ExamSessionRoom {
+  id          String @id @default(uuid())
+  sessionId   String
+  classroomId String
+
+  session   ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  classroom Classroom   @relation(fields: [classroomId], references: [id])
+
+  @@unique([sessionId, classroomId])
+}
+
+model ExamSeat {
+  id               String @id @default(uuid())
+  sessionId        String
+  enrollmentItemId String
+  classroomId      String
+  seatNumber       Int
+
+  session   ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  classroom Classroom   @relation(fields: [classroomId], references: [id])
+
+  @@unique([sessionId, enrollmentItemId])
+  @@unique([sessionId, classroomId, seatNumber])
 }

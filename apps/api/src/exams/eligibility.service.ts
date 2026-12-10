@@ -26,7 +26,7 @@ export class EligibilityService {
     await this.prisma.auditLog.create({ data: { action, entity: 'ExamEligibility', entityId, userId, details: JSON.stringify(details) } });
   }
 
-  private async scopeOfSemester(semesterId: string) {
+  async scopeOfSemester(semesterId: string) {
     const sem = await this.prisma.semester.findUnique({
       where: { id: semesterId },
       include: { academicYear: { include: { studyPlan: { include: { program: { include: { college: true, department: { include: { college: true } } } } } } } } },
@@ -141,17 +141,19 @@ export class EligibilityService {
     if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
     const items = await this.prisma.enrollmentItem.findMany({
       where: { status: 'ACTIVE', enrollment: { studentId: st.id, status: { in: ['APPROVED', 'CONFIRMED'] } }, result: null },
-      select: { id: true, section: { select: { sectionNumber: true, semesterId: true, course: { select: { code: true, nameAr: true } } } } },
+      select: { id: true, courseId: true, section: { select: { sectionNumber: true, semesterId: true, course: { select: { code: true, nameAr: true } } } } },
     });
+    const sessions = await this.prisma.examSession.findMany({ where: { status: 'PUBLISHED', courseId: { in: items.map((i) => i.courseId) } } });
+    const seats = await this.prisma.examSeat.findMany({ where: { enrollmentItemId: { in: items.map((i) => i.id) } }, include: { classroom: { select: { name: true } } } });
     const bySem = new Map<string, string[]>();
     for (const i of items) bySem.set(i.section.semesterId, [...(bySem.get(i.section.semesterId) ?? []), i.id]);
-    const courses: Array<{ code: string; name: string; section: string; semester: string; allowed: boolean; reasons: string[] }> = [];
+    const courses: Array<{ code: string; name: string; section: string; semester: string; allowed: boolean; reasons: string[]; exam: { title: string; date: string; startTime: string; endTime: string; room: string | null; seat: number | null } | null }> = [];
     for (const [semesterId, ids] of bySem) {
       const sc = await this.scopeOfSemester(semesterId);
       const ev = await this.evaluateItems(ids, semesterId);
       for (const i of items.filter((x) => ids.includes(x.id))) {
         const e = ev.map.get(i.id)!;
-        courses.push({ code: i.section.course.code, name: i.section.course.nameAr, section: i.section.sectionNumber, semester: sc.semesterName, allowed: e.allowed, reasons: e.reasons });
+        courses.push({ code: i.section.course.code, name: i.section.course.nameAr, section: i.section.sectionNumber, semester: sc.semesterName, allowed: e.allowed, reasons: e.reasons, exam: (() => { const ses = sessions.find((x) => x.courseId === i.courseId && x.semesterId === semesterId); if (!ses) return null; const seat = seats.find((x) => x.enrollmentItemId === i.id && x.sessionId === ses.id); return { title: ses.title, date: ses.date.toISOString().slice(0, 10), startTime: ses.startTime, endTime: ses.endTime, room: e.allowed ? seat?.classroom.name ?? null : null, seat: e.allowed ? seat?.seatNumber ?? null : null }; })() });
       }
     }
     return { student: { universityId: st.universityId, name: fullName(st) }, courses, allAllowed: courses.length > 0 && courses.every((c) => c.allowed) };
