@@ -31,6 +31,8 @@ import {
   useTheme,
 } from '@mui/material';
 
+import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
@@ -180,6 +182,12 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT'],
   },
 
+  {
+    label: 'كشف الدرجات',
+    path: '/student/transcript',
+    icon: <ReceiptLongRoundedIcon />,
+    roles: ['STUDENT'],
+  },
   {
     label: 'بطاقة الامتحان',
     path: '/student/exam-card',
@@ -336,6 +344,18 @@ const navigationItems: NavigationItem[] = [
     label: 'جدول الامتحانات',
     path: '/exams/schedule',
     icon: <EventNoteRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+  {
+    label: 'تقارير النتائج',
+    path: '/exams/reports',
+    icon: <AssessmentRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+  {
+    label: 'كشف درجات طالب',
+    path: '/exams/transcript',
+    icon: <ReceiptLongRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
   },
   {

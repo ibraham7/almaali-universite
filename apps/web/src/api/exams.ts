@@ -11,6 +11,16 @@ export const EVENT_LABELS: Record<string, string> = {
   CREATED: 'إنشاء الكشف', SUBMITTED: 'رفع للاعتماد', APPROVED: 'اعتماد', RETURNED: 'إعادة للتعديل', PUBLISHED: 'نشر النتائج', UNPUBLISHED: 'سحب النشر', SPECIAL_RESOLVED: 'استكمال حالة خاصة', APPEAL_ACCEPTED: 'قبول تظلّم',
 };
 
+export type StandingKind = 'GOOD' | 'PROBATION' | 'REVIEW' | 'UNDEFINED' | 'NONE';
+export const STANDING_LABELS: Record<StandingKind, string> = { GOOD: 'مقبول أكاديمياً', PROBATION: 'إنذار أكاديمي', REVIEW: 'يحتاج قراراً (تجاوز فصول الإنذار)', UNDEFINED: 'حدود الجامعة غير مُدخلة', NONE: 'لا نتائج' };
+export interface CourseStat { courseId: string; code: string; name: string; enrolled: number; published: number; passed: number; passRate: number | null; average: number | null; min: number | null; max: number | null; distribution: Record<string, number> }
+export interface StandingRow { studentId: string; universityId: string; name: string; semesterGpa: number | null; cumGpa: number | null; semesterCredits: number; earnedCredits: number; standing: StandingKind; probationStreak: number }
+export interface Transcript {
+  student: { id: string; universityId: string; name: string; program: string | null };
+  semesters: Array<{ semesterId: string; name: string; gpa: number | null; cumGpa: number | null; credits: number; earned: number; courses: Array<{ code: string; name: string; credits: number; score: number; label: string; gradePoint: number; passed: boolean }> }>;
+  cumGpa: number | null; earnedCredits: number; standing: StandingKind; probationStreak: number; generatedAt: string;
+}
+
 export interface ExamType { id: string; code: string; nameAr: string; defaultMax: number | null; sortOrder: number; isActive: boolean }
 export interface Component { id: string; nameAr: string; maxScore: number }
 export interface SemesterOption { id: string; label: string }
@@ -96,6 +106,11 @@ export const examsApi = {
   types: async () => (await apiClient.get<ExamType[]>('/exams/exam-types')).data,
   createType: async (body: { code: string; nameAr: string; defaultMax: number | null; sortOrder?: number }) => (await apiClient.post<ExamType>('/exams/exam-types', body)).data,
   updateType: async (id: string, body: Partial<Pick<ExamType, 'nameAr' | 'defaultMax' | 'sortOrder' | 'isActive'>>) => (await apiClient.patch<ExamType>(`/exams/exam-types/${id}`, body)).data,
+  reportStats: async (semesterId: string) => (await apiClient.get<{ semesterName: string; rows: CourseStat[] }>(`/exams/reports/stats/${semesterId}`)).data,
+  reportStanding: async (semesterId: string) => (await apiClient.get<{ semesterName: string; thresholdsSet: boolean; rows: StandingRow[] }>(`/exams/reports/standing/${semesterId}`)).data,
+  reportStudents: async (q: string) => (await apiClient.get<Array<{ id: string; universityId: string; name: string }>>('/exams/reports/students', { params: { q } })).data,
+  transcript: async (studentId: string) => (await apiClient.get<Transcript>(`/exams/reports/transcript/${studentId}`)).data,
+  myTranscript: async () => (await apiClient.get<Transcript>('/student/transcript')).data,
   semesters: async () => (await apiClient.get<SemesterOption[]>('/exams/semesters')).data,
   list: async (semesterId: string) => (await apiClient.get<SheetList>('/exams/sheets', { params: { semesterId } })).data,
   create: async (sectionId: string) => (await apiClient.post<{ id: string }>('/exams/sheets', { sectionId })).data,
