@@ -67,6 +67,7 @@ const ExamGradesPage = lazy(() => import('./pages/exams/ExamGradesPage'));
 const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
 const ExamEligibilityPage = lazy(() => import('./pages/exams/ExamEligibilityPage'));
 const StudentExamCardPage = lazy(() => import('./pages/exams/StudentExamCardPage'));
+const ExamSchedulePage = lazy(() => import('./pages/exams/ExamSchedulePage'));
 const ExamAppealsPage = lazy(() => import('./pages/exams/ExamAppealsPage'));
 const StudentAppealsPage = lazy(() => import('./pages/exams/StudentAppealsPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
@@ -130,6 +131,7 @@ function App() {
             <Route path="/exams/grades" element={<ExamGradesPage />} />
             <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
             <Route path="/exams/appeals" element={<ExamAppealsPage />} />
+            <Route path="/exams/schedule" element={<ExamSchedulePage />} />
             <Route path="/exams/eligibility" element={<ExamEligibilityPage />} />
           </Route>
         </Route>

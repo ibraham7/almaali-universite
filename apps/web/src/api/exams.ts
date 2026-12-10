@@ -43,9 +43,27 @@ export interface AppealRow {
 
 export interface EligibilityRow { itemId: string; universityId: string; name: string; absencePercent: number | null; override: 'ALLOW' | 'DENY' | null; overrideReason: string | null; financialHold: boolean; financialReason: string | null; allowed: boolean; reasons: string[] }
 export interface EligibilitySection { course: string; courseCode: string; sectionNumber: string | number; semester: string; threshold: number | null; caps: { canUpdate: boolean; canOverride: boolean; canHold: boolean }; rows: EligibilityRow[] }
-export interface ExamCard { student: { universityId: string; name: string }; courses: Array<{ code: string; name: string; section: string; semester: string; allowed: boolean; reasons: string[] }>; allAllowed: boolean }
+export interface ExamCard { student: { universityId: string; name: string }; courses: Array<{ code: string; name: string; section: string; semester: string; allowed: boolean; reasons: string[]; exam: { title: string; date: string; startTime: string; endTime: string; room: string | null; seat: number | null } | null }>; allAllowed: boolean }
+
+export interface Room { id: string; name: string; capacity: number | null }
+export type SessionStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
+export const SESSION_LABELS: Record<SessionStatus, string> = { DRAFT: 'مسودة', PUBLISHED: 'منشور', CANCELLED: 'ملغى' };
+export interface ExamSessionRow { id: string; courseId: string; courseCode: string; courseName: string; title: string; date: string; startTime: string; endTime: string; status: SessionStatus; note: string | null; students: number; seated: number; rooms: Room[] }
+export interface ScheduleList { caps: { canUpdate: boolean; canManage: boolean }; sessions: ExamSessionRow[]; unscheduled: Array<{ courseId: string; code: string; name: string; students: number }> }
+export interface SessionForm { courseId?: string; semesterId?: string; title: string; date: string; startTime: string; endTime: string; roomIds: string[]; note?: string; allowStudentConflicts?: boolean }
 
 export const examsApi = {
+  rooms: async () => (await apiClient.get<Room[]>('/exams/rooms')).data,
+  createRoom: async (name: string, capacity: number | null) => (await apiClient.post<Room>('/exams/rooms', { name, capacity })).data,
+  updateRoom: async (id: string, name: string, capacity: number | null) => (await apiClient.patch<Room>(`/exams/rooms/${id}`, { name, capacity })).data,
+  schedule: async (semesterId: string) => (await apiClient.get<ScheduleList>('/exams/schedule', { params: { semesterId } })).data,
+  createSession: async (body: SessionForm) => (await apiClient.post<{ id: string; studentConflicts: number }>('/exams/schedule', body)).data,
+  updateSession: async (id: string, body: SessionForm) => (await apiClient.put<{ id: string }>(`/exams/schedule/${id}`, body)).data,
+  allocate: async (id: string) => (await apiClient.post<{ seated: number; excluded: number }>(`/exams/schedule/${id}/allocate`)).data,
+  seating: async (id: string) => (await apiClient.get<{ title: string; rows: Array<{ room: string; seat: number; universityId: string; name: string }> }>(`/exams/schedule/${id}/seating`)).data,
+  publishSession: async (id: string) => (await apiClient.post(`/exams/schedule/${id}/publish`)).data,
+  unpublishSession: async (id: string) => (await apiClient.post(`/exams/schedule/${id}/unpublish`)).data,
+  cancelSession: async (id: string) => (await apiClient.post(`/exams/schedule/${id}/cancel`)).data,
   eligibility: async (sectionId: string) => (await apiClient.get<EligibilitySection>(`/exams/eligibility/section/${sectionId}`)).data,
   setAbsence: async (itemId: string, absencePercent: number | null) => (await apiClient.put(`/exams/eligibility/${itemId}/absence`, { absencePercent })).data,
   setOverride: async (itemId: string, override: 'ALLOW' | 'DENY' | null, reason: string) => (await apiClient.put(`/exams/eligibility/${itemId}/override`, { override, reason })).data,
