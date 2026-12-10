@@ -52,7 +52,23 @@ export interface ExamSessionRow { id: string; courseId: string; courseCode: stri
 export interface ScheduleList { caps: { canUpdate: boolean; canManage: boolean }; sessions: ExamSessionRow[]; unscheduled: Array<{ courseId: string; code: string; name: string; students: number }> }
 export interface SessionForm { courseId?: string; semesterId?: string; title: string; date: string; startTime: string; endTime: string; roomIds: string[]; note?: string; allowStudentConflicts?: boolean }
 
+export interface InvRoom { classroomId: string; name: string; seated: number; suggested: number; isMine: boolean; invigilators: Array<{ id: string; teacherId: string; name: string; role: 'HEAD' | 'INVIGILATOR' }> }
+export interface InvigilationView { session: { id: string; title: string; course: string; date: string; startTime: string; endTime: string; status: SessionStatus }; canManage: boolean; recorded: number; rooms: InvRoom[]; teachers: Array<{ id: string; name: string }> }
+export interface MyInvigilation { sessionId: string; classroomId: string; room: string; role: 'HEAD' | 'INVIGILATOR'; title: string; course: string; date: string; startTime: string; endTime: string; status: SessionStatus }
+export type IncidentType = 'CHEATING' | 'ILLNESS' | 'DISRUPTION' | 'ID_ISSUE' | 'OTHER';
+export const INCIDENT_LABELS: Record<IncidentType, string> = { CHEATING: 'غش', ILLNESS: 'حالة صحية', DISRUPTION: 'إخلال بالنظام', ID_ISSUE: 'مشكلة هوية', OTHER: 'أخرى' };
+export interface RoomDay { session: { id: string; title: string; date: string; startTime: string; endTime: string; status: SessionStatus }; room: string; canRecord: boolean; canManage: boolean; students: Array<{ enrollmentItemId: string; seat: number; universityId: string; name: string; status: 'PRESENT' | 'ABSENT' | null }>; incidents: Array<{ id: string; type: IncidentType; description: string; enrollmentItemId: string | null; at: string }> }
+export interface DaySummary { seated: number; present: number; absent: number; incidents: Array<{ id: string; type: IncidentType; classroomId: string | null; description: string; at: string }> }
+
 export const examsApi = {
+  invigilation: async (sessionId: string) => (await apiClient.get<InvigilationView>(`/exams/invigilation/session/${sessionId}`)).data,
+  assignInvigilator: async (sessionId: string, body: { classroomId: string; teacherId: string; role: string }) => (await apiClient.post(`/exams/invigilation/session/${sessionId}/assign`, body)).data,
+  unassignInvigilator: async (sessionId: string, assignmentId: string) => (await apiClient.post(`/exams/invigilation/session/${sessionId}/unassign`, { assignmentId })).data,
+  myInvigilation: async () => (await apiClient.get<MyInvigilation[]>('/exams/invigilation/mine')).data,
+  examDayRoom: async (sessionId: string, classroomId: string) => (await apiClient.get<RoomDay>(`/exams/exam-day/session/${sessionId}/room/${classroomId}`)).data,
+  recordAttendance: async (sessionId: string, classroomId: string, entries: Array<{ enrollmentItemId: string; status: 'PRESENT' | 'ABSENT' }>) => (await apiClient.put(`/exams/exam-day/session/${sessionId}/attendance`, { classroomId, entries })).data,
+  reportIncident: async (sessionId: string, body: { classroomId: string; type: IncidentType; description: string; enrollmentItemId?: string }) => (await apiClient.post(`/exams/exam-day/session/${sessionId}/incident`, body)).data,
+  daySummary: async (sessionId: string) => (await apiClient.get<DaySummary>(`/exams/exam-day/session/${sessionId}/summary`)).data,
   rooms: async () => (await apiClient.get<Room[]>('/exams/rooms')).data,
   createRoom: async (name: string, capacity: number | null) => (await apiClient.post<Room>('/exams/rooms', { name, capacity })).data,
   updateRoom: async (id: string, name: string, capacity: number | null) => (await apiClient.patch<Room>(`/exams/rooms/${id}`, { name, capacity })).data,

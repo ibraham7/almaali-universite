@@ -74,6 +74,7 @@ import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded';
+import SupervisorAccountRoundedIcon from '@mui/icons-material/SupervisorAccountRounded';
 import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
@@ -335,6 +336,18 @@ const navigationItems: NavigationItem[] = [
     label: 'جدول الامتحانات',
     path: '/exams/schedule',
     icon: <EventNoteRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+  {
+    label: 'المراقبون',
+    path: '/exams/invigilation',
+    icon: <SupervisorAccountRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+  {
+    label: 'مراقبتي',
+    path: '/exams/exam-day',
+    icon: <FactCheckRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
   },
   {

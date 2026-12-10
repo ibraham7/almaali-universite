@@ -68,6 +68,9 @@ const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
 const ExamEligibilityPage = lazy(() => import('./pages/exams/ExamEligibilityPage'));
 const StudentExamCardPage = lazy(() => import('./pages/exams/StudentExamCardPage'));
 const ExamSchedulePage = lazy(() => import('./pages/exams/ExamSchedulePage'));
+const ExamInvigilationPage = lazy(() => import('./pages/exams/ExamInvigilationPage'));
+const ExamDayRoomPage = lazy(() => import('./pages/exams/ExamDayPage'));
+const ExamDayMinePage = lazy(() => import('./pages/exams/ExamDayPage').then((m) => ({ default: m.ExamDayMinePage })));
 const ExamAppealsPage = lazy(() => import('./pages/exams/ExamAppealsPage'));
 const StudentAppealsPage = lazy(() => import('./pages/exams/StudentAppealsPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
@@ -132,6 +135,9 @@ function App() {
             <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
             <Route path="/exams/appeals" element={<ExamAppealsPage />} />
             <Route path="/exams/schedule" element={<ExamSchedulePage />} />
+            <Route path="/exams/invigilation" element={<ExamInvigilationPage />} />
+            <Route path="/exams/exam-day" element={<ExamDayMinePage />} />
+            <Route path="/exams/exam-day/:sessionId/:classroomId" element={<ExamDayRoomPage />} />
             <Route path="/exams/eligibility" element={<ExamEligibilityPage />} />
           </Route>
         </Route>
