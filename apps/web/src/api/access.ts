@@ -46,6 +46,7 @@ export const accessApi = {
   delegate: async (body: Record<string, string | undefined>) => (await apiClient.post('/access/delegations', body)).data,
   revokeDelegation: async (id: string) => (await apiClient.delete(`/access/delegations/${id}`)).data,
   users: (q?: string) => get<UserHit[]>('/access/users', { q }),
+  me: () => get<UserProfile>('/access/me'),
   profile: (id: string) => get<UserProfile>(`/access/users/${id}`),
   scopes: () => get<ScopeOptions>('/access/scopes'),
   conflicts: () => get<ConflictsView>('/access/conflicts'),
