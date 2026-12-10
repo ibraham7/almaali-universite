@@ -56,6 +56,8 @@ const AcademicStructurePage = lazy(() => import('./pages/supervisor/AcademicStru
 const CoursesPage = lazy(() => import('./pages/supervisor/CoursesPage'));
 const UsersPage = lazy(() => import('./pages/supervisor/UsersPage'));
 const SettingsPage = lazy(() => import('./pages/supervisor/SettingsPage'));
+const AccessRolesPage = lazy(() => import('./pages/access/AccessRolesPage'));
+const AccessUserProfilePage = lazy(() => import('./pages/access/AccessUserProfilePage'));
 const AcademicSettingsPage = lazy(() => import('./pages/supervisor/AcademicSettingsPage'));
 const RegistrationMonitorPage = lazy(() => import('./pages/supervisor/RegistrationMonitorPage'));
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
@@ -262,6 +264,8 @@ function App() {
           <Route element={<DashboardLayout />}>
             <Route path="/users" element={<UsersPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/access" element={<AccessRolesPage />} />
+            <Route path="/access/profile" element={<AccessUserProfilePage />} />
             <Route path="/grade-scale" element={<GradeScalePage />} />
           </Route>
         </Route>

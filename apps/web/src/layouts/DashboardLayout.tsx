@@ -100,7 +100,7 @@ interface NavigationItem {
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
-  { key: 'system', label: 'إدارة النظام', paths: ['/users', '/settings', '/site-admin'] },
+  { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/audit-logs'] },
 ];
@@ -321,6 +321,12 @@ const navigationItems: NavigationItem[] = [
     path: '/site-admin',
     icon: <PublicRoundedIcon />,
     roles: ['SYSTEM_ADMIN', 'SITE_EDITOR'],
+  },
+  {
+    label: 'الأدوار والصلاحيات',
+    path: '/access',
+    icon: <AdminPanelSettingsRoundedIcon />,
+    roles: ['SYSTEM_ADMIN'],
   },
   {
     label: 'إعدادات النظام',
