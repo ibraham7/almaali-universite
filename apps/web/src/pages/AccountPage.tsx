@@ -15,7 +15,7 @@ type Tab = 'info' | 'security' | 'permissions';
 export default function AccountPage() {
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
-  const tab: Tab = raw === 'security' || raw === 'permissions' ? raw : 'info';
+  const rawTab: Tab = raw === 'security' || raw === 'permissions' ? raw : 'info';
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
@@ -26,8 +26,11 @@ export default function AccountPage() {
     return () => { alive = false; };
   }, []);
 
+  const tab: Tab = isStudent && rawTab === 'permissions' ? 'info' : rawTab;
   const effective = useMemo(() => (profile?.effective ?? []).filter((e) => !filter.trim() || `${e.nameAr} ${e.moduleLabel}`.includes(filter.trim())), [profile, filter]);
   const u = profile?.user;
+  // الطالب ما بحتاج يشوف صلاحيات وأدوار وظيفية: بياناته وأمانه فقط. (الاسم المعروض من JWT/الدور قبل تحميل الملف)
+  const isStudent = (() => { try { return JSON.parse(localStorage.getItem('auth_user') ?? '{}')?.role === 'STUDENT'; } catch { return false; } })() || u?.legacyRole === 'STUDENT';
 
   return (
     <Box dir="rtl" sx={{ width: '100%', maxWidth: 1000 }}>
@@ -38,7 +41,7 @@ export default function AccountPage() {
         </Box>
       </PageHeader>
       <Tabs value={tab} onChange={(_, v: Tab) => setParams(v === 'info' ? {} : { tab: v }, { replace: true })} sx={{ mb: 2 }}>
-        <Tab value="info" label="بياناتي" /><Tab value="security" label="الأمان" /><Tab value="permissions" label="صلاحياتي" />
+        <Tab value="info" label="بياناتي" /><Tab value="security" label="الأمان" />{!isStudent && <Tab value="permissions" label="صلاحياتي" />}
       </Tabs>
       {error && tab !== 'security' && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
@@ -55,7 +58,7 @@ export default function AccountPage() {
               <Chip size="small" label={`آخر دخول: ${u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : '—'}`} variant="outlined" />
             </Stack>
           </Panel>
-          <Panel title="أدواري الوظيفية" icon={<PersonRoundedIcon />}>
+          {!isStudent && <Panel title="أدواري الوظيفية" icon={<PersonRoundedIcon />}>
             <Stack spacing={1}>
               {profile.assignments.map((a) => (
                 <Box key={a.id} sx={{ p: 1.25, border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
@@ -66,11 +69,11 @@ export default function AccountPage() {
               {!profile.assignments.length && <Typography sx={{ fontSize: 13, color: universityColors.textSecondary }}>لا أدوار وظيفية إضافية؛ صلاحياتك من دور حسابك.</Typography>}
               {profile.delegationsReceived.map((d) => <Alert key={d.id} severity="info" sx={{ fontSize: 13 }}>تفويض: {d.what} من {d.other} حتى {fmtDate(d.endsAt)}</Alert>)}
             </Stack>
-          </Panel>
+          </Panel>}
         </Stack>
       )}
 
-      {tab === 'permissions' && profile && (
+      {tab === 'permissions' && !isStudent && profile && (
         <Panel title={`صلاحياتي الفعلية (${profile.effectiveCount})`} icon={<PersonRoundedIcon />}>
           <TextField size="small" placeholder="بحث..." value={filter} onChange={(e) => setFilter(e.target.value)} fullWidth sx={{ mb: 1.5 }} />
           <Box sx={{ overflow: 'auto', maxHeight: 480 }}>
