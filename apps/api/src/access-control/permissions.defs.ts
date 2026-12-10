@@ -90,6 +90,9 @@ export const PERMISSIONS: PermissionDef[] = [
   d('results', 'dean_approval', 'APPROVE', 'اعتماد العميد للعلامات', 'مرحلة اعتماد العميد لكشوف العلامات ضمن كليته.', { sensitive: true, enforced: true }),
   d('results', 'final_approval', 'APPROVE', 'الاعتماد النهائي للعلامات', 'المرحلة الأخيرة من الاعتماد (قسم الامتحانات) قبل النشر.', { sensitive: true, enforced: true }),
   d('results', 'publication', 'MANAGE', 'نشر النتائج وسحبها', 'نشر النتائج المعتمدة للطلاب أو سحبها من النشر.', { sensitive: true, enforced: true }),
+  d('results', 'appeals', 'VIEW', 'عرض تظلّمات الطلاب', 'الاطلاع على تظلّمات الطلاب على النتائج ومراجعتها ضمن نطاقه.', { enforced: true }),
+  d('results', 'appeals', 'APPROVE', 'البتّ في تظلّمات الطلاب', 'قبول التظلّم وتعديل النتيجة المنشورة أو رفضه.', { sensitive: true, enforced: true }),
+  d('results', 'special_status', 'UPDATE', 'استكمال الحالات الخاصة بعد النشر', 'إدخال علامة طالب كان غائباً أو مؤجّلاً أو محروماً وإصدار نتيجته بعد نشر الكشف.', { sensitive: true, enforced: true }),
   d('results', 'scales', 'MANAGE', 'إدارة سلالم الدرجات', 'ضبط سلالم الدرجات والتقديرات.', { sensitive: true }),
 
   // --- الإعدادات ---
@@ -136,8 +139,8 @@ export const SEEDED_ROLES = [
   { code: 'FACULTY_MEMBER', nameAr: 'عضو هيئة تدريسية', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.sheets.view', 'results.grades.create'] },
   { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['results.sheets.view', 'results.department_approval.approve'] },
   { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.sheets.view', 'results.dean_approval.approve'] },
-  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage'] },
-  { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.sheets.view', 'results.final_approval.approve', 'results.publication.manage'] },
+  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view'] },
+  { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update'] },
 ];
 
 // قواعد التعارض (فصل المهام): الجمع بين الصلاحيتين عند مستخدم واحد يحتاج مراجعة.

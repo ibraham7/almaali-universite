@@ -56,8 +56,8 @@ export class GradeSheetsService {
   // الصلاحيات الفعلية للمنفّذ على كشف بعينه (تُفرض في الخادم وتُعرض للواجهة).
   private async capabilities(actor: Actor, ctx: Ctx) {
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: ctx.programId });
-    const [view, grades, manage, dept, dean, fin, publish] = await Promise.all(
-      ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'].map(has),
+    const [view, grades, manage, dept, dean, fin, publish, special] = await Promise.all(
+      ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage', 'results.special_status.update'].map(has),
     );
     const isTeacher = ctx.section.teacher?.userId === actor.id;
     const status = ctx.sheet.status;
@@ -68,7 +68,7 @@ export class GradeSheetsService {
     const stageAllowed = stage ? stagePerms[stage.permission] : false;
     const ownSubmission = ctx.sheet.submittedById === actor.id && actor.role !== 'SYSTEM_ADMIN';
     return {
-      anyAccess: isTeacher || view || grades || manage || dept || dean || fin || publish,
+      anyAccess: isTeacher || view || grades || manage || dept || dean || fin || publish || special,
       canEnter: EDITABLE.includes(status) && mayEnter && (!deadlinePassed || manage),
       canSubmit: EDITABLE.includes(status) && mayEnter && (!deadlinePassed || manage),
       canManage: manage,
@@ -78,6 +78,7 @@ export class GradeSheetsService {
       canReturn: (REVIEW_STATUSES as readonly string[]).includes(status) && (Boolean(stageAllowed) || manage || (status === 'FINAL_APPROVED' && publish)),
       canPublish: status === 'FINAL_APPROVED' && publish,
       canUnpublish: status === 'PUBLISHED' && publish,
+      canResolveSpecial: status === 'PUBLISHED' && special,
       deadlinePassed,
       isTeacher,
     };
@@ -383,6 +384,39 @@ export class GradeSheetsService {
     });
     await this.transition(sheetId, 'PUBLISHED', 'FINAL_APPROVED', actor.id, 'UNPUBLISHED', { publishedAt: null }, text.slice(0, 500));
     return { status: 'FINAL_APPROVED', removed: removed.count };
+  }
+
+  // استكمال حالة خاصة (غائب/مؤجّل/محروم/منسحب) بعد نشر الكشف: إدخال العلامات وإصدار النتيجة مع سبب مسجّل.
+  async resolveEntry(actor: Actor, sheetId: string, entryId: string, body: { scores?: unknown; note?: string }) {
+    const ctx = await this.loadCtx(sheetId);
+    const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: ctx.programId });
+    if (!(await has('results.special_status.update'))) throw new ForbiddenException('لا تملك صلاحية استكمال الحالات الخاصة.');
+    if (ctx.sheet.status !== 'PUBLISHED') throw new ConflictException('الاستكمال يكون بعد نشر الكشف فقط؛ قبل ذلك عدّل الحالة من الكشف مباشرة.');
+    const note = (body.note ?? '').trim();
+    if (note.length < 3) throw new BadRequestException('اكتب سبب الاستكمال (مثلاً: امتحان تكميلي بتاريخ ...).');
+    const entry = await this.prisma.gradeEntry.findFirst({ where: { id: entryId, sheetId }, include: { enrollmentItem: { select: { id: true, courseId: true, enrollment: { select: { studentId: true, student: { select: { universityId: true } } } } } } } });
+    if (!entry) throw new NotFoundException('سطر الطالب غير موجود في هذا الكشف.');
+    if (entry.status === 'NORMAL') throw new ConflictException('هذا الطالب لديه علامة عادية. الاستكمال للحالات الخاصة فقط.');
+    const components = ctx.sheet.components as unknown as Component[];
+    const v = validateScores(components, body.scores);
+    if (v.error) throw new BadRequestException(v.error);
+    const { total, complete } = computeTotal(components, 'NORMAL', v.scores);
+    if (!complete || total == null) throw new BadRequestException('أدخل كل مكوّنات العلامة.');
+    const scales = await this.prisma.gradeScale.findMany({ where: { universityId: ctx.universityId, isActive: true } });
+    const m = findScale(scales, total);
+    if (!m.scale) throw new BadRequestException(m.error);
+    const item = entry.enrollmentItem;
+    await this.prisma.$transaction([
+      this.prisma.gradeEntry.update({ where: { id: entry.id }, data: { status: 'NORMAL', scores: v.scores as unknown as Prisma.InputJsonValue, total } }),
+      this.prisma.courseResult.upsert({
+        where: { enrollmentItemId: item.id },
+        create: { enrollmentItemId: item.id, studentId: item.enrollment.studentId, courseId: item.courseId, semesterId: ctx.section.semesterId, gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: total, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed },
+        update: { gradeScaleId: m.scale.id, sourceSheetId: sheetId, score: total, gradeLabel: m.scale.label, gradePoint: Number(m.scale.gradePoint), passed: m.scale.passed },
+      }),
+      this.prisma.auditLog.create({ data: { action: 'GRADE_SPECIAL_RESOLVED', entity: 'GradeEntry', entityId: entry.id, userId: actor.id, details: JSON.stringify({ sheetId, student: item.enrollment.student.universityId, oldStatus: entry.status, total, note }) } }),
+      this.prisma.gradeSheetEvent.create({ data: { sheetId, action: 'SPECIAL_RESOLVED', userId: actor.id, fromStatus: 'PUBLISHED', toStatus: 'PUBLISHED', note: `${item.enrollment.student.universityId}: ${total} — ${note}`.slice(0, 500) } }),
+    ]);
+    return { total, gradeLabel: m.scale.label };
   }
 
   /* ---------- ربط الأساتذة بالحسابات ---------- */

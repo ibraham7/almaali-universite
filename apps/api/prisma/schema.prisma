@@ -342,6 +342,7 @@ model AdvisorCollegeAssignment {
 
 model Student {
   id                String    @id @default(uuid())
+  gradeAppeals      GradeAppeal[]
   universityId      String    @unique
   firstName         String
   fullName          String?
@@ -1608,4 +1609,39 @@ model GradeSheetEvent {
   sheet GradeSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
 
   @@index([sheetId, createdAt])
+}
+
+enum AppealStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+// تظلّم الطالب على نتيجة منشورة. المراجع نصية (بلا مفتاح أجنبي) كي يبقى التظلّم محفوظاً حتى لو سُحب نشر النتيجة.
+model GradeAppeal {
+  id             String       @id @default(uuid())
+  studentId      String
+  courseResultId String
+  courseId       String
+  semesterId     String
+  sheetId        String?
+  status         AppealStatus @default(SUBMITTED)
+  reason         String
+  oldScore       Decimal
+  newScore       Decimal?
+  response       String?
+  reviewedById   String?
+  decidedById    String?
+  decidedAt      DateTime?
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([studentId])
+  @@index([courseResultId])
+  @@index([status])
 }

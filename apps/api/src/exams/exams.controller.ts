@@ -4,6 +4,7 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { GradeSheetsService } from './grade-sheets.service.js';
+import { AppealsService } from './appeals.service.js';
 
 interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
 
@@ -13,7 +14,7 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService) {}
 
   @Get('exam-types') @RequirePermission(...ANY, 'results.exam_types.manage')
   examTypes() { return this.sheets.examTypes(); }
@@ -56,4 +57,14 @@ export class ExamsController {
   teachers() { return this.sheets.teachers(); }
   @Put('teachers/:id/user') @RequirePermission('results.sheets.update')
   linkTeacher(@Param('id') id: string, @Body() body: { userId?: string | null }, @Req() req: AuthRequest) { return this.sheets.linkTeacher(req.user, id, body?.userId); }
+
+  @Post('sheets/:id/entries/:entryId/resolve') @RequirePermission('results.special_status.update')
+  resolveEntry(@Param('id') id: string, @Param('entryId') entryId: string, @Body() body: { scores?: unknown; note?: string }, @Req() req: AuthRequest) { return this.sheets.resolveEntry(req.user, id, entryId, body ?? {}); }
+
+  @Get('appeals') @RequirePermission('results.appeals.view')
+  appealsList(@Query('status') status: string | undefined, @Req() req: AuthRequest) { return this.appeals.list(req.user, status); }
+  @Post('appeals/:id/review') @RequirePermission('results.appeals.view')
+  appealReview(@Param('id') id: string, @Req() req: AuthRequest) { return this.appeals.review(req.user, id); }
+  @Post('appeals/:id/decide') @RequirePermission('results.appeals.approve')
+  appealDecide(@Param('id') id: string, @Body() body: { accept?: boolean; newScore?: unknown; response?: string }, @Req() req: AuthRequest) { return this.appeals.decide(req.user, id, body ?? {}); }
 }
