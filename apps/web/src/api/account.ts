@@ -1,0 +1,29 @@
+import { apiClient } from './client';
+
+export interface AccountContact { phone: string | null; recoveryEmail: string | null; hasAvatar: boolean }
+
+export const accountApi = {
+  me: async () => (await apiClient.get<AccountContact>('/account/me')).data,
+  update: async (body: { phone?: string | null; recoveryEmail?: string | null }) => (await apiClient.patch<AccountContact>('/account/me', body)).data,
+  setAvatar: async (file: Blob) => {
+    const form = new FormData();
+    form.append('file', file, 'avatar.jpg');
+    return (await apiClient.put<{ hasAvatar: boolean }>('/account/me/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
+  },
+  removeAvatar: async () => (await apiClient.delete('/account/me/avatar')).data,
+  avatarBlob: async () => (await apiClient.get<Blob>('/account/me/avatar', { responseType: 'blob' })).data,
+};
+
+// قص الصورة مربعة من المنتصف وتصغيرها إلى 256px قبل الرفع (الخادم يقبل حتى 512KB).
+export async function squareAvatar(file: File): Promise<Blob> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('اختر صورة JPG أو PNG أو WebP.');
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  canvas.getContext('2d')?.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+  if (!blob) throw new Error('تعذّر معالجة الصورة.');
+  return blob;
+}

@@ -283,6 +283,11 @@ model User {
   mfaEnabledAt      DateTime?
   mfaLastStep       Int?
   mfaRecoveryHashes String[]   @default([])
+  // بيانات الاتصال والصورة الشخصية التي يعدّلها المستخدم بنفسه (البريد البديل غير موثّق بعد).
+  phone         String?
+  recoveryEmail String?
+  avatarMime    String?
+  avatarData    Bytes?
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])

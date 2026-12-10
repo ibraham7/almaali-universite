@@ -7,6 +7,7 @@ import { TONES, universityColors } from '../theme/theme';
 import { accessApi, accessError, type UserProfile } from '../api/access';
 import { fmtDate, fmtDateTime, userName } from './access/accessFormat';
 import SecurityPage from './SecurityPage';
+import AccountDetails from './AccountDetails';
 
 const SOURCE_LABELS: Record<string, string> = { BASE: 'دور الحساب', ROLE: 'دور وظيفي', DELEGATION: 'تفويض', GRANT: 'منح مباشر' };
 type Tab = 'info' | 'security' | 'permissions';
@@ -58,6 +59,7 @@ export default function AccountPage() {
               <Chip size="small" label={`آخر دخول: ${u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : '—'}`} variant="outlined" />
             </Stack>
           </Panel>
+          <Panel title="بياناتي القابلة للتعديل" icon={<PersonRoundedIcon />}><AccountDetails name={userName(u)} /></Panel>
           {!isStudent && <Panel title="أدواري الوظيفية" icon={<PersonRoundedIcon />}>
             <Stack spacing={1}>
               {profile.assignments.map((a) => (
