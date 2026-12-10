@@ -265,7 +265,7 @@ function App() {
             <Route path="/users" element={<UsersPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/access" element={<AccessRolesPage />} />
-            <Route path="/access/profile" element={<AccessUserProfilePage />} />
+            <Route path="/access/users/:id" element={<AccessUserProfilePage />} />
             <Route path="/grade-scale" element={<GradeScalePage />} />
           </Route>
         </Route>

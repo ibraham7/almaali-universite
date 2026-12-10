@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
-  Alert, Box, Button, Checkbox, Chip, Collapse, FormControlLabel, InputAdornment, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
@@ -13,30 +13,126 @@ import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded';
 import { PageHeader, Panel, PanelGrid, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
-import { TONES, universityColors, type Tone } from '../../theme/theme';
-import { SAMPLE_DELEGATIONS, SAMPLE_LOG, SAMPLE_PERMISSION_GROUPS, SAMPLE_ROLES, SAMPLE_SELECTED } from './accessSample';
+import { TONES, universityColors } from '../../theme/theme';
+import {
+  ACCESS_ACTION_LABELS, accessApi, accessError, type AccessOverview, type AuditRow, type ConflictsView, type DelegationRow, type PermissionRow, type RoleDetails, type RolePreview, type RoleRow, type UserHit, type UserProfile,
+} from '../../api/access';
+import { fmtDate, fmtDateTime, userName } from './accessFormat';
+import { ScopePicker, UserPicker, type ScopeValue } from './accessParts';
 
-// تصميم لوحة «إدارة الأدوار والصلاحيات» (واجهة فقط ببيانات تجريبية، بدون ربط بالخادم).
+const UNI: ScopeValue = { scopeType: 'UNIVERSITY', scopeId: '' };
+
 function StatusChip({ active }: { active: boolean }) {
   return <Chip size="small" label={active ? 'نشط' : 'معطّل'} sx={{ fontWeight: 700, bgcolor: active ? TONES.green.soft : '#F1F3F5', color: active ? TONES.green.main : universityColors.textSecondary }} />;
 }
 
 export default function AccessRolesPage() {
+  const [tick, setTick] = useState(0);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
+  const [overview, setOverview] = useState<AccessOverview | null>(null);
+  const [roles, setRoles] = useState<RoleRow[]>([]);
+  const [perms, setPerms] = useState<PermissionRow[]>([]);
+  const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [conflicts, setConflicts] = useState<ConflictsView | null>(null);
+  const [delegations, setDelegations] = useState<DelegationRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const [selected, setSelected] = useState(SAMPLE_ROLES[0].id);
-  const [checked, setChecked] = useState<Set<string>>(new Set(SAMPLE_SELECTED));
-  const [open, setOpen] = useState<string | null>(SAMPLE_PERMISSION_GROUPS[0].module);
+  const [selected, setSelected] = useState<string>('');
+  const [detail, setDetail] = useState<RoleDetails | null>(null);
+  const [name, setName] = useState('');
+  const [desc, setDesc] = useState('');
+  const [draft, setDraft] = useState<Set<string>>(new Set());
   const [permQ, setPermQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<RolePreview | null>(null);
 
-  const roles = useMemo(() => SAMPLE_ROLES.filter((r) => (status === 'all' || (status === 'active') === r.active) && (!q.trim() || `${r.name} ${r.description}`.includes(q.trim()))), [q, status]);
-  const role = SAMPLE_ROLES.find((r) => r.id === selected) ?? SAMPLE_ROLES[0];
-  const total = SAMPLE_PERMISSION_GROUPS.reduce((n, g) => n + g.items.length, 0);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newRole, setNewRole] = useState({ code: '', nameAr: '', description: '' });
 
-  const toggle = (key: string) => setChecked((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const [asgUser, setAsgUser] = useState<UserHit | null>(null);
+  const [asgRole, setAsgRole] = useState('');
+  const [asgScope, setAsgScope] = useState<ScopeValue>(UNI);
+  const [asgEnd, setAsgEnd] = useState('');
+  const [asgProfile, setAsgProfile] = useState<UserProfile | null>(null);
+
+  const [delOpen, setDelOpen] = useState(false);
+  const [del, setDel] = useState({ kind: 'PERMISSION', permissionKey: '', jobRoleId: '', endsAt: '', reason: '' });
+  const [delUser, setDelUser] = useState<UserHit | null>(null);
+  const [delScope, setDelScope] = useState<ScopeValue>(UNI);
+
+  // التحميل العام (يُعاد عند أي تعديل).
+  useEffect(() => {
+    let alive = true;
+    Promise.all([accessApi.overview(), accessApi.roles(), accessApi.permissions(), accessApi.audit(8), accessApi.conflicts(), accessApi.delegations()])
+      .then(([o, r, p, a, c, d]) => { if (!alive) return; setOverview(o); setRoles(r); setPerms(p); setAudit(a); setConflicts(c); setDelegations(d); setError(''); setSelected((cur) => cur || r[0]?.id || ''); })
+      .catch((e) => { if (alive) setError(accessError(e)); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [tick]);
+
+  // تفاصيل الدور المختار.
+  useEffect(() => {
+    if (!selected) return undefined;
+    let alive = true;
+    accessApi.role(selected).then((d) => { if (!alive) return; setDetail(d); setName(d.nameAr); setDesc(d.description ?? ''); setDraft(new Set(d.permissionKeys)); }).catch((e) => { if (alive) setError(accessError(e)); });
+    return () => { alive = false; };
+  }, [selected, tick]);
+
+  // الإسنادات الحالية للمستخدم المختار.
+  useEffect(() => {
+    if (!asgUser) return undefined;
+    let alive = true;
+    accessApi.profile(asgUser.id).then((p) => { if (alive) setAsgProfile(p); }).catch(() => { if (alive) setAsgProfile(null); });
+    return () => { alive = false; };
+  }, [asgUser, tick]);
+
+  const visibleRoles = useMemo(() => roles.filter((r) => (status === 'all' || (status === 'active') === r.isActive) && (!q.trim() || `${r.nameAr} ${r.code} ${r.description ?? ''}`.includes(q.trim()))), [roles, q, status]);
+  const groups = useMemo(() => {
+    const map = new Map<string, PermissionRow[]>();
+    for (const p of perms) { if (permQ.trim() && !`${p.nameAr} ${p.key} ${p.description}`.includes(permQ.trim())) continue; map.set(p.moduleLabel, [...(map.get(p.moduleLabel) ?? []), p]); }
+    return [...map.entries()];
+  }, [perms, permQ]);
+  const assignable = roles.filter((r) => r.isActive && !r.isSystem);
+  const changed = detail ? draft.size !== detail.permissionKeys.length || detail.permissionKeys.some((k) => !draft.has(k)) : false;
+  const metaChanged = detail ? name.trim() !== detail.nameAr || desc.trim() !== (detail.description ?? '') : false;
+  const locked = Boolean(detail?.locked);
+
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true); setError(''); setSuccess('');
+    try { await action(); setSuccess(message); reload(); return true; } catch (e) { setError(accessError(e)); return false; } finally { setBusy(false); }
+  };
+  const toggle = (key: string) => setDraft((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+
+  const startSave = async () => {
+    if (!detail) return;
+    if (metaChanged && !detail.isSystem) { const ok = await run(() => accessApi.updateRole(detail.id, { nameAr: name, description: desc }), 'تم حفظ بيانات الدور.'); if (!ok) return; }
+    if (changed) {
+      setBusy(true); setError('');
+      try { setPreview(await accessApi.previewPermissions(detail.id, [...draft])); } catch (e) { setError(accessError(e)); } finally { setBusy(false); }
+    }
+  };
+  const confirmPermissions = async () => { if (!detail) return; const ok = await run(() => accessApi.setPermissions(detail.id, [...draft]), 'تم اعتماد تعديل الصلاحيات وانعكس على المستخدمين المرتبطين.'); if (ok) setPreview(null); };
+
+  const createRole = async () => {
+    const ok = await run(async () => { const { id } = await accessApi.createRole({ ...newRole, permissionKeys: [] }); setSelected(id); }, 'تم إنشاء الدور. اختر صلاحياته ثم احفظ.');
+    if (ok) { setCreateOpen(false); setNewRole({ code: '', nameAr: '', description: '' }); }
+  };
+  const doAssign = async () => {
+    if (!asgUser || !asgRole) return;
+    await run(() => accessApi.assign({ userId: asgUser.id, jobRoleId: asgRole, scopeType: asgScope.scopeType, scopeId: asgScope.scopeId || undefined, endsAt: asgEnd || undefined }), 'تم إسناد الدور.');
+  };
+  const doDelegate = async () => {
+    if (!delUser) return;
+    const ok = await run(() => accessApi.delegate({ toUserId: delUser.id, kind: del.kind, permissionKey: del.kind === 'PERMISSION' ? del.permissionKey : undefined, jobRoleId: del.kind === 'ROLE' ? del.jobRoleId : undefined, scopeType: delScope.scopeType, scopeId: delScope.scopeId || undefined, endsAt: del.endsAt ? new Date(del.endsAt).toISOString() : undefined, reason: del.reason }), 'تم إنشاء التفويض.');
+    if (ok) setDelOpen(false);
+  };
 
   return (
     <Box dir="rtl" sx={{ width: '100%' }}>
@@ -45,136 +141,217 @@ export default function AccessRolesPage() {
           <Typography variant="h4" component="h1">إدارة الأدوار والصلاحيات</Typography>
           <Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>إدارة الأدوار الوظيفية، وتوزيع الصلاحيات، وتتبع التفويضات والتعارضات.</Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddRoundedIcon />} sx={{ borderRadius: '10px', px: 3 }}>إنشاء دور جديد</Button>
+        <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={{ borderRadius: '10px', px: 3 }}>إنشاء دور جديد</Button>
       </PageHeader>
 
-      <Alert severity="info" sx={{ mb: 2 }}>نسخة تصميمية: البيانات تجريبية والأزرار غير مربوطة بالخادم بعد.</Alert>
+      {error && <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>{error}</Alert>}
+      {success && <Alert severity="success" onClose={() => setSuccess('')} sx={{ mb: 2 }}>{success}</Alert>}
+      <Alert severity="info" sx={{ mb: 2, fontSize: 12.5 }}>الصلاحيات الموسومة «مفروضة» يطبّقها الخادم فعلياً الآن. البقية موثّقة في السجل وتُفرض كلما رُحِّلت صفحتها؛ إلى حينها يبقى سلوكها محكوماً بدور حساب المستخدم.</Alert>
 
-      <StatRow>
-        <StatTile label="الأدوار الوظيفية" value={24} hint="دور نشط" icon={<GroupsRoundedIcon />} tone="blue" />
-        <StatTile label="الصلاحيات" value={186} hint="صلاحية معرّفة" icon={<KeyRoundedIcon />} tone="green" />
-        <StatTile label="التفويضات النشطة" value={7} hint="تفويض جارٍ" icon={<ScheduleRoundedIcon />} tone="gold" />
-        <StatTile label="تعارضات الصلاحيات" value={3} hint="تحتاج مراجعة" icon={<ReportProblemRoundedIcon />} tone="red" />
-      </StatRow>
+      {loading ? <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><CircularProgress /></Box> : (
+        <>
+          <StatRow>
+            <StatTile label="الأدوار الوظيفية" value={overview?.roles} hint="دور نشط" icon={<GroupsRoundedIcon />} tone="blue" />
+            <StatTile label="الصلاحيات" value={overview?.permissions} hint="صلاحية معرّفة" icon={<KeyRoundedIcon />} tone="green" />
+            <StatTile label="التفويضات النشطة" value={overview?.delegations} hint="تفويض جارٍ" icon={<ScheduleRoundedIcon />} tone="gold" />
+            <StatTile label="تعارضات الصلاحيات" value={overview?.conflicts} hint="تحتاج مراجعة" icon={<ReportProblemRoundedIcon />} tone="red" />
+          </StatRow>
 
-      <PanelGrid>
-        <Panel title="قائمة الأدوار الوظيفية" icon={<GroupsRoundedIcon />}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1.5 }}>
-            <TextField size="small" placeholder="بحث في الأدوار..." value={q} onChange={(e) => setQ(e.target.value)} fullWidth slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
-            <TextField size="small" select value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 130 }}>
-              <MenuItem value="all">كل الحالات</MenuItem><MenuItem value="active">نشط</MenuItem><MenuItem value="inactive">معطّل</MenuItem>
-            </TextField>
-          </Stack>
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead><TableRow>{['الدور الوظيفي', 'نطاق الإسناد الشائع', 'المستخدمون', 'الحالة'].map((h) => <TableCell key={h} sx={{ fontWeight: 800, color: universityColors.textSecondary, whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow></TableHead>
-              <TableBody>
-                {roles.map((r) => (
-                  <TableRow key={r.id} hover selected={r.id === selected} onClick={() => setSelected(r.id)} sx={{ cursor: 'pointer' }}>
-                    <TableCell sx={{ fontWeight: 700, color: universityColors.navyDark }}>{r.name}</TableCell>
-                    <TableCell>{r.scope}</TableCell>
-                    <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.users}</TableCell>
-                    <TableCell><StatusChip active={r.active} /></TableCell>
-                  </TableRow>
-                ))}
-                {!roles.length && <TableRow><TableCell colSpan={4} align="center" sx={{ color: universityColors.textSecondary, py: 3 }}>لا توجد أدوار مطابقة.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </Box>
-          <Typography sx={{ mt: 1.5, fontSize: 12, color: universityColors.textSecondary }}>عرض {roles.length} من 24 دور</Typography>
-        </Panel>
+          <PanelGrid>
+            <Panel title="قائمة الأدوار الوظيفية" icon={<GroupsRoundedIcon />}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1.5 }}>
+                <TextField size="small" placeholder="بحث في الأدوار..." value={q} onChange={(e) => setQ(e.target.value)} fullWidth slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
+                <TextField size="small" select value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 130 }}>
+                  <MenuItem value="all">كل الحالات</MenuItem><MenuItem value="active">نشط</MenuItem><MenuItem value="inactive">معطّل</MenuItem>
+                </TextField>
+              </Stack>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableHead><TableRow>{['الدور الوظيفي', 'الصلاحيات', 'المستخدمون', 'الحالة'].map((h) => <TableCell key={h} sx={{ fontWeight: 800, color: universityColors.textSecondary, whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow></TableHead>
+                  <TableBody>
+                    {visibleRoles.map((r) => (
+                      <TableRow key={r.id} hover selected={r.id === selected} onClick={() => setSelected(r.id)} sx={{ cursor: 'pointer' }}>
+                        <TableCell sx={{ fontWeight: 700, color: universityColors.navyDark }}>{r.nameAr}{r.isSystem && <Chip size="small" label="نظامي" sx={{ ms: 0.75, height: 18, fontSize: 10.5 }} />}</TableCell>
+                        <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.permissionsCount}</TableCell>
+                        <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.usersCount}</TableCell>
+                        <TableCell><StatusChip active={r.isActive} /></TableCell>
+                      </TableRow>
+                    ))}
+                    {!visibleRoles.length && <TableRow><TableCell colSpan={4} align="center" sx={{ color: universityColors.textSecondary, py: 3 }}>لا توجد أدوار مطابقة.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              </Box>
+              <Typography sx={{ mt: 1.5, fontSize: 12, color: universityColors.textSecondary }}>عرض {visibleRoles.length} من {roles.length} دور</Typography>
+            </Panel>
 
-        <Panel title="إنشاء / تعديل دور وظيفي" icon={<AdminPanelSettingsRoundedIcon />}>
-          <Stack spacing={1.5}>
-            <TextField size="small" label="اسم الدور" value={role.name} slotProps={{ htmlInput: { readOnly: true } }} fullWidth />
-            <TextField size="small" label="وصف الدور" value={role.description} multiline minRows={2} slotProps={{ htmlInput: { readOnly: true } }} fullWidth />
-            <Typography sx={{ fontWeight: 800, fontSize: 14, color: universityColors.navyDark }}>الصلاحيات المرتبطة بالدور <Box component="span" sx={{ color: universityColors.textSecondary, fontWeight: 600 }}>({checked.size} من {total})</Box></Typography>
-            <TextField size="small" placeholder="ابحث في السجل المركزي للصلاحيات..." value={permQ} onChange={(e) => setPermQ(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
-            <Box sx={{ maxHeight: 300, overflowY: 'auto', border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
-              {SAMPLE_PERMISSION_GROUPS.map((g) => {
-                const items = g.items.filter((i) => !permQ.trim() || i.name.includes(permQ.trim()));
-                if (!items.length) return null;
-                const count = g.items.filter((i) => checked.has(i.key)).length;
-                const isOpen = open === g.module || Boolean(permQ.trim());
-                return (
-                  <Box key={g.module} sx={{ borderBottom: `1px solid ${universityColors.border}`, '&:last-child': { borderBottom: 0 } }}>
-                    <Box onClick={() => setOpen(isOpen && !permQ.trim() ? null : g.module)} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F7F9FC' } }}>
-                      <ExpandMoreRoundedIcon sx={{ fontSize: 20, transform: isOpen ? 'none' : 'rotate(90deg)', transition: '.2s', color: universityColors.textSecondary }} />
-                      <Typography sx={{ flex: 1, fontWeight: 700, fontSize: 13.5 }}>{g.module}</Typography>
-                      <Chip size="small" label={`${count}/${g.items.length}`} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main, fontWeight: 700 }} />
-                    </Box>
-                    <Collapse in={isOpen}>
-                      <Box sx={{ px: 2, pb: 1, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' } }}>
-                        {items.map((i) => (
-                          <FormControlLabel key={i.key} control={<Checkbox size="small" checked={checked.has(i.key)} onChange={() => toggle(i.key)} />}
-                            label={<Typography sx={{ fontSize: 13 }}>{i.name}{i.sensitive && <Chip size="small" label="حساسة" sx={{ ms: 0.75, height: 18, fontSize: 10.5, bgcolor: TONES.red.soft, color: TONES.red.main, fontWeight: 700 }} />}</Typography>} />
-                        ))}
-                      </Box>
-                    </Collapse>
+            <Panel title={detail ? `تفاصيل الدور: ${detail.nameAr}` : 'تفاصيل الدور'} icon={<AdminPanelSettingsRoundedIcon />}>
+              {!detail ? <Typography sx={{ color: universityColors.textSecondary }}>اختر دوراً من القائمة.</Typography> : (
+                <Stack spacing={1.5}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Chip size="small" label={`الرمز: ${detail.code}`} variant="outlined" />
+                    {detail.isSystem && <Chip size="small" label="دور نظامي (لا يُحذف)" sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />}
+                    <Box sx={{ flex: 1 }} />
+                    {!locked && <FormControlLabel control={<Switch size="small" checked={detail.isActive} disabled={busy} onChange={(_, v) => void run(() => accessApi.updateRole(detail.id, { isActive: v }), v ? 'تم تفعيل الدور.' : 'تم تعطيل الدور (دون حذف).')} />} label={<Typography sx={{ fontSize: 13 }}>{detail.isActive ? 'مفعّل' : 'معطّل'}</Typography>} />}
+                  </Stack>
+                  <TextField size="small" label="اسم الدور" value={name} onChange={(e) => setName(e.target.value)} disabled={detail.isSystem} fullWidth />
+                  <TextField size="small" label="وصف الدور" value={desc} onChange={(e) => setDesc(e.target.value)} disabled={detail.isSystem} multiline minRows={2} fullWidth />
+                  <Typography sx={{ fontWeight: 800, fontSize: 14, color: universityColors.navyDark }}>الصلاحيات المرتبطة بالدور <Box component="span" sx={{ color: universityColors.textSecondary, fontWeight: 600 }}>({draft.size} من {perms.length})</Box></Typography>
+                  {locked && <Alert severity="info" sx={{ fontSize: 12.5 }}>مدير النظام يملك كل الصلاحيات دائماً، وأي صلاحية جديدة تصله تلقائياً.</Alert>}
+                  <TextField size="small" placeholder="ابحث في السجل المركزي للصلاحيات..." value={permQ} onChange={(e) => setPermQ(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
+                  <Box sx={{ maxHeight: 320, overflowY: 'auto', border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
+                    {groups.map(([module, items]) => {
+                      const count = items.filter((i) => draft.has(i.key)).length;
+                      const isOpen = open === module || Boolean(permQ.trim());
+                      return (
+                        <Box key={module} sx={{ borderBottom: `1px solid ${universityColors.border}`, '&:last-child': { borderBottom: 0 } }}>
+                          <Box onClick={() => setOpen(isOpen && !permQ.trim() ? null : module)} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F7F9FC' } }}>
+                            <ExpandMoreRoundedIcon sx={{ fontSize: 20, transform: isOpen ? 'none' : 'rotate(90deg)', transition: '.2s', color: universityColors.textSecondary }} />
+                            <Typography sx={{ flex: 1, fontWeight: 700, fontSize: 13.5 }}>{module}</Typography>
+                            <Chip size="small" label={`${count}/${items.length}`} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main, fontWeight: 700 }} />
+                          </Box>
+                          <Collapse in={isOpen}>
+                            <Box sx={{ px: 2, pb: 1 }}>
+                              {items.map((i) => (
+                                <Tooltip key={i.key} title={`${i.description} — ${i.key}`} placement="top-start">
+                                  <FormControlLabel sx={{ display: 'flex', mr: 0 }} control={<Checkbox size="small" checked={draft.has(i.key)} disabled={locked || busy} onChange={() => toggle(i.key)} />}
+                                    label={<Typography component="span" sx={{ fontSize: 13 }}>{i.nameAr}
+                                      {i.sensitive && <Chip size="small" label="حساسة" sx={{ ms: 0.75, height: 18, fontSize: 10.5, bgcolor: TONES.red.soft, color: TONES.red.main, fontWeight: 700 }} />}
+                                      {i.enforced && <Chip size="small" label="مفروضة" sx={{ ms: 0.75, height: 18, fontSize: 10.5, bgcolor: TONES.green.soft, color: TONES.green.main, fontWeight: 700 }} />}
+                                    </Typography>} />
+                                </Tooltip>
+                              ))}
+                            </Box>
+                          </Collapse>
+                        </Box>
+                      );
+                    })}
                   </Box>
-                );
-              })}
-            </Box>
-            <Alert severity="warning" icon={<SwapHorizRoundedIcon />} sx={{ fontSize: 12.5 }}>قبل الحفظ تظهر قائمة المستخدمين المتأثرين ({role.users} مستخدم) لمراجعتها واعتمادها.</Alert>
-            <Stack direction="row" spacing={1}><Button variant="contained" sx={{ borderRadius: '10px' }}>حفظ الدور</Button><Button variant="outlined" sx={{ borderRadius: '10px' }}>إلغاء</Button></Stack>
-          </Stack>
-        </Panel>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    <Button variant="contained" disabled={busy || locked || (!changed && !(metaChanged && !detail.isSystem))} onClick={() => void startSave()} sx={{ borderRadius: '10px' }}>{changed ? 'مراجعة الأثر وحفظ' : 'حفظ'}</Button>
+                    <Button variant="outlined" disabled={busy || (!changed && !metaChanged)} onClick={() => { setName(detail.nameAr); setDesc(detail.description ?? ''); setDraft(new Set(detail.permissionKeys)); }} sx={{ borderRadius: '10px' }}>إلغاء التغييرات</Button>
+                    <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{detail.users.length} مستخدم يشغل هذا الدور</Typography>
+                  </Stack>
+                  {detail.users.length > 0 && (
+                    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+                      {detail.users.slice(0, 12).map((u) => <Chip key={`${u.id}-${u.assignmentId}`} size="small" component={RouterLink} to={`/access/users/${u.id}`} clickable label={`${userName(u)} · ${u.scopeLabel}`} />)}
+                    </Stack>
+                  )}
+                </Stack>
+              )}
+            </Panel>
 
-        <Panel title="إسناد الأدوار للمستخدم" icon={<PersonRoundedIcon />}>
-          <Stack spacing={1.5}>
-            <Alert severity="info" sx={{ fontSize: 12.5 }}>يمكن للمستخدم الواحد امتلاك أكثر من دور، وتُجمع صلاحياته الفعلية من كل أدواره مع مراعاة النطاق والتعارضات.</Alert>
-            <TextField size="small" select label="المستخدم" defaultValue="u1" fullWidth><MenuItem value="u1">أحمد محمد علي</MenuItem><MenuItem value="u2">سارة أحمد</MenuItem></TextField>
-            {[{ r: 'موظف التسجيل', s: 'كلية الهندسة' }, { r: 'مسؤول الامتحانات', s: 'كلية الهندسة' }].map((a) => (
-              <Paper key={a.r} elevation={0} sx={{ p: 1.5, border: `1px solid ${universityColors.border}`, borderRadius: '12px', display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <Box sx={{ flex: 1 }}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{a.r}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>النطاق: {a.s}</Typography></Box>
-                <StatusChip active />
-              </Paper>
-            ))}
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <TextField size="small" select label="الدور" defaultValue="" fullWidth>{SAMPLE_ROLES.map((r) => <MenuItem key={r.id} value={r.id}>{r.name}</MenuItem>)}</TextField>
-              <TextField size="small" select label="النطاق" defaultValue="college" fullWidth><MenuItem value="uni">الجامعة</MenuItem><MenuItem value="college">كلية</MenuItem><MenuItem value="dept">قسم</MenuItem><MenuItem value="prog">برنامج</MenuItem></TextField>
-            </Stack>
-            <Stack direction="row" spacing={1}><Button variant="contained" startIcon={<AddRoundedIcon />} sx={{ borderRadius: '10px' }}>حفظ الإسناد</Button><Button component={RouterLink} to="/access/profile" variant="outlined" sx={{ borderRadius: '10px' }}>عرض ملف الصلاحيات</Button></Stack>
-          </Stack>
-        </Panel>
+            <Panel title="إسناد الأدوار للمستخدم" icon={<PersonRoundedIcon />}>
+              <Stack spacing={1.5}>
+                <Alert severity="info" sx={{ fontSize: 12.5 }}>يمكن للمستخدم الواحد امتلاك أكثر من دور، ولكل إسناد نطاقه ومدته. تُجمع صلاحياته الفعلية من كل أدواره.</Alert>
+                <UserPicker value={asgUser} onChange={(u) => { setAsgUser(u); setAsgProfile(null); }} />
+                {asgProfile?.assignments.map((a) => (
+                  <Paper key={a.id} elevation={0} sx={{ p: 1.25, border: `1px solid ${universityColors.border}`, borderRadius: '12px', display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Box sx={{ flex: 1 }}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{a.roleName}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>النطاق: {a.scopeLabel}{a.endsAt ? ` · حتى ${fmtDate(a.endsAt)}` : ''}</Typography></Box>
+                    <Button size="small" color="error" disabled={busy} onClick={() => void run(() => accessApi.unassign(a.id), 'تم سحب الإسناد.')}>سحب</Button>
+                  </Paper>
+                ))}
+                {asgUser && asgProfile && !asgProfile.assignments.length && <Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>لا أدوار مسندة لهذا المستخدم بعد.</Typography>}
+                <TextField size="small" select label="الدور" value={asgRole} onChange={(e) => setAsgRole(e.target.value)} fullWidth helperText={assignable.length ? undefined : 'أنشئ دوراً وظيفياً أولاً (الأدوار النظامية تُمنح بدور الحساب).'}>
+                  {assignable.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
+                </TextField>
+                <ScopePicker value={asgScope} onChange={setAsgScope} />
+                <TextField size="small" type="date" label="ينتهي في (اختياري)" value={asgEnd} onChange={(e) => setAsgEnd(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                <Stack direction="row" spacing={1}>
+                  <Button variant="contained" startIcon={<AddRoundedIcon />} disabled={busy || !asgUser || !asgRole || (asgScope.scopeType !== 'UNIVERSITY' && !asgScope.scopeId)} onClick={() => void doAssign()} sx={{ borderRadius: '10px' }}>حفظ الإسناد</Button>
+                  {asgUser && <Button component={RouterLink} to={`/access/users/${asgUser.id}`} variant="outlined" sx={{ borderRadius: '10px' }}>عرض ملف الصلاحيات</Button>}
+                </Stack>
+              </Stack>
+            </Panel>
 
-        <Panel title="التفويضات المؤقتة" icon={<ScheduleRoundedIcon />}>
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead><TableRow>{['المفوَّض له', 'الصلاحية / الدور', 'النطاق', 'المدة', 'الحالة'].map((h) => <TableCell key={h} sx={{ fontWeight: 800, color: universityColors.textSecondary, whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow></TableHead>
-              <TableBody>{SAMPLE_DELEGATIONS.map((d) => (
-                <TableRow key={d.who}>
-                  <TableCell sx={{ fontWeight: 700 }}>{d.who}</TableCell><TableCell>{d.what}</TableCell><TableCell>{d.scope}</TableCell><TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.period}</TableCell>
-                  <TableCell><Chip size="small" label={d.state} sx={{ fontWeight: 700, bgcolor: d.state === 'سارية' ? TONES.green.soft : '#F1F3F5', color: d.state === 'سارية' ? TONES.green.main : universityColors.textSecondary }} /></TableCell>
-                </TableRow>))}</TableBody>
-            </Table>
-          </Box>
-          <Button size="small" startIcon={<AddRoundedIcon />} sx={{ mt: 1.5 }}>تفويض جديد</Button>
-          <Typography sx={{ mt: 1, fontSize: 12, color: universityColors.textSecondary }}>تنتهي التفويضات المؤقتة تلقائياً عند تاريخ الانتهاء دون الحاجة لتدخل يدوي.</Typography>
-        </Panel>
+            <Panel title="التفويضات المؤقتة" icon={<ScheduleRoundedIcon />}>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableHead><TableRow>{['المفوَّض له', 'الصلاحية / الدور', 'النطاق', 'المدة', 'الحالة', ''].map((h, i) => <TableCell key={i} sx={{ fontWeight: 800, color: universityColors.textSecondary, whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow></TableHead>
+                  <TableBody>
+                    {delegations.slice(0, 8).map((d) => (
+                      <TableRow key={d.id}>
+                        <TableCell sx={{ fontWeight: 700 }}>{d.toName}</TableCell><TableCell>{d.what}</TableCell><TableCell>{d.scopeLabel}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12 }}>{fmtDate(d.startsAt)} – {fmtDate(d.endsAt)}</TableCell>
+                        <TableCell><Chip size="small" label={{ ACTIVE: 'سارية', PENDING: 'لم تبدأ', ENDED: 'منتهية', REVOKED: 'ملغاة' }[d.state]} sx={{ fontWeight: 700, bgcolor: d.state === 'ACTIVE' ? TONES.green.soft : '#F1F3F5', color: d.state === 'ACTIVE' ? TONES.green.main : universityColors.textSecondary }} /></TableCell>
+                        <TableCell>{(d.state === 'ACTIVE' || d.state === 'PENDING') && <Button size="small" color="error" disabled={busy} onClick={() => void run(() => accessApi.revokeDelegation(d.id), 'تم إلغاء التفويض.')}>إلغاء</Button>}</TableCell>
+                      </TableRow>
+                    ))}
+                    {!delegations.length && <TableRow><TableCell colSpan={6} align="center" sx={{ color: universityColors.textSecondary, py: 3 }}>لا تفويضات بعد.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              </Box>
+              <Button size="small" startIcon={<AddRoundedIcon />} sx={{ mt: 1.5 }} onClick={() => { setDel({ kind: 'PERMISSION', permissionKey: '', jobRoleId: '', endsAt: '', reason: '' }); setDelUser(null); setDelScope(UNI); setDelOpen(true); }}>تفويض جديد</Button>
+              <Typography sx={{ mt: 1, fontSize: 12, color: universityColors.textSecondary }}>تنتهي التفويضات المؤقتة تلقائياً عند تاريخ الانتهاء دون تدخل يدوي.</Typography>
+            </Panel>
 
-        <Panel title="سجل العمليات" icon={<HistoryRoundedIcon />}>
-          <Stack spacing={1.25}>
-            {SAMPLE_LOG.map((l) => {
-              const t = TONES[l.actionTone as Tone];
-              return (
-                <Box key={l.note} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
-                  <Chip size="small" label={l.action} sx={{ bgcolor: t.soft, color: t.main, fontWeight: 700, minWidth: 96 }} />
-                  <Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontSize: 13 }}>{l.note}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.by} · {l.at}</Typography></Box>
-                </Box>
-              );
-            })}
-          </Stack>
-        </Panel>
+            <Panel title="سجل العمليات" icon={<HistoryRoundedIcon />}>
+              <Stack spacing={1.25}>
+                {audit.map((l) => {
+                  const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: l.action, tone: 'navy' as const };
+                  const t = TONES[meta.tone];
+                  return (
+                    <Box key={l.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
+                      <Chip size="small" label={meta.label} sx={{ bgcolor: t.soft, color: t.main, fontWeight: 700, minWidth: 110 }} />
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontSize: 13 }}>{l.target ? `على: ${l.target}` : 'على دور وظيفي'}</Typography>
+                        <Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.actor} · {fmtDateTime(l.createdAt)}</Typography>
+                      </Box>
+                    </Box>
+                  );
+                })}
+                {!audit.length && <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>لا عمليات مسجّلة بعد.</Typography>}
+              </Stack>
+            </Panel>
 
-        <Panel title="تعارضات الصلاحيات" icon={<VerifiedUserRoundedIcon />}>
-          <Stack spacing={1.25}>
-            {['الجمع بين إدخال الدرجات واعتمادها', 'الجمع بين اقتراح الإعدادات الأكاديمية واعتمادها', 'الجمع بين تعديل صلاحيات الأدوار وإسنادها'].map((c) => (
-              <Alert key={c} severity="warning" sx={{ fontSize: 13 }} action={<Button size="small" color="inherit">مراجعة</Button>}>{c}</Alert>
-            ))}
+            <Panel title="تعارضات الصلاحيات" icon={<VerifiedUserRoundedIcon />}>
+              <Stack spacing={1.25}>
+                {conflicts?.roleConflicts.map((c, i) => <Alert key={`r${i}`} severity="warning" sx={{ fontSize: 13 }}>{c.label} — في دور «{c.roleName}» ({c.usersCount} مستخدم)</Alert>)}
+                {conflicts?.userConflicts.map((c, i) => <Alert key={`u${i}`} severity="warning" sx={{ fontSize: 13 }} action={<Button size="small" color="inherit" component={RouterLink} to={`/access/users/${c.userId}`}>مراجعة</Button>}>{c.label} — {c.userName}</Alert>)}
+                {conflicts && !conflicts.total && <Alert severity="success" sx={{ fontSize: 13 }}>لا تعارضات حالياً.</Alert>}
+              </Stack>
+            </Panel>
+          </PanelGrid>
+        </>
+      )}
+
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>إنشاء دور وظيفي جديد</DialogTitle>
+        <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+          <TextField label="اسم الدور" value={newRole.nameAr} onChange={(e) => setNewRole({ ...newRole, nameAr: e.target.value })} fullWidth autoFocus />
+          <TextField label="الرمز التقني (إنجليزي)" value={newRole.code} onChange={(e) => setNewRole({ ...newRole, code: e.target.value })} helperText="مثال: COLLEGE_SECRETARY — لا يتغير بعد الإنشاء" fullWidth slotProps={{ htmlInput: { dir: 'ltr' } }} />
+          <TextField label="وصف مختصر" value={newRole.description} onChange={(e) => setNewRole({ ...newRole, description: e.target.value })} multiline minRows={2} fullWidth />
+          <Alert severity="info" sx={{ fontSize: 12.5 }}>الدور يُعرَّف مرة واحدة دون ربطه بكلية أو قسم؛ النطاق يُحدَّد عند إسناده لكل مستخدم.</Alert>
+        </Stack></DialogContent>
+        <DialogActions><Button onClick={() => setCreateOpen(false)}>إلغاء</Button><Button variant="contained" disabled={busy || newRole.nameAr.trim().length < 3 || newRole.code.trim().length < 3} onClick={() => void createRole()}>إنشاء</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} fullWidth maxWidth="sm">
+        <DialogTitle>مراجعة أثر تعديل الصلاحيات</DialogTitle>
+        <DialogContent>{preview && (
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Alert severity="warning" sx={{ fontSize: 13 }}>سينعكس التعديل على {preview.affectedCount} مستخدم يشغلون هذا الدور.</Alert>
+            {preview.added.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13, color: TONES.green.main }}>ستُضاف ({preview.added.length})</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.added.map((p) => <Chip key={p.key} size="small" label={p.nameAr} sx={{ bgcolor: TONES.green.soft, color: TONES.green.main }} />)}</Stack></Box>}
+            {preview.removed.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13, color: TONES.red.main }}>ستُسحب ({preview.removed.length})</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.removed.map((p) => <Chip key={p.key} size="small" label={p.nameAr} sx={{ bgcolor: TONES.red.soft, color: TONES.red.main }} />)}</Stack></Box>}
+            {preview.affectedUsers.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13 }}>المستخدمون المتأثرون</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.affectedUsers.map((u) => <Chip key={u.id} size="small" label={userName(u)} variant="outlined" />)}</Stack></Box>}
           </Stack>
-        </Panel>
-      </PanelGrid>
+        )}</DialogContent>
+        <DialogActions><Button onClick={() => setPreview(null)}>رجوع</Button><Button variant="contained" disabled={busy} onClick={() => void confirmPermissions()}>اعتماد التعديل</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={delOpen} onClose={() => setDelOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>تفويض جديد</DialogTitle>
+        <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+          <UserPicker value={delUser} onChange={setDelUser} label="المفوَّض إليه" />
+          <TextField size="small" select label="نوع التفويض" value={del.kind} onChange={(e) => setDel({ ...del, kind: e.target.value })} fullWidth><MenuItem value="PERMISSION">صلاحية محددة</MenuItem><MenuItem value="ROLE">مهام دور كامل</MenuItem></TextField>
+          {del.kind === 'PERMISSION'
+            ? <TextField size="small" select label="الصلاحية" value={del.permissionKey} onChange={(e) => setDel({ ...del, permissionKey: e.target.value })} fullWidth>{perms.map((p) => <MenuItem key={p.key} value={p.key}>{p.moduleLabel} — {p.nameAr}</MenuItem>)}</TextField>
+            : <TextField size="small" select label="الدور" value={del.jobRoleId} onChange={(e) => setDel({ ...del, jobRoleId: e.target.value })} fullWidth>{roles.filter((r) => r.isActive).map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}</TextField>}
+          <ScopePicker value={delScope} onChange={setDelScope} />
+          <TextField size="small" type="date" label="ينتهي في" value={del.endsAt} onChange={(e) => setDel({ ...del, endsAt: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} helperText="أقصى مدة للتفويض سنة" />
+          <TextField size="small" label="سبب التفويض" value={del.reason} onChange={(e) => setDel({ ...del, reason: e.target.value })} fullWidth />
+        </Stack></DialogContent>
+        <DialogActions><Button onClick={() => setDelOpen(false)}>إلغاء</Button><Button variant="contained" disabled={busy || !delUser || !del.endsAt || del.reason.trim().length < 3 || (del.kind === 'PERMISSION' ? !del.permissionKey : !del.jobRoleId)} onClick={() => void doDelegate()}>تفويض</Button></DialogActions>
+      </Dialog>
     </Box>
   );
 }

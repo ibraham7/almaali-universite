@@ -166,6 +166,7 @@ function studentName(
 
 export default function UsersPage() {
     const navigate = useNavigate();
+    const isSystemAdmin = (() => { try { return JSON.parse(localStorage.getItem('auth_user') ?? '{}')?.role === 'SYSTEM_ADMIN'; } catch { return false; } })();
     const [users, setUsers] =
         useState<SystemUser[]>([]);
 
@@ -954,6 +955,7 @@ export default function UsersPage() {
                                                 <Typography color="text.secondary" sx={{ fontSize: 11, mt: 1 }}>
                                                     آخر دخول: {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('ar') : 'لم يسجل دخولًا بعد'}
                                                 </Typography>
+                                                {isSystemAdmin && <Button size="small" sx={{ mt: 1.5, marginInlineEnd: '8px' }} onClick={(event) => { event.stopPropagation(); navigate(`/access/users/${user.id}`); }}>ملف الصلاحيات</Button>}
                                                 {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5 }} onClick={(event) => { event.stopPropagation(); void openAdvisorScopes(user); }}>تعيين الكليات والاختصاصات</Button>}
                                                 {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5, marginInlineStart: "8px" }} onClick={(event) => { event.stopPropagation(); void openAssignmentHistory(user); }}>سجل تعيين الصلاحيات</Button>}
                                             </Box>
