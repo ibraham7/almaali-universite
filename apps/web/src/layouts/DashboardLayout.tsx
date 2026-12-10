@@ -317,6 +317,12 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
+    label: 'كشوف العلامات',
+    path: '/exams/grades',
+    icon: <FactCheckRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+  {
     label: 'لوحة الموقع',
     path: '/site-admin',
     icon: <PublicRoundedIcon />,
