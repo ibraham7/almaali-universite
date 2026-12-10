@@ -47,7 +47,32 @@ export const getSiteAcademic = () => get<AcademicNode[]>('/site-admin/academic')
 export const saveSiteProfile = (kind: 'COLLEGE' | 'DEPARTMENT' | 'PROGRAM', refId: string, body: { summary?: string; details?: string; mediaId?: string | null; sortOrder?: number; isVisible?: boolean }) => put(`/site-admin/academic/${kind}/${refId}`, body);
 
 export const getSiteMedia = (archived = false) => get<SiteMediaRow[]>('/site-admin/media', archived ? { archived: 1 } : undefined);
-export async function uploadSiteMedia(file: File, altText: string) {
+const MAX_UPLOAD_BYTES = 3.5 * 1024 * 1024; // أقل من حد الخادم (4MB) بهامش أمان
+
+// صور الكاميرا/الجوال كبيرة: نصغّرها في المتصفح قبل الرفع (أطول ضلع 2400px) مع الحفاظ على الاتجاه والجودة.
+export async function shrinkImage(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size <= MAX_UPLOAD_BYTES) return file;
+  const bitmap = await createImageBitmap(file);
+  const outType = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+  const ext = outType === 'image/jpeg' ? 'jpg' : 'webp';
+  let side = 2400;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.86, 0.75, 0.65]) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outType, quality));
+      if (blob && blob.size <= MAX_UPLOAD_BYTES) { bitmap.close(); return new File([blob], `${file.name.replace(/\.[^.]*$/, '')}.${ext}`, { type: outType }); }
+    }
+    side = Math.round(side * 0.75);
+  }
+  bitmap.close();
+  throw new Error('تعذّر تصغير الصورة بما يكفي. جرّب صورة أصغر.');
+}
+
+export async function uploadSiteMedia(original: File, altText: string) {
+  const file = await shrinkImage(original);
   const form = new FormData();
   form.append('file', file);
   if (altText.trim()) form.append('altText', altText.trim());

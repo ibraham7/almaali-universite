@@ -229,7 +229,7 @@ export function AcademicTab({ only }: { only?: Kind } = {}) {
 
 const size = (bytes: number) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
-// الوسائط: PDF وJPG وPNG وWebP (حتى 4 ميغابايت). الأرشفة بدل الحذف.
+// الوسائط: PDF وJPG وPNG وWebP (الصور تُصغَّر تلقائياً، وPDF حتى 4 ميغابايت). الأرشفة بدل الحذف.
 export type MediaView = 'images' | 'files' | 'used';
 
 // أين تُستخدم كل صورة: نجمع معرّفات الصور من الإعدادات والأخبار والفعاليات وغيرها (للعرض والتحذير قبل الأرشفة).
@@ -292,7 +292,7 @@ export function MediaTab({ view = 'images' }: { view?: MediaView } = {}) {
             <input ref={input} hidden type="file" accept={view === 'files' ? 'application/pdf' : view === 'images' ? 'image/jpeg,image/png,image/webp' : 'application/pdf,image/jpeg,image/png,image/webp'} onChange={(event) => void upload(event.target.files?.[0])} />
           </Button>
         </Stack>
-        <Typography variant="caption" color="text.secondary">{view === 'files' ? 'ملفات PDF' : 'JPG أو PNG أو WebP'}، حتى 4 ميغابايت. يُفحص نوع الملف من محتواه.</Typography>
+        <Typography variant="caption" color="text.secondary">{view === 'files' ? 'ملفات PDF' : 'JPG أو PNG أو WebP'}، وتُصغَّر الصور الكبيرة تلقائياً قبل الرفع (الملفات الأخرى حتى 4 ميغابايت). يُفحص نوع الملف من محتواه.</Typography>
       </Paper>}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
         {rows.map((row) => (
