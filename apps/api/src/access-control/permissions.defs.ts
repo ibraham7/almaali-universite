@@ -1,0 +1,137 @@
+import type { PermissionAction, RoleCode } from '../generated/prisma/client.js';
+
+// السجل المركزي للصلاحيات: المصدر الوحيد. يُزامَن مع قاعدة البيانات عند تشغيل الخادم،
+// فأي موديول جديد يضيف صلاحياته هنا فتظهر تلقائياً في شاشة الأدوار. لا تُنشأ الصلاحيات من الواجهة.
+// المفتاح التقني ثابت بصيغة: الموديول.الصفحة.العملية ولا يُغيَّر بعد اعتماده.
+
+export interface PermissionDef {
+  key: string;
+  nameAr: string;
+  description: string;
+  module: string;
+  page: string;
+  action: PermissionAction;
+  sensitive?: boolean;
+  // true فقط للصلاحيات التي يفرضها الخادم فعلياً بـ @RequirePermission. البقية موثّقة وتُفرض بعد ترحيل الصفحات.
+  enforced?: boolean;
+}
+
+export const MODULE_LABELS: Record<string, string> = {
+  access: 'الأدوار والصلاحيات',
+  users: 'المستخدمون',
+  academic: 'الهيكل الأكاديمي',
+  registration: 'القبول والتسجيل',
+  students: 'شؤون الطلاب',
+  results: 'النتائج والدرجات',
+  settings: 'الإعدادات',
+  site: 'الموقع الإلكتروني',
+  oversight: 'المتابعة والرقابة',
+};
+
+const d = (module: string, page: string, action: PermissionAction, nameAr: string, description: string, opts: { sensitive?: boolean; enforced?: boolean } = {}): PermissionDef => ({
+  key: `${module}.${page}.${action.toLowerCase()}`, nameAr, description, module, page, action, ...opts,
+});
+
+export const PERMISSIONS: PermissionDef[] = [
+  // --- الأدوار والصلاحيات (مفروضة فعلياً على مسارات شاشة الحوكمة) ---
+  d('access', 'roles', 'VIEW', 'عرض الأدوار الوظيفية', 'استعراض الأدوار وصلاحياتها والمستخدمين المرتبطين بها.', { enforced: true }),
+  d('access', 'roles', 'MANAGE', 'إنشاء الأدوار وتعديلها وتعطيلها', 'إنشاء دور جديد وتعديل بياناته وتفعيله أو تعطيله دون حذف.', { sensitive: true, enforced: true }),
+  d('access', 'role_permissions', 'UPDATE', 'تعديل صلاحيات الدور', 'إضافة صلاحيات لدور أو سحبها منه، وينعكس ذلك على كل شاغليه.', { sensitive: true, enforced: true }),
+  d('access', 'permissions', 'VIEW', 'عرض سجل الصلاحيات', 'استعراض السجل المركزي للصلاحيات والبحث فيه.', { enforced: true }),
+  d('access', 'assignments', 'MANAGE', 'إسناد الأدوار للمستخدمين', 'إسناد دور لمستخدم بنطاق ومدة وسحبه، ضمن حدود نطاق المنفّذ.', { sensitive: true, enforced: true }),
+  d('access', 'overrides', 'MANAGE', 'منح أو سحب صلاحية لمستخدم', 'منح صلاحية لمستخدم محدد أو سحبها منه دون التأثير على بقية شاغلي الدور.', { sensitive: true, enforced: true }),
+  d('access', 'delegations', 'MANAGE', 'إدارة التفويضات', 'تفويض صلاحية أو مهام دور لمستخدم لفترة محددة وإلغاؤه.', { enforced: true }),
+  d('access', 'profile', 'VIEW', 'عرض ملف صلاحيات مستخدم', 'عرض الصلاحيات الفعلية لمستخدم ومصدر كل صلاحية.', { enforced: true }),
+  d('access', 'conflicts', 'VIEW', 'عرض تعارض الصلاحيات', 'اكتشاف المستخدمين الذين يجمعون صلاحيات متعارضة.', { enforced: true }),
+  d('access', 'audit', 'VIEW', 'عرض سجل عمليات الصلاحيات', 'استعراض سجل كل تعديلات الأدوار والإسناد والتفويض.', { sensitive: true, enforced: true }),
+
+  // --- المستخدمون (صفحة المستخدمين مُرحَّلة كمثال حي) ---
+  d('users', 'accounts', 'VIEW', 'عرض الحسابات', 'استعراض حسابات المستخدمين وحالاتها.', { sensitive: true, enforced: true }),
+  d('users', 'accounts', 'CREATE', 'إنشاء حساب إداري', 'إنشاء حسابات الموظفين والإداريين.', { sensitive: true, enforced: true }),
+  d('users', 'accounts', 'UPDATE', 'تعديل الحسابات', 'تفعيل الحسابات وإيقافها وتغيير دور الدخول.', { sensitive: true, enforced: true }),
+  d('users', 'import', 'MANAGE', 'استيراد بيانات الطلاب', 'إدارة بيانات الطلاب واستيرادها.', { sensitive: true }),
+
+  // --- الهيكل الأكاديمي ---
+  d('academic', 'structure', 'VIEW', 'عرض الهيكل الأكاديمي', 'استعراض الكليات والأقسام والبرامج.'),
+  d('academic', 'structure', 'MANAGE', 'إدارة الهيكل الأكاديمي', 'إضافة الكليات والأقسام والبرامج وتعديلها.'),
+  d('academic', 'courses', 'VIEW', 'عرض المقررات', 'استعراض المقررات الدراسية.'),
+  d('academic', 'courses', 'MANAGE', 'إدارة المقررات', 'إضافة المقررات وتعديلها واستيرادها.'),
+  d('academic', 'study_plans', 'VIEW', 'عرض الخطط الدراسية', 'استعراض الخطط الدراسية ومقرراتها.'),
+  d('academic', 'study_plans', 'MANAGE', 'إدارة الخطط الدراسية', 'إنشاء الخطط الدراسية وتعديلها ونشرها.'),
+  d('academic', 'calendar', 'MANAGE', 'إدارة التقويم الأكاديمي', 'إدارة السنوات والفصول الدراسية.'),
+  d('academic', 'facilities', 'MANAGE', 'إدارة القاعات والمدرّسين', 'إدارة القاعات الدراسية وبيانات المدرّسين.'),
+
+  // --- القبول والتسجيل ---
+  d('registration', 'periods', 'VIEW', 'عرض فترات التسجيل', 'استعراض فترات التسجيل.'),
+  d('registration', 'periods', 'MANAGE', 'إدارة فترات التسجيل', 'فتح فترات التسجيل وإغلاقها وتعديلها.'),
+  d('registration', 'sections', 'MANAGE', 'إدارة الشعب والجداول', 'إدارة الشعب الدراسية وجداولها.'),
+  d('registration', 'enrollments', 'VIEW', 'عرض تسجيلات الطلاب', 'استعراض تسجيلات الطلاب ومتابعتها.'),
+  d('registration', 'enrollments', 'CREATE', 'تسجيل الطالب لمقرراته', 'تسجيل الطالب بنفسه ضمن فترات التسجيل.'),
+  d('registration', 'enrollments', 'APPROVE', 'اعتماد التسجيل (الإرشاد)', 'اعتماد أو رفض تسجيلات الطلاب المرشَدين.'),
+  d('registration', 'monitor', 'VIEW', 'متابعة التسجيل الأكاديمي', 'متابعة التسجيل على مستوى الجامعة.'),
+
+  // --- شؤون الطلاب ---
+  d('students', 'records', 'VIEW', 'عرض سجلات الطلاب', 'استعراض بيانات الطلاب.'),
+  d('students', 'records', 'UPDATE', 'تعديل سجلات الطلاب', 'تعديل بيانات الطلاب ونقلهم وحالاتهم.'),
+  d('students', 'requests', 'VIEW', 'عرض طلبات الطلاب', 'استعراض طلبات الخدمات.'),
+  d('students', 'requests', 'UPDATE', 'معالجة طلبات الطلاب', 'استلام الطلبات ومعالجتها والرد عليها.'),
+  d('students', 'services', 'MANAGE', 'إدارة خدمات الشؤون', 'إضافة خدمات الشؤون وتفعيلها وإيقافها.'),
+  d('students', 'staff', 'MANAGE', 'إدارة موظفي الشؤون', 'توزيع المهام على موظفي الشؤون ومتابعتهم.'),
+
+  // --- النتائج والدرجات ---
+  d('results', 'grades', 'VIEW', 'عرض الدرجات', 'استعراض نتائج الطلاب ودرجاتهم.', { sensitive: true }),
+  d('results', 'grades', 'CREATE', 'إدخال الدرجات', 'إدخال درجات المقررات.', { sensitive: true }),
+  d('results', 'grades', 'APPROVE', 'اعتماد الدرجات', 'اعتماد النتائج وإعلانها.', { sensitive: true }),
+  d('results', 'grades', 'EXPORT', 'تصدير الدرجات', 'تصدير كشوف الدرجات.', { sensitive: true }),
+  d('results', 'scales', 'MANAGE', 'إدارة سلالم الدرجات', 'ضبط سلالم الدرجات والتقديرات.', { sensitive: true }),
+
+  // --- الإعدادات ---
+  d('settings', 'university', 'VIEW', 'عرض إعدادات النظام', 'استعراض بيانات الجامعة وقواعد التسجيل.'),
+  d('settings', 'university', 'UPDATE', 'تعديل إعدادات النظام', 'تعديل بيانات الجامعة وقواعد التسجيل العامة.', { sensitive: true }),
+  d('settings', 'academic', 'VIEW', 'عرض الإعدادات الأكاديمية', 'استعراض قيم الإعدادات الأكاديمية وتاريخها.'),
+  d('settings', 'academic', 'CREATE', 'اقتراح تعديل إعداد أكاديمي', 'رفع اقتراح لتعديل إعداد أكاديمي.'),
+  d('settings', 'academic', 'APPROVE', 'اعتماد الإعدادات الأكاديمية', 'اعتماد اقتراحات الإعدادات الأكاديمية أو رفضها أو إحالتها.', { sensitive: true }),
+  d('settings', 'security', 'MANAGE', 'إدارة الأمان', 'إدارة المصادقة الثنائية وإعدادات الأمان.', { sensitive: true }),
+
+  // --- الموقع الإلكتروني ---
+  d('site', 'content', 'MANAGE', 'إدارة محتوى الموقع', 'تحرير الأخبار والصفحات وسلايدر الرئيسية.'),
+  d('site', 'media', 'MANAGE', 'إدارة وسائط الموقع', 'رفع الصور والملفات وإدارتها.'),
+
+  // --- المتابعة والرقابة ---
+  d('oversight', 'audit', 'VIEW', 'عرض سجل التدقيق العام', 'استعراض سجل تدقيق النظام كاملاً.', { sensitive: true }),
+  d('oversight', 'reports', 'VIEW', 'عرض التقارير والإحصائيات', 'استعراض تقارير النظام وإحصاءاته.'),
+  d('oversight', 'reports', 'EXPORT', 'تصدير التقارير', 'تصدير التقارير إلى ملفات.'),
+  d('oversight', 'support', 'MANAGE', 'إدارة الدعم والتذاكر', 'الرد على تذاكر الدعم ومتابعتها.'),
+];
+
+const keysOf = (...prefixes: string[]) => PERMISSIONS.filter((p) => prefixes.some((x) => p.key === x || p.key.startsWith(`${x}.`))).map((p) => p.key);
+
+// التقابل الابتدائي بين أدوار الدخول الحالية والأدوار الوظيفية النظامية. يُنشأ مرة واحدة فقط عند أول تشغيل،
+// ولا يُستبدل لاحقاً حتى لا نمسح تعديلات المدير. مدير النظام يملك كل الصلاحيات دائماً (محسوب ديناميكياً).
+// ملاحظة: سلوك الصفحات غير المُرحَّلة ما زال يحكمه دور الدخول القديم، فتعديل هذه المجموعات لا يغيّره بعد.
+export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: string; description: string; keys: string[] | 'ALL' }> = [
+  { legacy: 'SYSTEM_ADMIN', code: 'SYSTEM_ADMIN', nameAr: 'مدير النظام', description: 'يملك كل الصلاحيات المسجّلة في النظام، وأي صلاحية جديدة تصله تلقائياً.', keys: 'ALL' },
+  { legacy: 'REGISTRAR', code: 'REGISTRAR', nameAr: 'مسجّل', description: 'متابعة التسجيل والطلاب والهيكل الأكاديمي، واطلاع على الإدارة الأكاديمية.', keys: [
+    ...keysOf('registration.periods.view', 'registration.enrollments.view', 'registration.monitor', 'students', 'academic.structure.view', 'academic.courses.view', 'academic.study_plans.view', 'settings.academic.view', 'settings.university.view', 'oversight.reports'), 'results.grades.view',
+  ] },
+  { legacy: 'ACADEMIC_AFFAIRS', code: 'ACADEMIC_AFFAIRS', nameAr: 'الشؤون العلمية والأكاديمية', description: 'اقتراح الإعدادات الأكاديمية واعتمادها ومتابعة التسجيل الأكاديمي.', keys: [
+    ...keysOf('academic', 'registration.periods', 'registration.enrollments.view', 'registration.monitor', 'settings.academic', 'settings.university.view', 'oversight.reports', 'oversight.audit'),
+  ] },
+  { legacy: 'ADVISOR', code: 'ADVISOR', nameAr: 'مرشد أكاديمي', description: 'اعتماد تسجيلات الطلاب المرشَدين ومتابعتهم.', keys: ['registration.enrollments.approve', 'registration.enrollments.view', 'students.records.view'] },
+  { legacy: 'STUDENT', code: 'STUDENT', nameAr: 'طالب', description: 'التسجيل لمقرراته وعرض نتائجه وطلب خدمات الشؤون.', keys: ['registration.enrollments.create'] },
+  { legacy: 'AFFAIRS_STAFF', code: 'AFFAIRS_STAFF', nameAr: 'موظف شؤون طلاب', description: 'معالجة طلبات الطلاب ضمن الخدمات المسندة إليه.', keys: ['students.requests.view', 'students.requests.update', 'students.records.view'] },
+  { legacy: 'SITE_EDITOR', code: 'SITE_EDITOR', nameAr: 'محرر الموقع', description: 'تحرير محتوى الموقع الإلكتروني ووسائطه.', keys: ['site.content.manage', 'site.media.manage'] },
+];
+
+// دور وظيفي غير نظامي جاهز للتعديل: لمديري الوحدات الذين يديرون صلاحيات موظفيهم ضمن نطاقهم.
+export const SEEDED_ROLES = [
+  { code: 'UNIT_MANAGER', nameAr: 'مدير وحدة', description: 'يدير صلاحيات الموظفين ضمن نطاق وحدته، ولا يمنح إلا ما يملكه.', keys: ['access.roles.view', 'access.permissions.view', 'access.profile.view', 'access.assignments.manage', 'access.overrides.manage', 'access.delegations.manage'] },
+];
+
+// قواعد التعارض (فصل المهام): الجمع بين الصلاحيتين عند مستخدم واحد يحتاج مراجعة.
+export const CONFLICT_RULES: Array<{ id: string; label: string; keys: [string, string] }> = [
+  { id: 'grades-enter-approve', label: 'الجمع بين إدخال الدرجات واعتمادها', keys: ['results.grades.create', 'results.grades.approve'] },
+  { id: 'settings-propose-approve', label: 'الجمع بين اقتراح الإعدادات الأكاديمية واعتمادها', keys: ['settings.academic.create', 'settings.academic.approve'] },
+  { id: 'roles-edit-assign', label: 'الجمع بين تعديل صلاحيات الأدوار وإسنادها للمستخدمين', keys: ['access.role_permissions.update', 'access.assignments.manage'] },
+  { id: 'users-create-audit', label: 'الجمع بين إنشاء الحسابات وعرض سجل التدقيق', keys: ['users.accounts.create', 'oversight.audit.view'] },
+];

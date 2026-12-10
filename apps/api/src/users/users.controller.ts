@@ -21,6 +21,9 @@ import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 
 import { Roles } from '../auth/decorators/roles.decorator.js';
 
+import { AccessControlService } from '../access-control/access-control.service.js';
+import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
+
 interface AuthenticatedUser {
   id: string;
   email: string;
@@ -36,14 +39,18 @@ interface AuthenticatedRequest
 @UseGuards(
   JwtGuard,
   RolesGuard,
+  PermissionGuard,
 )
 @Roles('SYSTEM_ADMIN')
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
+    private readonly access: AccessControlService,
   ) { }
 
+  // صفحة المستخدمين مُرحَّلة لنظام الصلاحيات (مثال حي): يدخلها من يملك الصلاحية بأي دور أو تفويض، ومدير النظام دائماً.
   @Get()
+  @RequirePermission('users.accounts.view')
   findAll(
     @Query('search')
     search?: string,
@@ -62,14 +69,17 @@ export class UsersController {
   }
 
   @Post()
-  createStaffUser(
+  @RequirePermission('users.accounts.create')
+  async createStaffUser(
     @Req() request: AuthenticatedRequest,
     @Body() body: CreateStaffUserDto,
   ) {
+    await this.access.assertCanTouchUser(request.user, undefined, body.roleCode);
     return this.usersService.createStaffUser(body, request.user.id);
   }
 
   @Get('roles')
+  @RequirePermission('users.accounts.view')
   findRoles() {
     return this.usersService.findRoles();
   }
@@ -85,6 +95,7 @@ export class UsersController {
   }
 
   @Get(':id')
+  @RequirePermission('users.accounts.view')
   findById(
     @Param('id')
     id: string,
@@ -95,7 +106,8 @@ export class UsersController {
   }
 
   @Patch(':id/status')
-  updateStatus(
+  @RequirePermission('users.accounts.update')
+  async updateStatus(
     @Req()
     request: AuthenticatedRequest,
 
@@ -112,6 +124,7 @@ export class UsersController {
       | 'DISABLED';
     },
   ) {
+    await this.access.assertCanTouchUser(request.user, id);
     return this.usersService.updateStatus(
       id,
       body.status,
@@ -120,7 +133,8 @@ export class UsersController {
   }
 
   @Patch(':id/role')
-  updateRole(
+  @RequirePermission('users.accounts.update')
+  async updateRole(
     @Req()
     request: AuthenticatedRequest,
 
@@ -139,6 +153,7 @@ export class UsersController {
       | 'ACADEMIC_AFFAIRS';
     },
   ) {
+    await this.access.assertCanTouchUser(request.user, id, body.roleCode);
     return this.usersService.updateRole(
       id,
       body.roleCode,
