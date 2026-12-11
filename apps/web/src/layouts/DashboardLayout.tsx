@@ -110,6 +110,7 @@ interface NavigationItem {
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
+  { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/audit-logs'] },
@@ -117,7 +118,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
