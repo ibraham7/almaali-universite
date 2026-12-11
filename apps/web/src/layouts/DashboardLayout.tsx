@@ -33,6 +33,7 @@ import {
 
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import { accessApi } from '../api/access';
 import { accountApi, AVATAR_CHANGED } from '../api/account';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
@@ -101,6 +102,8 @@ interface NavigationItem {
   path: string;
   icon: ReactNode;
   roles: string[];
+  // إن وُجدت: لا يظهر البند إلا لمن يملك واحدة منها على الأقل (مدير النظام يرى الكل).
+  perms?: string[];
 }
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
@@ -346,48 +349,56 @@ const navigationItems: NavigationItem[] = [
     path: '/exams/schedule',
     icon: <EventNoteRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'],
   },
   {
     label: 'تقارير النتائج',
     path: '/exams/reports',
     icon: <AssessmentRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.reports.view'],
   },
   {
     label: 'كشف درجات طالب',
     path: '/exams/transcript',
     icon: <ReceiptLongRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.reports.view'],
   },
   {
     label: 'المراقبون',
     path: '/exams/invigilation',
     icon: <SupervisorAccountRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.invigilation.manage'],
   },
   {
     label: 'مراقبتي',
     path: '/exams/exam-day',
     icon: <FactCheckRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.exam_day.update', 'results.invigilation.manage'],
   },
   {
     label: 'أهلية الامتحانات',
     path: '/exams/eligibility',
     icon: <HowToRegRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'],
   },
   {
     label: 'تظلّمات الطلاب',
     path: '/exams/appeals',
     icon: <GavelRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.appeals.view', 'results.appeals.approve'],
   },
   {
     label: 'كشوف العلامات',
     path: '/exams/grades',
     icon: <FactCheckRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    perms: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage', 'results.exam_types.manage'],
   },
   {
     label: 'لوحة الموقع',
@@ -525,6 +536,14 @@ export default function DashboardLayout() {
   // موظف شؤون الطلاب: قائمته بنود الشؤون فقط (بلا بنود المسجّل أو الأكاديمية أو إدارة النظام)، بلا مجموعات.
   const staffOnly = isAffairsOnly(user);
 
+  // صلاحيات المستخدم الفعلية (لإخفاء البنود التي لا يملك صلاحيتها). null = قيد التحميل.
+  const [myPerms, setMyPerms] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    accessApi.me().then((p) => { if (alive) setMyPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); }).catch(() => { if (alive) setMyPerms(new Set()); });
+    return () => { alive = false; };
+  }, []);
+
   const visibleItems =
     useMemo(
       () =>
@@ -532,9 +551,9 @@ export default function DashboardLayout() {
           (item) =>
             item.roles.includes(
               userRole,
-            ) && (!staffOnly || item.path.startsWith('/affairs')) && (item.path !== '/affairs' || canSeeAffairs(user)),
+            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs')) && (item.path !== '/affairs' || canSeeAffairs(user)),
         ),
-      [userRole, staffOnly, user],
+      [userRole, staffOnly, user, myPerms],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
