@@ -1,0 +1,99 @@
+import { useEffect, useState } from 'react';
+import { Alert, Box, Button, Chip, MenuItem, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
+import { PageHeader, Panel } from '../../components/dashboard/DashboardKit';
+import { TONES, universityColors } from '../../theme/theme';
+import { accessError } from '../../api/access';
+import { examsApi, STANDING_LABELS, type CourseStat, type SemesterOption, type StandingRow } from '../../api/exams';
+
+const fmt = (n: number | null) => (n == null ? '—' : n.toFixed(2));
+
+function downloadCsv(name: string, rows: Array<Array<string | number | null>>) {
+  const esc = (v: string | number | null) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${rows.map((r) => r.map(esc).join(',')).join('\n')}`], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+export default function ExamReportsPage() {
+  const [semesters, setSemesters] = useState<SemesterOption[]>([]);
+  const [semesterId, setSemesterId] = useState('');
+  const [tab, setTab] = useState(0);
+  const [stats, setStats] = useState<CourseStat[]>([]);
+  const [standing, setStanding] = useState<{ thresholdsSet: boolean; rows: StandingRow[] } | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { examsApi.semesters().then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
+  useEffect(() => {
+    if (!semesterId) return;
+    let alive = true;
+    examsApi.reportStats(semesterId).then((d) => { if (alive) { setStats(d.rows); setErr(''); } }).catch((e) => { if (alive) setErr(accessError(e)); });
+    examsApi.reportStanding(semesterId).then((d) => { if (alive) setStanding(d); }).catch(() => { if (alive) setStanding(null); });
+    return () => { alive = false; };
+  }, [semesterId]);
+  const dist = (d: Record<string, number>) => Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(' | ') || '—';
+  return (
+    <Box>
+      <PageHeader icon={<AssessmentRoundedIcon />} tone="navy">
+        <Box><Typography variant="h5">تقارير النتائج</Typography><Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>إحصائيات المقررات والوضع الأكاديمي للطلاب (من النتائج المنشورة فقط).</Typography></Box>
+      </PageHeader>
+      <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+        <TextField select size="small" label="الفصل" value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 260 }}>
+          {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+        </TextField>
+        <Button variant="outlined" startIcon={<DownloadRoundedIcon />} disabled={!semesterId}
+          onClick={() => tab === 0
+            ? downloadCsv('course-stats.csv', [['الرمز', 'المقرر', 'المسجلون', 'المنشور', 'الناجحون', 'نسبة النجاح %', 'المتوسط', 'الأدنى', 'الأعلى'], ...stats.map((r) => [r.code, r.name, r.enrolled, r.published, r.passed, r.passRate, r.average, r.min, r.max])])
+            : downloadCsv('standing.csv', [['الرقم الجامعي', 'الاسم', 'معدل الفصل', 'المعدل التراكمي', 'ساعات الفصل', 'الساعات المنجزة', 'الوضع'], ...(standing?.rows ?? []).map((r) => [r.universityId, r.name, r.semesterGpa, r.cumGpa, r.semesterCredits, r.earnedCredits, STANDING_LABELS[r.standing]])])}>
+          تصدير CSV
+        </Button>
+      </Box>
+      {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ mb: 2 }}><Tab label="إحصائيات المقررات" /><Tab label="الوضع الأكاديمي" /></Tabs>
+      {tab === 0 && (
+        <Panel title="المقررات">
+          <Box sx={{ overflowX: 'auto' }}>
+            <Table size="small">
+              <TableHead><TableRow><TableCell>المقرر</TableCell><TableCell>المسجلون</TableCell><TableCell>المنشور</TableCell><TableCell>الناجحون</TableCell><TableCell>نسبة النجاح</TableCell><TableCell>المتوسط</TableCell><TableCell>أدنى/أعلى</TableCell><TableCell>التوزيع</TableCell></TableRow></TableHead>
+              <TableBody>
+                {stats.map((r) => (
+                  <TableRow key={r.courseId}>
+                    <TableCell>{r.name} <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({r.code})</Typography></TableCell>
+                    <TableCell>{r.enrolled}</TableCell><TableCell>{r.published}</TableCell><TableCell>{r.passed}</TableCell>
+                    <TableCell>{r.passRate == null ? '—' : `${r.passRate}%`}</TableCell><TableCell>{fmt(r.average)}</TableCell>
+                    <TableCell>{r.min ?? '—'} / {r.max ?? '—'}</TableCell><TableCell sx={{ fontSize: 12 }}>{dist(r.distribution)}</TableCell>
+                  </TableRow>
+                ))}
+                {stats.length === 0 && <TableRow><TableCell colSpan={8} sx={{ color: universityColors.textSecondary }}>لا بيانات لهذا الفصل.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </Box>
+        </Panel>
+      )}
+      {tab === 1 && (
+        <Box>
+          {standing && !standing.thresholdsSet && <Alert severity="info" sx={{ mb: 2 }}>حدود المعدل (الإنذار والمقبول) لم تُدخَل بعد في الإعدادات الأكاديمية، لذلك يظهر المعدل بلا تصنيف للوضع.</Alert>}
+          <Panel title="طلاب الفصل">
+            <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small">
+                <TableHead><TableRow><TableCell>الرقم الجامعي</TableCell><TableCell>الاسم</TableCell><TableCell>معدل الفصل</TableCell><TableCell>التراكمي</TableCell><TableCell>الساعات المنجزة</TableCell><TableCell>الوضع</TableCell></TableRow></TableHead>
+                <TableBody>
+                  {(standing?.rows ?? []).map((r) => {
+                    const tone = r.standing === 'GOOD' ? TONES.green : r.standing === 'PROBATION' || r.standing === 'REVIEW' ? TONES.red : TONES.blue;
+                    return (
+                      <TableRow key={r.studentId}>
+                        <TableCell>{r.universityId}</TableCell><TableCell>{r.name}</TableCell><TableCell>{fmt(r.semesterGpa)}</TableCell><TableCell>{fmt(r.cumGpa)}</TableCell><TableCell>{r.earnedCredits}</TableCell>
+                        <TableCell><Chip size="small" label={STANDING_LABELS[r.standing]} sx={{ fontWeight: 700, bgcolor: tone.soft, color: tone.main }} />{r.probationStreak > 0 && <Typography component="span" sx={{ fontSize: 11, mr: 1 }}> ({r.probationStreak} فصل إنذار متتالٍ)</Typography>}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {(standing?.rows.length ?? 0) === 0 && <TableRow><TableCell colSpan={6} sx={{ color: universityColors.textSecondary }}>لا نتائج منشورة لهذا الفصل.</TableCell></TableRow>}
+                </TableBody>
+              </Table>
+            </Box>
+          </Panel>
+          <Typography sx={{ mt: 1, fontSize: 12, color: universityColors.textSecondary }}>التصنيف للمعلومة فقط؛ لا يُتخذ أي إجراء (إنذار/فصل) تلقائياً — القرار يدوي.</Typography>
+        </Box>
+      )}
+    </Box>
+  );
+}

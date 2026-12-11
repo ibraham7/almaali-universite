@@ -63,6 +63,19 @@ const RegistrationMonitorPage = lazy(() => import('./pages/supervisor/Registrati
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
+const ExamGradesPage = lazy(() => import('./pages/exams/ExamGradesPage'));
+const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
+const ExamEligibilityPage = lazy(() => import('./pages/exams/ExamEligibilityPage'));
+const ExamReportsPage = lazy(() => import('./pages/exams/ExamReportsPage'));
+const StaffTranscriptPage = lazy(() => import('./pages/exams/TranscriptPages'));
+const StudentTranscriptPage = lazy(() => import('./pages/exams/TranscriptPages').then((m) => ({ default: m.StudentTranscriptPage })));
+const StudentExamCardPage = lazy(() => import('./pages/exams/StudentExamCardPage'));
+const ExamSchedulePage = lazy(() => import('./pages/exams/ExamSchedulePage'));
+const ExamInvigilationPage = lazy(() => import('./pages/exams/ExamInvigilationPage'));
+const ExamDayRoomPage = lazy(() => import('./pages/exams/ExamDayPage'));
+const ExamDayMinePage = lazy(() => import('./pages/exams/ExamDayPage').then((m) => ({ default: m.ExamDayMinePage })));
+const ExamAppealsPage = lazy(() => import('./pages/exams/ExamAppealsPage'));
+const StudentAppealsPage = lazy(() => import('./pages/exams/StudentAppealsPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
 
 function DashboardHome() {
@@ -119,8 +132,26 @@ function App() {
           </Route>
         </Route>
 
+        <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/exams/grades" element={<ExamGradesPage />} />
+            <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
+            <Route path="/exams/appeals" element={<ExamAppealsPage />} />
+            <Route path="/exams/schedule" element={<ExamSchedulePage />} />
+            <Route path="/exams/invigilation" element={<ExamInvigilationPage />} />
+            <Route path="/exams/reports" element={<ExamReportsPage />} />
+            <Route path="/exams/transcript" element={<StaffTranscriptPage />} />
+            <Route path="/exams/exam-day" element={<ExamDayMinePage />} />
+            <Route path="/exams/exam-day/:sessionId/:classroomId" element={<ExamDayRoomPage />} />
+            <Route path="/exams/eligibility" element={<ExamEligibilityPage />} />
+          </Route>
+        </Route>
+
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/student/appeals" element={<StudentAppealsPage />} />
+            <Route path="/student/transcript" element={<StudentTranscriptPage />} />
+            <Route path="/student/exam-card" element={<StudentExamCardPage />} />
             <Route
               path="/student/registration"
               element={<StudentRegistrationPage />}
