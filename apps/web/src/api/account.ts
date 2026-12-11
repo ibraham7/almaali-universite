@@ -2,15 +2,20 @@ import { apiClient } from './client';
 
 export interface AccountContact { phone: string | null; recoveryEmail: string | null; hasAvatar: boolean }
 
+export const AVATAR_CHANGED = 'almaali:avatar-changed';
+const notifyAvatar = () => window.dispatchEvent(new Event(AVATAR_CHANGED));
+
 export const accountApi = {
   me: async () => (await apiClient.get<AccountContact>('/account/me')).data,
   update: async (body: { phone?: string | null; recoveryEmail?: string | null }) => (await apiClient.patch<AccountContact>('/account/me', body)).data,
   setAvatar: async (file: Blob) => {
     const form = new FormData();
     form.append('file', file, 'avatar.jpg');
-    return (await apiClient.put<{ hasAvatar: boolean }>('/account/me/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
+    const res = (await apiClient.put<{ hasAvatar: boolean }>('/account/me/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
+    notifyAvatar();
+    return res;
   },
-  removeAvatar: async () => (await apiClient.delete('/account/me/avatar')).data,
+  removeAvatar: async () => { const res = (await apiClient.delete('/account/me/avatar')).data; notifyAvatar(); return res; },
   avatarBlob: async () => (await apiClient.get<Blob>('/account/me/avatar', { responseType: 'blob' })).data,
 };
 

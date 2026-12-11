@@ -33,6 +33,7 @@ import {
 
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import { accountApi, AVATAR_CHANGED } from '../api/account';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
@@ -537,6 +538,22 @@ export default function DashboardLayout() {
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
+  const [headerPhoto, setHeaderPhoto] = useState('');
+  useEffect(() => {
+    let alive = true;
+    let current = '';
+    const load = () => {
+      accountApi.me().then((c) => (c.hasAvatar ? accountApi.avatarBlob() : null)).then((b) => {
+        if (!alive) return;
+        if (current) URL.revokeObjectURL(current);
+        current = b ? URL.createObjectURL(b) : '';
+        setHeaderPhoto(current);
+      }).catch(() => undefined);
+    };
+    load();
+    window.addEventListener(AVATAR_CHANGED, load);
+    return () => { alive = false; window.removeEventListener(AVATAR_CHANGED, load); if (current) URL.revokeObjectURL(current); };
+  }, []);
   const [canManageAffairs, setCanManageAffairs] = useState(userRole === 'SYSTEM_ADMIN');
   const [isAffairsMember, setIsAffairsMember] = useState(userRole !== 'REGISTRAR');
   useEffect(() => {
@@ -1092,6 +1109,7 @@ export default function DashboardLayout() {
               }}
             >
               <Avatar
+                src={headerPhoto || undefined}
                 sx={{
                   width: 37,
 
