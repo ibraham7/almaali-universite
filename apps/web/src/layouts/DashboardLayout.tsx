@@ -119,6 +119,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/academic-status', '/student/transcript'] },
   { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
+  { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
@@ -131,11 +132,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 // لون مميّز لكل مجموعة: عناصر المجموعة الواحدة مترابطة ببطاقة بلونها، والمجموعات متباينة فيما بينها.
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
-  study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
+  advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
   students: '#5B9BF0', academic: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
-  study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
+  advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
   students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
@@ -753,7 +754,7 @@ export default function DashboardLayout() {
             .filter((item): item is NavigationItem => Boolean(item));
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
-          if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
+          if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1.75, p: 0.75, borderRadius: '16px', border: `1px solid ${alpha(NAV_GROUP_ACCENT.system, 0.4)}`, borderInlineStart: `4px solid ${NAV_GROUP_ACCENT.system}`, bgcolor: alpha(NAV_GROUP_ACCENT.system, 0.07) }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? hasActive;
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
