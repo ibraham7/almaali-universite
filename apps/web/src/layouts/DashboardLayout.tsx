@@ -188,7 +188,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'كشف الدرجات',
+    label: 'ملفي الشخصي والدراسي',
     path: '/student/transcript',
     icon: <ReceiptLongRoundedIcon />,
     roles: ['STUDENT'],
@@ -360,7 +360,7 @@ const navigationItems: NavigationItem[] = [
     perms: ['results.reports.view'],
   },
   {
-    label: 'كشف درجات طالب',
+    label: 'ملف الطالب',
     path: '/exams/transcript',
     icon: <ReceiptLongRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
