@@ -35,6 +35,7 @@ import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import { accessApi } from '../api/access';
+import { alpha } from '@mui/material/styles';
 import { accountApi, AVATAR_CHANGED } from '../api/account';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
@@ -111,6 +112,9 @@ const COMMON_BOTTOM = ['/security', '/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
+  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/academic-status', '/student/transcript'] },
+  { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
+  { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
@@ -120,7 +124,13 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 ];
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
+// لون مميّز لكل مجموعة: عناصر المجموعة الواحدة مترابطة ببطاقة بلونها، والمجموعات متباينة فيما بينها.
+const NAV_GROUP_ACCENT: Record<string, string> = {
+  study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
+  students: '#5B9BF0', academic: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+};
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
+  study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
   students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
@@ -734,27 +744,33 @@ export default function DashboardLayout() {
           if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? hasActive;
+          const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
-            <Box key={group.key} sx={{ mt: 2 }}>
+            <Box
+              key={group.key}
+              sx={{
+                mt: 1.75, borderRadius: '16px', overflow: 'hidden',
+                border: `1px solid ${alpha(accent, open || hasActive ? 0.45 : 0.22)}`,
+                borderInlineStart: `4px solid ${accent}`,
+                bgcolor: open || hasActive ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)',
+              }}
+            >
               <ListItemButton
                 onClick={() => setGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
                 sx={{
-                  minHeight: 44,
-                  mb: 0.5,
-                  px: NAV_ROW_PX,
-                  borderRadius: '12px',
-                  bgcolor: open ? 'rgba(255,255,255,0.05)' : 'transparent',
-                  color: hasActive ? universityColors.gold : '#FFFFFF',
-                  '&:hover': { bgcolor: NAV_HOVER_BG },
+                  minHeight: 48, px: NAV_ROW_PX, borderRadius: 0,
+                  bgcolor: open ? alpha(accent, 0.16) : 'transparent',
+                  color: '#FFFFFF',
+                  '&:hover': { bgcolor: alpha(accent, 0.2) },
                 }}
               >
-                <ListItemIcon sx={navIconSx(22, hasActive ? universityColors.gold : 'rgba(255,255,255,0.8)')}>{NAV_GROUP_ICON[group.key]}</ListItemIcon>
-                <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2 } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{NAV_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <Box>{items.map(renderItem)}</Box>
+                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{items.map((it) => renderItem(it))}</Box>
               </Collapse>
             </Box>
           );
