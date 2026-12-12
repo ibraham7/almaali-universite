@@ -663,9 +663,9 @@ export default function DashboardLayout() {
     });
   }
 
-  // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
+// كل المجموعات مسكّرة افتراضيًا بكل الحسابات، والمستخدم يفتح ما يحتاجه (اختياره يغلب الافتراضي).
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
-  // مجموعات أقسام شؤون الطلاب مسكّرة افتراضيًا ما عدا مجموعة القسم الحالي (اختيار المستخدم يغلب).
+// نفس القاعدة لمجموعات أقسام شؤون الطلاب.
   const [affairsGroupToggles, setAffairsGroupToggles] = useState<Record<string, boolean>>({});
 
   // أقسام وحدة شؤون الطلاب: «الرئيسية» ثم المجموعات الأربع. nested = داخل بند «شؤون الطلاب» (مدير النظام والمسجّل)، وإلا في أعلى القائمة (موظف الشؤون).
@@ -695,7 +695,7 @@ export default function DashboardLayout() {
           const items = group.ids.map((id) => sections.find((section) => section.id === id)).filter((section): section is { id: string; label: string } => Boolean(section));
           if (!items.length) return null;
           const hasActive = onPath && items.some((section) => section.id === currentSection);
-          const open = affairsGroupToggles[group.key] ?? hasActive;
+          const open = affairsGroupToggles[group.key] ?? false;
           const accent = AFFAIRS_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
             <Box
@@ -756,7 +756,7 @@ export default function DashboardLayout() {
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1.75, p: 0.75, borderRadius: '16px', border: `1px solid ${alpha(NAV_GROUP_ACCENT.system, 0.4)}`, borderInlineStart: `4px solid ${NAV_GROUP_ACCENT.system}`, bgcolor: alpha(NAV_GROUP_ACCENT.system, 0.07) }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
-          const open = groupToggles[group.key] ?? hasActive;
+          const open = groupToggles[group.key] ?? false;
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
             <Box
