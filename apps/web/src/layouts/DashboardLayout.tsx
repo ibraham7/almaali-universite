@@ -2,6 +2,7 @@ import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -17,7 +18,9 @@ import {
   Avatar,
   Box,
   Collapse,
+  ButtonBase,
   Divider,
+  Popover,
   Drawer,
   IconButton,
   List,
@@ -25,16 +28,19 @@ import {
   ListItemIcon,
   ListItemText,
   Toolbar,
-  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
 
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import { accessApi } from '../api/access';
-import { accountApi, AVATAR_CHANGED } from '../api/account';
+import { alpha } from '@mui/material/styles';
+import { accountApi, AVATAR_CHANGED, squareAvatar } from '../api/account';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
@@ -106,8 +112,13 @@ interface NavigationItem {
   perms?: string[];
 }
 
+const COMMON_BOTTOM = ['/account'];
+
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
+  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/academic-status', '/student/transcript'] },
+  { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
+  { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
@@ -117,7 +128,13 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 ];
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
+// لون مميّز لكل مجموعة: عناصر المجموعة الواحدة مترابطة ببطاقة بلونها، والمجموعات متباينة فيما بينها.
+const NAV_GROUP_ACCENT: Record<string, string> = {
+  study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
+  students: '#5B9BF0', academic: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+};
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
+  study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
   students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
@@ -559,6 +576,10 @@ export default function DashboardLayout() {
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
   const [headerPhoto, setHeaderPhoto] = useState('');
+  const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const photoInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     let alive = true;
     let current = '';
@@ -696,21 +717,25 @@ export default function DashboardLayout() {
     );
   }
 
+  // البنود المشتركة بين كل الحسابات بترتيب ثابت: الرئيسية أولاً، وحسابي (إعدادات الحساب) في آخر القائمة.
+  const commonBottom = COMMON_BOTTOM.map((path) => visibleItems.find((item) => item.path === path)).filter((item): item is NavigationItem => Boolean(item));
+  const commonTop = visibleItems.find((item) => item.path === '/dashboard');
+
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
     if (staffOnly) {
-      const account = visibleItems.find((item) => item.path === '/account');
       return (
         <>
           {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
-          {account && <Box sx={{ mt: 1 }}>{renderItem(account)}</Box>}
+          {commonBottom.length > 0 && <Box sx={{ mt: 1 }}>{commonBottom.map(renderItem)}</Box>}
         </>
       );
     }
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
-    const loose = visibleItems.filter((item) => !grouped.has(item.path));
+    const loose = visibleItems.filter((item) => !grouped.has(item.path) && item.path !== '/dashboard' && !COMMON_BOTTOM.includes(item.path));
     return (
       <>
+        {commonTop && renderItem(commonTop)}
         {loose.map(renderItem)}
         {NAV_GROUPS.map((group) => {
           const items = group.paths
@@ -721,31 +746,38 @@ export default function DashboardLayout() {
           if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? hasActive;
+          const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
-            <Box key={group.key} sx={{ mt: 2 }}>
+            <Box
+              key={group.key}
+              sx={{
+                mt: 1.75, borderRadius: '16px', overflow: 'hidden',
+                border: `1px solid ${alpha(accent, open || hasActive ? 0.45 : 0.22)}`,
+                borderInlineStart: `4px solid ${accent}`,
+                bgcolor: open || hasActive ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)',
+              }}
+            >
               <ListItemButton
                 onClick={() => setGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
                 sx={{
-                  minHeight: 44,
-                  mb: 0.5,
-                  px: NAV_ROW_PX,
-                  borderRadius: '12px',
-                  bgcolor: open ? 'rgba(255,255,255,0.05)' : 'transparent',
-                  color: hasActive ? universityColors.gold : '#FFFFFF',
-                  '&:hover': { bgcolor: NAV_HOVER_BG },
+                  minHeight: 48, px: NAV_ROW_PX, borderRadius: 0,
+                  bgcolor: open ? alpha(accent, 0.16) : 'transparent',
+                  color: '#FFFFFF',
+                  '&:hover': { bgcolor: alpha(accent, 0.2) },
                 }}
               >
-                <ListItemIcon sx={navIconSx(22, hasActive ? universityColors.gold : 'rgba(255,255,255,0.8)')}>{NAV_GROUP_ICON[group.key]}</ListItemIcon>
-                <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2 } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{NAV_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <Box>{items.map(renderItem)}</Box>
+                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{items.map((it) => renderItem(it))}</Box>
               </Collapse>
             </Box>
           );
         })}
+        {commonBottom.length > 0 && <Box sx={{ mt: 2 }}>{commonBottom.map(renderItem)}</Box>}
       </>
     );
   }
@@ -1084,28 +1116,6 @@ export default function DashboardLayout() {
 
             {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR', 'ACADEMIC_AFFAIRS'].includes(userRole) && <NotificationsBell role={userRole} />}
 
-            <Tooltip title="تسجيل الخروج">
-              <IconButton
-                aria-label="تسجيل الخروج"
-                onClick={handleLogout}
-                sx={{
-                  width: 40,
-
-                  height: 40,
-
-                  color:
-                    universityColors.navy,
-
-                  bgcolor:
-                    'transparent',
-
-                  '&:hover': { bgcolor: universityColors.softBlue },
-                }}
-              >
-                <LogoutRoundedIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-
             <Divider
               orientation="vertical"
               flexItem
@@ -1122,76 +1132,74 @@ export default function DashboardLayout() {
               }}
             />
 
-            <Box
-              sx={{
-                display: {
-                  xs: 'none',
-
-                  sm: 'flex',
-                },
-
-                alignItems:
-                  'center',
-
-                gap: 1.1,
-              }}
+            <ButtonBase
+              onClick={(e) => setAccountAnchor(e.currentTarget)}
+              aria-label="قائمة الحساب"
+              aria-haspopup="dialog"
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.1, borderRadius: '12px', px: 0.75, py: 0.5, textAlign: 'right', '&:hover': { bgcolor: universityColors.blueSoft } }}
             >
-              <Avatar
-                src={headerPhoto || undefined}
-                sx={{
-                  width: 37,
-
-                  height: 37,
-
-                  bgcolor:
-                    universityColors.navy,
-
-                  fontSize: 14,
-
-                  fontWeight: 700,
-                }}
-              >
-                {user?.email
-                  ?.charAt(0)
-                  .toUpperCase() ??
-                  'U'}
+              <Avatar src={headerPhoto || undefined} sx={{ width: 37, height: 37, bgcolor: universityColors.navy, fontSize: 14, fontWeight: 700 }}>
+                {user?.email?.charAt(0).toUpperCase() ?? 'U'}
               </Avatar>
-
-              <Box>
-                <Typography
-                  noWrap
-                  sx={{
-                    maxWidth: 180,
-
-                    fontSize:
-                      12.5,
-
-                    fontWeight:
-                      600,
-
-                    color:
-                      universityColors.text,
-                  }}
-                >
-                  {user?.email ??
-                    'المستخدم'}
-                </Typography>
-
-                <Typography
-                  sx={{
-                    fontSize:
-                      10.5,
-
-                    color:
-                      universityColors.textSecondary,
-                  }}
-                >
-                  {getRoleLabel(
-                    user?.role,
-                  )}
-                </Typography>
+              <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                <Typography noWrap sx={{ maxWidth: 180, fontSize: 12.5, fontWeight: 600, color: universityColors.text }}>{user?.email ?? 'المستخدم'}</Typography>
+                <Typography sx={{ fontSize: 10.5, color: universityColors.textSecondary }}>{getRoleLabel(user?.role)}</Typography>
               </Box>
-            </Box>
+            </ButtonBase>
+            <Popover
+              open={Boolean(accountAnchor)}
+              anchorEl={accountAnchor}
+              onClose={() => setAccountAnchor(null)}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+              slotProps={{ paper: { sx: { mt: 1, width: 340, maxWidth: 'calc(100vw - 24px)', borderRadius: '24px', p: 1.5, bgcolor: '#F1F5FA', boxShadow: '0 12px 40px rgba(5,39,70,0.25)' } } }}
+            >
+              <Box dir="rtl">
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <IconButton size="small" aria-label="إغلاق" onClick={() => setAccountAnchor(null)}><CloseRoundedIcon /></IconButton>
+                </Box>
+                <Box sx={{ bgcolor: '#FFFFFF', borderRadius: '18px', p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ position: 'relative', flexShrink: 0 }}>
+                    <Avatar src={headerPhoto || undefined} sx={{ width: 68, height: 68, bgcolor: universityColors.navy, fontSize: 26, fontWeight: 700 }}>{user?.email?.charAt(0).toUpperCase() ?? 'U'}</Avatar>
+                    <IconButton
+                      size="small" aria-label="تغيير الصورة" disabled={photoBusy} onClick={() => photoInput.current?.click()}
+                      sx={{ position: 'absolute', bottom: -4, left: -4, width: 26, height: 26, bgcolor: '#FFFFFF', border: `1px solid ${universityColors.border}`, '&:hover': { bgcolor: universityColors.blueSoft } }}
+                    ><EditRoundedIcon sx={{ fontSize: 15 }} /></IconButton>
+                    <input
+                      ref={photoInput} type="file" accept="image/*" hidden
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setPhotoBusy(true); setPhotoError('');
+                        squareAvatar(file).then((b) => accountApi.setAvatar(b)).catch(() => setPhotoError('تعذّر رفع الصورة. تأكد أنها صورة صالحة.')).finally(() => setPhotoBusy(false));
+                      }}
+                    />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{getRoleLabel(user?.role)}</Typography>
+                    <Typography noWrap dir="ltr" sx={{ fontSize: 13, color: universityColors.textSecondary, textAlign: 'right' }}>{user?.email}</Typography>
+                  </Box>
+                </Box>
+                {photoError && <Typography sx={{ mt: 0.75, px: 1, fontSize: 12, color: 'error.main' }}>{photoError}</Typography>}
+                <Box sx={{ mt: 0.75, bgcolor: '#FFFFFF', borderRadius: '18px', overflow: 'hidden' }}>
+                  {[
+                    ...(userRole === 'STUDENT' ? [{ label: 'عرض الملف الشخصي', icon: <PersonRoundedIcon />, to: '/student/transcript' }] : []),
+                    { label: 'الأمان وتغيير كلمة المرور', icon: <ShieldRoundedIcon />, to: '/account?tab=security' },
+                  ].map((row) => (
+                    <ListItemButton key={row.to} onClick={() => { setAccountAnchor(null); navigate(row.to); }} sx={{ py: 1.4, px: 2.5, borderBottom: `1px solid ${universityColors.border}` }}>
+                      <ListItemIcon sx={{ minWidth: 40, color: universityColors.navy }}>{row.icon}</ListItemIcon>
+                      <ListItemText primary={row.label} />
+                    </ListItemButton>
+                  ))}
+                  <ListItemButton onClick={() => { setAccountAnchor(null); handleLogout(); }} sx={{ py: 1.4, px: 2.5 }}>
+                    <ListItemIcon sx={{ minWidth: 40, color: 'error.main' }}><LogoutRoundedIcon /></ListItemIcon>
+                    <ListItemText primary="تسجيل الخروج" sx={{ '& .MuiListItemText-primary': { color: 'error.main', fontWeight: 600 } }} />
+                  </ListItemButton>
+                </Box>
+                <Typography sx={{ mt: 1.25, mb: 0.5, textAlign: 'center', fontSize: 11, color: universityColors.textSecondary }}>جامعة المعالي الخاصة</Typography>
+              </Box>
+            </Popover>
           </Toolbar>
         </AppBar>
 
