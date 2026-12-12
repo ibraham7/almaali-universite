@@ -129,6 +129,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
 // لون مميّز لكل مجموعة: عناصر المجموعة الواحدة مترابطة ببطاقة بلونها، والمجموعات متباينة فيما بينها.
+const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
   students: '#5B9BF0', academic: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
@@ -694,19 +695,28 @@ export default function DashboardLayout() {
           if (!items.length) return null;
           const hasActive = onPath && items.some((section) => section.id === currentSection);
           const open = affairsGroupToggles[group.key] ?? true;
+          const accent = AFFAIRS_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
-            <Box key={group.key} sx={{ mt: 1 }}>
+            <Box
+              key={group.key}
+              sx={{
+                mt: 1.75, borderRadius: '16px', overflow: 'hidden',
+                border: `1px solid ${alpha(accent, open || hasActive ? 0.45 : 0.22)}`,
+                borderInlineStart: `4px solid ${accent}`,
+                bgcolor: open || hasActive ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)',
+              }}
+            >
               <ListItemButton
                 onClick={() => setAffairsGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
-                sx={{ minHeight: 40, px: NAV_ROW_PX, borderRadius: '10px', color: hasActive ? universityColors.gold : 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: NAV_HOVER_BG } }}
+                sx={{ minHeight: 48, px: NAV_ROW_PX, borderRadius: 0, bgcolor: open ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
               >
-                <ListItemIcon sx={navIconSx(19, hasActive ? universityColors.gold : 'rgba(255,255,255,0.7)')}>{AFFAIRS_GROUP_ICON[group.key]}</ListItemIcon>
-                <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: 700 } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{AFFAIRS_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <List disablePadding aria-label={group.label}>
+                <List disablePadding aria-label={group.label} sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>
                   {items.map((section) => sectionButton(section, true))}
                 </List>
               </Collapse>
