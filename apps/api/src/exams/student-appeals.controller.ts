@@ -19,6 +19,7 @@ export class StudentAppealsController {
   @Post('appeals') submit(@Body() body: { courseResultId?: string; reason?: string }, @Req() req: AuthRequest) { return this.appeals.submit(req.user.id, body ?? {}); }
   @Post('appeals/:id/withdraw') withdraw(@Param('id') id: string, @Req() req: AuthRequest) { return this.appeals.withdraw(req.user.id, id); }
 
+  @Get('profile') profile(@Req() req: AuthRequest) { return this.reports.profileMine(req.user.id); }
   @Get('transcript') transcript(@Req() req: AuthRequest) { return this.reports.transcriptMine(req.user.id); }
   @Get('exam-card') card(@Req() req: AuthRequest) { return this.eligibility.myCard(req.user.id); }
 }

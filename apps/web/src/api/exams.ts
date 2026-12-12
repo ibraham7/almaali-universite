@@ -21,6 +21,13 @@ export interface Transcript {
   cumGpa: number | null; earnedCredits: number; standing: StandingKind; probationStreak: number; generatedAt: string;
 }
 
+export interface StudentProfile {
+  personal: { name: string; englishName: string | null; universityId: string; motherName: string | null; birthPlace: string | null; dateOfBirth: string | null; gender: string | null; nationality: string | null; nationalId?: string | null; phone?: string | null; email?: string | null };
+  academic: { status: string; college: string | null; department: string | null; program: string | null; plan: string | null; admissionDate: string | null; advisor: string | null };
+  currentCourses: Array<{ code: string; name: string; credits: number; section: string; semester: string; teacher: string | null }>;
+  transcript: Transcript;
+}
+
 export interface ExamType { id: string; code: string; nameAr: string; defaultMax: number | null; sortOrder: number; isActive: boolean }
 export interface Component { id: string; nameAr: string; maxScore: number }
 export interface SemesterOption { id: string; label: string }
@@ -110,6 +117,8 @@ export const examsApi = {
   reportStanding: async (semesterId: string) => (await apiClient.get<{ semesterName: string; thresholdsSet: boolean; rows: StandingRow[] }>(`/exams/reports/standing/${semesterId}`)).data,
   reportStudents: async (q: string) => (await apiClient.get<Array<{ id: string; universityId: string; name: string }>>('/exams/reports/students', { params: { q } })).data,
   transcript: async (studentId: string) => (await apiClient.get<Transcript>(`/exams/reports/transcript/${studentId}`)).data,
+  profile: async (studentId: string) => (await apiClient.get<StudentProfile>(`/exams/reports/profile/${studentId}`)).data,
+  myProfile: async () => (await apiClient.get<StudentProfile>('/student/profile')).data,
   myTranscript: async () => (await apiClient.get<Transcript>('/student/transcript')).data,
   semesters: async () => (await apiClient.get<SemesterOption[]>('/exams/semesters')).data,
   list: async (semesterId: string) => (await apiClient.get<SheetList>('/exams/sheets', { params: { semesterId } })).data,

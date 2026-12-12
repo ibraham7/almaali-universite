@@ -26,6 +26,8 @@ export class ExamsController {
   repStanding(@Param('semesterId') id: string, @Req() req: AuthRequest) { return this.reports.standingList(req.user, id); }
   @Get('reports/students') @RequirePermission('results.reports.view')
   repStudents(@Query('q') q: string, @Req() req: AuthRequest) { return this.reports.searchStudents(req.user, q ?? ''); }
+  @Get('reports/profile/:studentId') @RequirePermission('results.reports.view')
+  repProfile(@Param('studentId') id: string, @Req() req: AuthRequest) { return this.reports.profileForStaff(req.user, id); }
   @Get('reports/transcript/:studentId') @RequirePermission('results.reports.view')
   repTranscript(@Param('studentId') id: string, @Req() req: AuthRequest) { return this.reports.transcriptForStaff(req.user, id); }
 

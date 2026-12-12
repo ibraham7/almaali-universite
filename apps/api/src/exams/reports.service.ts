@@ -105,6 +105,50 @@ export class ReportsService {
     };
   }
 
+  // الملف الشخصي والدراسي: بيانات الطالب + مقرراته الحالية + سجل دراسته. بيانات التواصل والهوية تظهر للطالب نفسه فقط.
+  private async buildProfile(studentId: string, own: boolean) {
+    const st = await this.prisma.student.findUnique({ where: { id: studentId } });
+    if (!st) throw new NotFoundException('الطالب غير موجود.');
+    const college = st.collegeId ? await this.prisma.college.findUnique({ where: { id: st.collegeId }, select: { nameAr: true } }) : null;
+    const department = st.departmentId ? await this.prisma.department.findUnique({ where: { id: st.departmentId }, select: { nameAr: true } }) : null;
+    const program = st.programId ? await this.prisma.program.findUnique({ where: { id: st.programId }, select: { nameAr: true } }) : null;
+    const plan = st.studyPlanId ? await this.prisma.studyPlan.findUnique({ where: { id: st.studyPlanId }, select: { nameAr: true } }) : null;
+    const advisor = st.advisorId ? await this.prisma.user.findUnique({ where: { id: st.advisorId }, select: { displayName: true, email: true } }) : null;
+    const transcript = await this.buildTranscript(studentId);
+    const items = await this.prisma.enrollmentItem.findMany({
+      where: { status: 'ACTIVE', enrollment: { studentId, status: { in: ['APPROVED', 'CONFIRMED'] } }, result: null },
+      select: { course: { select: { code: true, nameAr: true, credits: true } }, section: { select: { sectionNumber: true, semesterId: true, teacher: { select: { name: true } } } } },
+    });
+    const semNames = new Map((await this.prisma.semester.findMany({ where: { id: { in: [...new Set(items.map((i) => i.section.semesterId))] } }, select: { id: true, nameAr: true } })).map((x) => [x.id, x.nameAr]));
+    const name = st.fullName ?? [st.firstName, st.middleName, st.familyName].filter(Boolean).join(' ');
+    return {
+      personal: {
+        name, englishName: st.englishName, universityId: st.universityId, motherName: st.motherName, birthPlace: st.birthPlace,
+        dateOfBirth: st.dateOfBirth?.toISOString() ?? null, gender: st.gender, nationality: st.nationality,
+        ...(own ? { nationalId: st.nationalId, phone: st.phone, email: st.universityEmail } : {}),
+      },
+      academic: {
+        status: st.status, college: college?.nameAr ?? null, department: department?.nameAr ?? null, program: program?.nameAr ?? null, plan: plan?.nameAr ?? null,
+        admissionDate: st.admissionDate?.toISOString() ?? null, advisor: advisor ? (advisor.displayName ?? advisor.email) : null,
+      },
+      currentCourses: items.map((i) => ({ code: i.course.code, name: i.course.nameAr, credits: i.course.credits, section: i.section.sectionNumber, semester: semNames.get(i.section.semesterId) ?? '', teacher: i.section.teacher?.name ?? null })),
+      transcript,
+    };
+  }
+
+  async profileForStaff(actor: Actor, studentId: string) {
+    const st = await this.prisma.student.findUnique({ where: { id: studentId }, select: { programId: true } });
+    if (!st) throw new NotFoundException('الطالب غير موجود.');
+    await this.checkScope(actor, st.programId);
+    return this.buildProfile(studentId, false);
+  }
+
+  async profileMine(userId: string) {
+    const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
+    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    return this.buildProfile(st.id, true);
+  }
+
   async transcriptForStaff(actor: Actor, studentId: string) {
     const st = await this.prisma.student.findUnique({ where: { id: studentId }, select: { programId: true } });
     if (!st) throw new NotFoundException('الطالب غير موجود.');
