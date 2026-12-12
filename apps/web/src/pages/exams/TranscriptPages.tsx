@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, Autocomplete, Box, Button, CircularProgress, TextField, Typography } from '@mui/material';
+import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import PrintRoundedIcon from '@mui/icons-material/PrintRounded';
-import { PageHeader } from '../../components/dashboard/DashboardKit';
+import { PageHeader, WelcomeBanner } from '../../components/dashboard/DashboardKit';
 import { universityColors } from '../../theme/theme';
 import { accessError } from '../../api/access';
 import { examsApi, type StudentProfile } from '../../api/exams';
@@ -22,10 +23,8 @@ export function StudentTranscriptPage() {
   }, []);
   return (
     <Box>
-      <PageHeader icon={<ReceiptLongRoundedIcon />} tone="navy">
-        <Box><Typography variant="h5">ملفي الشخصي والدراسي</Typography><Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>بياناتك، مقرراتك الحالية، ونتائجك المنشورة ومعدلك.</Typography></Box>
-        {t && printBtn}
-      </PageHeader>
+      <WelcomeBanner title="ملفي الشخصي والدراسي" description="معلوماتك الشخصية والأكاديمية في مكان واحد." icon={<PersonRoundedIcon />} />
+      {t && <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>{printBtn}</Box>}
       {err && <Alert severity="error">{err}</Alert>}
       {!t && !err ? <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box> : t && <StudentProfileView p={t} />}
     </Box>
