@@ -612,7 +612,9 @@ export default function DashboardLayout() {
   const currentTab = new URLSearchParams(location.search).get('tab');
 
   // الضغط على القسم المفتوح يسكّره (وفتح قسم آخر أو الضغط عليه من جديد يعيد فتحه).
-  const [siteCollapsed, setSiteCollapsed] = useState(false);
+  const [siteToggles, setSiteToggles] = useState<Record<string, boolean>>({});
+  // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: تُعرض أقسامه كبطاقات ملوّنة مثل باقي المجموعات.
+  const siteStandalone = !visibleItems.some((item) => ['/users', '/access', '/settings'].includes(item.path));
   // أيقونة دلالية لكل قسم رئيسي في لوحة الموقع.
   const siteSectionIcon: Record<string, ReactNode> = {
     settings: <TextFieldsRoundedIcon />, items: <ViewListRoundedIcon />, academic: <ApartmentRoundedIcon />, news: <NewspaperRoundedIcon />,
@@ -620,50 +622,74 @@ export default function DashboardLayout() {
     testimonials: <FormatQuoteRoundedIcon />, media: <PermMediaRoundedIcon />, messages: <MarkEmailUnreadRoundedIcon />,
   };
   // لوحة الموقع: أقسام رئيسية (أول ثلاثة تحت عنوان «إدارة المحتوى») يتفرع كل منها لأقسام فرعية تظهر للقسم الحالي.
+  const SITE_ACCENTS = ['#5B9BF0', '#3FBF9B', '#E0B25A', '#F29B6B', '#A78BFA', '#7DD3FC'];
   function renderSiteAdminSections(onPath: boolean) {
     const params = new URLSearchParams(location.search);
     const { section: currentSite, sub: currentSub } = resolveSiteAdminPath(params.get('tab'), params.get('sub'));
     return SITE_ADMIN_SECTIONS.map((section, index) => {
       const active = onPath && currentSite.id === section.id;
-      const expanded = active && !siteCollapsed;
+      const expanded = siteToggles[section.id] ?? false;
       const firstOfGroup = Boolean(section.group) && SITE_ADMIN_SECTIONS[index - 1]?.group !== section.group;
+      const accent = SITE_ACCENTS[index % SITE_ACCENTS.length];
+      const toggle = () => {
+        setSiteToggles((current) => ({ ...current, [section.id]: !expanded }));
+        if (!expanded && !active) handleNavigate(`/site-admin?tab=${section.id}`);
+      };
+      const subsList = (
+        <List disablePadding aria-label={section.label} sx={siteStandalone ? { px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` } : { mb: 0.6 }}>
+          {section.subs.map((sub) => {
+            const subActive = active && currentSub.id === sub.id;
+            return (
+              <ListItemButton
+                key={sub.id}
+                selected={subActive}
+                aria-current={subActive ? 'page' : undefined}
+                onClick={() => handleNavigate(`/site-admin?tab=${section.id}&sub=${sub.id}`)}
+                sx={{ ...subRowSx(subActive), minHeight: 34 }}
+              >
+                <ListItemIcon sx={navIconSx(19, subIconColor(subActive))}><SubDot active={subActive} /></ListItemIcon>
+                <ListItemText primary={sub.label} sx={{ ...subTextSx(subActive), '& .MuiListItemText-primary': { ...subTextSx(subActive)['& .MuiListItemText-primary'], fontSize: 12.5 } }} />
+              </ListItemButton>
+            );
+          })}
+        </List>
+      );
       return (
         <Box key={section.id}>
-          {firstOfGroup && <Typography sx={{ px: NAV_ROW_PX, pt: 0.5, pb: 0.5, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{SITE_ADMIN_GROUP_LABEL}</Typography>}
-          <ListItemButton
-            aria-expanded={expanded}
-            onClick={() => { if (active) { setSiteCollapsed((value) => !value); return; } setSiteCollapsed(false); handleNavigate(`/site-admin?tab=${section.id}`); }}
-            sx={{ ...subRowSx(false), color: active ? parentActiveColor : 'rgba(255,255,255,0.74)' }}
-          >
-            <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{siteSectionIcon[section.id]}</ListItemIcon>
-            <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, lineHeight: 1.5 } }} />
-            <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
-          </ListItemButton>
-          <Collapse in={expanded} timeout="auto" unmountOnExit>
-            <List disablePadding aria-label={section.label} sx={{ mb: 0.6 }}>
-              {section.subs.map((sub) => {
-                const subActive = currentSub.id === sub.id;
-                return (
-                  <ListItemButton
-                    key={sub.id}
-                    selected={subActive}
-                    aria-current={subActive ? 'page' : undefined}
-                    onClick={() => handleNavigate(`/site-admin?tab=${section.id}&sub=${sub.id}`)}
-                    sx={{ ...subRowSx(subActive), minHeight: 34 }}
-                  >
-                    <ListItemIcon sx={navIconSx(19, subIconColor(subActive))}><SubDot active={subActive} /></ListItemIcon>
-                    <ListItemText primary={sub.label} sx={{ ...subTextSx(subActive), '& .MuiListItemText-primary': { ...subTextSx(subActive)['& .MuiListItemText-primary'], fontSize: 12.5 } }} />
-                  </ListItemButton>
-                );
-              })}
-            </List>
-          </Collapse>
+          {firstOfGroup && <Typography sx={{ px: NAV_ROW_PX, pt: 1, pb: 0.25, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{SITE_ADMIN_GROUP_LABEL}</Typography>}
+          {siteStandalone ? (
+            <Box sx={{ mt: 1.25, borderRadius: '16px', overflow: 'hidden', border: `1px solid ${alpha(accent, expanded || active ? 0.45 : 0.22)}`, borderInlineStart: `4px solid ${accent}`, bgcolor: expanded || active ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)' }}>
+              <ListItemButton
+                aria-expanded={expanded}
+                onClick={toggle}
+                sx={{ minHeight: 48, px: NAV_ROW_PX, borderRadius: 0, bgcolor: expanded ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
+              >
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{siteSectionIcon[section.id]}</Box>
+                <ListItemText primary={section.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, color: active ? accent : '#FFFFFF' } }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+              </ListItemButton>
+              <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>
+            </Box>
+          ) : (
+            <>
+              <ListItemButton
+                aria-expanded={expanded}
+                onClick={toggle}
+                sx={{ ...subRowSx(false), color: active ? parentActiveColor : 'rgba(255,255,255,0.74)' }}
+              >
+                <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{siteSectionIcon[section.id]}</ListItemIcon>
+                <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, lineHeight: 1.5 } }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+              </ListItemButton>
+              <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>
+            </>
+          )}
         </Box>
       );
     });
   }
 
-// كل المجموعات مسكّرة افتراضيًا بكل الحسابات، والمستخدم يفتح ما يحتاجه (اختياره يغلب الافتراضي).
+  // كل المجموعات مسكّرة افتراضيًا بكل الحسابات، والمستخدم يفتح ما يحتاجه (اختياره يغلب الافتراضي).
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
 // نفس القاعدة لمجموعات أقسام شؤون الطلاب.
   const [affairsGroupToggles, setAffairsGroupToggles] = useState<Record<string, boolean>>({});
@@ -754,7 +780,7 @@ export default function DashboardLayout() {
             .filter((item): item is NavigationItem => Boolean(item));
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
-          if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1.75, p: 0.75, borderRadius: '16px', border: `1px solid ${alpha(NAV_GROUP_ACCENT.system, 0.4)}`, borderInlineStart: `4px solid ${NAV_GROUP_ACCENT.system}`, bgcolor: alpha(NAV_GROUP_ACCENT.system, 0.07) }}>{renderItem(items[0])}</Box>;
+          if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? false;
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
