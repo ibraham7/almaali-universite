@@ -2,6 +2,7 @@ import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -17,7 +18,9 @@ import {
   Avatar,
   Box,
   Collapse,
+  ButtonBase,
   Divider,
+  Popover,
   Drawer,
   IconButton,
   List,
@@ -31,12 +34,14 @@ import {
   useTheme,
 } from '@mui/material';
 
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import { accessApi } from '../api/access';
 import { alpha } from '@mui/material/styles';
-import { accountApi, AVATAR_CHANGED } from '../api/account';
+import { accountApi, AVATAR_CHANGED, squareAvatar } from '../api/account';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
@@ -578,6 +583,10 @@ export default function DashboardLayout() {
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
   const [headerPhoto, setHeaderPhoto] = useState('');
+  const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const photoInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     let alive = true;
     let current = '';
@@ -1156,76 +1165,74 @@ export default function DashboardLayout() {
               }}
             />
 
-            <Box
-              sx={{
-                display: {
-                  xs: 'none',
-
-                  sm: 'flex',
-                },
-
-                alignItems:
-                  'center',
-
-                gap: 1.1,
-              }}
+            <ButtonBase
+              onClick={(e) => setAccountAnchor(e.currentTarget)}
+              aria-label="قائمة الحساب"
+              aria-haspopup="dialog"
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.1, borderRadius: '12px', px: 0.75, py: 0.5, textAlign: 'right', '&:hover': { bgcolor: universityColors.blueSoft } }}
             >
-              <Avatar
-                src={headerPhoto || undefined}
-                sx={{
-                  width: 37,
-
-                  height: 37,
-
-                  bgcolor:
-                    universityColors.navy,
-
-                  fontSize: 14,
-
-                  fontWeight: 700,
-                }}
-              >
-                {user?.email
-                  ?.charAt(0)
-                  .toUpperCase() ??
-                  'U'}
+              <Avatar src={headerPhoto || undefined} sx={{ width: 37, height: 37, bgcolor: universityColors.navy, fontSize: 14, fontWeight: 700 }}>
+                {user?.email?.charAt(0).toUpperCase() ?? 'U'}
               </Avatar>
-
-              <Box>
-                <Typography
-                  noWrap
-                  sx={{
-                    maxWidth: 180,
-
-                    fontSize:
-                      12.5,
-
-                    fontWeight:
-                      600,
-
-                    color:
-                      universityColors.text,
-                  }}
-                >
-                  {user?.email ??
-                    'المستخدم'}
-                </Typography>
-
-                <Typography
-                  sx={{
-                    fontSize:
-                      10.5,
-
-                    color:
-                      universityColors.textSecondary,
-                  }}
-                >
-                  {getRoleLabel(
-                    user?.role,
-                  )}
-                </Typography>
+              <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                <Typography noWrap sx={{ maxWidth: 180, fontSize: 12.5, fontWeight: 600, color: universityColors.text }}>{user?.email ?? 'المستخدم'}</Typography>
+                <Typography sx={{ fontSize: 10.5, color: universityColors.textSecondary }}>{getRoleLabel(user?.role)}</Typography>
               </Box>
-            </Box>
+            </ButtonBase>
+            <Popover
+              open={Boolean(accountAnchor)}
+              anchorEl={accountAnchor}
+              onClose={() => setAccountAnchor(null)}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+              slotProps={{ paper: { sx: { mt: 1, width: 340, maxWidth: 'calc(100vw - 24px)', borderRadius: '24px', p: 1.5, bgcolor: '#F1F5FA', boxShadow: '0 12px 40px rgba(5,39,70,0.25)' } } }}
+            >
+              <Box dir="rtl">
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <IconButton size="small" aria-label="إغلاق" onClick={() => setAccountAnchor(null)}><CloseRoundedIcon /></IconButton>
+                </Box>
+                <Box sx={{ bgcolor: '#FFFFFF', borderRadius: '18px', p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ position: 'relative', flexShrink: 0 }}>
+                    <Avatar src={headerPhoto || undefined} sx={{ width: 68, height: 68, bgcolor: universityColors.navy, fontSize: 26, fontWeight: 700 }}>{user?.email?.charAt(0).toUpperCase() ?? 'U'}</Avatar>
+                    <IconButton
+                      size="small" aria-label="تغيير الصورة" disabled={photoBusy} onClick={() => photoInput.current?.click()}
+                      sx={{ position: 'absolute', bottom: -4, left: -4, width: 26, height: 26, bgcolor: '#FFFFFF', border: `1px solid ${universityColors.border}`, '&:hover': { bgcolor: universityColors.blueSoft } }}
+                    ><EditRoundedIcon sx={{ fontSize: 15 }} /></IconButton>
+                    <input
+                      ref={photoInput} type="file" accept="image/*" hidden
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setPhotoBusy(true); setPhotoError('');
+                        squareAvatar(file).then((b) => accountApi.setAvatar(b)).catch(() => setPhotoError('تعذّر رفع الصورة. تأكد أنها صورة صالحة.')).finally(() => setPhotoBusy(false));
+                      }}
+                    />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{getRoleLabel(user?.role)}</Typography>
+                    <Typography noWrap dir="ltr" sx={{ fontSize: 13, color: universityColors.textSecondary, textAlign: 'right' }}>{user?.email}</Typography>
+                  </Box>
+                </Box>
+                {photoError && <Typography sx={{ mt: 0.75, px: 1, fontSize: 12, color: 'error.main' }}>{photoError}</Typography>}
+                <Box sx={{ mt: 0.75, bgcolor: '#FFFFFF', borderRadius: '18px', overflow: 'hidden' }}>
+                  {[
+                    { label: 'حسابي', icon: <LockOutlinedIcon />, to: '/account' },
+                    { label: 'الأمان', icon: <ShieldRoundedIcon />, to: '/account?tab=security' },
+                  ].map((row) => (
+                    <ListItemButton key={row.to} onClick={() => { setAccountAnchor(null); navigate(row.to); }} sx={{ py: 1.4, px: 2.5, borderBottom: `1px solid ${universityColors.border}` }}>
+                      <ListItemIcon sx={{ minWidth: 40, color: universityColors.navy }}>{row.icon}</ListItemIcon>
+                      <ListItemText primary={row.label} />
+                    </ListItemButton>
+                  ))}
+                  <ListItemButton onClick={() => { setAccountAnchor(null); handleLogout(); }} sx={{ py: 1.4, px: 2.5 }}>
+                    <ListItemIcon sx={{ minWidth: 40, color: universityColors.navy }}><LogoutRoundedIcon /></ListItemIcon>
+                    <ListItemText primary="تسجيل الخروج" />
+                  </ListItemButton>
+                </Box>
+                <Typography sx={{ mt: 1.25, mb: 0.5, textAlign: 'center', fontSize: 11, color: universityColors.textSecondary }}>جامعة المعالي الخاصة</Typography>
+              </Box>
+            </Popover>
           </Toolbar>
         </AppBar>
 
