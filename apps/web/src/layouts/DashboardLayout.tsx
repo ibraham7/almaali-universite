@@ -31,6 +31,7 @@ import {
   useTheme,
 } from '@mui/material';
 
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import { accessApi } from '../api/access';
@@ -105,6 +106,8 @@ interface NavigationItem {
   // إن وُجدت: لا يظهر البند إلا لمن يملك واحدة منها على الأقل (مدير النظام يرى الكل).
   perms?: string[];
 }
+
+const COMMON_BOTTOM = ['/security', '/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
@@ -426,6 +429,12 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN'],
   },
   {
+    label: 'الأمان',
+    path: '/security',
+    icon: <ShieldRoundedIcon />,
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS'],
+  },
+  {
     label: 'حسابي',
     path: '/account',
     icon: <LockOutlinedIcon />,
@@ -552,7 +561,7 @@ export default function DashboardLayout() {
           (item) =>
             item.roles.includes(
               userRole,
-            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)),
+            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/security') && (item.path !== '/affairs' || canSeeAffairs(user)),
         ),
       [userRole, staffOnly, user, myPerms],
     );
@@ -696,21 +705,25 @@ export default function DashboardLayout() {
     );
   }
 
+  // البنود المشتركة بين كل الحسابات بترتيب ثابت: الرئيسية أولاً، ثم الأمان وحسابي في آخر القائمة.
+  const commonBottom = COMMON_BOTTOM.map((path) => visibleItems.find((item) => item.path === path)).filter((item): item is NavigationItem => Boolean(item));
+  const commonTop = visibleItems.find((item) => item.path === '/dashboard');
+
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
     if (staffOnly) {
-      const account = visibleItems.find((item) => item.path === '/account');
       return (
         <>
           {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
-          {account && <Box sx={{ mt: 1 }}>{renderItem(account)}</Box>}
+          {commonBottom.length > 0 && <Box sx={{ mt: 1 }}>{commonBottom.map(renderItem)}</Box>}
         </>
       );
     }
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
-    const loose = visibleItems.filter((item) => !grouped.has(item.path));
+    const loose = visibleItems.filter((item) => !grouped.has(item.path) && item.path !== '/dashboard' && !COMMON_BOTTOM.includes(item.path));
     return (
       <>
+        {commonTop && renderItem(commonTop)}
         {loose.map(renderItem)}
         {NAV_GROUPS.map((group) => {
           const items = group.paths
@@ -746,6 +759,7 @@ export default function DashboardLayout() {
             </Box>
           );
         })}
+        {commonBottom.length > 0 && <Box sx={{ mt: 2 }}>{commonBottom.map(renderItem)}</Box>}
       </>
     );
   }
@@ -863,9 +877,13 @@ export default function DashboardLayout() {
                   '/dashboard'
                   : item.path === '/affairs'
                     ? location.pathname.startsWith('/affairs') && (!currentTab || currentTab === 'home')
-                    : location.pathname.startsWith(
-                      item.path,
-                    );
+                    : item.path === '/security'
+                      ? location.pathname === '/security' || (location.pathname === '/account' && currentTab === 'security')
+                      : item.path === '/account'
+                        ? location.pathname === '/account' && currentTab !== 'security'
+                        : location.pathname.startsWith(
+                          item.path,
+                        );
 
               // صفحة لها أقسام فرعية (عدا «شؤون الطلاب» برئيسيتها): القسم الفرعي هو النشط، والصفحة الأم ذهبية بلا تعبئة.
               const parentOfActive = selected && item.path !== '/affairs' && Boolean(subSectionsOf(item.path));
