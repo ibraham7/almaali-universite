@@ -28,7 +28,6 @@ import {
   ListItemIcon,
   ListItemText,
   Toolbar,
-  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -113,7 +112,7 @@ interface NavigationItem {
   perms?: string[];
 }
 
-const COMMON_BOTTOM = ['/security', '/account'];
+const COMMON_BOTTOM = ['/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
@@ -444,12 +443,6 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN'],
   },
   {
-    label: 'الأمان',
-    path: '/security',
-    icon: <ShieldRoundedIcon />,
-    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS'],
-  },
-  {
     label: 'حسابي',
     path: '/account',
     icon: <LockOutlinedIcon />,
@@ -576,7 +569,7 @@ export default function DashboardLayout() {
           (item) =>
             item.roles.includes(
               userRole,
-            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/security') && (item.path !== '/affairs' || canSeeAffairs(user)),
+            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)),
         ),
       [userRole, staffOnly, user, myPerms],
     );
@@ -724,7 +717,7 @@ export default function DashboardLayout() {
     );
   }
 
-  // البنود المشتركة بين كل الحسابات بترتيب ثابت: الرئيسية أولاً، ثم الأمان وحسابي في آخر القائمة.
+  // البنود المشتركة بين كل الحسابات بترتيب ثابت: الرئيسية أولاً، وحسابي (إعدادات الحساب) في آخر القائمة.
   const commonBottom = COMMON_BOTTOM.map((path) => visibleItems.find((item) => item.path === path)).filter((item): item is NavigationItem => Boolean(item));
   const commonTop = visibleItems.find((item) => item.path === '/dashboard');
 
@@ -902,13 +895,9 @@ export default function DashboardLayout() {
                   '/dashboard'
                   : item.path === '/affairs'
                     ? location.pathname.startsWith('/affairs') && (!currentTab || currentTab === 'home')
-                    : item.path === '/security'
-                      ? location.pathname === '/security' || (location.pathname === '/account' && currentTab === 'security')
-                      : item.path === '/account'
-                        ? location.pathname === '/account' && currentTab !== 'security'
-                        : location.pathname.startsWith(
-                          item.path,
-                        );
+                    : location.pathname.startsWith(
+                      item.path,
+                    );
 
               // صفحة لها أقسام فرعية (عدا «شؤون الطلاب» برئيسيتها): القسم الفرعي هو النشط، والصفحة الأم ذهبية بلا تعبئة.
               const parentOfActive = selected && item.path !== '/affairs' && Boolean(subSectionsOf(item.path));
@@ -1127,28 +1116,6 @@ export default function DashboardLayout() {
 
             {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR', 'ACADEMIC_AFFAIRS'].includes(userRole) && <NotificationsBell role={userRole} />}
 
-            <Tooltip title="تسجيل الخروج">
-              <IconButton
-                aria-label="تسجيل الخروج"
-                onClick={handleLogout}
-                sx={{
-                  width: 40,
-
-                  height: 40,
-
-                  color:
-                    universityColors.navy,
-
-                  bgcolor:
-                    'transparent',
-
-                  '&:hover': { bgcolor: universityColors.softBlue },
-                }}
-              >
-                <LogoutRoundedIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-
             <Divider
               orientation="vertical"
               flexItem
@@ -1217,8 +1184,8 @@ export default function DashboardLayout() {
                 {photoError && <Typography sx={{ mt: 0.75, px: 1, fontSize: 12, color: 'error.main' }}>{photoError}</Typography>}
                 <Box sx={{ mt: 0.75, bgcolor: '#FFFFFF', borderRadius: '18px', overflow: 'hidden' }}>
                   {[
-                    { label: 'حسابي', icon: <LockOutlinedIcon />, to: '/account' },
-                    { label: 'الأمان', icon: <ShieldRoundedIcon />, to: '/account?tab=security' },
+                    ...(userRole === 'STUDENT' ? [{ label: 'عرض الملف الشخصي', icon: <PersonRoundedIcon />, to: '/student/transcript' }] : []),
+                    { label: 'الأمان وتغيير كلمة المرور', icon: <ShieldRoundedIcon />, to: '/account?tab=security' },
                   ].map((row) => (
                     <ListItemButton key={row.to} onClick={() => { setAccountAnchor(null); navigate(row.to); }} sx={{ py: 1.4, px: 2.5, borderBottom: `1px solid ${universityColors.border}` }}>
                       <ListItemIcon sx={{ minWidth: 40, color: universityColors.navy }}>{row.icon}</ListItemIcon>
@@ -1226,8 +1193,8 @@ export default function DashboardLayout() {
                     </ListItemButton>
                   ))}
                   <ListItemButton onClick={() => { setAccountAnchor(null); handleLogout(); }} sx={{ py: 1.4, px: 2.5 }}>
-                    <ListItemIcon sx={{ minWidth: 40, color: universityColors.navy }}><LogoutRoundedIcon /></ListItemIcon>
-                    <ListItemText primary="تسجيل الخروج" />
+                    <ListItemIcon sx={{ minWidth: 40, color: 'error.main' }}><LogoutRoundedIcon /></ListItemIcon>
+                    <ListItemText primary="تسجيل الخروج" sx={{ '& .MuiListItemText-primary': { color: 'error.main', fontWeight: 600 } }} />
                   </ListItemButton>
                 </Box>
                 <Typography sx={{ mt: 1.25, mb: 0.5, textAlign: 'center', fontSize: 11, color: universityColors.textSecondary }}>جامعة المعالي الخاصة</Typography>
