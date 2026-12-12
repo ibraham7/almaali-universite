@@ -113,6 +113,7 @@ export class ReportsService {
     const department = st.departmentId ? await this.prisma.department.findUnique({ where: { id: st.departmentId }, select: { nameAr: true } }) : null;
     const program = st.programId ? await this.prisma.program.findUnique({ where: { id: st.programId }, select: { nameAr: true } }) : null;
     const plan = st.studyPlanId ? await this.prisma.studyPlan.findUnique({ where: { id: st.studyPlanId }, select: { nameAr: true } }) : null;
+    const level = st.academicYearId ? await this.prisma.academicYear.findUnique({ where: { id: st.academicYearId }, select: { nameAr: true } }) : null;
     const advisor = st.advisorId ? await this.prisma.user.findUnique({ where: { id: st.advisorId }, select: { displayName: true, email: true } }) : null;
     const transcript = await this.buildTranscript(studentId);
     const items = await this.prisma.enrollmentItem.findMany({
@@ -128,7 +129,7 @@ export class ReportsService {
         ...(own ? { nationalId: st.nationalId, phone: st.phone, email: st.universityEmail } : {}),
       },
       academic: {
-        status: st.status, college: college?.nameAr ?? null, department: department?.nameAr ?? null, program: program?.nameAr ?? null, plan: plan?.nameAr ?? null,
+        status: st.status, college: college?.nameAr ?? null, department: department?.nameAr ?? null, program: program?.nameAr ?? null, plan: plan?.nameAr ?? null, level: level?.nameAr ?? null,
         admissionDate: st.admissionDate?.toISOString() ?? null, advisor: advisor ? (advisor.displayName ?? advisor.email) : null,
       },
       currentCourses: items.map((i) => ({ code: i.course.code, name: i.course.nameAr, credits: i.course.credits, section: i.section.sectionNumber, semester: semNames.get(i.section.semesterId) ?? '', teacher: i.section.teacher?.name ?? null })),

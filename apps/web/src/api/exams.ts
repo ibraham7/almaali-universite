@@ -23,7 +23,7 @@ export interface Transcript {
 
 export interface StudentProfile {
   personal: { name: string; englishName: string | null; universityId: string; motherName: string | null; birthPlace: string | null; dateOfBirth: string | null; gender: string | null; nationality: string | null; nationalId?: string | null; phone?: string | null; email?: string | null };
-  academic: { status: string; college: string | null; department: string | null; program: string | null; plan: string | null; admissionDate: string | null; advisor: string | null };
+  academic: { status: string; college: string | null; department: string | null; program: string | null; plan: string | null; level: string | null; admissionDate: string | null; advisor: string | null };
   currentCourses: Array<{ code: string; name: string; credits: number; section: string; semester: string; teacher: string | null }>;
   transcript: Transcript;
 }
