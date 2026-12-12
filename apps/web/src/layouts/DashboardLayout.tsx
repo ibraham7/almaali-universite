@@ -552,7 +552,7 @@ export default function DashboardLayout() {
           (item) =>
             item.roles.includes(
               userRole,
-            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs')) && (item.path !== '/affairs' || canSeeAffairs(user)),
+            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)),
         ),
       [userRole, staffOnly, user, myPerms],
     );
@@ -698,7 +698,15 @@ export default function DashboardLayout() {
 
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
-    if (staffOnly) return renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false);
+    if (staffOnly) {
+      const account = visibleItems.find((item) => item.path === '/account');
+      return (
+        <>
+          {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
+          {account && <Box sx={{ mt: 1 }}>{renderItem(account)}</Box>}
+        </>
+      );
+    }
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
     const loose = visibleItems.filter((item) => !grouped.has(item.path));
     return (
