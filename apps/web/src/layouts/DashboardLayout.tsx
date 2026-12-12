@@ -665,7 +665,7 @@ export default function DashboardLayout() {
 
   // المجموعات مسكّرة افتراضيًا، ما عدا المجموعة اللي فيها الصفحة الحالية. اختيار المستخدم يغلب الافتراضي.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
-  // مجموعات أقسام شؤون الطلاب مفتوحة افتراضيًا (اختيار المستخدم يغلب).
+  // مجموعات أقسام شؤون الطلاب مسكّرة افتراضيًا ما عدا مجموعة القسم الحالي (اختيار المستخدم يغلب).
   const [affairsGroupToggles, setAffairsGroupToggles] = useState<Record<string, boolean>>({});
 
   // أقسام وحدة شؤون الطلاب: «الرئيسية» ثم المجموعات الأربع. nested = داخل بند «شؤون الطلاب» (مدير النظام والمسجّل)، وإلا في أعلى القائمة (موظف الشؤون).
@@ -695,7 +695,7 @@ export default function DashboardLayout() {
           const items = group.ids.map((id) => sections.find((section) => section.id === id)).filter((section): section is { id: string; label: string } => Boolean(section));
           if (!items.length) return null;
           const hasActive = onPath && items.some((section) => section.id === currentSection);
-          const open = affairsGroupToggles[group.key] ?? true;
+          const open = affairsGroupToggles[group.key] ?? hasActive;
           const accent = AFFAIRS_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
             <Box
