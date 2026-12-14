@@ -13,6 +13,7 @@ import { ProgramsModule } from './programs/programs.module.js';
 import { AcademicYearsModule } from './academic-years/academic-years.module.js';
 import { SemestersModule } from './semesters/semesters.module.js';
 import { TimetableModule } from './timetable/timetable.module.js';
+import { SchedulingModule } from './scheduling/scheduling.module.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { StudentsModule } from './students/students.module.js';
@@ -55,6 +56,7 @@ import { AccountModule } from './account/account.module.js';
     SemestersModule,
     CoursesModule,
     TimetableModule,
+    SchedulingModule,
     TeachersModule,
     StudentsModule,
     AdvisorsModule,

@@ -1,0 +1,228 @@
+import { useMemo, useState } from 'react';
+import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
+import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
+import { Card as Panel } from '@mui/material';
+import { accessError } from '../../api/access';
+import { schedulingApi, type Placement, type Problem, type Report, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
+
+const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
+const scoreColor = (s: number) => (s >= 85 ? 'success' : s >= 60 ? 'warning' : 'error');
+
+interface Props {
+  kind: 'LECTURES' | 'EXAMS';
+  problem: Problem; setProblem: (p: Problem) => void;
+  placements: Placement[]; setPlacements: (p: Placement[]) => void;
+  semesterId: string | null;
+  saved: SavedScenario[]; reloadSaved: () => void;
+  scenarioId: string | null; setScenarioId: (id: string | null) => void;
+  name: string; setName: (n: string) => void;
+}
+
+// مساحة العمل المشتركة: توليد سيناريوهات ومقارنتها، تثبيت، تعديل يدوي مع فحص فوري، إعادة جدولة المتأثر، تقرير جودة، حفظ ونشر.
+export default function SchedulingWorkbench({ kind, problem, setProblem, placements, setPlacements, semesterId, saved, reloadSaved, scenarioId, setScenarioId, name, setName }: Props) {
+  const [report, setReport] = useState<Report | null>(null);
+  const [results, setResults] = useState<ScenarioResult[]>([]);
+  const [pinned, setPinned] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [ok, setOk] = useState('');
+  const [page, setPage] = useState(0);
+  const [onlyBad, setOnlyBad] = useState(false);
+  const [q, setQ] = useState('');
+  const [confirmForce, setConfirmForce] = useState(false);
+  const [notifyMsg, setNotifyMsg] = useState('');
+
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setMsg(''); setOk(''); try { await fn(); } catch (e) { setMsg(accessError(e)); } finally { setBusy(false); } };
+  const slotName = (id: string) => problem.slots.find((s) => s.id === id)?.label ?? id;
+  const roomName = (id: string) => problem.rooms.find((r) => r.id === id)?.name ?? id;
+  const placementOf = useMemo(() => new Map(placements.map((p) => [p.eventId, p])), [placements]);
+  const badIds = useMemo(() => new Set([...(report?.hard.flatMap((v) => v.eventIds) ?? []), ...(report?.unplaced.map((u) => u.eventId) ?? [])]), [report]);
+  const rows = useMemo(() => problem.events.filter((e) => (!onlyBad || badIds.has(e.id)) && (!q.trim() || e.title.includes(q.trim()))), [problem.events, onlyBad, badIds, q]);
+  const pageRows = rows.slice(page * 20, page * 20 + 20);
+
+  const adopt = (p: Placement[], r: Report) => { setPlacements(p); setReport(r); };
+  const analyzeNow = (p: Placement[]) => schedulingApi.analyze(problem, p).then((r) => setReport(r));
+
+  const generate = () => run(async () => {
+    const locked = placements.filter((p) => pinned.has(p.eventId));
+    const out = await schedulingApi.scenarios(problem, locked);
+    setResults(out);
+    setOk(`تم توليد ${out.length} سيناريوهات. قارن واختر.`);
+  });
+
+  const editEvent = (eventId: string, patch: Partial<Placement>) => {
+    const cur = placementOf.get(eventId) ?? { eventId, slotId: problem.slots[0]?.id ?? '', roomIds: [] };
+    const next = [...placements.filter((p) => p.eventId !== eventId), { ...cur, ...patch }];
+    setPlacements(next);
+    void analyzeNow(next).catch((e) => setMsg(accessError(e)));
+  };
+
+  const fixAffected = () => run(async () => {
+    const ids = [...badIds];
+    if (!ids.length) { setOk('لا توجد محاضرات متأثرة.'); return; }
+    const r = await schedulingApi.reschedule(problem, placements, ids);
+    adopt(r.placements, r.report);
+    setOk(`أُعيدت جدولة ${r.moved.length} فقط وبقي الباقي كما هو.`);
+  });
+
+  const save = () => run(async () => {
+    if (!name.trim()) { setMsg('اكتب اسماً للسيناريو.'); return; }
+    if (scenarioId) await schedulingApi.update(scenarioId, { placements, name });
+    else { const r = await schedulingApi.save({ kind, name, semesterId, problem, placements }); setScenarioId(r.id); }
+    reloadSaved(); setOk('تم حفظ السيناريو.');
+  });
+
+  const publish = (force: boolean) => run(async () => {
+    let id = scenarioId;
+    if (!id) { if (!name.trim()) { setMsg('اكتب اسماً للسيناريو أولاً.'); return; } id = (await schedulingApi.save({ kind, name, semesterId, problem, placements })).id; setScenarioId(id); }
+    else await schedulingApi.update(id, { placements, name });
+    if (kind === 'LECTURES') { const r = await schedulingApi.publishLectures(id, force); setOk(`نُشر البرنامج (${r.published} سطراً) وصار ظاهراً للطلاب والمدرسين.`); }
+    else { const r = await schedulingApi.applyExams(id, force); setOk(`طُبّق: ${r.created} جلسة جديدة، ${r.updated} محدّثة، أُشعر ${r.notified} طالب. وزّع الطلاب على المقاعد وانشر من «جدول الامتحانات».`); }
+    setConfirmForce(false); reloadSaved();
+  });
+
+  const hasBlockers = !!report && (report.hard.length > 0 || report.unplaced.length > 0);
+
+  return (
+    <Stack spacing={2}>
+      {msg && <Alert severity="error" onClose={() => setMsg('')}>{msg}</Alert>}
+      {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
+
+      <Panel>
+        <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Typography sx={{ fontWeight: 800 }}>{problem.events.length} {kind === 'LECTURES' ? 'محاضرة' : 'امتحاناً'} · {problem.slots.length} فترة · {problem.rooms.length} قاعة</Typography>
+          <Button variant="contained" startIcon={<AutoFixHighRoundedIcon />} disabled={busy || !problem.events.length} onClick={() => void generate()}>ولّد سيناريوهات</Button>
+          <Button variant="outlined" disabled={busy || !problem.events.length} onClick={() => void run(async () => adopt(placements, await schedulingApi.analyze(problem, placements)))}>حلّل الجودة</Button>
+          <Button variant="outlined" disabled={busy || !badIds.size} onClick={() => void fixAffected()}>إعادة جدولة المتأثر فقط ({badIds.size})</Button>
+          <Typography variant="caption" color="text.secondary">ثبّت ما لا يجب تحريكه (✓ تثبيت) قبل التوليد.</Typography>
+        </Box>
+      </Panel>
+
+      {results.length > 0 && (
+        <Panel>
+          <Box sx={{ p: 2 }}>
+            <Typography sx={{ fontWeight: 800, mb: 1 }}>مقارنة السيناريوهات</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+              {results.map((r) => (
+                <Box key={r.name} sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: '14px' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography sx={{ fontWeight: 800 }}>{r.name}</Typography>
+                    <Chip size="small" color={scoreColor(r.report.score)} label={`${r.report.score}/100`} />
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
+                    تعارضات: {r.report.hard.length} · بلا توزيع: {r.report.unplaced.length}<br />
+                    فراغات: {r.report.metrics.gaps} · عدم توازن الأيام: {r.report.metrics.maxDayImbalance} · أقصى حمل محاضر: {r.report.metrics.teacherPeak}
+                  </Typography>
+                  <Button size="small" variant="outlined" onClick={() => { adopt(r.placements, r.report); setOk(`اعتُمد «${r.name}» للتعديل.`); }}>استخدم هذا السيناريو</Button>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        </Panel>
+      )}
+
+      {report && (
+        <Panel>
+          <Box sx={{ p: 2 }}>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
+              <Typography sx={{ fontWeight: 800 }}>تحليل الجودة</Typography>
+              <Chip color={scoreColor(report.score)} label={`${report.score}/100`} />
+              <Chip variant="outlined" label={`تعارضات ${report.hard.length}`} color={report.hard.length ? 'error' : 'success'} />
+              <Chip variant="outlined" label={`بلا توزيع ${report.unplaced.length}`} color={report.unplaced.length ? 'error' : 'success'} />
+              <Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} />
+              <Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} />
+            </Box>
+            {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {v.message}</Typography>)}
+            {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">و{report.hard.length - 8} غيرها…</Typography>}
+          </Box>
+        </Panel>
+      )}
+
+      <Panel>
+        <Box sx={{ p: 2 }}>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 1.5 }}>
+            <TextField size="small" label="بحث" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+            <FormControlLabel control={<Checkbox checked={onlyBad} onChange={(e) => { setOnlyBad(e.target.checked); setPage(0); }} />} label="المتعارضة فقط" />
+          </Box>
+          <Box sx={{ overflowX: 'auto' }}>
+            <Table size="small">
+              <TableHead><TableRow><TableCell>{kind === 'LECTURES' ? 'المحاضرة' : 'الامتحان'}</TableCell><TableCell>الجمهور/العدد</TableCell><TableCell>الفترة</TableCell><TableCell>القاعة</TableCell><TableCell>تثبيت</TableCell></TableRow></TableHead>
+              <TableBody>
+                {pageRows.map((e) => {
+                  const p = placementOf.get(e.id);
+                  const bad = badIds.has(e.id);
+                  return (
+                    <TableRow key={e.id} sx={bad ? { bgcolor: 'rgba(211,47,47,.07)' } : undefined}>
+                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{e.teachers?.length ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{e.teachers.join('، ')}</Typography> : null}</TableCell>
+                      <TableCell>{kind === 'LECTURES' ? e.audience.map((a) => a.split('|')[0]).join('، ') : `${e.size} طالب`}</TableCell>
+                      <TableCell>
+                        <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>
+                          <MenuItem value="" disabled>غير موزّع</MenuItem>
+                          {problem.slots.map((s) => <MenuItem key={s.id} value={s.id}>{slotName(s.id)}{s.dayKey && !s.label?.includes(s.dayKey) ? ` · ${s.dayKey}` : ''}</MenuItem>)}
+                        </Select>
+                      </TableCell>
+                      <TableCell>
+                        {e.allowSplitRooms
+                          ? <Typography variant="body2">{p?.roomIds.map(roomName).join('، ') || '—'}</Typography>
+                          : (
+                            <Select size="small" displayEmpty value={p?.roomIds[0] ?? ''} onChange={(ev) => editEvent(e.id, { roomIds: ev.target.value ? [ev.target.value] : [] })} sx={{ minWidth: 120 }}>
+                              <MenuItem value="">—</MenuItem>
+                              {problem.rooms.map((r) => <MenuItem key={r.id} value={r.id}>{r.name ?? r.id} ({r.capacity})</MenuItem>)}
+                            </Select>
+                          )}
+                      </TableCell>
+                      <TableCell><Checkbox checked={pinned.has(e.id)} disabled={!p} onChange={(ev) => { const n = new Set(pinned); if (ev.target.checked) n.add(e.id); else n.delete(e.id); setPinned(n); }} /></TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Box>
+          <TablePagination component="div" count={rows.length} page={page} onPageChange={(_, n) => setPage(n)} rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage="" />
+        </Box>
+      </Panel>
+
+      <Panel>
+        <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+          <TextField size="small" label="اسم السيناريو" value={name} onChange={(e) => setName(e.target.value)} sx={{ minWidth: 240 }} />
+          <Button variant="outlined" disabled={busy || !placements.length} onClick={() => void save()}>حفظ السيناريو</Button>
+          <Button variant="contained" color="success" disabled={busy || !placements.length} onClick={() => (hasBlockers ? setConfirmForce(true) : void publish(false))}>{kind === 'LECTURES' ? 'اعتماد ونشر البرنامج' : 'اعتماد وتطبيق على جدول الامتحانات'}</Button>
+        </Box>
+        {kind === 'EXAMS' && semesterId && (
+          <Box sx={{ p: 2, pt: 0, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Typography variant="caption" color="text.secondary">تغيير طارئ: اختر امتحاناً من الجدول ثم أرسل إشعاراً لطلاب مقرره.</Typography>
+            <TextField size="small" label="نص الإشعار" value={notifyMsg} onChange={(e) => setNotifyMsg(e.target.value)} sx={{ minWidth: 260 }} />
+            <Select size="small" displayEmpty value="" onChange={(ev) => { const id = ev.target.value; if (!id || !notifyMsg.trim()) { setMsg('اكتب نص الإشعار ثم اختر المقرر.'); return; } void run(async () => { const r = await schedulingApi.notifyChange({ courseId: id, semesterId, message: notifyMsg }); setOk(`أُشعر ${r.notified} طالب.`); }); }} sx={{ minWidth: 200 }}>
+              <MenuItem value="" disabled>أرسل لطلاب مقرر…</MenuItem>
+              {problem.events.map((e) => <MenuItem key={e.id} value={e.id}>{e.title}</MenuItem>)}
+            </Select>
+          </Box>
+        )}
+      </Panel>
+
+      {saved.length > 0 && (
+        <Panel>
+          <Box sx={{ p: 2 }}>
+            <Typography sx={{ fontWeight: 800, mb: 1 }}>السيناريوهات المحفوظة</Typography>
+            {saved.map((s) => (
+              <Box key={s.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', py: 0.7, borderBottom: '1px solid', borderColor: 'divider' }}>
+                <Typography sx={{ flex: 1, fontWeight: 700 }}>{s.name}</Typography>
+                <Chip size="small" label={s.status === 'PUBLISHED' ? 'منشور' : 'مسودة'} color={s.status === 'PUBLISHED' ? 'success' : 'default'} />
+                <Chip size="small" variant="outlined" label={`${s.report?.score ?? 0}/100`} />
+                <Button size="small" onClick={() => void run(async () => { const r = await schedulingApi.get(s.id); setProblem(r.problem); setPlacements(r.placements); setReport(r.report); setScenarioId(s.status === 'PUBLISHED' ? null : r.id); setName(s.status === 'PUBLISHED' ? `${r.name} (نسخة)` : r.name); })}>فتح</Button>
+                {s.status !== 'PUBLISHED' && <Button size="small" color="error" onClick={() => void run(async () => { await schedulingApi.remove(s.id); if (scenarioId === s.id) setScenarioId(null); reloadSaved(); })}>حذف</Button>}
+              </Box>
+            ))}
+          </Box>
+        </Panel>
+      )}
+
+      <Dialog open={confirmForce} onClose={() => setConfirmForce(false)}>
+        <DialogTitle>يوجد تعارضات أو عناصر غير موزّعة</DialogTitle>
+        <DialogContent><Typography>التعارضات: {report?.hard.length ?? 0} · غير الموزّع: {report?.unplaced.length ?? 0}. يُنصح بمعالجتها أو «إعادة جدولة المتأثر» قبل النشر. هل تنشر رغم ذلك؟</Typography></DialogContent>
+        <DialogActions><Button onClick={() => setConfirmForce(false)}>رجوع</Button><Button color="warning" onClick={() => void publish(true)}>انشر رغم ذلك</Button></DialogActions>
+      </Dialog>
+    </Stack>
+  );
+}

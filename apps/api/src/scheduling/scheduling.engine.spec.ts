@@ -1,0 +1,77 @@
+import { analyze, checkHard, reschedule, scenarios, solve } from './scheduling.engine';
+import type { Problem } from './scheduling.types';
+
+const days = ['sat', 'sun', 'mon', 'tue', 'wed'];
+const slots = days.flatMap((d) => [0, 1, 2, 3].map((o) => ({ id: `${d}-${o}`, dayKey: d, order: o })));
+const rooms = [{ id: 'r1', capacity: 40 }, { id: 'r2', capacity: 100 }, { id: 'lab', capacity: 30, type: 'lab', features: ['pc'] }];
+const ev = (id: string, aud: string[], t: string[], size = 30, x: object = {}) => ({ id, title: id, audience: aud, teachers: t, size, ...x });
+
+function lectures(): Problem {
+  const events = [];
+  for (const g of ['A', 'B', 'C']) for (let i = 0; i < 6; i += 1) events.push(ev(`${g}${i}`, [g], [`T${(i + (g === 'A' ? 0 : g === 'B' ? 1 : 2)) % 4}`]));
+  events.push(ev('LAB', ['A'], ['T9'], 25, { roomType: 'lab', features: ['pc'] }));
+  return { slots, rooms, events, rules: { maxPerDayAudience: 4 } };
+}
+
+describe('scheduling engine - lectures', () => {
+  it('places everything without hard conflicts', () => {
+    const p = lectures(); const r = solve(p, { seed: 1 });
+    expect(r.report.unplaced).toEqual([]);
+    expect(checkHard(p, r.placements)).toEqual([]);
+    expect(r.placements.find((x) => x.eventId === 'LAB')!.roomIds).toEqual(['lab']);
+  });
+  it('is deterministic per seed', () => {
+    const p = lectures();
+    expect(solve(p, { seed: 3 }).placements).toEqual(solve(p, { seed: 3 }).placements);
+  });
+  it('honours fixed events', () => {
+    const p = lectures(); p.events[0].fixed = { slotId: 'tue-3', roomIds: ['r1'] };
+    const r = solve(p, { seed: 2 });
+    expect(r.placements.find((x) => x.eventId === p.events[0].id)).toMatchObject({ slotId: 'tue-3', roomIds: ['r1'] });
+  });
+  it('respects teacher unavailability', () => {
+    const p = lectures(); p.rules!.unavailable = { T0: slots.filter((s) => s.dayKey !== 'wed').map((s) => s.id) };
+    const r = solve(p, { seed: 1 });
+    for (const pl of r.placements) if (p.events.find((e) => e.id === pl.eventId)!.teachers!.includes('T0')) expect(pl.slotId.startsWith('wed')).toBe(true);
+  });
+  it('reports unplaced when no room fits', () => {
+    const p = lectures(); p.events.push(ev('HUGE', ['Z'], ['T8'], 500));
+    const r = solve(p);
+    expect(r.report.unplaced.map((u) => u.eventId)).toContain('HUGE');
+  });
+  it('detects manual conflicts and reschedules only affected events', () => {
+    const p = lectures(); const r = solve(p, { seed: 1 });
+    const cur = r.placements.map((x) => ({ ...x }));
+    const a = cur.find((x) => x.eventId === 'A0')!, b = cur.find((x) => x.eventId === 'A1')!;
+    b.slotId = a.slotId; // تعارض يدوي: جمهور A
+    expect(checkHard(p, cur).some((v) => v.kind === 'AUDIENCE')).toBe(true);
+    const rs = reschedule(p, cur, ['A1']);
+    expect(checkHard(p, rs.placements)).toEqual([]);
+    expect(rs.moved.length).toBeLessThan(6);
+    expect(analyze(p, rs.placements).score).toBeGreaterThan(analyze(p, cur).score);
+  });
+  it('produces ranked scenarios', () => {
+    const out = scenarios(lectures(), [{ name: 's1', seed: 1 }, { name: 's2', seed: 2, weights: { gaps: 8 } }]);
+    expect(out).toHaveLength(2);
+    expect(out[0].report.score).toBeGreaterThanOrEqual(out[1].report.score);
+  });
+  it('runs fast on a university-size problem', () => {
+    const events = []; for (let g = 0; g < 25; g += 1) for (let i = 0; i < 8; i += 1) events.push(ev(`g${g}c${i}`, [`g${g}`], [`t${(g * 3 + i) % 40}`]));
+    const t = Date.now(); const r = solve({ slots, rooms: Array.from({ length: 12 }, (_, i) => ({ id: `R${i}`, capacity: 60 })), events }, { restarts: 1 });
+    expect(Date.now() - t).toBeLessThan(15000);
+    expect(checkHard({ slots, rooms: Array.from({ length: 12 }, (_, i) => ({ id: `R${i}`, capacity: 60 })), events }, r.placements)).toEqual([]);
+  });
+});
+
+describe('scheduling engine - exams', () => {
+  const dates = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+  const exSlots = dates.flatMap((d) => [0, 1].map((o) => ({ id: `${d}-${o}`, dayKey: d, order: o })));
+  it('separates exams of the same students by at least one free day and splits rooms', () => {
+    const events = [ev('E1', ['s1', 's2'], [], 120, { allowSplitRooms: true }), ev('E2', ['s1'], [], 40), ev('E3', ['s2'], [], 40), ev('E4', ['s3'], [], 40)];
+    const p: Problem = { slots: exSlots, rooms: [{ id: 'a', capacity: 70 }, { id: 'b', capacity: 70 }], events, rules: { dayOrder: dates, minDaysBetweenAudience: 1 } };
+    const r = solve(p);
+    expect(r.report.unplaced).toEqual([]);
+    expect(checkHard(p, r.placements)).toEqual([]);
+    expect(r.placements.find((x) => x.eventId === 'E1')!.roomIds.sort()).toEqual(['a', 'b']);
+  });
+});

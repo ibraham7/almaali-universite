@@ -121,7 +121,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -204,6 +204,13 @@ const navigationItems: NavigationItem[] = [
     path: '/timetable',
     icon: <CalendarMonthRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
+  },
+
+  {
+    label: 'مولّد الجداول',
+    path: '/scheduling',
+    icon: <CalendarMonthRoundedIcon />,
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {

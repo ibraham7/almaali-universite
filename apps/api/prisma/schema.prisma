@@ -581,6 +581,9 @@ model Classroom {
   id       String @id @default(uuid())
   name     String
   capacity Int?
+  // نوع القاعة (قاعة، مخبر، حاسوب…) وتجهيزاتها لمحرك الجدولة.
+  roomType String?
+  features String[] @default([])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1849,4 +1852,33 @@ model TimetableEntry {
 
   @@index([batchId, collegeId, yearLevel])
   @@index([batchId, groupLabel])
+}
+
+enum SchedulingKind {
+  LECTURES
+  EXAMS
+}
+
+enum SchedulingStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// سيناريو جدولة محفوظ (محاضرات أو امتحانات): المسألة والتوزيع الحالي وتقرير الجودة كـ JSON.
+model SchedulingScenario {
+  id          String           @id @default(uuid())
+  kind        SchedulingKind
+  name        String
+  status      SchedulingStatus @default(DRAFT)
+  semesterId  String?
+  problem     Json
+  placements  Json
+  report      Json
+  createdById String?
+  publishedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([kind, status])
 }
