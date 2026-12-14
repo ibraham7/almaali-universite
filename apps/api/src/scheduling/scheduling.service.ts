@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teacherKey } from '../timetable/timetable-parse.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { analyze, checkHard, reschedule, scenarios, solve } from './scheduling.engine.js';
 import type { Placement, Problem, Weights } from './scheduling.types.js';
@@ -61,9 +62,9 @@ export class SchedulingService {
     for (const e of batch.entries) {
       const key = `${e.courseName}|${e.day}|${e.startTime}|${e.roomName ?? ''}`;
       const g = grouped.get(key) ?? { title: e.courseName, audience: new Set<string>(), teachers: new Set<string>(), slotId: `${e.day}|${e.startTime}-${e.endTime}`, room: e.roomName, parts: [] };
-      g.parts.push({ groupLabel: e.groupLabel, collegeId: e.collegeId, departmentId: e.departmentId, yearLevel: e.yearLevel, track: e.track, courseName: e.courseName, teacherNames: e.teacherNames, teacherKeys: e.teacherKeys, teacherIds: e.teacherIds, sourceRow: e.sourceRow });
+      g.parts.push({ groupLabel: e.groupLabel, collegeId: e.collegeId, departmentId: e.departmentId, yearLevel: e.yearLevel, track: e.track, courseName: e.courseName, teacherNames: e.teacherNames, teacherKeys: e.teacherNames.map(teacherKey), teacherIds: e.teacherIds, sourceRow: e.sourceRow });
       g.audience.add(`${e.groupLabel}|${e.yearLevel}|${e.track ?? ''}`);
-      e.teacherKeys.forEach((t) => g.teachers.add(t));
+      e.teacherNames.forEach((n) => g.teachers.add(teacherKey(n)));
       grouped.set(key, g);
     }
     const events: Problem['events'] = []; const placements: Placement[] = [];
@@ -144,7 +145,7 @@ export class SchedulingService {
       const ev = evOf.get(pl.eventId); const slot = slotOf.get(pl.slotId);
       if (!ev || !slot || !slot.start || !slot.end) continue;
       const parts = ((ev.meta as { parts?: EntryMeta[] } | undefined)?.parts) ?? [];
-      for (const part of parts) entries.push({ groupLabel: part.groupLabel, collegeId: part.collegeId, departmentId: part.departmentId, yearLevel: part.yearLevel, track: part.track, courseName: part.courseName, teacherNames: part.teacherNames, teacherKeys: part.teacherKeys, teacherIds: part.teacherIds, roomName: pl.roomIds[0] ?? null, day: slot.dayKey, slot: slot.order + 1, startTime: slot.start, endTime: slot.end, sourceRow: part.sourceRow });
+      for (const part of parts) entries.push({ groupLabel: part.groupLabel, collegeId: part.collegeId, departmentId: part.departmentId, yearLevel: part.yearLevel, track: part.track, courseName: part.courseName, teacherNames: part.teacherNames, teacherKeys: part.teacherNames.map(teacherKey), teacherIds: part.teacherIds, roomName: pl.roomIds[0] ?? null, day: slot.dayKey, slot: slot.order + 1, startTime: slot.start, endTime: slot.end, sourceRow: part.sourceRow });
     }
     if (!entries.length) throw new BadRequestException('لا توجد محاضرات قابلة للنشر.');
     await this.prisma.$transaction(async (tx) => {
