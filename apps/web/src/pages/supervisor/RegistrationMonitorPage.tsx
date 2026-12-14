@@ -1,6 +1,7 @@
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState } from 'react';
-import { Alert, Box, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import { getRegistrationMonitor, type EnrollmentStatusCode, type RegistrationMonitor } from '../../api/academicAffairs';
 import { errorText } from '../affairs/affairsUi';

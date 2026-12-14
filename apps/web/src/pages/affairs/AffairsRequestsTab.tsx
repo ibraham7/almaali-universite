@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Chip, MenuItem, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
+import { Box, Button, Chip, MenuItem, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { getAffairsRequests, getAffairsServices, type AffairsServiceItem, type RequestRow } from '../../api/affairs';
 import AffairsRequestDialog from './AffairsRequestDialog';
 import AffairsNewRequestDialog from './AffairsNewRequestDialog';

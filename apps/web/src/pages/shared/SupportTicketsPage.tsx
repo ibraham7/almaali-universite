@@ -1,7 +1,8 @@
 import ForumRoundedIcon from '@mui/icons-material/ForumRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, ClickAwayListener, CircularProgress, Grow, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Chip, ClickAwayListener, CircularProgress, Grow, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { useLiveRefresh } from '../../api/liveNotifications';

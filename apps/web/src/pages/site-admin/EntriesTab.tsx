@@ -1,6 +1,7 @@
 import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import {
   ENTRY_CATEGORIES, ENTRY_KIND_LABEL, SITE_STATUS_LABEL, createSiteEntry, deleteSiteEntry, getSiteEntriesAdmin, setSiteEntryStatus, updateSiteEntry,
   type EntryKind, type SiteEntryRow, type SiteStatus,

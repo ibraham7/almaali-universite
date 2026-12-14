@@ -1,13 +1,6 @@
 import { SettingRow, SettingValue, WelcomeBanner } from '../../components/dashboard/DashboardKit';
-import {
-    Alert,
-    Box,
-    Button,
-    CircularProgress,
-    Stack,
-    TextField,
-    Typography,
-} from '@mui/material';
+import { Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 
 import {
     useCallback,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { downloadStaffAttachment, getStudentFile, type StudentFile } from '../../api/affairs';
 import { studentStatusLabel } from '../../api/students';
 import { StatusChip } from './AffairsBits';

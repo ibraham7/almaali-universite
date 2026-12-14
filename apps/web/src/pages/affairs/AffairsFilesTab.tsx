@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
+import { Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { getStudentFiles, type StudentFileRow } from '../../api/affairs';
 import StudentFileDialog from './StudentFileDialog';
 import { studentStatusLabel } from '../../api/students';

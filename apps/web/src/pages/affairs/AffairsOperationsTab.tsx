@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { getAffairsOperations, type OperationItem } from '../../api/affairs';
 import { EVENT_LABEL, STATUS_LABEL, errorText, formatDate } from './affairsUi';
 

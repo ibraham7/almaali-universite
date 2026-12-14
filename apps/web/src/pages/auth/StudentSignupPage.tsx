@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Box, Button, CircularProgress, Link as MuiLink, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Link as MuiLink, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { Link } from 'react-router-dom';
 import { completeStudentSignupRequest, studentSignupRequest } from '../../api/auth';
 import { STUDENT_BIRTH_PLACES, STUDENT_OTHER_OPTION } from '../../constants/student-options';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import axios from 'axios';
 import { STUDENT_STATUS_LABEL, allowedStudentStatuses, changeStudentStatus, studentStatusLabel } from '../../api/students';
 

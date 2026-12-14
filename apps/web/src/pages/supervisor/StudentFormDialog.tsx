@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import axios from 'axios';
 import {
   getColleges, getDepartments, getPrograms, getStudyPlans, getAcademicLevels, getSemesters, selectableStructure, assignablePlans,

@@ -3,10 +3,8 @@ import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Pagination, Paper, Radio, RadioGroup, Stack, Tab, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography,
-} from '@mui/material';
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Pagination, Paper, Radio, RadioGroup, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import {
   downloadAdvisorAttachment, getAdvisorInbox, getAdvisorOverview, getAdvisorReferral, getAdvisorRequests, getAdvisorStudentFile, getAdvisorStudents, respondAdvisorReferral,
   type AdvisorInboxItem, type AdvisorOverview, type AdvisorReferralDetail, type AdvisorRequestRow,

@@ -1,7 +1,8 @@
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { PageHeader } from '../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
+import Alert from '../components/FeedbackAlert';
 import { getMfaStatus, mfaBegin, mfaConfirm, mfaDisable, mfaRecoveryCodes, type MfaEnrollment, type MfaStatus } from '../api/auth';
 import { QrImage, RecoveryCodes } from './auth/MfaPanels';
 import { mfaErrorText } from './auth/mfaError';

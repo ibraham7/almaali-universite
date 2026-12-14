@@ -2,7 +2,8 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import {
   createMyAffairsRequest, downloadMyAttachment, getMyAffairsConfig, getMyAffairsRequest, getMyAffairsRequests, getMyAffairsServices, uploadMyAttachment,
   type StudentMyRequest, type StudentMyRequestDetails,

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Stack, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import type { AttachmentItem } from '../../api/affairs';
 import { checkUpload, errorText, formatDate, formatSize, saveBlob } from './affairsUi';
 

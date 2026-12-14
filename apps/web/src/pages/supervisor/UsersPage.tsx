@@ -1,33 +1,6 @@
 import { PageHeader } from '../../components/dashboard/DashboardKit';
-import {
-    Alert,
-    Avatar,
-    Box,
-    Button,
-    Card,
-    CardContent,
-    Chip,
-    CircularProgress,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    FormControl,
-    InputAdornment,
-    InputLabel,
-    MenuItem,
-    Select,
-    Stack,
-    TextField,
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableRow,
-    Typography,
-    Checkbox,
-    ListItemText,
-} from '@mui/material';
+import { Avatar, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputAdornment, InputLabel, MenuItem, Select, Stack, TextField, Table, TableBody, TableCell, TableHead, TableRow, Typography, Checkbox, ListItemText } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ManageAccountsRoundedIcon from '@mui/icons-material/ManageAccountsRounded';

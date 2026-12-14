@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { exportReport, getAffairsServices, getReportCatalog, runReport, type AffairsServiceItem, type CatalogSource, type RunReportResult } from '../../api/affairs';
 import { STATUS_LABEL, errorText, saveBlob } from './affairsUi';
 

@@ -1,15 +1,6 @@
 import { PageHeader } from '../../components/dashboard/DashboardKit';
-import {
-    Alert,
-    Box,
-    Card,
-    CardContent,
-    Chip,
-    CircularProgress,
-    Divider,
-    Stack,
-    Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';

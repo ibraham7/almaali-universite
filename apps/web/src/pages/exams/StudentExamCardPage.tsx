@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Chip, CircularProgress, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import PrintRoundedIcon from '@mui/icons-material/PrintRounded';
 import { PageHeader, Panel } from '../../components/dashboard/DashboardKit';
