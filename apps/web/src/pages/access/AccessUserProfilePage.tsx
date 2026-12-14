@@ -18,6 +18,33 @@ import { ScopePicker, type ScopeValue } from './accessParts';
 
 const SOURCE_LABELS: Record<string, string> = { BASE: 'دور الحساب', ROLE: 'دور وظيفي', DELEGATION: 'تفويض', GRANT: 'منح مباشر' };
 
+// تفاصيل سجل العمليات تُخزَّن JSON: نعرضها جملاً مقروءة (بلا معرّفات داخلية) وتلتفّ بدل أن تفيض خارج البطاقة.
+const DETAIL_LABELS: Record<string, string> = {
+  reason: 'السبب', startsAt: 'من', endsAt: 'إلى', permissionKey: 'الصلاحية', permissionKeys: 'الصلاحيات', scopeType: 'النطاق', effect: 'النوع',
+  role: 'الدور', roleCode: 'الدور', jobRole: 'الدور الوظيفي', name: 'الاسم', nameAr: 'الاسم', status: 'الحالة',
+};
+const SCOPE_LABELS: Record<string, string> = { UNIVERSITY: 'الجامعة', COLLEGE: 'كلية', DEPARTMENT: 'قسم', PROGRAM: 'برنامج' };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function formatDetails(raw: string | null): string {
+  if (!raw) return '—';
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return raw; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return String(data);
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    if (value == null || value === '' || (typeof value === 'string' && UUID.test(value))) continue;
+    const label = DETAIL_LABELS[key];
+    if (!label) continue;
+    let text: string;
+    if (key === 'startsAt' || key === 'endsAt') text = new Date(String(value)).toLocaleDateString('ar');
+    else if (key === 'scopeType') text = SCOPE_LABELS[String(value)] ?? String(value);
+    else if (Array.isArray(value)) text = value.join('، ');
+    else text = String(value);
+    parts.push(`${label}: ${text}`);
+  }
+  return parts.length ? parts.join(' · ') : '—';
+}
+
 export default function AccessUserProfilePage() {
   const { id = '' } = useParams();
   const [tick, setTick] = useState(0);
@@ -167,7 +194,7 @@ export default function AccessUserProfilePage() {
                   return (
                     <Box key={l.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
                       <Chip size="small" label={meta.label} sx={{ bgcolor: TONES[meta.tone].soft, color: TONES[meta.tone].main, fontWeight: 700, minWidth: 110 }} />
-                      <Box><Typography sx={{ fontSize: 12.5 }}>{l.details ?? '—'}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.actor} · {fmtDateTime(l.createdAt)}</Typography></Box>
+                      <Box sx={{ minWidth: 0, flex: 1 }}><Typography sx={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{formatDetails(l.details)}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.actor} · {fmtDateTime(l.createdAt)}</Typography></Box>
                     </Box>
                   );
                 })}
