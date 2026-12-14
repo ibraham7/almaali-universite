@@ -517,10 +517,49 @@ export class AccessControlService implements OnModuleInit {
     return { roleConflicts, userConflicts, total: roleConflicts.length + userConflicts.length };
   }
 
+  // أسماء الأدوار الوظيفية المستهدفة بعمليات السجل (entity = JobRole).
+  private async jobRoleNames(rows: Array<{ entity: string; entityId: string | null }>) {
+    const ids = [...new Set(rows.filter((r) => r.entity === 'JobRole' && r.entityId).map((r) => r.entityId as string))];
+    if (!ids.length) return new Map<string, string>();
+    const roles = await this.prisma.jobRole.findMany({ where: { id: { in: ids } }, select: { id: true, nameAr: true } });
+    return new Map(roles.map((r) => [r.id, r.nameAr]));
+  }
+
   async auditLog(take = 100) {
     const rows = await this.prisma.auditLog.findMany({ where: { action: { startsWith: 'ACCESS_' } }, orderBy: { createdAt: 'desc' }, take: Math.min(Math.max(take, 1), 300) });
     const names = await this.actorNames([...rows.map((r) => r.userId), ...rows.map((r) => (r.entity === 'User' ? r.entityId : null))]);
-    return rows.map((r) => ({ id: r.id, action: r.action, createdAt: r.createdAt, actor: r.userId ? names.get(r.userId) ?? '—' : '—', target: r.entity === 'User' && r.entityId ? names.get(r.entityId) ?? '—' : null, details: r.details }));
+    const roleNames = await this.jobRoleNames(rows);
+    return rows.map((r) => ({ id: r.id, action: r.action, createdAt: r.createdAt, actor: r.userId ? names.get(r.userId) ?? '—' : '—', target: r.entity === 'User' && r.entityId ? names.get(r.entityId) ?? '—' : r.entity === 'JobRole' && r.entityId ? `دور: ${roleNames.get(r.entityId) ?? '—'}` : null, details: r.details }));
+  }
+
+  // كل عمليات إدارة الأدوار والصلاحيات (ACCESS_*) مع ترقيم وتصفية بالنوع والبحث (اسم المنفّذ/المستهدف أو نص التفاصيل) والتاريخ.
+  async auditSearch(query: { page?: string; pageSize?: string; action?: string; q?: string; from?: string; to?: string }) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const pageSize = Math.min(Math.max(Number(query.pageSize) || 25, 1), 100);
+    const and: Array<Record<string, unknown>> = [{ action: query.action && query.action.startsWith('ACCESS_') ? query.action : { startsWith: 'ACCESS_' } }];
+    const q = (query.q ?? '').trim();
+    if (q) {
+      const users = await this.prisma.user.findMany({ where: { OR: [{ username: { contains: q, mode: 'insensitive' } }, { displayName: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] }, select: { id: true }, take: 100 });
+      const ids = users.map((u) => u.id);
+      and.push({ OR: [{ details: { contains: q, mode: 'insensitive' } }, { userId: { in: ids } }, { entityId: { in: ids } }] });
+    }
+    const range: Record<string, Date> = {};
+    const from = query.from ? new Date(query.from) : null;
+    const to = query.to ? new Date(query.to) : null;
+    if (from && !Number.isNaN(from.getTime())) range.gte = from;
+    if (to && !Number.isNaN(to.getTime())) { to.setHours(23, 59, 59, 999); range.lte = to; }
+    if (Object.keys(range).length) and.push({ createdAt: range });
+    const where = { AND: and };
+    const [total, rows] = await Promise.all([
+      this.prisma.auditLog.count({ where }),
+      this.prisma.auditLog.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
+    ]);
+    const names = await this.actorNames([...rows.map((r) => r.userId), ...rows.map((r) => (r.entity === 'User' ? r.entityId : null))]);
+    const roleNames = await this.jobRoleNames(rows);
+    return {
+      total, page, pageSize,
+      rows: rows.map((r) => ({ id: r.id, action: r.action, createdAt: r.createdAt, actor: r.userId ? names.get(r.userId) ?? '—' : '—', target: r.entity === 'User' && r.entityId ? names.get(r.entityId) ?? '—' : r.entity === 'JobRole' && r.entityId ? `دور: ${roleNames.get(r.entityId) ?? '—'}` : null, details: r.details })),
+    };
   }
 
   async overview() {

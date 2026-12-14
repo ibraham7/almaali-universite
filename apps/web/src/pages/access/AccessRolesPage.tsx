@@ -21,6 +21,7 @@ import {
 } from '../../api/access';
 import { fmtDate, fmtDateTime, userName } from './accessFormat';
 import { ScopePicker, UserPicker, type ScopeValue } from './accessParts';
+import AccessAuditDialog from './AccessAuditDialog';
 
 const UNI: ScopeValue = { scopeType: 'UNIVERSITY', scopeId: '' };
 
@@ -63,6 +64,7 @@ export default function AccessRolesPage() {
   const [asgProfile, setAsgProfile] = useState<UserProfile | null>(null);
 
   const [delOpen, setDelOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
   const [del, setDel] = useState({ kind: 'PERMISSION', permissionKey: '', jobRoleId: '', endsAt: '', reason: '' });
   const [delUser, setDelUser] = useState<UserHit | null>(null);
   const [delScope, setDelScope] = useState<ScopeValue>(UNI);
@@ -293,7 +295,7 @@ export default function AccessRolesPage() {
                     <Box key={l.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
                       <Chip size="small" label={meta.label} sx={{ bgcolor: t.soft, color: t.main, fontWeight: 700, minWidth: 110 }} />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontSize: 13 }}>{l.target ? `على: ${l.target}` : 'على دور وظيفي'}</Typography>
+                        <Typography sx={{ fontSize: 13 }}>{l.target ? `على: ${l.target}` : '—'}</Typography>
                         <Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.actor} · {fmtDateTime(l.createdAt)}</Typography>
                       </Box>
                     </Box>
@@ -301,6 +303,7 @@ export default function AccessRolesPage() {
                 })}
                 {!audit.length && <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>لا عمليات مسجّلة بعد.</Typography>}
               </Stack>
+              <Button size="small" startIcon={<HistoryRoundedIcon />} sx={{ mt: 1.5 }} onClick={() => setAuditOpen(true)}>عرض كل العمليات</Button>
             </Panel>
 
             <Panel title="تعارضات الصلاحيات" icon={<VerifiedUserRoundedIcon />}>
@@ -311,6 +314,7 @@ export default function AccessRolesPage() {
               </Stack>
             </Panel>
           </PanelGrid>
+          <AccessAuditDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
         </>
       )}
 

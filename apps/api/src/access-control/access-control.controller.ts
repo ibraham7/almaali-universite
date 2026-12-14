@@ -78,6 +78,8 @@ export class AccessControlController {
   @Get('conflicts') @RequirePermission('access.conflicts.view')
   conflicts() { return this.access.conflicts(); }
 
+  @Get('audit/search') @RequirePermission('access.audit.view')
+  auditSearch(@Query() query: { page?: string; pageSize?: string; action?: string; q?: string; from?: string; to?: string }) { return this.access.auditSearch(query); }
   @Get('audit') @RequirePermission('access.audit.view')
   audit(@Query('take') take?: string) { return this.access.auditLog(Number(take) || 100); }
 }

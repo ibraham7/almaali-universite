@@ -51,6 +51,7 @@ export const accessApi = {
   scopes: () => get<ScopeOptions>('/access/scopes'),
   conflicts: () => get<ConflictsView>('/access/conflicts'),
   audit: (take = 50) => get<AuditRow[]>('/access/audit', { take }),
+  auditSearch: (params: { page: number; pageSize: number; action?: string; q?: string; from?: string; to?: string }) => get<{ total: number; page: number; pageSize: number; rows: AuditRow[] }>('/access/audit/search', params),
 };
 
 export const ACCESS_ACTION_LABELS: Record<string, { label: string; tone: 'green' | 'blue' | 'gold' | 'navy' | 'red' }> = {
