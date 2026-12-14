@@ -48,6 +48,7 @@ import { useNavigate } from 'react-router-dom';
 import { getPrograms, getColleges, type Program, type College } from '../../api/academicStructure';
 import { getAdvisorPrograms, setAdvisorPrograms, getAdvisorColleges, setAdvisorColleges } from '../../api/advisors';
 import { getAuditLogsForEntity, type AuditLogEntry } from '../../api/auditLogs';
+import { accessApi, type UserProfile } from '../../api/access';
 
 import {
     createStaffUser,
@@ -390,10 +391,15 @@ export default function UsersPage() {
             roleFilter,
         ]);
 
+    // الأدوار الوظيفية (رئيس قسم، عميد، موظف امتحانات...) منفصلة عن دور الدخول الأساسي، فنعرضها هنا للاطلاع وللانتقال لإدارتها.
+    const [jobRoles, setJobRoles] = useState<{ userId: string; items: UserProfile['assignments'] | null }>({ userId: '', items: null });
+
     function openUser(
         user: SystemUser,
     ) {
         setSelectedUser(user);
+        setJobRoles({ userId: user.id, items: null });
+        accessApi.profile(user.id).then((profile) => setJobRoles({ userId: user.id, items: profile.assignments.filter((a) => a.active) })).catch(() => setJobRoles({ userId: user.id, items: [] }));
 
         setSelectedStatus(
             user.status,
@@ -1100,6 +1106,19 @@ export default function UsersPage() {
                                     )}
                                 </Select>
                             </FormControl>
+
+                            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
+                                <Typography sx={{ fontWeight: 700, fontSize: 14, mb: 0.5 }}>الأدوار الوظيفية</Typography>
+                                <Typography color="text.secondary" sx={{ fontSize: 12, mb: 1 }}>
+                                    «الدور» أعلاه هو دور الدخول الأساسي للحساب. الأدوار الوظيفية (رئيس قسم، عميد، موظف امتحانات...) تُسند بنطاق وفترة من صفحة الأدوار والصلاحيات، ويمكن أن يجمع المستخدم أكثر من دور.
+                                </Typography>
+                                {jobRoles.userId === selectedUser.id && jobRoles.items === null && <Typography sx={{ fontSize: 13 }}>جارٍ التحميل...</Typography>}
+                                {jobRoles.userId === selectedUser.id && jobRoles.items?.length === 0 && <Typography color="text.secondary" sx={{ fontSize: 13 }}>لا أدوار وظيفية مُسندة.</Typography>}
+                                <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap' }}>
+                                    {jobRoles.userId === selectedUser.id && jobRoles.items?.map((a) => <Chip key={a.id} size="small" label={`${a.roleName} · ${a.scopeLabel}`} />)}
+                                </Stack>
+                                <Button size="small" sx={{ mt: 1 }} onClick={() => navigate(`/access/users/${selectedUser.id}`)}>إدارة الأدوار الوظيفية</Button>
+                            </Box>
 
                             <FormControl fullWidth>
                                 <InputLabel>
