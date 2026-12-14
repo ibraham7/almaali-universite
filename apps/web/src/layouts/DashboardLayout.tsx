@@ -116,12 +116,12 @@ const COMMON_BOTTOM = ['/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
-  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/academic-status', '/student/transcript'] },
+  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/timetable', '/student/academic-status', '/student/transcript'] },
   { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -190,6 +190,20 @@ const navigationItems: NavigationItem[] = [
     path: '/student/registration',
     icon: <MenuBookRoundedIcon />,
     roles: ['STUDENT'],
+  },
+
+  {
+    label: 'البرنامج الأسبوعي',
+    path: '/student/timetable',
+    icon: <CalendarMonthRoundedIcon />,
+    roles: ['STUDENT'],
+  },
+
+  {
+    label: 'البرنامج الأسبوعي',
+    path: '/timetable',
+    icon: <CalendarMonthRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {
