@@ -140,7 +140,7 @@ export class UsersService {
     const role =
       options.role?.trim();
 
-    return this.prisma.user.findMany({
+    const rows = await this.prisma.user.findMany({
       where: {
         ...(status
           ? {
@@ -246,6 +246,7 @@ export class UsersService {
         displayName: true,
             status: true,
             lastLoginAt: true,
+        avatarMime: true,
 
         roleId: true,
 
@@ -278,6 +279,14 @@ export class UsersService {
         createdAt: 'desc',
       },
     });
+
+    return rows.map(({ avatarMime, ...row }) => ({ ...row, hasAvatar: Boolean(avatarMime) }));
+  }
+
+  async avatarOf(id: string) {
+    const u = await this.prisma.user.findUnique({ where: { id }, select: { avatarMime: true, avatarData: true } });
+    if (!u?.avatarMime || !u.avatarData) throw new NotFoundException('لا توجد صورة.');
+    return { mime: u.avatarMime, data: Buffer.from(u.avatarData) };
   }
 
   async findById(id: string) {
