@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, CircularProgress, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import QRCode from 'qrcode';
 import { mfaErrorText } from './mfaError';
 import { mfaEnableRequest, mfaSetupRequest, mfaVerifyRequest, type MfaEnrollment } from '../../api/auth';

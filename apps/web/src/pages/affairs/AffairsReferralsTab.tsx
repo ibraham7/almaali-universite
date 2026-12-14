@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Chip, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Chip, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { getReferrals, type ReferralRow } from '../../api/affairs';
 import AffairsRequestDialog from './AffairsRequestDialog';
 import { MODE_LABEL, REFERRAL_OUTCOME_LABEL, REFERRAL_STATUS_LABEL, errorText, formatDate } from './affairsUi';

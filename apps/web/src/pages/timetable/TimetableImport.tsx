@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
 import { Panel } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';

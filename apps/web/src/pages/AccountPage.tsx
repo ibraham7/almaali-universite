@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Chip, CircularProgress, Stack, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Chip, CircularProgress, Stack, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import Alert from '../components/FeedbackAlert';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import { PageHeader, Panel } from '../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../theme/theme';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Pagination, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Pagination, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { getAffairsRequests, type RequestRow } from '../../api/affairs';
 import AffairsRequestDialog from './AffairsRequestDialog';
 import { StatusChip } from './AffairsBits';

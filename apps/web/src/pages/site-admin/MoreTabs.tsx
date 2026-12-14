@@ -1,6 +1,7 @@
 import RowActions, { type RowActionSlot } from '../../components/RowActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import {
   ENTRY_KIND_LABEL, SITE_STATUS_LABEL, archiveSiteMedia, createSiteNews, createSiteTestimonial, getSiteAcademic, getSiteEntriesAdmin, getSiteItems, getSiteMedia, getSiteNewsAdmin, getSiteSettings, getSiteTestimonials, restoreSiteMedia, saveSiteProfile,
   setSiteNewsStatus, setSiteTestimonialStatus, updateSiteMedia, updateSiteNews, updateSiteTestimonial, uploadSiteMedia,

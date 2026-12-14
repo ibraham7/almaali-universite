@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Avatar, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Avatar, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import Alert from '../components/FeedbackAlert';
 import { accountApi, squareAvatar, type AccountContact } from '../api/account';
 import { accessError } from '../api/access';
 import { universityColors } from '../theme/theme';

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { confirmCourseImport, downloadCourseExport, downloadCourseTemplate, previewCourseImport, type CourseImportPreview, type CourseImportResult, type CourseRowAction } from '../../api/courseImports';
 
 const ACTION_LABEL: Record<CourseRowAction, string> = { NEW: 'جديد', UPDATE: 'تحديث', UNCHANGED: 'بلا تغيير', SKIPPED: 'موجود (متجاوز)', ERROR: 'خطأ' };

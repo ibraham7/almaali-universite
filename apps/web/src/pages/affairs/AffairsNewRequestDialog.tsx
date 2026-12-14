@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { createAffairsRequest, getAffairsServices, searchAffairsStudents, type AffairsServiceItem } from '../../api/affairs';
 import { errorText } from './affairsUi';
 

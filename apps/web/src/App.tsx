@@ -10,7 +10,7 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import { useAuth } from './auth/AuthContext';
 import { isAffairsOnly } from './auth/affairsStaff';
 import DashboardLayout from './layouts/DashboardLayout';
-import GlobalSuccessToast from './components/GlobalSuccessToast';
+import { ToastHost } from './components/FeedbackAlert';
 import RegistrationCountdown from './components/RegistrationCountdown';
 import EnrollmentMessagesPanel from './components/EnrollmentMessagesPanel';
 import AdvisorEnrollmentMessagesDock from './components/AdvisorEnrollmentMessagesDock';
@@ -326,7 +326,7 @@ function App() {
         <AdvisorEnrollmentMessagesDock />
       )}
 
-      <GlobalSuccessToast />
+      <ToastHost />
     </>
   );
 }

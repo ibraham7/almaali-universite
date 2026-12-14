@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Box, Button, CircularProgress, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import PrintRoundedIcon from '@mui/icons-material/PrintRounded';

@@ -1,6 +1,7 @@
 import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Pagination, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Pagination, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { createDocumentType, getDocumentTypes, getIssuedDocuments, revokeDocument, updateDocumentType, type DocumentTypeItem, type IssuedDocumentRow } from '../../api/affairs';
 import { DOCUMENT_STATUS_LABEL, errorText, formatDate } from './affairsUi';
 

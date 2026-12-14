@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { cancelReferral, createReferral, getAffairsAdvisorOptions, getAffairsCollegeOptions, respondReferral, type ReferralItem, type ReferralOutcome, type RequestDetails } from '../../api/affairs';
 import { MODE_LABEL, REFERRAL_OUTCOME_LABEL, REFERRAL_STATUS_LABEL, TARGET_LABEL, errorText, formatDate } from './affairsUi';
 

@@ -1,24 +1,8 @@
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  CircularProgress,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { getMyAcademicStatus, type StudentAcademicStatus } from '../../api/students';
 
 const levelLabels: Record<number, string> = {
