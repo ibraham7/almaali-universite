@@ -1809,3 +1809,44 @@ model ExamIncident {
 
   @@index([sessionId])
 }
+
+// البرنامج الأسبوعي (جدول المحاضرات) المستورد من ملف الجامعة: مستقل عن شعب المقررات لأن المقررات وخططها غير مدخلة بعد.
+// كل استيراد دفعة (batch)؛ الدفعة الأحدث الفعّالة هي المعروضة، والقديمة تبقى محفوظة (لا حذف نهائي).
+model TimetableBatch {
+  id         String  @id @default(uuid())
+  termLabel  String
+  sourceName String?
+  isActive   Boolean @default(true)
+  createdById String?
+  createdAt  DateTime @default(now())
+
+  entries TimetableEntry[]
+}
+
+model TimetableEntry {
+  id           String  @id @default(uuid())
+  batchId      String
+  // نص الجهة كما في الملف (كلية أو قسم)، والربط الفعلي بالكلية/القسم اختياري.
+  groupLabel   String
+  collegeId    String?
+  departmentId String?
+  yearLevel    Int
+  // مسار داخل السنة (مثل: نفس عام / نفس تربوي في التربية).
+  track        String?
+  courseName   String
+  teacherNames String[]
+  // مفاتيح الأسماء بلا ألقاب ولا تشكيل (للمطابقة)، ومعرّفات المدرسين المطابقين في النظام.
+  teacherKeys  String[]
+  teacherIds   String[]
+  roomName     String?
+  day          String
+  slot         Int
+  startTime    String
+  endTime      String
+  sourceRow    Int?
+
+  batch TimetableBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, collegeId, yearLevel])
+  @@index([batchId, groupLabel])
+}
