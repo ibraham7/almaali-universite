@@ -38,3 +38,14 @@ describe('timetable-parse', () => {
     expect(result.lectures[1]).toMatchObject({ day: 'الخميس', startTime: '08:00', endTime: '09:30' });
   });
 });
+
+describe('teacherKey', () => {
+  it('strips real titles but keeps names that start with a title letter', () => {
+    expect(teacherKey('د. هند العبدون')).toBe(teacherKey('هند العبدون'));
+    expect(teacherKey('أ.د. محمد علي')).toBe(teacherKey('محمد علي'));
+    expect(teacherKey('الدكتورة ميران حسن')).toBe(teacherKey('ميران حسن'));
+    expect(teacherKey('دانا خالد')).not.toBe(teacherKey('انا خالد'));
+    expect(teacherKey('ميران حسن')).not.toBe(teacherKey('يران حسن'));
+    expect(teacherKey('د.دانا خالد')).toBe(teacherKey('دانا خالد'));
+  });
+});

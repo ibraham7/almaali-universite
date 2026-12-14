@@ -13,6 +13,12 @@ const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' |
   { kind: 'DAYS_BETWEEN', label: 'الأيام الفاصلة بين الامتحانات', only: 'EXAMS' },
   { kind: 'UNAVAILABLE', label: 'أوقات عدم توفر المحاضر', only: 'LECTURES' },
 ];
+// أسماء المحاضرين كما وردت في الملف (بألقابها)؛ المفاتيح المطبّعة للمطابقة فقط وليست للعرض.
+const teacherLabel = (e: { teachers?: string[]; meta?: Record<string, unknown> }) => {
+  const parts = (e.meta as { parts?: Array<{ teacherNames?: string[] }> } | undefined)?.parts;
+  const names = [...new Set((parts ?? []).flatMap((p) => p.teacherNames ?? []))];
+  return (names.length ? names : e.teachers ?? []).join('، ');
+};
 const scoreColor = (s: number) => (s >= 85 ? 'success' : s >= 60 ? 'warning' : 'error');
 
 interface Props {
@@ -58,6 +64,12 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const setMode = (kind: RelaxableKind, mode: ConstraintMode) => setRules({ modes: { ...problem.rules?.modes, [kind]: mode } });
   const dayKeys = useMemo(() => [...new Set(problem.slots.map((s) => s.dayKey))], [problem.slots]);
   const teacherList = useMemo(() => [...new Set(problem.events.flatMap((e) => e.teachers ?? []))].sort(), [problem.events]);
+  const nameOfKey = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const e of problem.events) for (const part of ((e.meta as { parts?: Array<{ teacherNames?: string[]; teacherKeys?: string[] }> } | undefined)?.parts ?? [])) (part.teacherKeys ?? []).forEach((k, i) => { if (part.teacherNames?.[i] && !m.has(k)) m.set(k, part.teacherNames[i]); });
+    return m;
+  }, [problem.events]);
+  const pretty = (text: string) => { let out = text; for (const [k, n] of nameOfKey) if (k.length > 3) out = out.split(k).join(n); return out; };
   const [teacher, setTeacher] = useState('');
   const toggleDay = (field: 'preferredDays' | 'unavailable', day: string) => {
     if (!teacher) return;
@@ -143,7 +155,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
             <Box>
               <Typography sx={{ fontWeight: 700, mb: 0.7 }}>المحاضرون: أيام الدوام المفضلة وأيام عدم التوفر</Typography>
               <TextField select size="small" label="اختر محاضراً" value={teacher} onChange={(e) => setTeacher(e.target.value)} sx={{ minWidth: 240, mb: 1 }}>
-                {teacherList.map((t) => <MenuItem key={t} value={t}>{t}{problem.rules?.preferredDays?.[t]?.length ? ' ★' : ''}{problem.rules?.unavailable?.[t]?.length ? ' ⛔' : ''}</MenuItem>)}
+                {teacherList.map((t) => <MenuItem key={t} value={t}>{nameOfKey.get(t) ?? t}{problem.rules?.preferredDays?.[t]?.length ? ' ★' : ''}{problem.rules?.unavailable?.[t]?.length ? ' ⛔' : ''}</MenuItem>)}
               </TextField>
               {teacher && (
                 <Stack spacing={0.8}>
@@ -197,8 +209,8 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               <Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} />
               <Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} />
             </Box>
-            {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {v.message}</Typography>)}
-            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? v.kind}): {v.message}</Typography>)}
+            {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {pretty(v.message)}</Typography>)}
+            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? v.kind}): {pretty(v.message)}</Typography>)}
             {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">و{report.hard.length - 8} غيرها…</Typography>}
           </Box>
         </Panel>
@@ -219,7 +231,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                   const bad = badIds.has(e.id);
                   return (
                     <TableRow key={e.id} sx={bad ? { bgcolor: 'rgba(211,47,47,.07)' } : undefined}>
-                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{e.teachers?.length ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{e.teachers.join('، ')}</Typography> : null}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}</TableCell>
                       <TableCell>{kind === 'LECTURES' ? e.audience.map((a) => a.split('|')[0]).join('، ') : `${e.size} طالب`}</TableCell>
                       <TableCell>
                         <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>

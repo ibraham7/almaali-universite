@@ -67,7 +67,8 @@ export function normalizeRoom(raw: unknown): { room: string | null; warning?: st
   return { room: text.replace(/^قاعة\s*/, 'قاعة ') };
 }
 
-const TITLE = /^(?:(?:أ\.?\s*د\.?|ا\.?\s*د\.?|د\.?|أ\.?|ا\.?|م\.?|الدكتور|الدكتورة|الأستاذ|الاستاذ|الأستاذة|المهندس|المهندسة)\s*)+/;
+// الألقاب تُزال فقط إذا تلتها نقطة أو مسافة، كي لا يُقصّ أول حرف من اسم يبدأ بـ د/م/أ (مثل «دانا» و«ميران»).
+const TITLE = /^(?:(?:أ\s*\.?\s*د|ا\s*\.?\s*د|د|أ|ا|م)(?:\s*\.\s*|\s+)|(?:الدكتور|الدكتورة|الأستاذ|الاستاذ|الأستاذة|الاستاذة|المهندس|المهندسة)\s+)+/;
 export const teacherKey = (name: string) => norm(clean(name).replace(/\s*-\s*عملي\s*$/, '').replace(TITLE, ''));
 export function splitTeachers(raw: unknown): string[] {
   return clean(raw).split(/\s+-\s+|،|\/|\n/).map((part) => part.trim()).filter((part) => part && !/^[\d.]+$/.test(part));
