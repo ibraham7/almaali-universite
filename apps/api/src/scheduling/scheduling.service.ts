@@ -79,13 +79,14 @@ export class SchedulingService {
 
   /* ---------- القاعات (نوع وتجهيزات لمحرك الجدولة) ---------- */
 
-  rooms() { return this.prisma.classroom.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, capacity: true, roomType: true, features: true } }); }
+  rooms() { return this.prisma.classroom.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, capacity: true, examCapacity: true, roomType: true, features: true } }); }
 
-  async saveRoom(id: string | null, body: { name?: string; capacity?: number | null; roomType?: string | null; features?: string[] }) {
+  async saveRoom(id: string | null, body: { name?: string; capacity?: number | null; examCapacity?: number | null; roomType?: string | null; features?: string[] }) {
     const name = (body.name ?? '').trim();
     if (!name || name.length > 60) throw new BadRequestException('اسم القاعة مطلوب (حتى 60 حرفاً).');
     if (body.capacity != null && (!Number.isInteger(body.capacity) || body.capacity < 1 || body.capacity > 2000)) throw new BadRequestException('السعة عدد صحيح بين 1 و2000.');
-    const data = { name, capacity: body.capacity ?? null, roomType: body.roomType?.trim() || null, features: (body.features ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 20) };
+    if (body.examCapacity != null && (!Number.isInteger(body.examCapacity) || body.examCapacity < 1 || body.examCapacity > 2000)) throw new BadRequestException('سعة الامتحان عدد صحيح بين 1 و2000.');
+    const data = { name, capacity: body.capacity ?? null, examCapacity: body.examCapacity ?? null, roomType: body.roomType?.trim() || null, features: (body.features ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 20) };
     return id ? this.prisma.classroom.update({ where: { id }, data }) : this.prisma.classroom.create({ data });
   }
 
@@ -177,12 +178,12 @@ export class SchedulingService {
       c.students.add(i.enrollment.studentId); byCourse.set(i.courseId, c);
     }
     if (!byCourse.size) throw new BadRequestException('لا توجد تسجيلات معتمدة في هذا الفصل لبناء البرنامج الامتحاني.');
-    const classrooms = await this.prisma.classroom.findMany({ where: { capacity: { not: null } }, select: { id: true, name: true, capacity: true, roomType: true, features: true } });
+    const classrooms = await this.prisma.classroom.findMany({ where: { OR: [{ capacity: { not: null } }, { examCapacity: { not: null } }] }, select: { id: true, name: true, capacity: true, examCapacity: true, roomType: true, features: true } });
     if (!classrooms.length) throw new BadRequestException('أضف قاعات بسعاتها أولاً.');
     const slots = dates.flatMap((d) => periods.map((p, order) => ({ id: `${d}|${p.start}-${p.end}`, dayKey: d, order, label: `${d} ${p.start}–${p.end}`, start: p.start, end: p.end })));
     const events = [...byCourse.entries()].map(([courseId, c]) => ({ id: courseId, title: `${c.code} ${c.name}`, audience: [...c.students], size: c.students.size, allowSplitRooms: true, meta: { courseId, title } }));
     const problem: Problem = {
-      slots, rooms: classrooms.map((r) => ({ id: r.id, name: r.name, capacity: r.capacity ?? 0, type: r.roomType ?? undefined, features: r.features })), events,
+      slots, rooms: classrooms.map((r) => ({ id: r.id, name: r.name, capacity: r.examCapacity ?? r.capacity ?? 0, type: r.roomType ?? undefined, features: r.features })), events,
       rules: { dayOrder: dates, maxPerDayAudience: Math.max(1, Math.min(body.maxPerDay ?? 1, 5)), minDaysBetweenAudience: Math.max(0, Math.min(body.minDaysBetween ?? 0, 5)) || undefined },
     };
     return { problem, report: analyze(problem, []) };

@@ -37,10 +37,19 @@ export interface Rules {
   minDaysBetweenAudience?: number; // الامتحانات: أيام فاصلة بين امتحانَي الجمهور نفسه (يتطلب dayOrder)
   dayOrder?: string[];             // ترتيب أيام الأسبوع/التواريخ
   unavailable?: Record<string, string[]>; // محاضر → فترات غير متاحة
+  preferredDays?: Record<string, string[]>; // محاضر → أيام دوام مفضلة (تفضيل ناعم)
+  // وضع كل قيد قابل للتضحية: hard = إلزامي، soft = يمكن كسره بعقوبة (للقيد الأهم)، off = معطّل.
+  modes?: Partial<Record<RelaxableKind, ConstraintMode>>;
   weights?: Partial<Weights>;
 }
 
+export type ConstraintMode = 'hard' | 'soft' | 'off';
+export type RelaxableKind = 'DAY_LIMIT' | 'GAP' | 'DAYS_BETWEEN' | 'UNAVAILABLE';
+export const RELAXABLE: RelaxableKind[] = ['DAY_LIMIT', 'GAP', 'DAYS_BETWEEN', 'UNAVAILABLE'];
+
 export interface Weights {
+  relaxed: number;     // عقوبة كل قيد مرن تم كسره
+  preference: number;  // عقوبة وضع محاضر في يوم غير مفضل
   gaps: number;        // الفراغات داخل يوم الجمهور
   balance: number;     // عدم توازن توزيع الأيام
   roomWaste: number;   // هدر السعة
@@ -48,7 +57,7 @@ export interface Weights {
   spread: number;      // قرب الحدثين من نفس الجمهور (امتحانات)
 }
 
-export const DEFAULT_WEIGHTS: Weights = { gaps: 3, balance: 2, roomWaste: 0.5, teacherLoad: 1, spread: 2 };
+export const DEFAULT_WEIGHTS: Weights = { relaxed: 6, preference: 5, gaps: 3, balance: 2, roomWaste: 0.5, teacherLoad: 1, spread: 2 };
 
 export interface Problem {
   slots: Slot[];
@@ -64,6 +73,7 @@ export interface Violation { kind: ViolationKind; eventIds: string[]; message: s
 
 export interface QualityReport {
   hard: Violation[];
+  relaxed: Violation[];   // قيود مرنة تم كسرها عمداً (للتضحية بها لصالح قيد أهم)
   unplaced: Array<{ eventId: string; reason: string }>;
   metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number };
   score: number;       // 0..100 (100 أفضل)
