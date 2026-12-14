@@ -64,6 +64,7 @@ export interface SystemUser {
     updatedAt: string;
 
     lastLoginAt?: string | null;
+    hasAvatar?: boolean;
 }
 
 export async function createStaffUser(data: {

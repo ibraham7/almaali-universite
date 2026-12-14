@@ -1,3 +1,4 @@
+import type { Response } from 'express';
 import {
   Body,
   Controller,
@@ -7,6 +8,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 
@@ -92,6 +94,14 @@ export class UsersController {
   @Post(':id/reset-signup')
   resetStudentSignup(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
     return this.usersService.resetStudentSignup(id, request.user.id);
+  }
+
+  // صورة المستخدم الشخصية لمن يملك صلاحية صفحة المستخدمين.
+  @Get(':id/avatar')
+  @RequirePermission('users.accounts.view')
+  async avatar(@Param('id') id: string, @Res() res: Response) {
+    const { mime, data } = await this.usersService.avatarOf(id);
+    res.set({ 'Content-Type': mime, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' }).send(data);
   }
 
   @Get(':id')

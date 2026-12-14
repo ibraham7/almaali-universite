@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { Avatar, Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
@@ -6,6 +6,7 @@ import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded';
 import { TONES, universityColors } from '../../theme/theme';
 import type { SystemUser, UserStatus } from '../../api/users';
+import { apiClient } from '../../api/client';
 import { initialsOf, roleLabel, statusLabel, timeAgo, userDisplayName } from './usersLabels';
 
 const STATUS_TONE: Record<UserStatus, { bg: string; fg: string }> = {
@@ -26,8 +27,21 @@ function StatusChip({ status }: { status: UserStatus }) {
   );
 }
 
+// صور المستخدمين تُحمَّل مرة لكل جلسة وتُخزَّن (blob URL) كي لا تُعاد عند كل تبديل بطاقات/جدول أو تغيير صفحة.
+const photoCache = new Map<string, string>();
+
 function UserAvatar({ user, size }: { user: SystemUser; size: number }) {
-  return <Avatar sx={{ width: size, height: size, bgcolor: colorFor(user.id), fontWeight: 800, fontSize: size * 0.36 }}>{initialsOf(userDisplayName(user))}</Avatar>;
+  const [photo, setPhoto] = useState<{ id: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!user.hasAvatar || photoCache.has(user.id)) return undefined;
+    let alive = true;
+    apiClient.get<Blob>(`/users/${user.id}/avatar`, { responseType: 'blob' })
+      .then((res) => { const url = URL.createObjectURL(res.data); photoCache.set(user.id, url); if (alive) setPhoto({ id: user.id, url }); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [user.id, user.hasAvatar]);
+  const src = user.hasAvatar ? photoCache.get(user.id) ?? (photo?.id === user.id ? photo.url : undefined) : undefined;
+  return <Avatar src={src} sx={{ width: size, height: size, bgcolor: colorFor(user.id), fontWeight: 800, fontSize: size * 0.36 }}>{initialsOf(userDisplayName(user))}</Avatar>;
 }
 
 export interface UsersListActions {
@@ -46,7 +60,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
   const maxPage = Math.max(0, Math.ceil(users.length / pageSize) - 1);
   const safePage = Math.min(page, maxPage);
   const slice = users.slice(safePage * pageSize, safePage * pageSize + pageSize);
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
   const moreItems = menu?.user.role.code === 'ADVISOR';
 
   return (
