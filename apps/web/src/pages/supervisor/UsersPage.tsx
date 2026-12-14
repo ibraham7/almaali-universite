@@ -1,12 +1,48 @@
-import { PageHeader } from '../../components/dashboard/DashboardKit';
-import { Avatar, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputAdornment, InputLabel, MenuItem, Select, Stack, TextField, Table, TableBody, TableCell, TableHead, TableRow, Typography, Checkbox, ListItemText } from '@mui/material';
+import { PageHeader, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
+import UsersListView from './UsersListView';
+import { roleLabel, statusLabel, studentName } from './usersLabels';
 import Alert from '../../components/FeedbackAlert';
+import {
+    Box,
+    Button,
+    Card,
+    CardContent,
+    Chip,
+    CircularProgress,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    FormControl,
+    InputAdornment,
+    InputLabel,
+    MenuItem,
+    Select,
+    Stack,
+    TextField,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableRow,
+    Typography,
+    Checkbox,
+    ListItemText,
+    ToggleButton,
+    ToggleButtonGroup,
+} from '@mui/material';
+import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
+import TableRowsRoundedIcon from '@mui/icons-material/TableRowsRounded';
+import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
+import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
+import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
+import PersonOffRoundedIcon from '@mui/icons-material/PersonOffRounded';
+import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded';
 
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ManageAccountsRoundedIcon from '@mui/icons-material/ManageAccountsRounded';
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
-import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
-import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 
 import {
     useCallback,
@@ -75,68 +111,8 @@ function getErrorMessage(
     return 'حدث خطأ غير متوقع.';
 }
 
-function roleLabel(
-    role: RoleCode,
-) {
-    switch (role) {
-        case 'STUDENT':
-            return 'طالب';
 
-        case 'ADVISOR':
-            return 'مشرف أكاديمي';
 
-        case 'REGISTRAR':
-            return 'مسجل';
-
-        case 'SYSTEM_ADMIN':
-            return 'مدير النظام';
-
-        case 'SITE_EDITOR':
-            return 'محرر الموقع';
-
-        case 'AFFAIRS_STAFF':
-            return 'موظف شؤون الطلاب';
-
-        case 'ACADEMIC_AFFAIRS':
-            return 'الشؤون العلمية والأكاديمية';
-    }
-}
-
-function statusLabel(
-    status: UserStatus,
-) {
-    switch (status) {
-        case 'PENDING_VERIFICATION':
-            return 'بانتظار التفعيل';
-        case 'ACTIVE':
-            return 'نشط';
-
-        case 'SUSPENDED':
-            return 'موقوف';
-
-        case 'LOCKED':
-            return 'مقفل';
-
-        case 'DISABLED':
-            return 'معطل';
-    }
-}
-
-function studentName(
-    user: SystemUser,
-) {
-    if (!user.student) {
-        return null;
-    }
-
-    return [
-        user.student.firstName,
-        user.student.middleName,
-        user.student.familyName,
-    ]
-        .filter(Boolean)
-        .join(' ');
-}
 
 export default function UsersPage() {
     const navigate = useNavigate();
@@ -177,6 +153,12 @@ export default function UsersPage() {
 
     const [search, setSearch] =
         useState('');
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
+    const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(10);
+    const [view, setView] = useState<'cards' | 'table'>(() => { try { return localStorage.getItem('users_view') === 'table' ? 'table' : 'cards'; } catch { return 'cards'; } });
+    const changeView = (next: 'cards' | 'table') => { setView(next); try { localStorage.setItem('users_view', next); } catch { /* التخزين المحلي غير متاح */ } };
 
     const [
         statusFilter,
@@ -333,6 +315,9 @@ export default function UsersPage() {
                         return false;
                     }
 
+                    if (fromDate && new Date(user.createdAt) < new Date(fromDate)) return false;
+                    if (toDate && new Date(user.createdAt) > new Date(`${toDate}T23:59:59`)) return false;
+
                     if (!normalized) {
                         return true;
                     }
@@ -362,10 +347,25 @@ export default function UsersPage() {
             search,
             statusFilter,
             roleFilter,
+            fromDate,
+            toDate,
         ]);
 
     // الأدوار الوظيفية (رئيس قسم، عميد، موظف امتحانات...) منفصلة عن دور الدخول الأساسي، فنعرضها هنا للاطلاع وللانتقال لإدارتها.
     const [jobRoles, setJobRoles] = useState<{ userId: string; items: UserProfile['assignments'] | null }>({ userId: '', items: null });
+
+    // تصدير المستخدمين المعروضين (بعد التصفية) إلى CSV يفتحه Excel.
+    function exportUsers() {
+        const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+        const header = ['الاسم', 'البريد', 'الدور', 'الحالة', 'آخر دخول', 'تاريخ الإنشاء'];
+        const lines = filteredUsers.map((u) => [studentName(u) ?? u.displayName ?? u.username ?? '', u.email, roleLabel(u.role.code), statusLabel(u.status), u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('ar') : '', new Date(u.createdAt).toLocaleString('ar')].map((v) => esc(String(v))).join(','));
+        const blob = new Blob([`${String.fromCharCode(0xfeff)}${[header.map(esc).join(','), ...lines].join('\n')}`], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'users.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
 
     function openUser(
         user: SystemUser,
@@ -511,36 +511,17 @@ export default function UsersPage() {
         <Box>
             <PageHeader icon={<ManageAccountsRoundedIcon />} tone="gold">
               <Box>
-                <Typography
-                    variant="h4"
-                    sx={{
-                        fontSize: {
-                            xs: 25,
-                            md: 30,
-                        },
-
-                        mb: 0.7,
-                    }}
-                >
-                    المستخدمون والصلاحيات
-                </Typography>
-
-                <Typography
-                    color="text.secondary"
-                    sx={{
-                        fontSize: 14,
-                    }}
-                >
-                    إدارة حسابات النظام
-                    والأدوار وحالات الحسابات.
-                </Typography>
+                <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>المستخدمون والصلاحيات</Typography>
+                <Typography color="text.secondary" sx={{ fontSize: 14 }}>إدارة حسابات النظام والأدوار وحالات الحسابات.</Typography>
               </Box>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <Button variant="contained" onClick={() => setCreateStaffDialogOpen(true)}>إنشاء حساب إداري</Button>
-                <Button variant="outlined" onClick={() => navigate('/students')}>إدارة بيانات الطلاب واستيرادها</Button>
-                <Button variant="outlined" onClick={() => void openAttemptLog()}>محاولات إنشاء الحساب</Button>
-              </Stack>
             </PageHeader>
+
+            <StatRow>
+                <StatTile label="إجمالي المستخدمين" value={users.length} icon={<GroupsRoundedIcon />} tone="blue" />
+                <StatTile label="مستخدمون نشطون" value={users.filter((u) => u.status === 'ACTIVE').length} icon={<HowToRegRoundedIcon />} tone="green" />
+                <StatTile label="مستخدمون غير نشطين" value={users.filter((u) => u.status !== 'ACTIVE').length} icon={<PersonOffRoundedIcon />} tone="red" />
+                <StatTile label="أدوار الدخول" value={roles.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
+            </StatRow>
 
             {error && (
                 <Alert
@@ -566,385 +547,65 @@ export default function UsersPage() {
                 </Alert>
             )}
 
-            <Card sx={{ mb: 2.5 }}>
-                <CardContent
-                    sx={{
-                        p: '20px !important',
-                    }}
-                >
-                    <Box
-                        sx={{
-                            display: 'grid',
-
-                            gridTemplateColumns: {
-                                xs: '1fr',
-
-                                md: 'minmax(0, 1fr) 190px 190px',
-                            },
-
-                            gap: 2,
-                        }}
-                    >
-                        <TextField
-                            value={search}
-                            onChange={(event) =>
-                                setSearch(
-                                    event.target.value,
-                                )
-                            }
-                            placeholder="ابحث بالبريد أو اسم الطالب أو الرقم الجامعي..."
-                            slotProps={{
-                                input: {
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <SearchRoundedIcon />
-                                        </InputAdornment>
-                                    ),
-                                },
-                            }}
-                        />
-
-                        <FormControl fullWidth>
-                            <Select
-                                value={
-                                    roleFilter
-                                }
-                                displayEmpty
-                                onChange={(event) =>
-                                    setRoleFilter(
-                                        event.target
-                                            .value,
-                                    )
-                                }
-                            >
-                                <MenuItem value="">
-                                    جميع الأدوار
-                                </MenuItem>
-
-                                {roles.map(
-                                    (role) => (
-                                        <MenuItem
-                                            key={role.id}
-                                            value={role.code}
-                                        >
-                                            {roleLabel(
-                                                role.code,
-                                            )}
-                                        </MenuItem>
-                                    ),
-                                )}
-                            </Select>
-                        </FormControl>
-
-                        <FormControl fullWidth>
-                            <Select
-                                value={
-                                    statusFilter
-                                }
-                                displayEmpty
-                                onChange={(event) =>
-                                    setStatusFilter(
-                                        event.target
-                                            .value,
-                                    )
-                                }
-                            >
-                                <MenuItem value="">
-                                    جميع الحالات
-                                </MenuItem>
-
-                                <MenuItem value="ACTIVE">
-                                    نشط
-                                </MenuItem>
-
-                                <MenuItem value="PENDING_VERIFICATION">
-                                    بانتظار التفعيل
-                                </MenuItem>
-
-                                <MenuItem value="SUSPENDED">
-                                    موقوف
-                                </MenuItem>
-
-                                <MenuItem value="LOCKED">
-                                    مقفل
-                                </MenuItem>
-
-                                <MenuItem value="DISABLED">
-                                    معطل
-                                </MenuItem>
-                            </Select>
-                        </FormControl>
-                    </Box>
-                </CardContent>
-            </Card>
-
-            <Stack
-                direction="row"
-                sx={{
-                    justifyContent:
-                        'space-between',
-
-                    alignItems: 'center',
-
-                    mb: 2,
-                }}
-            >
-                <Typography
-                    variant="h6"
-                    sx={{
-                        fontWeight: 700,
-                    }}
-                >
-                    الحسابات
-                </Typography>
-
-                <Chip
-                    label={`${filteredUsers.length} مستخدم`}
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', p: 1.5, mb: 1.5, borderRadius: '16px', bgcolor: '#fff', border: '1px solid', borderColor: 'divider' }}>
+                <TextField
+                    size="small" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }}
+                    placeholder="ابحث بالاسم أو البريد الإلكتروني أو الرقم الجامعي..." sx={{ flex: '1 1 280px', minWidth: 240 }}
+                    slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }}
                 />
-            </Stack>
+                <Button variant="outlined" startIcon={<FileDownloadRoundedIcon />} onClick={exportUsers} disabled={!filteredUsers.length}>تصدير البيانات</Button>
+                <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => navigate('/students')}>استيراد من ملف</Button>
+                <Button variant="outlined" onClick={() => void openAttemptLog()}>محاولات إنشاء الحساب</Button>
+                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateStaffDialogOpen(true)}>إضافة مستخدم</Button>
+            </Box>
 
-            {filteredUsers.length ===
-                0 ? (
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
+                <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, next: 'cards' | 'table' | null) => { if (next) changeView(next); }} aria-label="طريقة العرض">
+                    <ToggleButton value="cards" aria-label="بطاقات"><GridViewRoundedIcon fontSize="small" />&nbsp;بطاقات</ToggleButton>
+                    <ToggleButton value="table" aria-label="جدول"><TableRowsRoundedIcon fontSize="small" />&nbsp;جدول</ToggleButton>
+                </ToggleButtonGroup>
+                <FormControl size="small" sx={{ minWidth: 170 }}>
+                    <Select value={statusFilter} displayEmpty onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}>
+                        <MenuItem value="">جميع الحالات</MenuItem>
+                        <MenuItem value="ACTIVE">نشط</MenuItem>
+                        <MenuItem value="PENDING_VERIFICATION">بانتظار التفعيل</MenuItem>
+                        <MenuItem value="SUSPENDED">موقوف</MenuItem>
+                        <MenuItem value="LOCKED">مقفل</MenuItem>
+                        <MenuItem value="DISABLED">معطل</MenuItem>
+                    </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: 190 }}>
+                    <Select value={roleFilter} displayEmpty onChange={(event) => { setRoleFilter(event.target.value); setPage(0); }}>
+                        <MenuItem value="">جميع الأدوار</MenuItem>
+                        {roles.map((role) => <MenuItem key={role.id} value={role.code}>{roleLabel(role.code)}</MenuItem>)}
+                    </Select>
+                </FormControl>
+                <TextField size="small" type="date" label="أُنشئ من" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField size="small" type="date" label="إلى" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+                <Chip label={`${filteredUsers.length} مستخدم`} sx={{ marginInlineStart: 'auto' }} />
+            </Box>
+
+            {filteredUsers.length === 0 ? (
                 <Card>
                     <CardContent>
-                        <Box
-                            sx={{
-                                minHeight: 220,
-
-                                display: 'grid',
-
-                                placeItems: 'center',
-
-                                textAlign: 'center',
-                            }}
-                        >
+                        <Box sx={{ minHeight: 220, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
                             <Box>
-                                <ManageAccountsRoundedIcon
-                                    sx={{
-                                        fontSize: 48,
-
-                                        color:
-                                            'text.secondary',
-
-                                        mb: 1,
-                                    }}
-                                />
-
-                                <Typography
-                                    variant="h6"
-                                >
-                                    لا توجد حسابات
-                                </Typography>
+                                <ManageAccountsRoundedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
+                                <Typography variant="h6">لا توجد حسابات مطابقة</Typography>
                             </Box>
                         </Box>
                     </CardContent>
                 </Card>
             ) : (
-                <Box
-                    sx={{
-                        display: 'grid',
-
-                        gridTemplateColumns: {
-                            xs: '1fr',
-
-                            lg: 'repeat(2, minmax(0, 1fr))',
-                        },
-
-                        gap: 2,
+                <UsersListView
+                    users={filteredUsers} view={view} page={page} pageSize={pageSize} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(0); }}
+                    actions={{
+                        onDetails: openUser,
+                        onRoles: isSystemAdmin ? (user) => navigate(`/access/users/${user.id}`) : undefined,
+                        onScopes: (user) => void openAdvisorScopes(user),
+                        onHistory: (user) => void openAssignmentHistory(user),
                     }}
-                >
-                    {filteredUsers.map(
-                        (user) => {
-                            const name =
-                                studentName(user) ?? user.displayName ?? user.username;
-
-                            return (
-                                <Card
-                                    key={user.id}
-                                    sx={{
-                                        cursor:
-                                            'pointer',
-
-                                        transition:
-                                            '150ms ease',
-
-                                        '&:hover': {
-                                            transform:
-                                                'translateY(-2px)',
-
-                                            boxShadow: 4,
-                                        },
-                                    }}
-                                    onClick={() =>
-                                        openUser(
-                                            user,
-                                        )
-                                    }
-                                >
-                                    <CardContent
-                                        sx={{
-                                            p: '22px !important',
-                                        }}
-                                    >
-                                        <Stack
-                                            direction="row"
-                                            spacing={2}
-                                            sx={{
-                                                alignItems:
-                                                    'flex-start',
-                                            }}
-                                        >
-                                            <Avatar
-                                                sx={{
-                                                    width: 48,
-                                                    height: 48,
-                                                }}
-                                            >
-                                                <PersonOutlineRoundedIcon />
-                                            </Avatar>
-
-                                            <Box
-                                                sx={{
-                                                    flex: 1,
-                                                    minWidth: 0,
-                                                }}
-                                            >
-                                                <Stack
-                                                    direction="row"
-                                                    spacing={1}
-                                                    useFlexGap
-                                                    sx={{
-                                                        justifyContent:
-                                                            'space-between',
-
-                                                        flexWrap:
-                                                            'wrap',
-
-                                                        mb: 1,
-                                                    }}
-                                                >
-                                                    <Typography
-                                                        variant="h6"
-                                                        sx={{
-                                                            fontWeight:
-                                                                700,
-                                                        }}
-                                                    >
-                                                        {name ??
-                                                            user.student?.universityId ?? user.email}
-                                                    </Typography>
-
-                                                    <Chip
-                                                        size="small"
-                                                        label={statusLabel(
-                                                            user.status,
-                                                        )}
-                                                        color={
-                                                            user.status ===
-                                                                'ACTIVE'
-                                                                ? 'success'
-                                                                : 'default'
-                                                        }
-                                                    />
-                                                </Stack>
-
-                                                {name && (
-                                                    <Stack
-                                                        direction="row"
-                                                        spacing={0.7}
-                                                        sx={{
-                                                            alignItems:
-                                                                'center',
-
-                                                            mb: 0.7,
-                                                        }}
-                                                    >
-                                                        <EmailOutlinedIcon
-                                                            sx={{
-                                                                fontSize:
-                                                                    17,
-
-                                                                color:
-                                                                    'text.secondary',
-                                                            }}
-                                                        />
-
-                                                        <Typography
-                                                            color="text.secondary"
-                                                            sx={{
-                                                                fontSize:
-                                                                    12,
-                                                            }}
-                                                        >
-                                                            {user.student?.universityId ?? user.username ?? user.email}
-                                                        </Typography>
-                                                    </Stack>
-                                                )}
-
-                                                <Stack
-                                                    direction="row"
-                                                    spacing={0.7}
-                                                    sx={{
-                                                        alignItems:
-                                                            'center',
-                                                    }}
-                                                >
-                                                    <ShieldOutlinedIcon
-                                                        sx={{
-                                                            fontSize:
-                                                                17,
-
-                                                            color:
-                                                                'text.secondary',
-                                                        }}
-                                                    />
-
-                                                    <Typography
-                                                        color="text.secondary"
-                                                        sx={{
-                                                            fontSize:
-                                                                12,
-                                                        }}
-                                                    >
-                                                        {roleLabel(
-                                                            user.role
-                                                                .code,
-                                                        )}
-                                                    </Typography>
-                                                </Stack>
-
-                                                {user.student && (
-                                                    <Typography
-                                                        color="text.secondary"
-                                                        sx={{
-                                                            fontSize:
-                                                                12,
-
-                                                            mt: 1,
-                                                        }}
-                                                    >
-                                                        الرقم الجامعي:{' '}
-                                                        {
-                                                            user
-                                                                .student
-                                                                .universityId
-                                                        }
-                                                    </Typography>
-                                                )}
-                                                <Typography color="text.secondary" sx={{ fontSize: 11, mt: 1 }}>
-                                                    آخر دخول: {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('ar') : 'لم يسجل دخولًا بعد'}
-                                                </Typography>
-                                                {isSystemAdmin && <Button size="small" sx={{ mt: 1.5, marginInlineEnd: '8px' }} onClick={(event) => { event.stopPropagation(); navigate(`/access/users/${user.id}`); }}>ملف الصلاحيات</Button>}
-                                                {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5 }} onClick={(event) => { event.stopPropagation(); void openAdvisorScopes(user); }}>تعيين الكليات والاختصاصات</Button>}
-                                                {user.role.code === 'ADVISOR' && <Button size="small" sx={{ mt: 1.5, marginInlineStart: "8px" }} onClick={(event) => { event.stopPropagation(); void openAssignmentHistory(user); }}>سجل تعيين الصلاحيات</Button>}
-                                            </Box>
-                                        </Stack>
-                                    </CardContent>
-                                </Card>
-                            );
-                        },
-                    )}
-                </Box>
+                />
             )}
 
             <Dialog
