@@ -3,15 +3,17 @@ import { apiClient } from './client';
 export interface Slot { id: string; dayKey: string; order: number; label?: string; start?: string; end?: string }
 export interface Room { id: string; name?: string; capacity: number; type?: string; features?: string[] }
 export interface SchedEvent { id: string; title: string; audience: string[]; teachers?: string[]; size: number; duration?: number; roomType?: string; allowSplitRooms?: boolean; meta?: Record<string, unknown> }
-export interface Rules { minGapSlots?: number; maxPerDayAudience?: number; minDaysBetweenAudience?: number; dayOrder?: string[]; unavailable?: Record<string, string[]>; weights?: Record<string, number> }
+export type ConstraintMode = 'hard' | 'soft' | 'off';
+export type RelaxableKind = 'DAY_LIMIT' | 'GAP' | 'DAYS_BETWEEN' | 'UNAVAILABLE';
+export interface Rules { minGapSlots?: number; maxPerDayAudience?: number; minDaysBetweenAudience?: number; dayOrder?: string[]; unavailable?: Record<string, string[]>; preferredDays?: Record<string, string[]>; modes?: Partial<Record<RelaxableKind, ConstraintMode>>; weights?: Record<string, number> }
 export interface Problem { slots: Slot[]; rooms: Room[]; events: SchedEvent[]; rules?: Rules }
 export interface Placement { eventId: string; slotId: string; roomIds: string[] }
 export interface Violation { kind: string; eventIds: string[]; message: string }
-export interface Report { hard: Violation[]; unplaced: Array<{ eventId: string; reason: string }>; metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number }; score: number; cost: number }
+export interface Report { hard: Violation[]; relaxed?: Violation[]; unplaced: Array<{ eventId: string; reason: string }>; metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number }; score: number; cost: number }
 export interface SolveResult { placements: Placement[]; report: Report; seed: number }
 export interface ScenarioResult extends SolveResult { name: string }
 export interface SavedScenario { id: string; kind: 'LECTURES' | 'EXAMS'; name: string; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; semesterId: string | null; report: Report; updatedAt: string }
-export interface RoomRow { id: string; name: string; capacity: number | null; roomType: string | null; features: string[] }
+export interface RoomRow { id: string; name: string; capacity: number | null; examCapacity: number | null; roomType: string | null; features: string[] }
 
 export const schedulingApi = {
   fromActive: async () => (await apiClient.get<{ termLabel: string; problem: Problem; current: Placement[]; report: Report }>('/scheduling/lectures/from-active')).data,

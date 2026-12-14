@@ -584,6 +584,8 @@ model Classroom {
   // نوع القاعة (قاعة، مخبر، حاسوب…) وتجهيزاتها لمحرك الجدولة.
   roomType String?
   features String[] @default([])
+  // سعة القاعة في أيام الامتحانات (غالباً أقل من السعة العادية لترك مسافات بين الطلاب)؛ فارغة = نفس السعة العادية.
+  examCapacity Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

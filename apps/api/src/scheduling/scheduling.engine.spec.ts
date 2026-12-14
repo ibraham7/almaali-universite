@@ -75,3 +75,30 @@ describe('scheduling engine - exams', () => {
     expect(r.placements.find((x) => x.eventId === 'E1')!.roomIds.sort()).toEqual(['a', 'b']);
   });
 });
+
+describe('scheduling engine - relaxable constraints', () => {
+  const dates = ['d1', 'd2'];
+  const exSlots = dates.flatMap((d) => [0, 1].map((o) => ({ id: `${d}-${o}`, dayKey: d, order: o })));
+  // 3 امتحانات لنفس الطالب لكن يومان × حد أقصى 1 باليوم: مستحيل كقيد إلزامي، ممكن إذا رُخِّص كسره.
+  const events = [ev('X1', ['s'], [], 10), ev('X2', ['s'], [], 10), ev('X3', ['s'], [], 10)];
+  const base: Problem = { slots: exSlots, rooms: [{ id: 'a', capacity: 50 }], events, rules: { dayOrder: dates, maxPerDayAudience: 1 } };
+  it('hard mode leaves one unplaced', () => {
+    expect(solve(base).report.unplaced.length).toBe(1);
+  });
+  it('soft mode places all and reports relaxed violation', () => {
+    const r = solve({ ...base, rules: { ...base.rules, modes: { DAY_LIMIT: 'soft' } } });
+    expect(r.report.unplaced).toEqual([]);
+    expect(r.report.hard).toEqual([]);
+    expect(r.report.relaxed.some((v) => v.kind === 'DAY_LIMIT')).toBe(true);
+  });
+  it('off mode ignores it silently', () => {
+    const r = solve({ ...base, rules: { ...base.rules, modes: { DAY_LIMIT: 'off' } } });
+    expect(r.report.unplaced).toEqual([]);
+    expect(r.report.relaxed).toEqual([]);
+  });
+  it('prefers teachers preferred days', () => {
+    const p: Problem = { slots, rooms, events: [ev('P1', ['A'], ['TT']), ev('P2', ['B'], ['TT']), ev('P3', ['C'], ['TT'])], rules: { preferredDays: { TT: ['mon'] } } };
+    const r = solve(p, { restarts: 8 });
+    expect(r.placements.every((x) => x.slotId.startsWith('mon'))).toBe(true);
+  });
+});

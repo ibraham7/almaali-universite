@@ -4,9 +4,15 @@ import Alert from '../../components/FeedbackAlert';
 import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
 import { Card as Panel } from '@mui/material';
 import { accessError } from '../../api/access';
-import { schedulingApi, type Placement, type Problem, type Report, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
+import { schedulingApi, type ConstraintMode, type Placement, type Problem, type RelaxableKind, type Report, type Rules, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
 
 const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
+const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' | 'EXAMS' }> = [
+  { kind: 'DAY_LIMIT', label: 'الحد الأقصى باليوم للطالب/الشعبة' },
+  { kind: 'GAP', label: 'الفاصل بين محاضرتين متتاليتين', only: 'LECTURES' },
+  { kind: 'DAYS_BETWEEN', label: 'الأيام الفاصلة بين الامتحانات', only: 'EXAMS' },
+  { kind: 'UNAVAILABLE', label: 'أوقات عدم توفر المحاضر', only: 'LECTURES' },
+];
 const scoreColor = (s: number) => (s >= 85 ? 'success' : s >= 60 ? 'warning' : 'error');
 
 interface Props {
@@ -44,6 +50,24 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const adopt = (p: Placement[], r: Report) => { setPlacements(p); setReport(r); };
   const analyzeNow = (p: Placement[]) => schedulingApi.analyze(problem, p).then((r) => setReport(r));
 
+  const setRules = (patch: Partial<Rules>) => {
+    const next = { ...problem, rules: { ...problem.rules, ...patch } };
+    setProblem(next);
+    if (placements.length) void schedulingApi.analyze(next, placements).then(setReport).catch((e) => setMsg(accessError(e)));
+  };
+  const setMode = (kind: RelaxableKind, mode: ConstraintMode) => setRules({ modes: { ...problem.rules?.modes, [kind]: mode } });
+  const dayKeys = useMemo(() => [...new Set(problem.slots.map((s) => s.dayKey))], [problem.slots]);
+  const teacherList = useMemo(() => [...new Set(problem.events.flatMap((e) => e.teachers ?? []))].sort(), [problem.events]);
+  const [teacher, setTeacher] = useState('');
+  const toggleDay = (field: 'preferredDays' | 'unavailable', day: string) => {
+    if (!teacher) return;
+    const cur = problem.rules?.[field]?.[teacher] ?? [];
+    const slotIds = (d: string) => problem.slots.filter((s) => s.dayKey === d).map((s) => s.id);
+    const has = field === 'preferredDays' ? cur.includes(day) : slotIds(day).every((id) => cur.includes(id));
+    const next = field === 'preferredDays' ? (has ? cur.filter((x) => x !== day) : [...cur, day]) : (has ? cur.filter((x) => !slotIds(day).includes(x)) : [...new Set([...cur, ...slotIds(day)])]);
+    setRules({ [field]: { ...problem.rules?.[field], [teacher]: next } });
+  };
+
   const generate = () => run(async () => {
     const locked = placements.filter((p) => pinned.has(p.eventId));
     const out = await schedulingApi.scenarios(problem, locked);
@@ -68,7 +92,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
 
   const save = () => run(async () => {
     if (!name.trim()) { setMsg('اكتب اسماً للسيناريو.'); return; }
-    if (scenarioId) await schedulingApi.update(scenarioId, { placements, name });
+    if (scenarioId) await schedulingApi.update(scenarioId, { placements, name, rules: problem.rules });
     else { const r = await schedulingApi.save({ kind, name, semesterId, problem, placements }); setScenarioId(r.id); }
     reloadSaved(); setOk('تم حفظ السيناريو.');
   });
@@ -76,7 +100,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const publish = (force: boolean) => run(async () => {
     let id = scenarioId;
     if (!id) { if (!name.trim()) { setMsg('اكتب اسماً للسيناريو أولاً.'); return; } id = (await schedulingApi.save({ kind, name, semesterId, problem, placements })).id; setScenarioId(id); }
-    else await schedulingApi.update(id, { placements, name });
+    else await schedulingApi.update(id, { placements, name, rules: problem.rules });
     if (kind === 'LECTURES') { const r = await schedulingApi.publishLectures(id, force); setOk(`نُشر البرنامج (${r.published} سطراً) وصار ظاهراً للطلاب والمدرسين.`); }
     else { const r = await schedulingApi.applyExams(id, force); setOk(`طُبّق: ${r.created} جلسة جديدة، ${r.updated} محدّثة، أُشعر ${r.notified} طالب. وزّع الطلاب على المقاعد وانشر من «جدول الامتحانات».`); }
     setConfirmForce(false); reloadSaved();
@@ -96,6 +120,45 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
           <Button variant="outlined" disabled={busy || !problem.events.length} onClick={() => void run(async () => adopt(placements, await schedulingApi.analyze(problem, placements)))}>حلّل الجودة</Button>
           <Button variant="outlined" disabled={busy || !badIds.size} onClick={() => void fixAffected()}>إعادة جدولة المتأثر فقط ({badIds.size})</Button>
           <Typography variant="caption" color="text.secondary">ثبّت ما لا يجب تحريكه (✓ تثبيت) قبل التوليد.</Typography>
+        </Box>
+      </Panel>
+
+      <Panel>
+        <Box sx={{ p: 2 }}>
+          <Typography sx={{ fontWeight: 800, mb: 0.5 }}>القواعد والقيود (قابلة للتحكم)</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>«مرن» يعني يقدر المحرك يكسر القيد إذا لزم لصالح قيد أهم، وبيظهر كتنبيه بالتقرير. «إلزامي» ما بيُكسر أبداً.</Typography>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
+            <TextField size="small" type="number" label={kind === 'EXAMS' ? 'أقصى عدد امتحانات للطالب باليوم' : 'أقصى عدد محاضرات للشعبة باليوم'} value={problem.rules?.maxPerDayAudience ?? ''} onChange={(e) => setRules({ maxPerDayAudience: e.target.value ? Math.max(1, Math.min(10, Number(e.target.value))) : undefined })} sx={{ width: 260 }} />
+            {kind === 'LECTURES' && <TextField size="small" type="number" label="أدنى فاصل بين محاضرتين (فترات)" value={problem.rules?.minGapSlots ?? ''} onChange={(e) => setRules({ minGapSlots: e.target.value ? Math.max(0, Math.min(5, Number(e.target.value))) : undefined })} sx={{ width: 230 }} />}
+            {kind === 'EXAMS' && <TextField size="small" type="number" label="أيام فاصلة بين امتحانَي الطالب" value={problem.rules?.minDaysBetweenAudience ?? ''} onChange={(e) => setRules({ minDaysBetweenAudience: e.target.value ? Math.max(0, Math.min(5, Number(e.target.value))) || undefined : undefined })} sx={{ width: 240 }} />}
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
+            {MODE_ROWS.filter((m) => !m.only || m.only === kind).map((m) => (
+              <TextField key={m.kind} select size="small" label={m.label} value={problem.rules?.modes?.[m.kind] ?? 'hard'} onChange={(e) => setMode(m.kind, e.target.value as ConstraintMode)} sx={{ minWidth: 230 }}>
+                <MenuItem value="hard">إلزامي</MenuItem><MenuItem value="soft">مرن (يمكن التضحية به)</MenuItem><MenuItem value="off">معطّل</MenuItem>
+              </TextField>
+            ))}
+          </Box>
+          {kind === 'LECTURES' && teacherList.length > 0 && (
+            <Box>
+              <Typography sx={{ fontWeight: 700, mb: 0.7 }}>المحاضرون: أيام الدوام المفضلة وأيام عدم التوفر</Typography>
+              <TextField select size="small" label="اختر محاضراً" value={teacher} onChange={(e) => setTeacher(e.target.value)} sx={{ minWidth: 240, mb: 1 }}>
+                {teacherList.map((t) => <MenuItem key={t} value={t}>{t}{problem.rules?.preferredDays?.[t]?.length ? ' ★' : ''}{problem.rules?.unavailable?.[t]?.length ? ' ⛔' : ''}</MenuItem>)}
+              </TextField>
+              {teacher && (
+                <Stack spacing={0.8}>
+                  <Box sx={{ display: 'flex', gap: 0.7, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Typography variant="body2" sx={{ minWidth: 110 }}>أيام مفضلة ★</Typography>
+                    {dayKeys.map((d) => <Chip key={d} label={d} clickable color={problem.rules?.preferredDays?.[teacher]?.includes(d) ? 'primary' : 'default'} variant={problem.rules?.preferredDays?.[teacher]?.includes(d) ? 'filled' : 'outlined'} onClick={() => toggleDay('preferredDays', d)} />)}
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 0.7, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Typography variant="body2" sx={{ minWidth: 110 }}>غير متاح ⛔</Typography>
+                    {dayKeys.map((d) => { const on = problem.slots.filter((s) => s.dayKey === d).every((s) => problem.rules?.unavailable?.[teacher]?.includes(s.id)); return <Chip key={d} label={d} clickable color={on ? 'error' : 'default'} variant={on ? 'filled' : 'outlined'} onClick={() => toggleDay('unavailable', d)} />; })}
+                  </Box>
+                </Stack>
+              )}
+            </Box>
+          )}
         </Box>
       </Panel>
 
@@ -130,10 +193,12 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               <Chip color={scoreColor(report.score)} label={`${report.score}/100`} />
               <Chip variant="outlined" label={`تعارضات ${report.hard.length}`} color={report.hard.length ? 'error' : 'success'} />
               <Chip variant="outlined" label={`بلا توزيع ${report.unplaced.length}`} color={report.unplaced.length ? 'error' : 'success'} />
+              <Chip variant="outlined" label={`قيود مرنة مكسورة ${report.relaxed?.length ?? 0}`} color={report.relaxed?.length ? 'warning' : 'default'} />
               <Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} />
               <Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} />
             </Box>
             {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {v.message}</Typography>)}
+            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? v.kind}): {v.message}</Typography>)}
             {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">و{report.hard.length - 8} غيرها…</Typography>}
           </Box>
         </Panel>

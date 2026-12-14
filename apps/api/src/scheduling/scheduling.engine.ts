@@ -1,4 +1,4 @@
-import { DEFAULT_WEIGHTS, type Placement, type Problem, type QualityReport, type Room, type SchedEvent, type SolveResult, type Slot, type Violation, type Weights } from './scheduling.types.js';
+import { DEFAULT_WEIGHTS, RELAXABLE, type Placement, type Problem, type QualityReport, type Room, type SchedEvent, type SolveResult, type Slot, type Violation, type Weights, type ConstraintMode, type RelaxableKind } from './scheduling.types.js';
 
 // مولّد عشوائي حتمي (نفس البذرة = نفس النتيجة) ليمكن إعادة إنتاج السيناريوهات.
 export function rng(seed: number) {
@@ -6,6 +6,7 @@ export function rng(seed: number) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+const modeOf = (p: Problem, k: RelaxableKind): ConstraintMode => p.rules?.modes?.[k] ?? 'hard';
 const dur = (e: SchedEvent) => Math.max(1, e.duration ?? 1);
 const w = (p: Problem): Weights => ({ ...DEFAULT_WEIGHTS, ...(p.rules?.weights ?? {}) });
 
@@ -107,18 +108,25 @@ function soft(p: Problem, placements: Placement[]) {
   const maxDayImbalance = loads.length ? Math.max(...loads.map((l) => Math.abs(l - mean))) : 0;
   let teacherPeak = 0;
   for (const m of teacherDay.values()) for (const n of m.values()) teacherPeak = Math.max(teacherPeak, n);
+  let prefMiss = 0;
+  const prefs = p.rules?.preferredDays ?? {};
+  for (const [t, m] of teacherDay) if (prefs[t]?.length) for (const [d, n] of m) if (!prefs[t].includes(d)) prefMiss += n;
   const teacherExcess = [...teacherDay.values()].reduce((a, m) => a + [...m.values()].reduce((x, n) => x + Math.max(0, n - 3), 0), 0);
-  const cost = gaps * wt.gaps + maxDayImbalance * wt.balance + roomWaste * wt.roomWaste + teacherExcess * wt.teacherLoad + spreadPenalty * wt.spread;
+  const cost = gaps * wt.gaps + maxDayImbalance * wt.balance + roomWaste * wt.roomWaste + teacherExcess * wt.teacherLoad + spreadPenalty * wt.spread + prefMiss * wt.preference;
   return { metrics: { gaps, maxDayImbalance: Math.round(maxDayImbalance * 100) / 100, roomWaste: Math.round(roomWaste * 100) / 100, teacherPeak, spreadPenalty: Math.round(spreadPenalty * 100) / 100 }, cost };
 }
 
 export function analyze(p: Problem, placements: Placement[]): QualityReport {
-  const hard = checkHard(p, placements);
+  const all = checkHard(p, placements);
+  const kindMode = (k: string): ConstraintMode => (RELAXABLE as string[]).includes(k) ? modeOf(p, k as RelaxableKind) : 'hard';
+  const hard = all.filter((v) => kindMode(v.kind) === 'hard');
+  const relaxed = all.filter((v) => kindMode(v.kind) === 'soft');
   const placedIds = new Set(placements.map((x) => x.eventId));
   const unplaced = p.events.filter((e) => !placedIds.has(e.id)).map((e) => ({ eventId: e.id, reason: 'لم يوضع بعد.' }));
   const s = soft(p, placements);
+  s.cost += relaxed.length * w(p).relaxed;
   const penalty = hard.length * 15 + unplaced.length * 10 + Math.min(60, (s.cost / Math.max(1, p.events.length)) * 10);
-  return { hard, unplaced, metrics: s.metrics, cost: Math.round(s.cost * 100) / 100, score: Math.max(0, Math.round(100 - penalty)) };
+  return { hard, relaxed, unplaced, metrics: s.metrics, cost: Math.round(s.cost * 100) / 100, score: Math.max(0, Math.round(100 - penalty)) };
 }
 
 // ------------------------------------------------------------------ المولّد
@@ -128,7 +136,7 @@ interface State { used: Map<string, Placement>; }
 function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: string, roomIds: string[]): boolean {
   const sp = span(ix, slotId, dur(ev)); if (!sp) return false;
   const r = p.rules ?? {};
-  for (const t of ev.teachers ?? []) if (sp.some((s) => r.unavailable?.[t]?.includes(s.id))) return false;
+  if (modeOf(p, 'UNAVAILABLE') === 'hard') for (const t of ev.teachers ?? []) if (sp.some((s) => r.unavailable?.[t]?.includes(s.id))) return false;
   const day = sp[0].dayKey;
   const first = sp[0].order, last = sp[sp.length - 1].order;
   const sameAud = new Map<string, number>();
@@ -141,12 +149,12 @@ function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: stri
     if (!sa) continue;
     if (os[0].dayKey === day) {
       sameAud.set('n', (sameAud.get('n') ?? 0) + 1);
-      if (r.minGapSlots) { const gap = os[0].order > last ? os[0].order - last - 1 : first - os[os.length - 1].order - 1; if (gap < r.minGapSlots) return false; }
-    } else if (r.minDaysBetweenAudience) {
+      if (r.minGapSlots && modeOf(p, 'GAP') === 'hard') { const gap = os[0].order > last ? os[0].order - last - 1 : first - os[os.length - 1].order - 1; if (gap < r.minGapSlots) return false; }
+    } else if (r.minDaysBetweenAudience && modeOf(p, 'DAYS_BETWEEN') === 'hard') {
       if (Math.abs((ix.dayRank.get(os[0].dayKey) ?? 0) - (ix.dayRank.get(day) ?? 0)) <= r.minDaysBetweenAudience) return false;
     }
   }
-  if (r.maxPerDayAudience && (sameAud.get('n') ?? 0) + 1 > r.maxPerDayAudience) return false;
+  if (r.maxPerDayAudience && modeOf(p, 'DAY_LIMIT') === 'hard' && (sameAud.get('n') ?? 0) + 1 > r.maxPerDayAudience) return false;
   return true;
 }
 
@@ -189,6 +197,7 @@ function solveOnce(p: Problem, opts: SolveOptions): SolveResult {
   const lockedIds = new Set<string>();
   for (const pl of opts.locked ?? []) { st.used.set(pl.eventId, pl); lockedIds.add(pl.eventId); }
   for (const ev of p.events) if (ev.fixed && !st.used.has(ev.id)) { st.used.set(ev.id, { eventId: ev.id, slotId: ev.fixed.slotId, roomIds: ev.fixed.roomIds ?? [] }); lockedIds.add(ev.id); }
+  const anySoft = RELAXABLE.some((k) => modeOf(p, k) === 'soft');
   const only = opts.onlyEventIds ? new Set(opts.onlyEventIds) : null;
   const todo = p.events.filter((e) => !lockedIds.has(e.id) && (!only || only.has(e.id)));
   const difficulty = (e: SchedEvent) => dur(e) * 10 + e.size / 20 + (e.audience.length + (e.teachers?.length ?? 0)) + (e.roomType ? 3 : 0) + (e.features?.length ?? 0) + rand() * 4;
@@ -209,7 +218,9 @@ function solveOnce(p: Problem, opts: SolveOptions): SolveResult {
       for (const rooms of choices.slice(0, 2)) {
         if (!canPlace(p, ix, st, ev, s.id, rooms)) continue;
         const trial = [...st.used.values(), { eventId: ev.id, slotId: s.id, roomIds: rooms }];
-        const cost = soft({ ...p, events: p.events.filter((e) => trial.some((t) => t.eventId === e.id)) }, trial).cost;
+        const sub = { ...p, events: p.events.filter((e) => trial.some((t) => t.eventId === e.id)) };
+        let cost = soft(sub, trial).cost;
+        if (anySoft) cost += checkHard(sub, trial).filter((v) => v.eventIds.includes(ev.id) && (RELAXABLE as string[]).includes(v.kind) && modeOf(p, v.kind as RelaxableKind) === 'soft').length * w(p).relaxed;
         if (!bestPick || cost < bestPick.cost) bestPick = { slotId: s.id, roomIds: rooms, cost };
         break;
       }
@@ -235,7 +246,7 @@ export function scenarios(p: Problem, variants: Array<{ name: string; seed?: num
 
 // إعادة جدولة ذكية: نفكّ المتأثرين فقط (المطلوبين + كل من يتعارض معهم) ونبقي الباقي ثابتاً.
 export function reschedule(p: Problem, current: Placement[], changeIds: string[], opts: SolveOptions = {}): SolveResult & { moved: string[] } {
-  const hard = checkHard(p, current);
+  const hard = analyze(p, current).hard;
   const affected = new Set(changeIds);
   for (const v of hard) if (v.eventIds.some((id) => affected.has(id)) || v.kind === 'UNKNOWN') v.eventIds.forEach((id) => affected.add(id));
   const keep = current.filter((c) => !affected.has(c.eventId));
