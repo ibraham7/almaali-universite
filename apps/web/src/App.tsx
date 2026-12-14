@@ -38,6 +38,7 @@ const SupportTicketsPage = lazy(() => import('./pages/shared/SupportTicketsPage'
 const NotificationsLogPage = lazy(() => import('./pages/shared/NotificationsLogPage'));
 const StudentRegistrationPage = lazy(() => import('./pages/student/StudentRegistrationPage'));
 const WeeklyTimetablePage = lazy(() => import('./pages/timetable/WeeklyTimetablePage'));
+const SchedulingPage = lazy(() => import('./pages/scheduling/SchedulingPage'));
 const StudentSchedulePage = lazy(() => import('./pages/student/StudentSchedulePage'));
 const StudentAcademicStatusPage = lazy(() => import('./pages/student/StudentAcademicStatusPage'));
 const StudentRequestsPage = lazy(() => import('./pages/student/StudentRequestsPage'));
@@ -151,6 +152,11 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/timetable" element={<WeeklyTimetablePage />} />
+          </Route>
+        </Route>
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/scheduling" element={<SchedulingPage />} />
           </Route>
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>

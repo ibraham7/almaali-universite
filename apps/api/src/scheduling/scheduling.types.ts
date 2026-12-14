@@ -4,9 +4,12 @@ export interface Slot {
   dayKey: string;    // اليوم/التاريخ (لتجميع الفترات وحساب الفراغات)
   order: number;     // ترتيب الفترة داخل اليوم (متتالية 0،1،2…)
   label?: string;
+  start?: string;    // HH:MM (للعرض والنشر)
+  end?: string;
 }
 
 export interface Room {
+  name?: string;      // للعرض
   id: string;
   capacity: number;
   type?: string;          // قاعة، مخبر، حاسوب…
@@ -23,6 +26,7 @@ export interface SchedEvent {
   roomType?: string;        // نوع القاعة المطلوب
   features?: string[];      // تجهيزات مطلوبة
   allowSplitRooms?: boolean; // الامتحانات: توزيع الطلاب على أكثر من قاعة
+  meta?: Record<string, unknown>; // بيانات يحملها الحدث للنشر (كلية/سنة/مقرر…)
   fixed?: { slotId: string; roomIds?: string[] }; // تثبيت مسبق
 }
 
