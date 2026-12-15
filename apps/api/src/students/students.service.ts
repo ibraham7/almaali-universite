@@ -8,6 +8,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 
+import { missingRequiredInstallments } from '../finance/finance-gate.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApproveRegistrationAutoDto, ApproveRegistrationDto, BulkDeleteStudentsDto, ChangeStudentStatusDto, StudentInputDto, TransferCollegeDto } from './dto/student-input.dto.js';
 import { assertSelectable } from '../academic-structure/active-structure.js';
@@ -162,10 +163,13 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     const found = new Map(students.map((student) => [student.id, student]));
     const skipped: Array<{ studentId: string; universityId: string; reason: string }> = [];
     const approvable: string[] = [];
+    // الدفعة المطلوبة للتثبيت: من لم يسدّدها لا يُربط بخطة ولا يصبح مثبّتاً.
+    const unpaid = await missingRequiredInstallments(this.prisma, students.map((x) => x.id), dto.semesterId);
     for (const id of dto.studentIds) {
       const student = found.get(id);
       if (!student) skipped.push({ studentId: id, universityId: '', reason: 'الطالب غير موجود' });
       else if (student.studyPlanId) skipped.push({ studentId: id, universityId: student.universityId, reason: 'مرتبط بخطة دراسية مسبقاً' });
+      else if (unpaid.has(id)) skipped.push({ studentId: id, universityId: student.universityId, reason: `لم يسدّد الدفعة رقم ${unpaid.get(id)!.join(' و')} المطلوبة للتثبيت` });
       else approvable.push(id);
     }
     if (approvable.length) {
@@ -299,6 +303,8 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       const level = plan.academicYears[0];
       const semester = level?.semesters[0];
       if (!level || !semester) { rows.push({ ...base, reason: 'الخطة المختارة بلا مستويات أو فصول' }); continue; }
+      const missing = (await missingRequiredInstallments(this.prisma, [id], semester.id)).get(id);
+      if (missing) { rows.push({ ...base, reason: `لم يسدّد الدفعة رقم ${missing.join(' و')} المطلوبة للتثبيت` }); continue; }
       rows.push({ ...base, plan: { id: plan.id, nameAr: plan.nameAr, versionNumber: plan.versionNumber, cohortYear: plan.cohortYear, cohortToYear: plan.cohortToYear }, level: level.nameAr, semester: semester.nameAr, reason: null });
       placements.push({
         studentId: id, collegeId: student.collegeId ?? program.collegeId ?? program.department?.collegeId ?? null, departmentId: student.departmentId ?? program.departmentId ?? null,

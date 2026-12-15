@@ -23,6 +23,7 @@ export const MODULE_LABELS: Record<string, string> = {
   registration: 'القبول والتسجيل',
   students: 'شؤون الطلاب',
   results: 'النتائج والدرجات',
+  finance: 'الدفعات المالية',
   settings: 'الإعدادات',
   site: 'الموقع الإلكتروني',
   oversight: 'المتابعة والرقابة',
@@ -96,6 +97,10 @@ export const PERMISSIONS: PermissionDef[] = [
   d('results', 'eligibility', 'VIEW', 'عرض أهلية الطلاب للامتحان', 'الاطلاع على أهلية الطلاب (الغياب، المنع المالي) وبطاقات الامتحان ضمن نطاقه.', { enforced: true }),
   d('results', 'eligibility', 'UPDATE', 'إدخال نسب الغياب', 'إدخال نسبة غياب الطالب في المقرر ليُحسب الحرمان.', { enforced: true }),
   d('results', 'eligibility', 'APPROVE', 'استثناء الطالب من الحرمان أو منعه', 'السماح للمحروم بدخول الامتحان أو منع طالب بقرار مسجّل بسبب.', { sensitive: true, enforced: true }),
+  d('finance', 'installments', 'MANAGE', 'إعداد الدفعات المالية للفصول', 'تحديد دفعات الفصل وحدّها الأدنى والأعلى وموعدها الأقصى وهل تُشترط للتسجيل.', { sensitive: true, enforced: true }),
+  d('finance', 'payments', 'VIEW', 'عرض دفعات الطلاب', 'عرض حالة سداد الدفعات للطلاب.', { enforced: true }),
+  d('finance', 'payments', 'CREATE', 'تسجيل دفعة طالب', 'تسجيل سداد دفعة لطالب وإلغاؤها بسبب.', { sensitive: true, enforced: true }),
+  d('finance', 'late_payment', 'APPROVE', 'قبول دفعة بعد الموعد الأقصى', 'تسجيل دفعة بعد انتهاء موعدها الأقصى.', { sensitive: true, enforced: true }),
   d('results', 'financial_hold', 'MANAGE', 'المنع المالي من الامتحانات', 'وضع منع مالي على طالب في فصل ورفعه.', { sensitive: true, enforced: true }),
   d('results', 'exam_schedule', 'VIEW', 'عرض جدول الامتحانات', 'الاطلاع على مواعيد الامتحانات وقاعاتها وتوزيع الطلاب ضمن نطاقه.', { enforced: true }),
   d('results', 'exam_schedule', 'UPDATE', 'إعداد جدول الامتحانات والقاعات', 'تحديد مواعيد الامتحانات وقاعاتها وتوزيع الطلاب على المقاعد وإدارة القاعات.', { enforced: true }),
@@ -151,7 +156,7 @@ export const SEEDED_ROLES = [
   { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
   { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update'] },
   { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.reports.view', 'results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update', 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.exam_day.update'] },
-  { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage'] },
+  { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage', 'finance.installments.manage', 'finance.payments.view', 'finance.payments.create'] },
   { code: 'INVIGILATOR', nameAr: 'مراقب امتحانات', description: 'يرى المواعيد المعيَّن لها ويسجّل حضور طلاب قاعته والوقائع. (التعيين نفسه يحدّد القاعة.)', keys: ['results.exam_day.update'] },
 ];
 

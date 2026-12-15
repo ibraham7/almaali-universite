@@ -49,6 +49,7 @@ import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
+import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
@@ -121,7 +122,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/finance'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -211,6 +212,20 @@ const navigationItems: NavigationItem[] = [
     path: '/scheduling',
     icon: <CalendarMonthRoundedIcon />,
     roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
+  },
+
+  {
+    label: 'الدفعات المالية',
+    path: '/finance',
+    icon: <PaymentsRoundedIcon />,
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+
+  {
+    label: 'دفعاتي',
+    path: '/student/payments',
+    icon: <PaymentsRoundedIcon />,
+    roles: ['STUDENT'],
   },
 
   {

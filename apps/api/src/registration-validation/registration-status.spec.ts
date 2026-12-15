@@ -3,7 +3,7 @@ import { RegistrationValidationService } from './registration-validation.service
 import { PrismaService } from '../prisma/prisma.service.js';
 
 function service(studentStatus: string, enrollmentStatus = 'DRAFT') {
-  const prisma = { studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ id: 'e1', status: enrollmentStatus, student: { status: studentStatus } }) } };
+  const prisma = { semesterInstallment: { findMany: vi.fn().mockResolvedValue([]) }, studentPayment: { findMany: vi.fn().mockResolvedValue([]) }, studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ id: 'e1', status: enrollmentStatus, student: { status: studentStatus } }) } };
   return new RegistrationValidationService(prisma as unknown as PrismaService);
 }
 

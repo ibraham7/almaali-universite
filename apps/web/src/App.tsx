@@ -39,6 +39,8 @@ const NotificationsLogPage = lazy(() => import('./pages/shared/NotificationsLogP
 const StudentRegistrationPage = lazy(() => import('./pages/student/StudentRegistrationPage'));
 const WeeklyTimetablePage = lazy(() => import('./pages/timetable/WeeklyTimetablePage'));
 const SchedulingPage = lazy(() => import('./pages/scheduling/SchedulingPage'));
+const FinancePage = lazy(() => import('./pages/finance/FinancePage'));
+const StudentPaymentsPage = lazy(() => import('./pages/finance/StudentPaymentsPage'));
 const StudentSchedulePage = lazy(() => import('./pages/student/StudentSchedulePage'));
 const StudentAcademicStatusPage = lazy(() => import('./pages/student/StudentAcademicStatusPage'));
 const StudentRequestsPage = lazy(() => import('./pages/student/StudentRequestsPage'));
@@ -159,8 +161,14 @@ function App() {
             <Route path="/scheduling" element={<SchedulingPage />} />
           </Route>
         </Route>
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/finance" element={<FinancePage />} />
+          </Route>
+        </Route>
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/student/payments" element={<StudentPaymentsPage />} />
             <Route path="/student/appeals" element={<StudentAppealsPage />} />
             <Route path="/student/transcript" element={<StudentTranscriptPage />} />
             <Route path="/student/exam-card" element={<StudentExamCardPage />} />
