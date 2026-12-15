@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import type { EligibilityOverride } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
+import { overdueInstallments } from '../finance/finance-gate.js';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 
 export interface EligibilityInput { absencePercent: number | null; override: EligibilityOverride | null; financialHold: boolean }
@@ -57,13 +58,15 @@ export class EligibilityService {
       this.prisma.examEligibility.findMany({ where: { enrollmentItemId: { in: itemIds } } }),
       this.prisma.studentFinancialHold.findMany({ where: { semesterId, active: true, studentId: { in: items.map((i) => i.enrollment.studentId) } } }),
     ]);
+    const unpaid = await overdueInstallments(this.prisma, [...new Set(items.map((i) => i.enrollment.studentId))], semesterId);
     const em = new Map(elig.map((e) => [e.enrollmentItemId, e]));
     const hm = new Map(holds.map((h) => [h.studentId, h]));
     const out = new Map<string, { allowed: boolean; reasons: string[]; absencePercent: number | null; override: EligibilityOverride | null; overrideReason: string | null; financialHold: boolean; financialReason: string | null; studentId: string }>();
     for (const it of items) {
       const e = em.get(it.id); const h = hm.get(it.enrollment.studentId);
-      const input: EligibilityInput = { absencePercent: e?.absencePercent == null ? null : Number(e.absencePercent), override: e?.override ?? null, financialHold: Boolean(h) };
-      out.set(it.id, { ...evaluateEligibility(input, threshold), absencePercent: input.absencePercent, override: input.override, overrideReason: e?.overrideReason ?? null, financialHold: input.financialHold, financialReason: h?.reason ?? null, studentId: it.enrollment.studentId });
+      const input: EligibilityInput = { absencePercent: e?.absencePercent == null ? null : Number(e.absencePercent), override: e?.override ?? null, financialHold: Boolean(h) || unpaid.has(it.enrollment.studentId) };
+      const unpaidNums = unpaid.get(it.enrollment.studentId);
+      out.set(it.id, { ...evaluateEligibility(input, threshold), absencePercent: input.absencePercent, override: input.override, overrideReason: e?.overrideReason ?? null, financialHold: input.financialHold, financialReason: h?.reason ?? (unpaidNums ? `لم يسدّد الدفعة رقم ${unpaidNums.join(' و')}` : null), studentId: it.enrollment.studentId });
     }
     return { threshold, map: out };
   }

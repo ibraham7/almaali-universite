@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { REGISTER_BLOCKED_MESSAGE, canRegisterCourses } from '../students/student-status.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { UNPAID_MESSAGE, missingRequiredInstallments } from '../finance/finance-gate.js';
 
 @Injectable()
 export class RegistrationValidationService {
@@ -15,6 +16,8 @@ export class RegistrationValidationService {
         select: {
           id: true,
           status: true,
+          studentId: true,
+          semesterId: true,
           student: { select: { status: true } },
         },
       });
@@ -33,6 +36,10 @@ export class RegistrationValidationService {
         errors: [REGISTER_BLOCKED_MESSAGE(enrollment.student.status)],
       };
     }
+
+    // التثبيت المالي: لا تسجيل مقررات قبل سداد الدفعة المطلوبة للفصل (إن وُجدت خطة دفعات له).
+    const unpaid = (await missingRequiredInstallments(this.prisma, [enrollment.studentId], enrollment.semesterId)).get(enrollment.studentId);
+    if (unpaid) return { valid: false, errors: [UNPAID_MESSAGE(unpaid)] };
 
     if (enrollment.status !== 'DRAFT') {
       return {

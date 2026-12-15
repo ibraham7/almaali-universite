@@ -1884,3 +1884,46 @@ model SchedulingScenario {
 
   @@index([kind, status])
 }
+
+// ===== الدفعات المالية وتثبيت التسجيل =====
+// خطة دفعات الفصل (عادة دفعتان): لكل دفعة حدّ أدنى وأعلى للمبلغ وموعد أقصى للدفع، وهل تُشترط لتثبيت التسجيل.
+model SemesterInstallment {
+  id                      String   @id @default(uuid())
+  semesterId              String
+  number                  Int
+  minAmount               Decimal  @db.Decimal(14, 2)
+  maxAmount               Decimal  @db.Decimal(14, 2)
+  dueDate                 DateTime @db.Date
+  requiredForRegistration Boolean  @default(false)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@unique([semesterId, number])
+}
+
+enum PaymentStatus {
+  ACTIVE
+  VOIDED
+}
+
+// دفعة سدّدها طالب في فصل. الإلغاء لا يحذف السجل بل يحفظ السبب والفاعل.
+model StudentPayment {
+  id            String        @id @default(uuid())
+  studentId     String
+  semesterId    String
+  installmentNo Int
+  amount        Decimal       @db.Decimal(14, 2)
+  paidAt        DateTime
+  receiptNo     String?
+  note          String?
+  late          Boolean       @default(false)
+  status        PaymentStatus @default(ACTIVE)
+  recordedById  String?
+  voidedById    String?
+  voidReason    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([studentId, semesterId])
+  @@index([semesterId, installmentNo, status])
+}
