@@ -4,6 +4,7 @@ import Alert from '../../components/FeedbackAlert';
 import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
+import { printReceipt } from './receipt';
 import { financeApi, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
@@ -14,6 +15,9 @@ const DEFAULT_PLAN: Installment[] = [
 function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () => void }) {
   const [plan, setPlan] = useState<Installment[]>(DEFAULT_PLAN);
   const [picked, setPicked] = useState<string[]>([]);
+  const [programId, setProgramId] = useState('');
+  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, x.programName as string])).entries()], [semesters]);
+  const shown = useMemo(() => (programId ? semesters.filter((x) => x.programId === programId) : semesters), [semesters, programId]);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const loadFrom = async (id: string) => {
     const p = await financeApi.plan(id);
@@ -43,15 +47,19 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
         <Typography variant="body2" color="text.secondary">من لم يسدّد دفعة «شرط التثبيت» لا يُربط بخطة ولا يحق له تسجيل المقررات. الفصل بلا خطة دفعات لا قيد عليه.</Typography>
       </Card>
       <Card sx={{ p: 2, display: 'grid', gap: 1 }}>
-        <Typography sx={{ fontWeight: 800 }}>طبّق على الفصول ({picked.length} مختار)</Typography>
+        <Typography sx={{ fontWeight: 800 }}>طبّق على الفصول ({picked.length} مختار) — الدفعات تختلف من اختصاص لآخر</Typography>
+        <TextField select size="small" label="الاختصاص" value={programId} onChange={(e) => setProgramId(e.target.value)} sx={{ maxWidth: 320 }}>
+          <MenuItem value="">كل الاختصاصات</MenuItem>
+          {programs.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+        </TextField>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button size="small" onClick={() => setPicked(semesters.map((s) => s.id))}>الكل</Button>
+          <Button size="small" onClick={() => setPicked(shown.map((s) => s.id))}>تحديد المعروض</Button>
           <Button size="small" onClick={() => setPicked([])}>إلغاء التحديد</Button>
         </Box>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', maxHeight: 280, overflow: 'auto' }}>
-          {semesters.map((s) => (
+          {shown.map((s) => (
             <FormControlLabel key={s.id} control={<Checkbox size="small" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} />}
-              label={<span>{s.planName ? `${s.planName} — ` : ''}{s.yearName} — {s.nameAr} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
+              label={<span>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
           ))}
         </Box>
         <Button variant="contained" disabled={!picked.length} onClick={save}>حفظ خطة الدفعات</Button>
@@ -81,9 +89,10 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
     if (!dlg) return;
     try {
       const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate });
-      setOk(r.late ? 'سُجّلت الدفعة (متأخرة).' : 'سُجّلت الدفعة.'); setDlg(null); setErr(''); await load();
+      setOk(r.late ? 'سُجّلت الدفعة (متأخرة).' : 'سُجّلت الدفعة.'); setDlg(null); await reprint(r.id); setErr(''); await load();
     } catch (e) { setErr(accessError(e)); }
   };
+  const reprint = async (id: string) => { try { if (!printReceipt(await financeApi.receipt(id))) setErr('المتصفح منع نافذة الطباعة، اسمح بالنوافذ المنبثقة.'); } catch (e) { setErr(accessError(e)); } };
   const doVoid = async () => {
     if (!voidFor) return;
     try { await financeApi.voidPayment(voidFor.id, reason); setVoidFor(null); setReason(''); setOk('أُلغيت الدفعة.'); await load(); } catch (e) { setErr(accessError(e)); }
@@ -95,7 +104,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
       {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField select size="small" label="الفصل" value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 280 }}>
-          {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{s.planName ? `${s.planName} — ` : ''}{s.yearName} — {s.nameAr}</MenuItem>)}
+          {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr}</MenuItem>)}
         </TextField>
         <TextField select size="small" label="الدفعة" value={installmentNo} onChange={(e) => setInstallmentNo(Number(e.target.value))} sx={{ minWidth: 120 }}>
           <MenuItem value={0}>الكل</MenuItem>
@@ -123,7 +132,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
                   {r.installments.map((c) => (
                     <td key={c.number}>
                       {c.paid
-                        ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ' (متأخر)' : ''}`} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: `${r.name} — الدفعة ${c.number}` }) : undefined} />
+                        ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ' (متأخر)' : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: `${r.name} — الدفعة ${c.number}` }) : undefined} />
                         : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false }); setDlg({ row: r, no: c.number }); }}>تسجيل سداد</Button>}
                     </td>
                   ))}
@@ -142,11 +151,11 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
           <Typography variant="body2">{dlg?.row.name} ({dlg?.row.universityId})</Typography>
           {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">المبلغ بين {planOf(dlg.no)!.minAmount} و{planOf(dlg.no)!.maxAmount} — آخر موعد {planOf(dlg.no)!.dueDate}</Typography>}
           <TextField label="المبلغ" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} autoFocus />
-          <TextField label="رقم الإيصال" value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
+          <TextField label="رقم الوصل (اتركه فارغاً ليُولَّد تلقائياً)" value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
           <TextField label="ملاحظة" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           <FormControlLabel control={<Checkbox checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} />} label="قبول بعد الموعد (يحتاج صلاحية خاصة)" />
         </DialogContent>
-        <DialogActions><Button onClick={() => setDlg(null)}>إلغاء</Button><Button variant="contained" disabled={!form.amount} onClick={pay}>تسجيل</Button></DialogActions>
+        <DialogActions><Button onClick={() => setDlg(null)}>إلغاء</Button><Button variant="contained" disabled={!form.amount} onClick={pay}>تسجيل وطباعة الوصل</Button></DialogActions>
       </Dialog>
       <Dialog open={Boolean(voidFor)} onClose={() => setVoidFor(null)} fullWidth maxWidth="xs">
         <DialogTitle>إلغاء دفعة</DialogTitle>

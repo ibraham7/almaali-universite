@@ -38,6 +38,9 @@ export class FinanceController {
   @Post('payments') @RequirePermission('finance.payments.create')
   record(@Body() b: RecordBody, @Req() req: AuthRequest) { return this.finance.record(req.user, b); }
 
+  @Get('payments/:id/receipt') @RequirePermission('finance.payments.view')
+  receipt(@Param('id') id: string) { return this.finance.receipt(id); }
+
   @Post('payments/:id/void') @RequirePermission('finance.payments.create')
   voidPayment(@Param('id') id: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.finance.voidPayment(req.user.id, id, b?.reason); }
 }

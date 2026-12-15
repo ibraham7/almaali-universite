@@ -25,9 +25,9 @@ export class FinanceService {
   }
 
   semesters() {
-    return this.prisma.semester.findMany({ select: { id: true, nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true } } } } }, orderBy: [{ academicYear: { studyPlan: { nameAr: 'asc' } } }, { semesterNumber: 'asc' }] }).then(async (list) => {
+    return this.prisma.semester.findMany({ select: { id: true, nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { id: true, nameAr: true } } } } } } }, orderBy: [{ academicYear: { studyPlan: { nameAr: 'asc' } } }, { semesterNumber: 'asc' }] }).then(async (list) => {
       const planned = new Set((await this.prisma.semesterInstallment.findMany({ select: { semesterId: true }, distinct: ['semesterId'] })).map((x) => x.semesterId));
-      return list.map((s) => ({ id: s.id, nameAr: s.nameAr, yearName: s.academicYear.nameAr, planName: s.academicYear.studyPlan?.nameAr ?? null, hasPlan: planned.has(s.id) }));
+      return list.map((s) => ({ id: s.id, nameAr: s.nameAr, yearName: s.academicYear.nameAr, planName: s.academicYear.studyPlan?.nameAr ?? null, programId: s.academicYear.studyPlan?.program.id ?? null, programName: s.academicYear.studyPlan?.program.nameAr ?? null, hasPlan: planned.has(s.id) }));
     });
   }
 
@@ -108,9 +108,30 @@ export class FinanceService {
     }
     const dup = await this.prisma.studentPayment.findFirst({ where: { studentId: student.id, semesterId, installmentNo: body.installmentNo, status: 'ACTIVE' } });
     if (dup) throw new ConflictException('هذه الدفعة مسجّلة سداداً لهذا الطالب مسبقاً.');
-    const row = await this.prisma.studentPayment.create({ data: { studentId: student.id, semesterId, installmentNo: body.installmentNo, amount, paidAt, receiptNo: body.receiptNo?.trim() || null, note: body.note?.trim() || null, late, recordedById: actor.id } });
+    const row = await this.prisma.studentPayment.create({ data: { studentId: student.id, semesterId, installmentNo: body.installmentNo, amount, paidAt, receiptNo: body.receiptNo?.trim() || await this.nextReceiptNo(paidAt), note: body.note?.trim() || null, late, recordedById: actor.id } });
     await this.audit(actor.id, 'FINANCE_PAYMENT_RECORDED', row.id, { studentId: student.id, semesterId, installmentNo: body.installmentNo, amount, late });
     return { id: row.id, late };
+  }
+
+  // رقم وصل تلقائي متسلسل لكل سنة: YYYY-000001
+  private async nextReceiptNo(at: Date) {
+    const prefix = `${at.getUTCFullYear()}-`;
+    const last = await this.prisma.studentPayment.findFirst({ where: { receiptNo: { startsWith: prefix } }, orderBy: { receiptNo: 'desc' }, select: { receiptNo: true } });
+    const n = last?.receiptNo ? Number(last.receiptNo.slice(prefix.length)) : 0;
+    return `${prefix}${String((Number.isFinite(n) ? n : 0) + 1).padStart(6, '0')}`;
+  }
+
+  // بيانات الوصل للطباعة.
+  async receipt(id: string) {
+    const p0 = await this.prisma.studentPayment.findUnique({ where: { id } });
+    if (!p0) throw new NotFoundException('الدفعة غير موجودة.');
+    const student = await this.prisma.student.findUniqueOrThrow({ where: { id: p0.studentId }, select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } });
+    const p = { ...p0, student };
+    const [sem, by] = await Promise.all([
+      this.prisma.semester.findUnique({ where: { id: p.semesterId }, select: { nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { nameAr: true } } } } } } } }),
+      p.recordedById ? this.prisma.user.findUnique({ where: { id: p.recordedById }, select: { displayName: true, email: true } }) : null,
+    ]);
+    return { id: p.id, receiptNo: p.receiptNo, status: p.status, studentName: studentName(p.student), universityId: p.student.universityId, program: sem?.academicYear.studyPlan.program.nameAr ?? '', semester: sem ? `${sem.academicYear.nameAr} — ${sem.nameAr}` : '', installmentNo: p.installmentNo, amount: num(p.amount), paidAt: p.paidAt.toISOString(), late: p.late, note: p.note, recordedBy: by?.displayName || by?.email || '' };
   }
 
   async voidPayment(userId: string, id: string, reason?: string) {
