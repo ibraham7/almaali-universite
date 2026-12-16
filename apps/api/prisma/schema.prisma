@@ -2064,3 +2064,62 @@ model TeacherAvailability {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
+
+// ===== طلبات الطلاب (محرك موحّد: دورة تكميلية، إعادة عملي، حفل تخرج، تنزيل مواد، براءة ذمة) =====
+
+enum FormType {
+  SUPPLEMENTARY_EXAM
+  PRACTICAL_RETAKE
+  GRADUATION_CEREMONY
+  COURSE_DROP
+  CLEARANCE
+}
+
+enum FormStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum FormStepStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model StudentForm {
+  id         String               @id @default(uuid())
+  number     String               @unique
+  type       FormType
+  studentId  String
+  semesterId String?
+  // تفاصيل النموذج: المقررات المختارة، نوع الدورة (فصلية/خريجين)...
+  data       Json
+  note       String?
+  status     FormStatus @default(SUBMITTED)
+  decidedAt  DateTime?
+  appliedNote String?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  steps StudentFormStep[]
+
+  @@index([studentId])
+  @@index([type, status])
+}
+
+model StudentFormStep {
+  id          String            @id @default(uuid())
+  requestId   String
+  dept        String
+  status      FormStepStatus @default(PENDING)
+  decidedById String?
+  decidedByName String?
+  decidedAt   DateTime?
+  note        String?
+
+  request StudentForm @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, dept])
+}
