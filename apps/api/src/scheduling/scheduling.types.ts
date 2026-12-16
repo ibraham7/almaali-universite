@@ -6,6 +6,7 @@ export interface Slot {
   label?: string;
   start?: string;    // HH:MM (للعرض والنشر)
   end?: string;
+  offHours?: boolean; // خارج أيام/ساعات الدوام المعتمدة: لا يُستخدم أبداً
 }
 
 export interface Room {
@@ -38,6 +39,7 @@ export interface Rules {
   dayOrder?: string[];             // ترتيب أيام الأسبوع/التواريخ
   unavailable?: Record<string, string[]>; // محاضر → فترات غير متاحة
   preferredDays?: Record<string, string[]>; // محاضر → أيام دوام مفضلة (تفضيل ناعم)
+  preferredSlots?: Record<string, string[]>; // محاضر → فترات مفضلة (تفضيل ناعم)
   // وضع كل قيد قابل للتضحية: hard = إلزامي، soft = يمكن كسره بعقوبة (للقيد الأهم)، off = معطّل.
   modes?: Partial<Record<RelaxableKind, ConstraintMode>>;
   weights?: Partial<Weights>;
@@ -64,12 +66,14 @@ export interface Problem {
   rooms: Room[];
   events: SchedEvent[];
   rules?: Rules;
+  // رمز جمهور عام (مثل كلية|سنة) → الرموز الذرية التي يشملها (قسم|سنة|مسار). يُستعمل لكشف التعارض الحقيقي بين محاضرات مشتركة.
+  audienceCovers?: Record<string, string[]>;
 }
 
 export interface Placement { eventId: string; slotId: string; roomIds: string[] }
 
-export type ViolationKind = 'AUDIENCE' | 'TEACHER' | 'ROOM' | 'CAPACITY' | 'ROOM_TYPE' | 'FEATURES' | 'UNAVAILABLE' | 'DAY_LIMIT' | 'GAP' | 'DAYS_BETWEEN' | 'DURATION' | 'UNKNOWN';
-export interface Violation { kind: ViolationKind; eventIds: string[]; message: string }
+export type ViolationKind = 'AUDIENCE' | 'TEACHER' | 'ROOM' | 'CAPACITY' | 'ROOM_TYPE' | 'FEATURES' | 'UNAVAILABLE' | 'WORKDAY' | 'DAY_LIMIT' | 'GAP' | 'DAYS_BETWEEN' | 'DURATION' | 'UNKNOWN';
+export interface Violation { kind: ViolationKind; eventIds: string[]; message: string; shared?: string[] }
 
 export interface QualityReport {
   hard: Violation[];
@@ -77,8 +81,20 @@ export interface QualityReport {
   unplaced: Array<{ eventId: string; reason: string }>;
   metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number };
   penalties?: { hard: number; unplaced: number; gaps: number; balance: number; roomWaste: number; teacherLoad: number; spread: number; preference: number; relaxed: number }; // تفصيل الخصم من 100
+  adherence?: { workdayViolations: number; availabilityViolations: number; prefDaysMet: number; prefDaysTotal: number; prefSlotsMet: number; prefSlotsTotal: number };
+  criteria?: Criterion[]; // جدول معايير التقييم: إلزامية (صلاحية) وجودة
   score: number;       // 0..100 (100 أفضل)
   cost: number;
 }
 
 export interface SolveResult { placements: Placement[]; report: QualityReport; seed: number }
+
+export interface Criterion {
+  key: string;
+  label: string;
+  group: 'MANDATORY' | 'QUALITY';
+  weight: string;    // وصف الوزن/العقوبة (مثل «15 لكل تعارض»)
+  value: number;     // القيمة المقيسة (عدد/مقياس)
+  deduction: number; // الخصم من 100
+  note: string;      // شرح بالعربية
+}

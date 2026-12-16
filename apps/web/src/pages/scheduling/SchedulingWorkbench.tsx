@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
@@ -8,7 +8,7 @@ import { schedulingApi, type ConstraintMode, type Placement, type Problem, type 
 
 const PEN_TEXT: Record<string, string> = { hard: 'تعارضات', unplaced: 'بلا توزيع', gaps: 'فراغات', balance: 'عدم توازن الأيام', roomWaste: 'هدر سعة', teacherLoad: 'تكدّس محاضر', spread: 'تقارب الامتحانات', preference: 'أيام غير مفضلة', relaxed: 'قيود مرنة مكسورة' };
 const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? k} −${v}`).join(' · ') || 'لا خصم';
-const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
+const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', WORKDAY: 'خارج الدوام', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
 const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' | 'EXAMS' }> = [
   { kind: 'DAY_LIMIT', label: 'الحد الأقصى باليوم للطالب/الشعبة' },
   { kind: 'GAP', label: 'الفاصل بين محاضرتين متتاليتين', only: 'LECTURES' },
@@ -34,6 +34,37 @@ interface Props {
 }
 
 // مساحة العمل المشتركة: توليد سيناريوهات ومقارنتها، تثبيت، تعديل يدوي مع فحص فوري، إعادة جدولة المتأثر، تقرير جودة، حفظ ونشر.
+function CriteriaTable({ results }: { results: ScenarioResult[] }) {
+  const base = results[0]?.report.criteria ?? [];
+  if (!base.length) return null;
+  const best = results[0];
+  const groups: Array<['MANDATORY' | 'QUALITY', string]> = [['MANDATORY', 'شروط الصلاحية (إلزامية: أي مخالفة تخصم بقوة وتمنع النشر بلا إجبار)'], ['QUALITY', 'معايير الجودة (تفاضل بين الجداول الصالحة)']];
+  return (
+    <Box sx={{ mt: 2, overflowX: 'auto' }}>
+      <Typography sx={{ fontWeight: 800, mb: 0.5 }}>تفصيل التقييم لكل معيار (الخصم من 100)</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>الدرجة = 100 − مجموع الخصم. الأفضل: «{best.name}» ({best.report.score}/100){best.report.hard.length ? ` — لكن فيه ${best.report.hard.length} مخالفة إلزامية` : ' — بلا مخالفات إلزامية'}.</Typography>
+      <Table size="small">
+        <TableHead><TableRow><TableCell>المعيار</TableCell><TableCell>الوزن</TableCell>{results.map((r) => <TableCell key={r.name} align="center" sx={{ fontWeight: 800 }}>{r.name}</TableCell>)}</TableRow></TableHead>
+        <TableBody>
+          {groups.map(([g, title]) => (
+            <Fragment key={g}>
+              <TableRow><TableCell colSpan={2 + results.length} sx={{ bgcolor: 'action.hover', fontWeight: 800 }}>{title}</TableCell></TableRow>
+              {base.filter((c) => c.group === g).map((c) => (
+                <TableRow key={c.key}>
+                  <TableCell><b>{c.label}</b><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{c.note}</Typography></TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{c.weight}</TableCell>
+                  {results.map((r) => { const x = r.report.criteria?.find((k) => k.key === c.key); return <TableCell key={r.name} align="center" sx={{ color: x && x.deduction > 0 ? 'error.main' : 'success.main', fontWeight: 700 }}>{x ? `${x.value} → −${x.deduction}` : '—'}</TableCell>; })}
+                </TableRow>
+              ))}
+            </Fragment>
+          ))}
+          <TableRow><TableCell colSpan={2} sx={{ fontWeight: 800 }}>الدرجة النهائية</TableCell>{results.map((r) => <TableCell key={r.name} align="center" sx={{ fontWeight: 800 }}>{r.report.score}/100</TableCell>)}</TableRow>
+        </TableBody>
+      </Table>
+    </Box>
+  );
+}
+
 export default function SchedulingWorkbench({ kind, problem, setProblem, placements, setPlacements, semesterId, saved, reloadSaved, scenarioId, setScenarioId, name, setName }: Props) {
   const [report, setReport] = useState<Report | null>(null);
   const [results, setResults] = useState<ScenarioResult[]>([]);
@@ -52,7 +83,19 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const roomName = (id: string) => problem.rooms.find((r) => r.id === id)?.name ?? id;
   const placementOf = useMemo(() => new Map(placements.map((p) => [p.eventId, p])), [placements]);
   const badIds = useMemo(() => new Set([...(report?.hard.flatMap((v) => v.eventIds) ?? []), ...(report?.unplaced.map((u) => u.eventId) ?? [])]), [report]);
-  const reasons = useMemo(() => { const m = new Map<string, string[]>(); for (const v of report?.hard ?? []) for (const id of v.eventIds) m.set(id, [...(m.get(id) ?? []), `${KIND_TEXT[v.kind] ?? v.kind}`]); for (const u of report?.unplaced ?? []) m.set(u.eventId, [...(m.get(u.eventId) ?? []), 'بلا توزيع']); return m; }, [report]);
+  const titleOf = useMemo(() => new Map(problem.events.map((e) => [e.id, e.title])), [problem.events]);
+  // سبب كل محاضرة حمراء: نوع التعارض، والمحاضرة الأخرى، وما هو المشترك (محاضر/شعبة/قاعة).
+  const reasons = useMemo(() => {
+    const m = new Map<string, string[]>();
+    const add = (id: string, t: string) => m.set(id, [...(m.get(id) ?? []), t]);
+    for (const v of report?.hard ?? []) for (const id of v.eventIds) {
+      const others = v.eventIds.filter((x) => x !== id).map((x) => `«${titleOf.get(x) ?? x}»`);
+      const shared = v.shared?.length ? ` (${v.shared.slice(0, 3).map((x) => x.split('|').slice(0, 2).join(' ')).join('، ')})` : '';
+      add(id, `${KIND_TEXT[v.kind] ?? v.kind}${others.length && ['AUDIENCE', 'TEACHER', 'ROOM', 'GAP'].includes(v.kind) ? ` مع ${others.join('، ')}` : ''}${shared}`);
+    }
+    for (const u of report?.unplaced ?? []) add(u.eventId, 'بلا توزيع');
+    return m;
+  }, [report, titleOf]);
   const rows = useMemo(() => problem.events.filter((e) => (!onlyBad || badIds.has(e.id)) && (!q.trim() || e.title.includes(q.trim()))), [problem.events, onlyBad, badIds, q]);
   const pageRows = rows.slice(page * 20, page * 20 + 20);
 
@@ -193,11 +236,13 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                     فراغات: {r.report.metrics.gaps} · عدم توازن الأيام: {r.report.metrics.maxDayImbalance} · أقصى حمل محاضر: {r.report.metrics.teacherPeak}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(r.report)}</Typography>
+                  {r.report.adherence && <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>الالتزام: أيام دوام {r.report.adherence.workdayViolations ? `${r.report.adherence.workdayViolations} مخالفة` : 'ملتزم'} · توافر المحاضرين {r.report.adherence.availabilityViolations ? `${r.report.adherence.availabilityViolations} مخالفة` : 'ملتزم'} · تفضيلات الأيام {r.report.adherence.prefDaysMet}/{r.report.adherence.prefDaysTotal} · الأوقات {r.report.adherence.prefSlotsMet}/{r.report.adherence.prefSlotsTotal}</Typography>}
                   {r.sameAs && <Typography variant="caption" color="warning.main" sx={{ display: 'block', mb: 1 }}>مطابق تماماً لسيناريو «{r.sameAs}» (المسألة لا تتحمل ترتيباً مختلفاً بهذه الأولويات).</Typography>}
                   <Button size="small" variant="outlined" onClick={() => { adopt(r.placements, r.report); setOk(`اعتُمد «${r.name}» للتعديل.`); }}>استخدم هذا السيناريو</Button>
                 </Box>
               ))}
             </Box>
+            <CriteriaTable results={results} />
           </Box>
         </Panel>
       )}
@@ -237,7 +282,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                   const bad = badIds.has(e.id);
                   return (
                     <TableRow key={e.id} sx={bad ? { bgcolor: 'rgba(211,47,47,.07)' } : undefined}>
-                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}{bad ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>السبب: {[...new Set(reasons.get(e.id) ?? [])].join('، ')}</Typography> : null}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}{(e.meta as { categoryLabel?: string | null } | undefined)?.categoryLabel ? <Chip size="small" variant="outlined" sx={{ mr: 0.5, height: 20 }} label={(e.meta as { categoryLabel: string }).categoryLabel} /> : null}{e.audience.length > 1 ? <Chip size="small" color="info" variant="outlined" sx={{ mr: 0.5, height: 20 }} label={`مشتركة بين ${e.audience.length} شعب`} /> : null}{bad ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>السبب: {[...new Set(reasons.get(e.id) ?? [])].join('، ')}</Typography> : null}</TableCell>
                       <TableCell>{kind === 'LECTURES' ? e.audience.map((a) => a.split('|')[0]).join('، ') : `${e.size} طالب`}</TableCell>
                       <TableCell>
                         <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>

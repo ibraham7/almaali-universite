@@ -2034,3 +2034,33 @@ model FinanceCashbox {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 }
+
+// ===== إعدادات مولّد الجداول =====
+
+// أيام الدوام الأسبوعية المعتمدة وبداية ونهاية الدوام لكل يوم (سجل واحد للجامعة).
+model SchedulingConfig {
+  id          String   @id @default("default")
+  workDays    Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+// توافر المحاضر وتفضيلاته. المفتاح teacherKey (اسم بلا ألقاب) لأن الجداول تُبنى منه؛
+// teacherId/userId للربط لاحقاً بحساب عضو الهيئة التدريسية ليحدد بياناته بنفسه.
+model TeacherAvailability {
+  id            String   @id @default(uuid())
+  teacherKey    String   @unique
+  teacherName   String
+  teacherId     String?
+  userId        String?
+  availableDays String[]
+  preferredDays String[]
+  availableTimes Json    @default("[]")
+  preferredTimes Json    @default("[]")
+  blockedTimes   Json    @default("[]")
+  note          String?
+  source        String   @default("ADMIN")
+  updatedById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

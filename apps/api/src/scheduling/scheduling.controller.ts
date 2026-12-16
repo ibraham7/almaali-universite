@@ -19,6 +19,13 @@ export class SchedulingController {
   @Post('analyze') analyze(@Body() body: Parameters<SchedulingService['analyze']>[0]) { return this.scheduling.analyze(body); }
   @Post('reschedule') reschedule(@Body() body: Parameters<SchedulingService['reschedule']>[0]) { return this.scheduling.reschedule(body); }
 
+  @Get('config') config() { return this.scheduling.getConfig(); }
+  @Put('config') saveConfig(@Body() body: Parameters<SchedulingService['saveConfig']>[1], @Req() req: AuthRequest) { return this.scheduling.saveConfig(req.user.id, body); }
+  @Get('availability') availability() { return this.scheduling.listAvailability(); }
+  @Get('availability/teachers') availabilityTeachers() { return this.scheduling.teachersInActive(); }
+  @Put('availability') saveAvailability(@Body() body: Parameters<SchedulingService['saveAvailability']>[1], @Req() req: AuthRequest) { return this.scheduling.saveAvailability(req.user.id, body); }
+  @Delete('availability/:id') removeAvailability(@Param('id') id: string) { return this.scheduling.removeAvailability(id); }
+
   @Get('rooms') rooms() { return this.scheduling.rooms(); }
   @Post('rooms') createRoom(@Body() body: Parameters<SchedulingService['saveRoom']>[1]) { return this.scheduling.saveRoom(null, body); }
   @Put('rooms/:id') saveRoom(@Param('id') id: string, @Body() body: Parameters<SchedulingService['saveRoom']>[1]) { return this.scheduling.saveRoom(id, body); }

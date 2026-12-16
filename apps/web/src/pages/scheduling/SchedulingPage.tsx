@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { schedulingApi, type Placement, type Problem, type RoomRow, type SavedScenario } from '../../api/scheduling';
 import SchedulingWorkbench from './SchedulingWorkbench';
+import SettingsTab from './SettingsTab';
 
 const EMPTY: Problem = { slots: [], rooms: [], events: [] };
 
@@ -150,10 +151,12 @@ export default function SchedulingPage() {
         <Tab value="lectures" label="البرنامج الأسبوعي" />
         <Tab value="exams" label="البرنامج الامتحاني" />
         <Tab value="rooms" label="القاعات" />
+        <Tab value="settings" label="أيام الدوام وتوافر المحاضرين" />
       </Tabs>
       {tab === 'lectures' && <Lectures />}
       {tab === 'exams' && <Exams />}
       {tab === 'rooms' && <Rooms />}
+      {tab === 'settings' && <SettingsTab />}
     </Box>
   );
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_WEIGHTS, RELAXABLE, type Placement, type Problem, type QualityReport, type Room, type SchedEvent, type SolveResult, type Slot, type Violation, type Weights, type ConstraintMode, type RelaxableKind } from './scheduling.types.js';
+import { DEFAULT_WEIGHTS, RELAXABLE, type Placement, type Problem, type QualityReport, type Room, type SchedEvent, type SolveResult, type Slot, type Violation, type Weights, type ConstraintMode, type RelaxableKind, type Criterion } from './scheduling.types.js';
 
 // مولّد عشوائي حتمي (نفس البذرة = نفس النتيجة) ليمكن إعادة إنتاج السيناريوهات.
 export function rng(seed: number) {
@@ -10,14 +10,16 @@ const modeOf = (p: Problem, k: RelaxableKind): ConstraintMode => p.rules?.modes?
 const dur = (e: SchedEvent) => Math.max(1, e.duration ?? 1);
 const w = (p: Problem): Weights => ({ ...DEFAULT_WEIGHTS, ...(p.rules?.weights ?? {}) });
 
-interface Index { slotIdx: Map<string, number>; slots: Slot[]; byDay: Map<string, Slot[]>; dayRank: Map<string, number>; rooms: Map<string, Room>; events: Map<string, SchedEvent> }
+interface Index { slotIdx: Map<string, number>; slots: Slot[]; byDay: Map<string, Slot[]>; dayRank: Map<string, number>; rooms: Map<string, Room>; events: Map<string, SchedEvent>; atoms: Map<string, string[]> }
 function index(p: Problem): Index {
   const slots = [...p.slots];
   const byDay = new Map<string, Slot[]>();
   for (const s of slots) byDay.set(s.dayKey, [...(byDay.get(s.dayKey) ?? []), s]);
   for (const list of byDay.values()) list.sort((a, b) => a.order - b.order);
   const days = p.rules?.dayOrder ?? [...byDay.keys()];
-  return { slotIdx: new Map(slots.map((s, i) => [s.id, i])), slots, byDay, dayRank: new Map(days.map((d, i) => [d, i])), rooms: new Map(p.rooms.map((r) => [r.id, r])), events: new Map(p.events.map((e) => [e.id, e])) };
+  const covers = p.audienceCovers ?? {};
+  const atoms = new Map(p.events.map((e) => [e.id, [...new Set(e.audience.flatMap((a) => covers[a] ?? [a]))]]));
+  return { slotIdx: new Map(slots.map((s, i) => [s.id, i])), slots, byDay, dayRank: new Map(days.map((d, i) => [d, i])), rooms: new Map(p.rooms.map((r) => [r.id, r])), events: new Map(p.events.map((e) => [e.id, e])), atoms };
 }
 
 // الفترات التي يشغلها حدث وُضع في slotId (متتالية في اليوم نفسه) أو null إن لم تتسع.
@@ -33,6 +35,8 @@ function span(ix: Index, slotId: string, d: number): Slot[] | null {
 }
 
 const inter = (a: string[], b: string[]) => a.some((x) => b.includes(x));
+const common = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
+const aud = (ix: Index, ev: SchedEvent) => ix.atoms.get(ev.id) ?? ev.audience;
 
 // فحص كامل لتوزيع (يصلح للتعديل اليدوي أيضاً): يعيد كل المخالفات الصلبة.
 export function checkHard(p: Problem, placements: Placement[]): Violation[] {
@@ -48,35 +52,38 @@ export function checkHard(p: Problem, placements: Placement[]): Violation[] {
     if (rooms.length > 1 && !x.ev.allowSplitRooms) v.push({ kind: 'CAPACITY', eventIds: [x.ev.id], message: `«${x.ev.title}» لا يسمح بتوزيعه على أكثر من قاعة.` });
     if (x.ev.roomType && rooms.some((r) => r.type !== x.ev!.roomType)) v.push({ kind: 'ROOM_TYPE', eventIds: [x.ev.id], message: `«${x.ev.title}» يحتاج قاعة من نوع ${x.ev.roomType}.` });
     if (x.ev.features?.length && rooms.some((r) => !x.ev!.features!.every((f) => r.features?.includes(f)))) v.push({ kind: 'FEATURES', eventIds: [x.ev.id], message: `قاعة «${x.ev.title}» تفتقد تجهيزات مطلوبة.` });
+    if (x.span.some((s) => s.offHours)) v.push({ kind: 'WORKDAY', eventIds: [x.ev.id], message: `«${x.ev.title}» خارج أيام/ساعات الدوام المعتمدة.` });
     for (const t of x.ev.teachers ?? []) if (x.span.some((s) => p.rules?.unavailable?.[t]?.includes(s.id))) v.push({ kind: 'UNAVAILABLE', eventIds: [x.ev.id], message: `المحاضر ${t} غير متاح وقت «${x.ev.title}».` });
   }
   for (let i = 0; i < placed.length; i += 1) for (let j = i + 1; j < placed.length; j += 1) {
     const a = placed[i], b = placed[j];
     if (!a.ev || !b.ev || !a.span || !b.span) continue;
-    const common = a.span.find((s) => b.span!.some((t) => t.id === s.id));
-    if (!common) continue;
-    const when = ` — ${common.dayKey}${common.label ? ` ${common.label}` : common.start ? ` ${common.start}–${common.end ?? ''}` : ''}`;
-    if (inter(a.ev.audience, b.ev.audience)) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], message: `تعارض طلاب بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
-    if (inter(a.ev.teachers ?? [], b.ev.teachers ?? [])) v.push({ kind: 'TEACHER', eventIds: [a.ev.id, b.ev.id], message: `تعارض محاضر بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
-    if (inter(a.pl.roomIds, b.pl.roomIds)) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}»${when} (${a.pl.roomIds.filter((r) => b.pl.roomIds.includes(r)).map((r) => ix.rooms.get(r)?.name ?? r).join('، ')}).` });
+    const cs = a.span.find((s) => b.span!.some((t) => t.id === s.id));
+    if (!cs) continue;
+    const when = ` — ${cs.dayKey}${cs.label ? ` ${cs.label}` : cs.start ? ` ${cs.start}–${cs.end ?? ''}` : ''}`;
+    const sa = common(aud(ix, a.ev), aud(ix, b.ev));
+    if (sa.length) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], shared: sa, message: `تعارض طلاب (${sa.slice(0, 3).join('، ')}${sa.length > 3 ? '…' : ''}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
+    const st = common(a.ev.teachers ?? [], b.ev.teachers ?? []);
+    if (st.length) v.push({ kind: 'TEACHER', eventIds: [a.ev.id, b.ev.id], shared: st, message: `تعارض محاضر (${st.join('، ')}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
+    if (inter(a.pl.roomIds, b.pl.roomIds)) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], shared: common(a.pl.roomIds, b.pl.roomIds), message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}»${when} (${a.pl.roomIds.filter((r) => b.pl.roomIds.includes(r)).map((r) => ix.rooms.get(r)?.name ?? r).join('، ')}).` });
   }
   // حدود يومية وفواصل لنفس الجمهور
   const r = p.rules ?? {};
-  const audiences = new Set(p.events.flatMap((e) => e.audience));
-  for (const aud of audiences) {
-    const mine = placed.filter((x) => x.ev && x.span && x.ev.audience.includes(aud)).sort((a, b) => ix.slotIdx.get(a.pl.slotId)! - ix.slotIdx.get(b.pl.slotId)!);
+  const audiences = new Set(p.events.flatMap((e) => aud(ix, e)));
+  for (const au of audiences) {
+    const mine = placed.filter((x) => x.ev && x.span && aud(ix, x.ev).includes(au)).sort((a, b) => ix.slotIdx.get(a.pl.slotId)! - ix.slotIdx.get(b.pl.slotId)!);
     const perDay = new Map<string, typeof mine>();
     for (const x of mine) { const d = x.span![0].dayKey; perDay.set(d, [...(perDay.get(d) ?? []), x]); }
     for (const [day, list] of perDay) {
-      if (r.maxPerDayAudience && list.length > r.maxPerDayAudience) v.push({ kind: 'DAY_LIMIT', eventIds: list.map((x) => x.ev!.id), message: `${aud}: ${list.length} أحداث في ${day} (الحد ${r.maxPerDayAudience}).` });
+      if (r.maxPerDayAudience && list.length > r.maxPerDayAudience) v.push({ kind: 'DAY_LIMIT', eventIds: list.map((x) => x.ev!.id), message: `${au}: ${list.length} أحداث في ${day} (الحد ${r.maxPerDayAudience}).` });
       if (r.minGapSlots) for (let i = 1; i < list.length; i += 1) {
         const gap = list[i].span![0].order - (list[i - 1].span![list[i - 1].span!.length - 1].order + 1);
-        if (gap < r.minGapSlots) v.push({ kind: 'GAP', eventIds: [list[i - 1].ev!.id, list[i].ev!.id], message: `${aud}: الفاصل بين «${list[i - 1].ev!.title}» و«${list[i].ev!.title}» أقل من ${r.minGapSlots} فترة.` });
+        if (gap < r.minGapSlots) v.push({ kind: 'GAP', eventIds: [list[i - 1].ev!.id, list[i].ev!.id], message: `${au}: الفاصل بين «${list[i - 1].ev!.title}» و«${list[i].ev!.title}» أقل من ${r.minGapSlots} فترة.` });
       }
     }
     if (r.minDaysBetweenAudience) {
       const days = [...perDay.keys()].map((d) => ({ d, k: ix.dayRank.get(d) ?? 0 })).sort((a, b) => a.k - b.k);
-      for (let i = 1; i < days.length; i += 1) if (days[i].k - days[i - 1].k <= r.minDaysBetweenAudience) v.push({ kind: 'DAYS_BETWEEN', eventIds: [...perDay.get(days[i - 1].d)!, ...perDay.get(days[i].d)!].map((x) => x.ev!.id), message: `${aud}: امتحانان في ${days[i - 1].d} و${days[i].d} بفاصل أقل من ${r.minDaysBetweenAudience + 1} أيام.` });
+      for (let i = 1; i < days.length; i += 1) if (days[i].k - days[i - 1].k <= r.minDaysBetweenAudience) v.push({ kind: 'DAYS_BETWEEN', eventIds: [...perDay.get(days[i - 1].d)!, ...perDay.get(days[i].d)!].map((x) => x.ev!.id), message: `${au}: امتحانان في ${days[i - 1].d} و${days[i].d} بفاصل أقل من ${r.minDaysBetweenAudience + 1} أيام.` });
     }
   }
   return v;
@@ -95,7 +102,7 @@ function soft(p: Problem, placements: Placement[]) {
     const sp = span(ix, pl.slotId, dur(ev)); if (!sp) continue;
     const day = sp[0].dayKey;
     dayLoad.set(day, (dayLoad.get(day) ?? 0) + 1);
-    for (const a of ev.audience) { const m = audDay.get(a) ?? new Map(); m.set(day, [...(m.get(day) ?? []), ...sp.map((s) => s.order)]); audDay.set(a, m); }
+    for (const a of aud(ix, ev)) { const m = audDay.get(a) ?? new Map(); m.set(day, [...(m.get(day) ?? []), ...sp.map((s) => s.order)]); audDay.set(a, m); }
     for (const t of ev.teachers ?? []) { const m = teacherDay.get(t) ?? new Map(); m.set(day, (m.get(day) ?? 0) + 1); teacherDay.set(t, m); }
     const cap = pl.roomIds.reduce((a, id) => a + (ix.rooms.get(id)?.capacity ?? 0), 0);
     roomWaste += Math.max(0, cap - ev.size) / Math.max(1, cap);
@@ -112,10 +119,20 @@ function soft(p: Problem, placements: Placement[]) {
   let prefMiss = 0;
   const prefs = p.rules?.preferredDays ?? {};
   for (const [t, m] of teacherDay) if (prefs[t]?.length) for (const [d, n] of m) if (!prefs[t].includes(d)) prefMiss += n;
+  let prefSlotsTotal = 0, prefSlotsMet = 0, prefDaysTotal = 0, prefDaysMet = 0;
+  for (const pl of placements) {
+    const ev = ix.events.get(pl.eventId); if (!ev) continue;
+    const sp = span(ix, pl.slotId, dur(ev)); if (!sp) continue;
+    for (const t of ev.teachers ?? []) {
+      const ps = p.rules?.preferredSlots?.[t]; const pd = prefs[t];
+      if (ps?.length) { prefSlotsTotal += 1; if (sp.every((s) => ps.includes(s.id))) prefSlotsMet += 1; else prefMiss += 1; }
+      if (pd?.length) { prefDaysTotal += 1; if (pd.includes(sp[0].dayKey)) prefDaysMet += 1; }
+    }
+  }
   const teacherExcess = [...teacherDay.values()].reduce((a, m) => a + [...m.values()].reduce((x, n) => x + Math.max(0, n - 3), 0), 0);
   const parts = { gaps: gaps * wt.gaps, balance: maxDayImbalance * wt.balance, roomWaste: roomWaste * wt.roomWaste, teacherLoad: teacherExcess * wt.teacherLoad, spread: spreadPenalty * wt.spread, preference: prefMiss * wt.preference };
   const cost = Object.values(parts).reduce((a, b) => a + b, 0);
-  return { parts, metrics: { gaps, maxDayImbalance: Math.round(maxDayImbalance * 100) / 100, roomWaste: Math.round(roomWaste * 100) / 100, teacherPeak, spreadPenalty: Math.round(spreadPenalty * 100) / 100 }, cost };
+  return { parts, metrics: { gaps, maxDayImbalance: Math.round(maxDayImbalance * 100) / 100, roomWaste: Math.round(roomWaste * 100) / 100, teacherPeak, spreadPenalty: Math.round(spreadPenalty * 100) / 100 }, cost, pref: { prefSlotsTotal, prefSlotsMet, prefDaysTotal, prefDaysMet } };
 }
 
 export function analyze(p: Problem, placements: Placement[]): QualityReport {
@@ -133,7 +150,27 @@ export function analyze(p: Problem, placements: Placement[]): QualityReport {
   const share = (c: number) => (total > 0 ? Math.round((costPenalty * c / total) * 10) / 10 : 0);
   const penalties = { hard: hard.length * 15, unplaced: unplaced.length * 10, gaps: share(s.parts.gaps), balance: share(s.parts.balance), roomWaste: share(s.parts.roomWaste), teacherLoad: share(s.parts.teacherLoad), spread: share(s.parts.spread), preference: share(s.parts.preference), relaxed: share(relaxedCost) };
   const penalty = hard.length * 15 + unplaced.length * 10 + costPenalty;
-  return { hard, relaxed, unplaced, metrics: s.metrics, penalties, cost: Math.round(total * 100) / 100, score: Math.max(0, Math.round((100 - penalty) * 10) / 10) };
+  const cnt = (k: string) => all.filter((v) => v.kind === k).length;
+  const adherence = { workdayViolations: cnt('WORKDAY'), availabilityViolations: cnt('UNAVAILABLE'), ...s.pref };
+  const conflictsOf = (k: string) => hard.filter((v) => v.kind === k).length;
+  const pen = penalties;
+  const crit = (key: string, label: string, group: Criterion['group'], weight: string, value: number, deduction: number, note: string): Criterion => ({ key, label, group, weight, value, deduction, note });
+  const wt = w(p);
+  const criteria: Criterion[] = [
+    crit('conflict_students', 'تعارض الطلاب/الشعب', 'MANDATORY', '15 لكل تعارض', conflictsOf('AUDIENCE'), conflictsOf('AUDIENCE') * 15, 'محاضرتان في الوقت نفسه لمجموعة طلاب مشتركة فعلياً (المحاضرة المشتركة لا تُعدّ تعارضاً).'),
+    crit('conflict_teacher', 'تعارض المحاضرين', 'MANDATORY', '15 لكل تعارض', conflictsOf('TEACHER'), conflictsOf('TEACHER') * 15, 'محاضر واحد في محاضرتين مختلفتين في الوقت نفسه.'),
+    crit('conflict_room', 'تعارض القاعات', 'MANDATORY', '15 لكل تعارض', conflictsOf('ROOM'), conflictsOf('ROOM') * 15, 'قاعة واحدة لمحاضرتين مختلفتين في الوقت نفسه.'),
+    crit('capacity', 'السعة ونوع القاعة والتجهيزات', 'MANDATORY', '15 لكل مخالفة', conflictsOf('CAPACITY') + conflictsOf('ROOM_TYPE') + conflictsOf('FEATURES'), (conflictsOf('CAPACITY') + conflictsOf('ROOM_TYPE') + conflictsOf('FEATURES')) * 15, 'سعة القاعة أقل من عدد الطلاب أو نوع/تجهيز غير مناسب.'),
+    crit('workdays', 'أيام وساعات الدوام', 'MANDATORY', '15 لكل مخالفة', conflictsOf('WORKDAY'), conflictsOf('WORKDAY') * 15, 'محاضرة خارج أيام/ساعات الدوام المعتمدة.'),
+    crit('availability', 'توافر المحاضرين', 'MANDATORY', '15 لكل مخالفة', conflictsOf('UNAVAILABLE'), conflictsOf('UNAVAILABLE') * 15, 'محاضرة في وقت لا يتوفر فيه المحاضر.'),
+    crit('unplaced', 'محاضرات غير موزّعة', 'MANDATORY', '10 لكل محاضرة', unplaced.length, pen.unplaced, 'محاضرات لم تجد مكاناً مناسباً.'),
+    crit('gaps', 'الفراغات بين محاضرات الشعبة', 'QUALITY', `وزن ${wt.gaps}`, s.metrics.gaps, pen.gaps, 'فترات فارغة بين محاضرات الشعبة في اليوم نفسه.'),
+    crit('balance', 'توازن توزيع الأيام', 'QUALITY', `وزن ${wt.balance}`, s.metrics.maxDayImbalance, pen.balance, 'أكبر انحراف لعدد المحاضرات في يوم عن المتوسط.'),
+    crit('room_waste', 'هدر سعة القاعات', 'QUALITY', `وزن ${wt.roomWaste}`, s.metrics.roomWaste, pen.roomWaste, 'قاعات كبيرة لمحاضرات صغيرة.'),
+    crit('teacher_load', 'تكدّس المحاضر في يوم واحد', 'QUALITY', `وزن ${wt.teacherLoad}`, s.metrics.teacherPeak, pen.teacherLoad, 'أكثر من 3 محاضرات لمحاضر في يوم.'),
+    crit('preferences', 'تفضيلات المحاضرين (أيام/أوقات)', 'QUALITY', `وزن ${wt.preference} لكل تفضيل غير محقق`, adherence.prefDaysTotal + adherence.prefSlotsTotal - adherence.prefDaysMet - adherence.prefSlotsMet, pen.preference, `تحقق ${adherence.prefDaysMet}/${adherence.prefDaysTotal} من تفضيلات الأيام و${adherence.prefSlotsMet}/${adherence.prefSlotsTotal} من تفضيلات الأوقات.`),
+  ];
+  return { hard, relaxed, unplaced, metrics: s.metrics, penalties, adherence, criteria, cost: Math.round(total * 100) / 100, score: Math.max(0, Math.round((100 - penalty) * 10) / 10) };
 }
 
 // ------------------------------------------------------------------ المولّد
@@ -143,6 +180,8 @@ interface State { used: Map<string, Placement>; }
 function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: string, roomIds: string[]): boolean {
   const sp = span(ix, slotId, dur(ev)); if (!sp) return false;
   const r = p.rules ?? {};
+  if (sp.some((s) => s.offHours)) return false;
+  const myAud = aud(ix, ev);
   if (modeOf(p, 'UNAVAILABLE') === 'hard') for (const t of ev.teachers ?? []) if (sp.some((s) => r.unavailable?.[t]?.includes(s.id))) return false;
   const day = sp[0].dayKey;
   const first = sp[0].order, last = sp[sp.length - 1].order;
@@ -151,7 +190,7 @@ function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: stri
     const o = ix.events.get(pl.eventId); if (!o || o.id === ev.id) continue;
     const os = span(ix, pl.slotId, dur(o)); if (!os) continue;
     const shares = os.some((s) => sp.some((t) => t.id === s.id));
-    const sa = inter(ev.audience, o.audience);
+    const sa = inter(myAud, aud(ix, o));
     if (shares && (sa || inter(ev.teachers ?? [], o.teachers ?? []) || inter(roomIds, pl.roomIds))) return false;
     if (!sa) continue;
     if (os[0].dayKey === day) {
