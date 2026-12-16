@@ -40,4 +40,3 @@ CREATE INDEX "Custody_status_dueDate_idx" ON "Custody"("status", "dueDate");
 
 -- CreateIndex
 CREATE INDEX "Custody_partyId_idx" ON "Custody"("partyId");
-
