@@ -9,6 +9,7 @@ import type { UploadedBinary } from '../site/site-media.service.js';
 import { FinanceSupplierService, type SupplierBody } from './finance-supplier.service.js';
 import { FinanceContractService, type ContractBody } from './finance-contract.service.js';
 import { FinanceAttachmentService } from './finance-attachment.service.js';
+import { FinanceExpenseService, type ExpenseBody } from './finance-expense.service.js';
 
 interface AuthRequest { user: { id: string; role: string } }
 const UPLOAD = { limits: { fileSize: 8 * 1024 * 1024 + 1, files: 1 } };
@@ -17,7 +18,7 @@ const UPLOAD = { limits: { fileSize: 8 * 1024 * 1024 + 1, files: 1 } };
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceProcurementController {
-  constructor(private readonly suppliers: FinanceSupplierService, private readonly contracts: FinanceContractService, private readonly files: FinanceAttachmentService, private readonly access: AccessControlService) {}
+  constructor(private readonly suppliers: FinanceSupplierService, private readonly contracts: FinanceContractService, private readonly files: FinanceAttachmentService, private readonly expenses: FinanceExpenseService, private readonly access: AccessControlService) {}
 
   /* ---------- الموردون ---------- */
   @Get('suppliers/categories') @RequirePermission('finance.suppliers.view')
@@ -81,11 +82,35 @@ export class FinanceProcurementController {
   @Post('suppliers/:id/files') @RequirePermission('finance.suppliers.manage') @UseInterceptors(FileInterceptor('file', UPLOAD))
   supplierUpload(@Param('id') id: string, @UploadedFile() f: UploadedBinary | undefined, @Req() req: AuthRequest) { return this.files.upload(req.user, 'SUPPLIER', id, f); }
 
+  /* ---------- المصروفات ---------- */
+  @Get('expenses/options') @RequirePermission('finance.expenses.view')
+  expOptions() { return this.expenses.options(); }
+  @Get('expenses/report') @RequirePermission('finance.expenses.view')
+  expReport(@Query() q: { from?: string; to?: string; type?: string; unitId?: string }) { return this.expenses.report(q); }
+  @Get('expenses') @RequirePermission('finance.expenses.view')
+  expList(@Query() q: { status?: string; type?: string; unitId?: string; from?: string; to?: string; search?: string; overdue?: string; page?: string }) { return this.expenses.list(q); }
+  @Post('expenses') @RequirePermission('finance.expenses.create')
+  expCreate(@Body() b: ExpenseBody, @Req() req: AuthRequest) { return this.expenses.create(req.user, b); }
+  @Get('expenses/:id') @RequirePermission('finance.expenses.view')
+  expGet(@Param('id') id: string) { return this.expenses.get(id); }
+  @Post('expenses/:id/approve') @RequirePermission('finance.expenses.approve')
+  expApprove(@Param('id') id: string, @Req() req: AuthRequest) { return this.expenses.approve(req.user, id); }
+  @Post('expenses/:id/reject') @RequirePermission('finance.expenses.approve')
+  expReject(@Param('id') id: string, @Body() b: { note?: string }, @Req() req: AuthRequest) { return this.expenses.reject(req.user, id, b.note); }
+  @Post('expenses/:id/cancel') @RequirePermission('finance.expenses.create', 'finance.expenses.approve')
+  expCancel(@Param('id') id: string, @Body() b: { note?: string }, @Req() req: AuthRequest) { return this.expenses.cancel(req.user, id, b.note); }
+  @Post('expenses/:id/pay') @RequirePermission('finance.expenses.manage')
+  expPay(@Param('id') id: string, @Body() b: { amount?: number; cashboxId?: string; method?: string; overBudget?: boolean }, @Req() req: AuthRequest) { return this.expenses.pay(req.user, id, b); }
+  @Get('expenses/:id/files') @RequirePermission('finance.expenses.view')
+  expFiles(@Param('id') id: string) { return this.files.list('EXPENSE', id); }
+  @Post('expenses/:id/files') @RequirePermission('finance.expenses.create') @UseInterceptors(FileInterceptor('file', UPLOAD))
+  expUpload(@Param('id') id: string, @UploadedFile() f: UploadedBinary | undefined, @Req() req: AuthRequest) { return this.files.upload(req.user, 'EXPENSE', id, f); }
+
   // التنزيل والحذف: الصلاحية حسب نوع مالك المرفق.
   @Get('files/:fid')
   async download(@Param('fid') fid: string, @Req() req: AuthRequest, @Res() res: Response) {
     const a = await this.files.get(fid);
-    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.view' : 'finance.suppliers.view']))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.view' : a.ownerType === 'EXPENSE' ? 'finance.expenses.view' : 'finance.suppliers.view']))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
     res.setHeader('Content-Type', a.mimeType);
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.fileName)}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -94,7 +119,7 @@ export class FinanceProcurementController {
   @Delete('files/:fid')
   async removeFile(@Param('fid') fid: string, @Req() req: AuthRequest) {
     const a = await this.files.get(fid);
-    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.manage' : 'finance.suppliers.manage']))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.manage' : a.ownerType === 'EXPENSE' ? 'finance.expenses.create' : 'finance.suppliers.manage']))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
     return this.files.remove(fid);
   }
 }

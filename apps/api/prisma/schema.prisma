@@ -2144,9 +2144,9 @@ model FinanceParty {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 
-  vouchers   FinanceVoucher[]
-  salary     SalaryProfile?
-  supplier   Supplier?
+  vouchers FinanceVoucher[]
+  salary   SalaryProfile?
+  supplier Supplier?
 
   @@index([kind, name])
 }
@@ -2275,10 +2275,10 @@ enum PayrollStatus {
 
 // بند موازنة سنوي (إيراد أو مصروف) بقيمة مخططة؛ الفعلي يُحسب من السندات حسب اسم البند.
 model BudgetLine {
-  id        String     @id @default(uuid())
-  year      Int
-  kind      BudgetKind
-  category  String
+  id         String     @id @default(uuid())
+  year       Int
+  kind       BudgetKind
+  category   String
   // الوحدة (كلية/إدارة): نص فارغ = موازنة عامة للجامعة.
   unitId     String     @default("")
   planned    Decimal    @db.Decimal(14, 2)
@@ -2373,10 +2373,10 @@ model Asset {
   name            String
   category        String
   location        String?
-  collegeId     String?
-  departmentId  String?
-  building      String?
-  supplierId    String?
+  collegeId       String?
+  departmentId    String?
+  building        String?
+  supplierId      String?
   custodian       String?
   serialNo        String?
   quantity        Int         @default(1)
@@ -2391,12 +2391,12 @@ model Asset {
   createdByName   String?
   createdAt       DateTime    @default(now())
 
+  events      AssetEvent[]
+  maintenance AssetMaintenance[]
+
   @@index([category])
   @@index([status])
   @@index([collegeId])
-
-  events      AssetEvent[]
-  maintenance AssetMaintenance[]
 }
 
 // سجل حياة الأصل: نقل، تغيير حالة، صيانة، استبعاد.
@@ -2460,11 +2460,11 @@ model Supplier {
   partyId     String   @unique
   createdAt   DateTime @default(now())
 
-  party          FinanceParty      @relation(fields: [partyId], references: [id])
-  orders         PurchaseOrder[]
-  invoices       SupplierInvoice[]
-  contracts      Contract[]
-  ratings        SupplierRating[]
+  party     FinanceParty      @relation(fields: [partyId], references: [id])
+  orders    PurchaseOrder[]
+  invoices  SupplierInvoice[]
+  contracts Contract[]
+  ratings   SupplierRating[]
 
   @@index([category])
 }
@@ -2599,4 +2599,67 @@ model Attachment {
   createdAt      DateTime @default(now())
 
   @@index([ownerType, ownerId])
+}
+
+// ===== المصروفات =====
+
+enum ExpenseType {
+  OPERATIONAL
+  ADMINISTRATIVE
+  MAINTENANCE
+  PURCHASES
+  SALARIES
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+  CANCELLED
+}
+
+model Expense {
+  id              String        @id @default(uuid())
+  number          String        @unique
+  type            ExpenseType
+  category        String
+  unitId          String?
+  partyId         String?
+  beneficiaryName String
+  amount          Decimal       @db.Decimal(14, 2)
+  paidAmount      Decimal       @default(0) @db.Decimal(14, 2)
+  expenseDate     DateTime
+  dueDate         DateTime?
+  invoiceNo       String?
+  description     String
+  status          ExpenseStatus @default(PENDING)
+  requestedById   String?
+  requestedByName String?
+  decidedById     String?
+  decidedByName   String?
+  decidedAt       DateTime?
+  decisionNote    String?
+  createdAt       DateTime      @default(now())
+
+  payments ExpensePayment[]
+
+  @@index([status, dueDate])
+  @@index([type, expenseDate])
+}
+
+model ExpensePayment {
+  id            String   @id @default(uuid())
+  expenseId     String
+  voucherId     String
+  voucherNumber String
+  amount        Decimal  @db.Decimal(14, 2)
+  paidById      String?
+  paidByName    String?
+  paidAt        DateTime @default(now())
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
 }

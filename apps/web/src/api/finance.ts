@@ -184,11 +184,29 @@ export const procApi = {
   contractAction: async (id: string, action: 'approve' | 'renew' | 'amend' | 'terminate' | 'obligations', body: object = {}) => (await apiClient.post<ContractDetail>(`/finance/contracts/${id}/${action}`, body)).data,
   deleteObligation: async (id: string) => (await apiClient.delete(`/finance/contract-obligations/${id}`)).data,
   payObligation: async (id: string, body: object = {}) => (await apiClient.post<{ voucherNumber: string | null }>(`/finance/contract-obligations/${id}/pay`, body)).data,
-  files: async (kind: 'contracts' | 'suppliers', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
-  upload: async (kind: 'contracts' | 'suppliers', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
+  files: async (kind: 'contracts' | 'suppliers' | 'expenses', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
+  upload: async (kind: 'contracts' | 'suppliers' | 'expenses', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
   deleteFile: async (id: string) => (await apiClient.delete(`/finance/files/${id}`)).data,
   downloadFile: async (f: FileMeta) => {
     const r = await apiClient.get<Blob>(`/finance/files/${f.id}`, { responseType: 'blob' });
     const url = URL.createObjectURL(r.data); const a = document.createElement('a'); a.href = url; a.download = f.fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   },
+};
+
+export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | 'CANCELLED';
+export interface ExpenseRow { id: string; number: string; type: string; typeLabel: string; category: string; unitId: string | null; unitName?: string; partyId: string | null; beneficiaryName: string; amount: number; paidAmount: number; remaining: number; expenseDate: string; dueDate: string | null; invoiceNo: string | null; description: string; status: ExpenseStatus; requestedByName: string | null; decidedByName: string | null; decisionNote: string | null; overdue: boolean }
+export interface ExpenseDetail extends ExpenseRow { payments: Array<{ id: string; voucherNumber: string; amount: number; paidByName: string | null; paidAt: string }> }
+export interface ExpenseOptions { types: Array<{ value: string; label: string }>; units: Array<{ id: string; name: string }>; categories: string[]; parties: Array<{ id: string; name: string; kind: string }>; cashboxes: Array<{ id: string; name: string }> }
+export interface ExpenseGroup { name: string; count: number; amount: number; paid: number; due: number }
+export interface ExpenseReport { totals: { count: number; amount: number; paid: number; due: number; pendingApproval: number; overdueCount: number; overdueAmount: number }; byType: ExpenseGroup[]; byUnit: ExpenseGroup[]; byCategory: ExpenseGroup[]; byBeneficiary: ExpenseGroup[]; byMonth: ExpenseGroup[]; reconciliation: { expensesPaid: number; allPaymentVouchers: number; note: string } }
+export const expenseApi = {
+  options: async () => (await apiClient.get<ExpenseOptions>('/finance/expenses/options')).data,
+  list: async (params: object) => (await apiClient.get<{ total: number; rows: ExpenseRow[] }>('/finance/expenses', { params })).data,
+  get: async (id: string) => (await apiClient.get<ExpenseDetail>(`/finance/expenses/${id}`)).data,
+  create: async (body: object) => (await apiClient.post<ExpenseRow>('/finance/expenses', body)).data,
+  approve: async (id: string) => (await apiClient.post(`/finance/expenses/${id}/approve`)).data,
+  reject: async (id: string, note: string) => (await apiClient.post(`/finance/expenses/${id}/reject`, { note })).data,
+  cancel: async (id: string, note: string) => (await apiClient.post(`/finance/expenses/${id}/cancel`, { note })).data,
+  pay: async (id: string, body: object) => (await apiClient.post<{ voucherNumber: string; status: string; remaining: number }>(`/finance/expenses/${id}/pay`, body)).data,
+  report: async (params: object) => (await apiClient.get<ExpenseReport>('/finance/expenses/report', { params })).data,
 };
