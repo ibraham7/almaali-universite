@@ -5,7 +5,7 @@ import { FinanceVoucherService } from '../finance/finance-voucher.service.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { VIEW_ALL_PERMISSION } from '../requests/requests-defs.js';
 import { HR_DEPT_LABEL, HR_DEPT_PERMISSION, HR_TYPES, HR_TYPE_KEYS, type HrDept, type HrType } from './hr-defs.js';
-import { canDecide, cleanFields, leaveDays } from './hr-calc.js';
+import { canDecide, cleanFields, leaveDays, settleCustody } from './hr-calc.js';
 
 const money = (v: unknown) => (v == null ? null : Number(v));
 
@@ -39,6 +39,10 @@ export class HrRequestsService {
       const mineLeaves = await this.prisma.hrRequest.findMany({ where: { userId: actor.id, type: 'LEAVE', status: { in: ['SUBMITTED', 'APPROVED'] } }, select: { data: true } });
       const clash = mineLeaves.find((r) => { const d = r.data as { from: string; to: string }; return d.from <= (data.to as string) && d.to >= (data.from as string); });
       if (clash) throw new ConflictException('لديك إجازة مقدَّمة أو معتمدة تتقاطع مع هذه الفترة.');
+    }
+    if (body.type === 'CUSTODY_SETTLEMENT') {
+      const sc = settleCustody(Number(data.custodyAmount), Number(data.spentAmount), Number(data.returnedAmount));
+      if (sc.error) throw new BadRequestException(sc.error);
     }
     let amount: number | null = null;
     if (def.amount) {
@@ -117,18 +121,39 @@ export class HrRequestsService {
     const steps = await this.prisma.hrRequestStep.findMany({ where: { requestId: id } });
     const status = steps.some((s) => s.status === 'REJECTED') ? 'REJECTED' : steps.every((s) => s.status === 'APPROVED') ? 'APPROVED' : 'SUBMITTED';
     let applied: string | null = null;
-    if (status === 'APPROVED' && def.amount && r.amount != null) applied = await this.issueDue(actor, r, def.amount.category);
+    if (status === 'APPROVED') applied = await this.applyApproval(actor, r, def);
     if (status !== 'SUBMITTED') await this.prisma.hrRequest.update({ where: { id }, data: { status, decidedAt: new Date(), appliedNote: applied } });
     if (status === 'SUBMITTED' && approve) { const next = def.steps[def.steps.indexOf(dept) + 1]; if (next) await this.notifyDept(next, `طلب بانتظار موافقتك: ${def.label}`, `رقم الطلب ${r.number} — ${r.userName}`); }
     if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: `${status === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${def.label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/my-hr-requests' }).catch(() => undefined);
     return { status, applied };
   }
 
-  // أمر الصرف: عند اكتمال الموافقات يُسجَّل مستحق على الجامعة للموظف (تدفعه المالية لاحقاً بسند دفع).
-  private async issueDue(actor: Actor, r: { number: string; userId: string; userName: string; amount: unknown; type: string }, category: string) {
-    let party = await this.prisma.financeParty.findFirst({ where: { kind: 'EMPLOYEE', refId: r.userId } });
-    if (!party) party = await this.prisma.financeParty.create({ data: { kind: 'EMPLOYEE', name: r.userName, refId: r.userId } });
-    const v = await this.vouchers.create(actor, { kind: 'DUE', owedBy: 'UNIVERSITY', partyId: party.id, category, amount: Number(r.amount), description: `أمر صرف — طلب ${r.number}` });
-    return `صدر أمر صرف: مستحق ${v.number} بقيمة ${Number(r.amount)}.`;
+  private async partyOf(r: { userId: string; userName: string }) {
+    return (await this.prisma.financeParty.findFirst({ where: { kind: 'EMPLOYEE', refId: r.userId } })) ?? this.prisma.financeParty.create({ data: { kind: 'EMPLOYEE', name: r.userName, refId: r.userId } });
+  }
+
+  // أثر الاعتماد النهائي على الحسابات: مستحق (أمر صرف)، سلفة/قرض، أو تسوية عهدة.
+  private async applyApproval(actor: Actor, r: { number: string; userId: string; userName: string; amount: unknown; type: string; data: unknown }, def: (typeof HR_TYPES)[HrType]): Promise<string | null> {
+    if (r.type === 'CUSTODY_SETTLEMENT') {
+      const d = r.data as Record<string, string>;
+      const custody = Number(d.custodyAmount), spent = Number(d.spentAmount), returned = Number(d.returnedAmount);
+      const sc = settleCustody(custody, spent, returned);
+      const party = await this.partyOf(r); const notes: string[] = [];
+      const desc = `تفنيد عهدة — طلب ${r.number}`;
+      if (returned > 0) { const v = await this.vouchers.create(actor, { kind: 'RECEIPT', partyId: party.id, category: 'إرجاع عهدة', amount: returned, description: desc }); notes.push(`قبض ${v.number} بقيمة ${returned}`); }
+      if (sc.shortage > 0) { const v = await this.vouchers.create(actor, { kind: 'DUE', owedBy: 'PARTY', partyId: party.id, category: 'عجز عهدة', amount: sc.shortage, description: desc }); notes.push(`عجز ${sc.shortage} مسجَّل على الموظف (${v.number})`); }
+      if (sc.overspend > 0) { const v = await this.vouchers.create(actor, { kind: 'DUE', owedBy: 'UNIVERSITY', partyId: party.id, category: 'مصروف زائد عن العهدة', amount: sc.overspend, description: desc }); notes.push(`مستحق للموظف ${sc.overspend} (${v.number})`); }
+      return notes.length ? `سُوّيت العهدة: ${notes.join('، ')}.` : 'سُوّيت العهدة بلا فروق.';
+    }
+    if (!def.amount || r.amount == null || def.amount.apply === 'NONE') return def.amount?.apply === 'NONE' ? 'اعتُمد الطلب، والتنفيذ عبر الشؤون المالية.' : null;
+    const party = await this.partyOf(r);
+    const amount = Number(r.amount);
+    if (def.amount.apply === 'DUE') {
+      const v = await this.vouchers.create(actor, { kind: 'DUE', owedBy: 'UNIVERSITY', partyId: party.id, category: def.amount.category, amount, description: `أمر صرف — طلب ${r.number}` });
+      return `صدر أمر صرف: مستحق ${v.number} بقيمة ${amount}.`;
+    }
+    const months = Number((r.data as Record<string, string>).months);
+    const v = await this.vouchers.create(actor, { kind: 'ADVANCE', partyId: party.id, category: def.amount.category, amount, description: `${def.amount.category} — طلب ${r.number}${months > 0 ? ` — على ${months} شهر (القسط التقريبي ${Math.round((amount / months) * 100) / 100})` : ''}` });
+    return `سُجّلت ${def.amount.category} عليك: ${v.number} بقيمة ${amount}.`;
   }
 }

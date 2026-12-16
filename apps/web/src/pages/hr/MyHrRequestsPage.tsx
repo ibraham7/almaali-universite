@@ -66,7 +66,7 @@ export default function MyHrRequestsPage() {
             <Typography variant="body2" color="text.secondary">{sel?.help}</Typography>
             {sel?.fields.map((f) => f.type === 'select'
               ? <TextField key={f.key} select label={f.label} value={vals[f.key] ?? ''} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })}>{f.options?.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}</TextField>
-              : <TextField key={f.key} label={f.label} type={f.type === 'text' ? 'text' : f.type} multiline={f.type === 'text'} minRows={f.type === 'text' ? 2 : undefined} value={vals[f.key] ?? ''} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} slotProps={f.type === 'date' || f.type === 'time' ? { inputLabel: { shrink: true } } : undefined} />)}
+              : <TextField key={f.key} label={f.label} type={f.type === 'text' ? 'text' : f.type === 'money' ? 'number' : f.type} multiline={f.type === 'text'} minRows={f.type === 'text' ? 2 : undefined} value={vals[f.key] ?? ''} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} slotProps={f.type === 'date' || f.type === 'time' ? { inputLabel: { shrink: true } } : undefined} />)}
             {sel?.amountLabel && <TextField label={sel.amountLabel} type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />}
             <TextField label="ملاحظات (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} />
           </Stack>

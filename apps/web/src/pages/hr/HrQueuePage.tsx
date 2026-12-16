@@ -10,7 +10,7 @@ import { printHrForm } from './hrPrint';
 import { HrSteps } from './MyHrRequestsPage';
 import { summary } from './hrUtil';
 
-const TYPE_OPTS = [['', 'كل الأنواع'], ['PAPER_MISSION', 'مهمة ورقية'], ['LEAVE', 'إجازة'], ['OVERTIME', 'عمل إضافي'], ['SECONDARY_WORK', 'عمل ثانوي']];
+const TYPE_OPTS = [['', 'كل الأنواع'], ['PAPER_MISSION', 'مهمة ورقية'], ['LEAVE', 'إجازة'], ['OVERTIME', 'عمل إضافي'], ['SECONDARY_WORK', 'عمل ثانوي'], ['PURCHASE_ASSET', 'طلب شراء'], ['EXPENSE_REQUEST', 'طلب صرف مصروف'], ['MONTHLY_ADVANCE', 'سلفة شهرية'], ['LOAN', 'قرض'], ['CUSTODY_SETTLEMENT', 'تفنيد عهدة']];
 
 export default function HrQueuePage() {
   const [rows, setRows] = useState<HrRow[]>([]); const [mine, setMine] = useState<string[]>([]);
