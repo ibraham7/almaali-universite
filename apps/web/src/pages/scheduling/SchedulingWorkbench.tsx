@@ -50,6 +50,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const roomName = (id: string) => problem.rooms.find((r) => r.id === id)?.name ?? id;
   const placementOf = useMemo(() => new Map(placements.map((p) => [p.eventId, p])), [placements]);
   const badIds = useMemo(() => new Set([...(report?.hard.flatMap((v) => v.eventIds) ?? []), ...(report?.unplaced.map((u) => u.eventId) ?? [])]), [report]);
+  const reasons = useMemo(() => { const m = new Map<string, string[]>(); for (const v of report?.hard ?? []) for (const id of v.eventIds) m.set(id, [...(m.get(id) ?? []), `${KIND_TEXT[v.kind] ?? v.kind}`]); for (const u of report?.unplaced ?? []) m.set(u.eventId, [...(m.get(u.eventId) ?? []), 'بلا توزيع']); return m; }, [report]);
   const rows = useMemo(() => problem.events.filter((e) => (!onlyBad || badIds.has(e.id)) && (!q.trim() || e.title.includes(q.trim()))), [problem.events, onlyBad, badIds, q]);
   const pageRows = rows.slice(page * 20, page * 20 + 20);
 
@@ -231,7 +232,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                   const bad = badIds.has(e.id);
                   return (
                     <TableRow key={e.id} sx={bad ? { bgcolor: 'rgba(211,47,47,.07)' } : undefined}>
-                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}{bad ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>السبب: {[...new Set(reasons.get(e.id) ?? [])].join('، ')}</Typography> : null}</TableCell>
                       <TableCell>{kind === 'LECTURES' ? e.audience.map((a) => a.split('|')[0]).join('، ') : `${e.size} طالب`}</TableCell>
                       <TableCell>
                         <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>
