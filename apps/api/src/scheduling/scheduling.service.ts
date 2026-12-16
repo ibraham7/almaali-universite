@@ -29,7 +29,9 @@ export class SchedulingService {
 
   scenarios(body: { problem?: Problem; variants?: Array<{ name: string; seed?: number; weights?: Partial<Weights> }>; locked?: Placement[] }) {
     const problem = this.check(body.problem);
-    const variants = (body.variants?.length ? body.variants : [{ name: 'متوازن', seed: 1 }, { name: 'أقل فراغات', seed: 2, weights: { gaps: 8 } }, { name: 'توزيع الأيام', seed: 3, weights: { balance: 6 } }]).slice(0, 6);
+    // بذرة جديدة في كل مرة: ضغط «ولّد» مرة أخرى يعطي سيناريوهات جديدة لا نفس النتائج.
+    const b = Math.floor(Math.random() * 90000) + 1;
+    const variants = (body.variants?.length ? body.variants : [{ name: 'متوازن', seed: b }, { name: 'أقل فراغات', seed: b + 1, weights: { gaps: 8 } }, { name: 'توزيع الأيام', seed: b + 2, weights: { balance: 6 } }, { name: 'تخفيف حمل المحاضرين', seed: b + 3, weights: { teacherLoad: 6 } }]).slice(0, 6);
     return scenarios(problem, variants, { locked: body.locked, restarts: 3 });
   }
 

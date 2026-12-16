@@ -6,6 +6,8 @@ import { Card as Panel } from '@mui/material';
 import { accessError } from '../../api/access';
 import { schedulingApi, type ConstraintMode, type Placement, type Problem, type RelaxableKind, type Report, type Rules, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
 
+const PEN_TEXT: Record<string, string> = { hard: 'تعارضات', unplaced: 'بلا توزيع', gaps: 'فراغات', balance: 'عدم توازن الأيام', roomWaste: 'هدر سعة', teacherLoad: 'تكدّس محاضر', spread: 'تقارب الامتحانات', preference: 'أيام غير مفضلة', relaxed: 'قيود مرنة مكسورة' };
+const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? k} −${v}`).join(' · ') || 'لا خصم';
 const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
 const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' | 'EXAMS' }> = [
   { kind: 'DAY_LIMIT', label: 'الحد الأقصى باليوم للطالب/الشعبة' },
@@ -179,7 +181,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
         <Panel>
           <Box sx={{ p: 2 }}>
             <Typography sx={{ fontWeight: 800, mb: 1 }}>مقارنة السيناريوهات</Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(auto-fit, minmax(240px, 1fr))' }, gap: 1.5 }}>
               {results.map((r) => (
                 <Box key={r.name} sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: '14px' }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -190,6 +192,8 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                     تعارضات: {r.report.hard.length} · بلا توزيع: {r.report.unplaced.length}<br />
                     فراغات: {r.report.metrics.gaps} · عدم توازن الأيام: {r.report.metrics.maxDayImbalance} · أقصى حمل محاضر: {r.report.metrics.teacherPeak}
                   </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(r.report)}</Typography>
+                  {r.sameAs && <Typography variant="caption" color="warning.main" sx={{ display: 'block', mb: 1 }}>مطابق تماماً لسيناريو «{r.sameAs}» (المسألة لا تتحمل ترتيباً مختلفاً بهذه الأولويات).</Typography>}
                   <Button size="small" variant="outlined" onClick={() => { adopt(r.placements, r.report); setOk(`اعتُمد «${r.name}» للتعديل.`); }}>استخدم هذا السيناريو</Button>
                 </Box>
               ))}
@@ -210,6 +214,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               <Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} />
               <Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} />
             </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(report)}</Typography>
             {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {pretty(v.message)}</Typography>)}
             {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? v.kind}): {pretty(v.message)}</Typography>)}
             {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">و{report.hard.length - 8} غيرها…</Typography>}

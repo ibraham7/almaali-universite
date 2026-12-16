@@ -9,9 +9,9 @@ export interface Rules { minGapSlots?: number; maxPerDayAudience?: number; minDa
 export interface Problem { slots: Slot[]; rooms: Room[]; events: SchedEvent[]; rules?: Rules }
 export interface Placement { eventId: string; slotId: string; roomIds: string[] }
 export interface Violation { kind: string; eventIds: string[]; message: string }
-export interface Report { hard: Violation[]; relaxed?: Violation[]; unplaced: Array<{ eventId: string; reason: string }>; metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number }; score: number; cost: number }
+export interface Report { hard: Violation[]; relaxed?: Violation[]; unplaced: Array<{ eventId: string; reason: string }>; metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number }; score: number; cost: number; penalties?: { hard: number; unplaced: number; gaps: number; balance: number; roomWaste: number; teacherLoad: number; spread: number; preference: number; relaxed: number } }
 export interface SolveResult { placements: Placement[]; report: Report; seed: number }
-export interface ScenarioResult extends SolveResult { name: string }
+export interface ScenarioResult extends SolveResult { name: string; sameAs?: string }
 export interface SavedScenario { id: string; kind: 'LECTURES' | 'EXAMS'; name: string; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; semesterId: string | null; report: Report; updatedAt: string }
 export interface RoomRow { id: string; name: string; capacity: number | null; examCapacity: number | null; roomType: string | null; features: string[] }
 

@@ -112,8 +112,9 @@ function soft(p: Problem, placements: Placement[]) {
   const prefs = p.rules?.preferredDays ?? {};
   for (const [t, m] of teacherDay) if (prefs[t]?.length) for (const [d, n] of m) if (!prefs[t].includes(d)) prefMiss += n;
   const teacherExcess = [...teacherDay.values()].reduce((a, m) => a + [...m.values()].reduce((x, n) => x + Math.max(0, n - 3), 0), 0);
-  const cost = gaps * wt.gaps + maxDayImbalance * wt.balance + roomWaste * wt.roomWaste + teacherExcess * wt.teacherLoad + spreadPenalty * wt.spread + prefMiss * wt.preference;
-  return { metrics: { gaps, maxDayImbalance: Math.round(maxDayImbalance * 100) / 100, roomWaste: Math.round(roomWaste * 100) / 100, teacherPeak, spreadPenalty: Math.round(spreadPenalty * 100) / 100 }, cost };
+  const parts = { gaps: gaps * wt.gaps, balance: maxDayImbalance * wt.balance, roomWaste: roomWaste * wt.roomWaste, teacherLoad: teacherExcess * wt.teacherLoad, spread: spreadPenalty * wt.spread, preference: prefMiss * wt.preference };
+  const cost = Object.values(parts).reduce((a, b) => a + b, 0);
+  return { parts, metrics: { gaps, maxDayImbalance: Math.round(maxDayImbalance * 100) / 100, roomWaste: Math.round(roomWaste * 100) / 100, teacherPeak, spreadPenalty: Math.round(spreadPenalty * 100) / 100 }, cost };
 }
 
 export function analyze(p: Problem, placements: Placement[]): QualityReport {
@@ -124,9 +125,14 @@ export function analyze(p: Problem, placements: Placement[]): QualityReport {
   const placedIds = new Set(placements.map((x) => x.eventId));
   const unplaced = p.events.filter((e) => !placedIds.has(e.id)).map((e) => ({ eventId: e.id, reason: 'لم يوضع بعد.' }));
   const s = soft(p, placements);
-  s.cost += relaxed.length * w(p).relaxed;
-  const penalty = hard.length * 15 + unplaced.length * 10 + Math.min(60, (s.cost / Math.max(1, p.events.length)) * 10);
-  return { hard, relaxed, unplaced, metrics: s.metrics, cost: Math.round(s.cost * 100) / 100, score: Math.max(0, Math.round(100 - penalty)) };
+  const relaxedCost = relaxed.length * w(p).relaxed;
+  const total = s.cost + relaxedCost;
+  // الخصم من الجودة: كل تعارض 15 ونقطة لكل حدث غير موزّع 10، والباقي (فراغات/توازن/هدر...) بنسبة التكلفة لكل محاضرة (حدّه 60).
+  const costPenalty = Math.min(60, (total / Math.max(1, p.events.length)) * 30);
+  const share = (c: number) => (total > 0 ? Math.round((costPenalty * c / total) * 10) / 10 : 0);
+  const penalties = { hard: hard.length * 15, unplaced: unplaced.length * 10, gaps: share(s.parts.gaps), balance: share(s.parts.balance), roomWaste: share(s.parts.roomWaste), teacherLoad: share(s.parts.teacherLoad), spread: share(s.parts.spread), preference: share(s.parts.preference), relaxed: share(relaxedCost) };
+  const penalty = hard.length * 15 + unplaced.length * 10 + costPenalty;
+  return { hard, relaxed, unplaced, metrics: s.metrics, penalties, cost: Math.round(total * 100) / 100, score: Math.max(0, Math.round((100 - penalty) * 10) / 10) };
 }
 
 // ------------------------------------------------------------------ المولّد
@@ -238,10 +244,15 @@ function solveOnce(p: Problem, opts: SolveOptions): SolveResult {
 }
 
 // سيناريوهات متعددة (بذور/أوزان مختلفة) مرتبة من الأفضل.
-export function scenarios(p: Problem, variants: Array<{ name: string; seed?: number; weights?: Partial<Weights> }>, base: SolveOptions = {}): Array<{ name: string } & SolveResult> {
-  return variants
-    .map((v) => ({ name: v.name, ...solve({ ...p, rules: { ...p.rules, weights: { ...p.rules?.weights, ...v.weights } } }, { ...base, seed: v.seed ?? 1 }) }))
+export function scenarios(p: Problem, variants: Array<{ name: string; seed?: number; weights?: Partial<Weights> }>, base: SolveOptions = {}): Array<{ name: string; sameAs?: string } & SolveResult> {
+  // الحل يتم بأوزان كل سيناريو، أما التقييم فبأوزان موحّدة حتى تكون الدرجات قابلة للمقارنة.
+  const out = variants
+    .map((v) => { const r = solve({ ...p, rules: { ...p.rules, weights: { ...p.rules?.weights, ...v.weights } } }, { ...base, seed: v.seed ?? 1 }); return { name: v.name, ...r, report: analyze(p, r.placements) }; })
     .sort((a, b) => b.report.score - a.report.score);
+  // سيناريو مطابق تماماً لآخر: نذكر ذلك صراحة بدل عرض نتيجتين تبدوان مختلفتين.
+  const sig = (r: SolveResult) => r.placements.map((x) => `${x.eventId}:${x.slotId}:${[...x.roomIds].sort().join('+')}`).sort().join('|');
+  const seen = new Map<string, string>();
+  return out.map((r) => { const k = sig(r); const same = seen.get(k); if (!same) seen.set(k, r.name); return { ...r, sameAs: same }; });
 }
 
 // إعادة جدولة ذكية: نفكّ المتأثرين فقط (المطلوبين + كل من يتعارض معهم) ونبقي الباقي ثابتاً.

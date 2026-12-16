@@ -76,6 +76,7 @@ export interface QualityReport {
   relaxed: Violation[];   // قيود مرنة تم كسرها عمداً (للتضحية بها لصالح قيد أهم)
   unplaced: Array<{ eventId: string; reason: string }>;
   metrics: { gaps: number; maxDayImbalance: number; roomWaste: number; teacherPeak: number; spreadPenalty: number };
+  penalties?: { hard: number; unplaced: number; gaps: number; balance: number; roomWaste: number; teacherLoad: number; spread: number; preference: number; relaxed: number }; // تفصيل الخصم من 100
   score: number;       // 0..100 (100 أفضل)
   cost: number;
 }
