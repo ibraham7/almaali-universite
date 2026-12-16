@@ -1926,4 +1926,111 @@ model StudentPayment {
 
   @@index([studentId, semesterId])
   @@index([semesterId, installmentNo, status])
+  // طريقة الدفع وقناة التحصيل (مباشر الآن، إلكتروني مستقبلاً) والصندوق المستلِم.
+  method     String   @default("CASH")
+  channel    String   @default("DIRECT")
+  provider   String?
+  externalRef String?
+  cashboxId  String?
+}
+
+// ===== الملف المالي: أسعار الساعات، الحساب المالي للطالب، الإعفاءات، الصناديق =====
+
+enum PriceScope {
+  UNIVERSITY
+  COLLEGE
+  DEPARTMENT
+  PROGRAM
+}
+
+// سعر الساعة المعتمدة. لا يُعدَّل بل يُضاف سعر جديد بتاريخ سريان أو يُلغى (سجل تاريخي كامل).
+model CreditHourPrice {
+  id           String     @id @default(uuid())
+  scopeType    PriceScope
+  scopeId      String?
+  levelNumber  Int?
+  pricePerHour Decimal    @db.Decimal(12, 2)
+  effectiveFrom DateTime  @db.Date
+  note         String?
+  cancelled    Boolean    @default(false)
+  cancelReason String?
+  createdById  String?
+  cancelledById String?
+  createdAt    DateTime   @default(now())
+
+  @@index([scopeType, scopeId, effectiveFrom])
+}
+
+enum ChargeKind {
+  TUITION
+  FEE
+  OTHER
+}
+
+enum RecordStatus {
+  ACTIVE
+  VOIDED
+}
+
+// استحقاق مالي على الطالب في فصل (رسوم الساعات أو رسوم أخرى).
+model StudentCharge {
+  id          String       @id @default(uuid())
+  studentId   String
+  semesterId  String
+  kind        ChargeKind
+  description String
+  credits     Int?
+  unitPrice   Decimal?     @db.Decimal(12, 2)
+  amount      Decimal      @db.Decimal(14, 2)
+  priceId     String?
+  status      RecordStatus @default(ACTIVE)
+  voidReason  String?
+  createdById String?
+  createdAt   DateTime     @default(now())
+
+  @@index([studentId, semesterId])
+}
+
+enum AdjustmentType {
+  EXEMPTION_FULL
+  EXEMPTION_PARTIAL
+  DISCOUNT
+  SETTLEMENT
+}
+
+enum AdjustmentStatus {
+  PENDING
+  APPLIED
+  REJECTED
+  VOIDED
+}
+
+// إعفاء/تخفيض/تسوية: قرار إداري. يسجّله المالي بعد الموافقة الرسمية، ولا يسري إلا باعتماد صاحب صلاحية الاعتماد.
+model FinancialAdjustment {
+  id             String           @id @default(uuid())
+  studentId      String
+  semesterId     String
+  type           AdjustmentType
+  amount         Decimal          @db.Decimal(14, 2)
+  percent        Decimal?         @db.Decimal(5, 2)
+  reason         String
+  approvedByBody String
+  approvalRef    String?
+  approvedAt     DateTime         @db.Date
+  status         AdjustmentStatus @default(PENDING)
+  requestedById  String?
+  appliedById    String?
+  appliedAt      DateTime?
+  decisionNote   String?
+  createdAt      DateTime         @default(now())
+
+  @@index([studentId, semesterId])
+  @@index([status])
+}
+
+model FinanceCashbox {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
 }

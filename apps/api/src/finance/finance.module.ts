@@ -3,6 +3,7 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { AccessControlModule } from '../access-control/access-control.module.js';
 import { FinanceController } from './finance.controller.js';
 import { FinanceService } from './finance.service.js';
+import { FinanceAccountService } from './finance-account.service.js';
 
-@Module({ imports: [PrismaModule, AccessControlModule], controllers: [FinanceController], providers: [FinanceService], exports: [FinanceService] })
+@Module({ imports: [PrismaModule, AccessControlModule], controllers: [FinanceController], providers: [FinanceService, FinanceAccountService], exports: [FinanceService] })
 export class FinanceModule {}

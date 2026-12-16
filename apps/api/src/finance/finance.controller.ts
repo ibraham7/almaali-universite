@@ -3,6 +3,7 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { FinanceService, type RecordBody } from './finance.service.js';
+import { FinanceAccountService } from './finance-account.service.js';
 import type { InstallmentDef } from './finance-calc.js';
 
 interface AuthRequest { user: { id: string; role: string } }
@@ -11,7 +12,7 @@ interface AuthRequest { user: { id: string; role: string } }
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService) {}
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
@@ -43,4 +44,55 @@ export class FinanceController {
 
   @Post('payments/:id/void') @RequirePermission('finance.payments.create')
   voidPayment(@Param('id') id: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.finance.voidPayment(req.user.id, id, b?.reason); }
+
+  /* ---- أسعار الساعات ---- */
+  @Get('prices/options') @RequirePermission('finance.prices.view')
+  priceOptions() { return this.account.priceOptions(); }
+  @Get('prices') @RequirePermission('finance.prices.view')
+  prices() { return this.account.prices(); }
+  @Post('prices') @RequirePermission('finance.prices.manage')
+  createPrice(@Body() b: Parameters<FinanceAccountService['createPrice']>[1], @Req() req: AuthRequest) { return this.account.createPrice(req.user.id, b); }
+  @Post('prices/:id/cancel') @RequirePermission('finance.prices.manage')
+  cancelPrice(@Param('id') id: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.account.cancelPrice(req.user.id, id, b?.reason); }
+
+  /* ---- الاستحقاقات ---- */
+  @Post('charges/tuition') @RequirePermission('finance.charges.manage')
+  tuition(@Body() b: { studentId: string; semesterId: string }, @Req() req: AuthRequest) { return this.account.generateTuition(req.user.id, b.studentId, b.semesterId); }
+  @Post('charges/tuition-bulk') @RequirePermission('finance.charges.manage')
+  tuitionBulk(@Body() b: { semesterId: string }, @Req() req: AuthRequest) { return this.account.generateTuitionBulk(req.user.id, b.semesterId); }
+  @Post('charges') @RequirePermission('finance.charges.manage')
+  addCharge(@Body() b: Parameters<FinanceAccountService['addCharge']>[1], @Req() req: AuthRequest) { return this.account.addCharge(req.user.id, b); }
+  @Post('charges/:id/void') @RequirePermission('finance.charges.manage')
+  voidCharge(@Param('id') id: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.account.voidCharge(req.user.id, id, b?.reason); }
+
+  /* ---- الحساب المالي ---- */
+  @Get('account/mine') accountMine(@Req() req: AuthRequest) { return this.account.mineAccount(req.user.id); }
+  @Get('account/:studentId') @RequirePermission('finance.accounts.view')
+  accountOf(@Param('studentId') id: string) { return this.account.account(id); }
+
+  /* ---- الإعفاءات والتخفيضات ---- */
+  @Get('adjustments') @RequirePermission('finance.accounts.view', 'finance.adjustments.approve')
+  adjustments(@Query('status') status?: string) { return this.account.adjustments(status); }
+  @Post('adjustments') @RequirePermission('finance.adjustments.create')
+  requestAdj(@Body() b: Parameters<FinanceAccountService['requestAdjustment']>[1], @Req() req: AuthRequest) { return this.account.requestAdjustment(req.user.id, b); }
+  @Post('adjustments/:id/decide') @RequirePermission('finance.adjustments.approve')
+  decideAdj(@Param('id') id: string, @Body() b: { approve: boolean; note?: string }, @Req() req: AuthRequest) { return this.account.decideAdjustment(req.user.id, id, b?.approve === true, b?.note); }
+  @Post('adjustments/:id/void') @RequirePermission('finance.adjustments.approve')
+  voidAdj(@Param('id') id: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.account.voidAdjustment(req.user.id, id, b?.reason); }
+
+  /* ---- الصناديق ---- */
+  @Get('cashboxes') @RequirePermission('finance.payments.view', 'finance.payments.create', 'finance.cashboxes.manage')
+  cashboxes() { return this.account.cashboxes(); }
+  @Post('cashboxes') @RequirePermission('finance.cashboxes.manage')
+  createBox(@Body() b: { name?: string }, @Req() req: AuthRequest) { return this.account.createCashbox(req.user.id, b?.name); }
+  @Post('cashboxes/:id/toggle') @RequirePermission('finance.cashboxes.manage')
+  toggleBox(@Param('id') id: string, @Req() req: AuthRequest) { return this.account.toggleCashbox(req.user.id, id); }
+
+  /* ---- الإحصاءات والتقارير ---- */
+  @Get('reports/summary') @RequirePermission('finance.reports.view')
+  summary(@Query() q: { semesterId?: string; collegeId?: string }) { return this.account.summary(q); }
+  @Get('reports/collection') @RequirePermission('finance.reports.view')
+  collection(@Query() q: { from?: string; to?: string; cashboxId?: string; method?: string; semesterId?: string }) { return this.account.collectionReport(q); }
+  @Get('reports/cashboxes') @RequirePermission('finance.reports.view')
+  cashboxReport(@Query() q: { from?: string; to?: string }) { return this.account.cashboxReport(q); }
 }

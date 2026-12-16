@@ -101,6 +101,14 @@ export const PERMISSIONS: PermissionDef[] = [
   d('finance', 'payments', 'VIEW', 'عرض دفعات الطلاب', 'عرض حالة سداد الدفعات للطلاب.', { enforced: true }),
   d('finance', 'payments', 'CREATE', 'تسجيل دفعة طالب', 'تسجيل سداد دفعة لطالب وإلغاؤها بسبب.', { sensitive: true, enforced: true }),
   d('finance', 'late_payment', 'APPROVE', 'قبول دفعة بعد الموعد الأقصى', 'تسجيل دفعة بعد انتهاء موعدها الأقصى.', { sensitive: true, enforced: true }),
+  d('finance', 'prices', 'VIEW', 'عرض أسعار الساعات', 'عرض أسعار الساعة المعتمدة وسجلها التاريخي.', { enforced: true }),
+  d('finance', 'prices', 'MANAGE', 'تحديد أسعار الساعات', 'إضافة سعر ساعة جديد بتاريخ سريان لجامعة/كلية/قسم/برنامج/مستوى وإلغاء سعر.', { sensitive: true, enforced: true }),
+  d('finance', 'accounts', 'VIEW', 'عرض الحسابات المالية للطلاب', 'عرض الحساب المالي وكشف الحساب للطالب.', { enforced: true }),
+  d('finance', 'charges', 'MANAGE', 'إدارة الاستحقاقات المالية', 'احتساب رسوم الساعات وإضافة رسوم أخرى وإلغاؤها بسبب.', { sensitive: true, enforced: true }),
+  d('finance', 'adjustments', 'CREATE', 'تسجيل إعفاء أو تخفيض', 'تسجيل طلب إعفاء/تخفيض/تسوية بعد صدور الموافقة الرسمية (لا يسري قبل الاعتماد).', { sensitive: true, enforced: true }),
+  d('finance', 'adjustments', 'APPROVE', 'اعتماد الإعفاءات والتخفيضات', 'اعتماد أو رفض الإعفاءات والتخفيضات والتسويات (الجهة المخوّلة، وليس موظف المالية).', { sensitive: true, enforced: true }),
+  d('finance', 'reports', 'VIEW', 'التقارير والإحصاءات المالية', 'لوحة الإحصاءات المالية وتقارير التحصيل وحركة الصناديق.', { enforced: true }),
+  d('finance', 'cashboxes', 'MANAGE', 'إدارة الصناديق المالية', 'إضافة الصناديق وتعطيلها.', { enforced: true }),
   d('results', 'financial_hold', 'MANAGE', 'المنع المالي من الامتحانات', 'وضع منع مالي على طالب في فصل ورفعه.', { sensitive: true, enforced: true }),
   d('results', 'exam_schedule', 'VIEW', 'عرض جدول الامتحانات', 'الاطلاع على مواعيد الامتحانات وقاعاتها وتوزيع الطلاب ضمن نطاقه.', { enforced: true }),
   d('results', 'exam_schedule', 'UPDATE', 'إعداد جدول الامتحانات والقاعات', 'تحديد مواعيد الامتحانات وقاعاتها وتوزيع الطلاب على المقاعد وإدارة القاعات.', { enforced: true }),
@@ -156,7 +164,7 @@ export const SEEDED_ROLES = [
   { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
   { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update'] },
   { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.reports.view', 'results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update', 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.exam_day.update'] },
-  { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage', 'finance.installments.manage', 'finance.payments.view', 'finance.payments.create'] },
+  { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage', 'finance.installments.manage', 'finance.payments.view', 'finance.payments.create', 'finance.prices.view', 'finance.prices.manage', 'finance.accounts.view', 'finance.charges.manage', 'finance.adjustments.create', 'finance.reports.view', 'finance.cashboxes.manage'] },
   { code: 'INVIGILATOR', nameAr: 'مراقب امتحانات', description: 'يرى المواعيد المعيَّن لها ويسجّل حضور طلاب قاعته والوقائع. (التعيين نفسه يحدّد القاعة.)', keys: ['results.exam_day.update'] },
 ];
 

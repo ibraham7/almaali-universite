@@ -5,7 +5,11 @@ import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { printReceipt } from './receipt';
-import { financeApi, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
+import PricesTab from './PricesTab';
+import AccountTab from './AccountTab';
+import AdjustmentsTab from './AdjustmentsTab';
+import ReportsTab from './ReportsTab';
+import { financeApi, financeFileApi, PAY_METHODS, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
   { number: 1, minAmount: 0, maxAmount: 0, dueDate: '', requiredForRegistration: true },
@@ -77,7 +81,9 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
   const [data, setData] = useState<PayList | null>(null);
   const [err, setErr] = useState(''); const [ok, setOk] = useState('');
   const [dlg, setDlg] = useState<{ row: PayRow; no: number } | null>(null);
-  const [form, setForm] = useState({ amount: '', receiptNo: '', note: '', allowLate: false });
+  const [form, setForm] = useState({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' });
+  const [boxes, setBoxes] = useState<Cashbox[]>([]);
+  useEffect(() => { financeFileApi.cashboxes().then((b) => setBoxes(b.filter((x) => x.isActive))).catch(() => undefined); }, []);
   const [voidFor, setVoidFor] = useState<{ id: string; label: string } | null>(null);
   const [reason, setReason] = useState('');
   const load = useCallback(() => {
@@ -88,7 +94,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
   const pay = async () => {
     if (!dlg) return;
     try {
-      const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate });
+      const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate, method: form.method, cashboxId: form.cashboxId || undefined });
       setOk(r.late ? 'سُجّلت الدفعة (متأخرة).' : 'سُجّلت الدفعة.'); setDlg(null); await reprint(r.id); setErr(''); await load();
     } catch (e) { setErr(accessError(e)); }
   };
@@ -133,7 +139,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
                     <td key={c.number}>
                       {c.paid
                         ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ' (متأخر)' : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: `${r.name} — الدفعة ${c.number}` }) : undefined} />
-                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false }); setDlg({ row: r, no: c.number }); }}>تسجيل سداد</Button>}
+                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>تسجيل سداد</Button>}
                     </td>
                   ))}
                   <td>{r.cleared ? <Chip size="small" color="success" label="مثبّت مالياً" /> : <Chip size="small" color="error" label="غير مثبّت (لم يسدّد)" />}</td>
@@ -151,6 +157,8 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
           <Typography variant="body2">{dlg?.row.name} ({dlg?.row.universityId})</Typography>
           {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">المبلغ بين {planOf(dlg.no)!.minAmount} و{planOf(dlg.no)!.maxAmount} — آخر موعد {planOf(dlg.no)!.dueDate}</Typography>}
           <TextField label="المبلغ" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} autoFocus />
+          <TextField select label="طريقة الدفع" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>{Object.entries(PAY_METHODS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}</TextField>
+          {boxes.length > 0 && <TextField select label="الصندوق" value={form.cashboxId} onChange={(e) => setForm({ ...form, cashboxId: e.target.value })}><MenuItem value="">بدون</MenuItem>{boxes.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>}
           <TextField label="رقم الوصل (اتركه فارغاً ليُولَّد تلقائياً)" value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
           <TextField label="ملاحظة" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           <FormControlLabel control={<Checkbox checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} />} label="قبول بعد الموعد (يحتاج صلاحية خاصة)" />
@@ -184,8 +192,13 @@ export default function FinancePage() {
         </Box>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /></Tabs>
-      {tab === 0 ? <PaymentsTab semesters={semesters} /> : <PlanTab semesters={semesters} reload={reload} />}
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /></Tabs>
+      {tab === 0 && <PaymentsTab semesters={semesters} />}
+      {tab === 1 && <PlanTab semesters={semesters} reload={reload} />}
+      {tab === 2 && <PricesTab />}
+      {tab === 3 && <AccountTab />}
+      {tab === 4 && <AdjustmentsTab />}
+      {tab === 5 && <ReportsTab semesters={semesters} />}
     </Box>
   );
 }
