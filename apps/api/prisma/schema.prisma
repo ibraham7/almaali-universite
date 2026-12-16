@@ -2123,3 +2123,54 @@ model StudentFormStep {
 
   @@unique([requestId, dept])
 }
+
+// ===== السندات المالية العامة (قبض/دفع/مستحق/سلفة) وأطرافها =====
+
+enum VoucherKind {
+  RECEIPT
+  PAYMENT
+  DUE
+  ADVANCE
+}
+
+// طرف مالي غير الطالب (موظف، مدرس، عميل، ممول)، أو طالب لسند عام (مثل ردّ مبلغ).
+model FinanceParty {
+  id        String   @id @default(uuid())
+  kind      String
+  name      String
+  phone     String?
+  refId     String?
+  note      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  vouchers FinanceVoucher[]
+
+  @@index([kind, name])
+}
+
+model FinanceVoucher {
+  id          String        @id @default(uuid())
+  number      String        @unique
+  kind        VoucherKind
+  partyId     String?
+  partyName   String
+  category    String
+  // للمستحق: من عليه المبلغ (PARTY = على الطرف للجامعة، UNIVERSITY = على الجامعة للطرف).
+  owedBy      String?
+  amount      Decimal       @db.Decimal(14, 2)
+  method      String        @default("CASH")
+  cashboxId   String?
+  date        DateTime
+  description String
+  status      PaymentStatus @default(ACTIVE)
+  voidReason  String?
+  createdById String?
+  createdByName String?
+  createdAt   DateTime      @default(now())
+
+  party FinanceParty? @relation(fields: [partyId], references: [id])
+
+  @@index([partyId])
+  @@index([kind, date])
+}

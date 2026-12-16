@@ -34,7 +34,7 @@ export interface Cashbox { id: string; name: string; isActive: boolean }
 export interface DistRow { id: string; name: string; due: number; adjusted: number; collected: number; balance: number }
 export interface Summary { totals: { due: number; collected: number; adjusted: number; outstanding: number; overdue: number; overdueStudents: number }; bySemester: DistRow[]; byCollege: DistRow[]; byDepartment: DistRow[]; byProgram: DistRow[] }
 export interface CollectionReport { count: number; total: number; voided: number; byMethod: Array<{ method: string; total: number }>; rows: Array<{ id: string; receiptNo: string | null; paidAt: string; universityId: string; studentName: string; semester: string; installmentNo: number; amount: number; method: string; cashbox: string; status: string; late: boolean }> }
-export interface CashboxReport { rows: Array<{ cashbox: string; day: string; received: number; voided: number; count: number }>; totals: Array<{ cashbox: string; received: number }> }
+export interface CashboxReport { rows: Array<{ cashbox: string; day: string; received: number; paid: number; voided: number; count: number }>; totals: Array<{ cashbox: string; received: number; paid: number; balance: number }> }
 
 export const PAY_METHODS: Record<string, string> = { CASH: 'نقداً', BANK_TRANSFER: 'حوالة مصرفية', CHEQUE: 'شيك', CARD: 'بطاقة' };
 export const ADJ_TYPES: Record<string, string> = { EXEMPTION_FULL: 'إعفاء كلي', EXEMPTION_PARTIAL: 'إعفاء جزئي', DISCOUNT: 'تخفيض', SETTLEMENT: 'تسوية' };
@@ -62,4 +62,22 @@ export const financeFileApi = {
   summary: async (params: { semesterId?: string; collegeId?: string }) => (await apiClient.get<Summary>('/finance/reports/summary', { params })).data,
   collection: async (params: { from?: string; to?: string; cashboxId?: string; method?: string; semesterId?: string }) => (await apiClient.get<CollectionReport>('/finance/reports/collection', { params })).data,
   cashboxReport: async (params: { from?: string; to?: string }) => (await apiClient.get<CashboxReport>('/finance/reports/cashboxes', { params })).data,
+};
+
+export type VoucherKind = 'RECEIPT' | 'PAYMENT' | 'DUE' | 'ADVANCE';
+export const VOUCHER_KIND: Record<VoucherKind, string> = { RECEIPT: 'سند قبض', PAYMENT: 'سند دفع', DUE: 'مستحق', ADVANCE: 'سلفة' };
+export const PARTY_KIND: Record<string, string> = { STUDENT: 'طالب', EMPLOYEE: 'موظف', TEACHER: 'مدرس', CLIENT: 'عميل', FUNDER: 'ممول' };
+export interface Party { id: string; kind: string; name: string; phone: string | null; refId: string | null; note: string | null; isActive: boolean }
+export interface Voucher { id: string; number: string; kind: VoucherKind; partyId: string | null; partyName: string; category: string; owedBy: string | null; amount: number; method: string; cashboxId: string | null; cashbox?: string | null; date: string; description: string; status: 'ACTIVE' | 'VOIDED'; voidReason: string | null; createdByName: string | null }
+export interface PartyStatement { party: Party; opening: number; closing: number; generatedAt: string; note: string | null; totals: { receipts: number; payments: number; advances: number; duesOnParty: number; duesOnUniversity: number }; lines: Array<{ id: string; number: string; date: string; kind: VoucherKind; owedBy: string | null; amount: number; category: string; description: string; effect: number; balance: number }> }
+export interface SupplyList { rows: Array<{ n: number; universityId: string; name: string; installmentNo: number; amount: number; paidAt: string; receiptNo: string | null; method: string; cashbox: string }>; total: number; count: number; generatedAt: string }
+export const voucherApi = {
+  parties: async (params: object) => (await apiClient.get<Party[]>('/finance/parties', { params })).data,
+  saveParty: async (id: string | null, body: object) => (id ? (await apiClient.put<Party>(`/finance/parties/${id}`, body)).data : (await apiClient.post<Party>('/finance/parties', body)).data),
+  statement: async (id: string, params: object) => (await apiClient.get<PartyStatement>(`/finance/parties/${id}/statement`, { params })).data,
+  list: async (params: object) => (await apiClient.get<{ total: number; rows: Voucher[] }>('/finance/vouchers', { params })).data,
+  create: async (body: object) => (await apiClient.post<Voucher>('/finance/vouchers', body)).data,
+  get: async (id: string) => (await apiClient.get<Voucher>(`/finance/vouchers/${id}`)).data,
+  void: async (id: string, reason: string) => (await apiClient.post(`/finance/vouchers/${id}/void`, { reason })).data,
+  supply: async (params: object) => (await apiClient.get<SupplyList>('/finance/reports/supply-list', { params })).data,
 };

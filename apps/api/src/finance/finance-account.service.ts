@@ -357,19 +357,29 @@ export class FinanceAccountService {
   }
 
   // حركة الصناديق: مقبوضات كل صندوق يومياً والمُلغى منها.
+  // حركة الصناديق: مقبوضات الطلاب + سندات القبض (داخل)، وسندات الدفع والسلف (خارج).
   async cashboxReport(q: { from?: string; to?: string }) {
-    const rows = await this.prisma.studentPayment.findMany({ where: { ...((q.from || q.to) ? { paidAt: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00.000Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T23:59:59.999Z`) } : {}) } } : {}) }, select: { cashboxId: true, paidAt: true, amount: true, status: true } });
+    const range = (f: string) => ((q.from || q.to) ? { [f]: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00.000Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T23:59:59.999Z`) } : {}) } } : {});
+    const rows = await this.prisma.studentPayment.findMany({ where: range('paidAt'), select: { cashboxId: true, paidAt: true, amount: true, status: true } });
+    const vouchers = await this.prisma.financeVoucher.findMany({ where: { kind: { in: ['RECEIPT', 'PAYMENT', 'ADVANCE'] }, ...range('date') }, select: { cashboxId: true, date: true, amount: true, status: true, kind: true } });
     const boxes = await this.prisma.financeCashbox.findMany();
-    const map = new Map<string, { cashbox: string; day: string; received: number; voided: number; count: number }>();
-    for (const r of rows) {
-      const name = boxes.find((b) => b.id === r.cashboxId)?.name ?? 'بدون صندوق';
-      const day = iso(r.paidAt); const k = `${name}|${day}`;
-      const m = map.get(k) ?? { cashbox: name, day, received: 0, voided: 0, count: 0 };
-      if (r.status === 'ACTIVE') { m.received = round2(m.received + num(r.amount)); m.count++; } else m.voided = round2(m.voided + num(r.amount));
-      map.set(k, m);
+    const map = new Map<string, { cashbox: string; day: string; received: number; paid: number; voided: number; count: number }>();
+    const slot = (cashboxId: string | null, d: Date) => {
+      const name = boxes.find((b) => b.id === cashboxId)?.name ?? 'بدون صندوق';
+      const day = iso(d); const k = `${name}|${day}`;
+      const m = map.get(k) ?? { cashbox: name, day, received: 0, paid: 0, voided: 0, count: 0 };
+      map.set(k, m); return m;
+    };
+    for (const r of rows) { const m = slot(r.cashboxId, r.paidAt); if (r.status === 'ACTIVE') { m.received = round2(m.received + num(r.amount)); m.count++; } else m.voided = round2(m.voided + num(r.amount)); }
+    for (const v of vouchers) {
+      const m = slot(v.cashboxId, v.date);
+      if (v.status !== 'ACTIVE') { m.voided = round2(m.voided + num(v.amount)); continue; }
+      m.count++;
+      if (v.kind === 'RECEIPT') m.received = round2(m.received + num(v.amount)); else m.paid = round2(m.paid + num(v.amount));
     }
     const list = [...map.values()].sort((a, b) => b.day.localeCompare(a.day) || a.cashbox.localeCompare(b.cashbox));
-    const totals = new Map<string, number>(); list.forEach((r) => totals.set(r.cashbox, round2((totals.get(r.cashbox) ?? 0) + r.received)));
-    return { rows: list, totals: [...totals].map(([cashbox, received]) => ({ cashbox, received })) };
+    const totals = new Map<string, { received: number; paid: number }>();
+    for (const r of list) { const t = totals.get(r.cashbox) ?? { received: 0, paid: 0 }; t.received = round2(t.received + r.received); t.paid = round2(t.paid + r.paid); totals.set(r.cashbox, t); }
+    return { rows: list, totals: [...totals].map(([cashbox, t]) => ({ cashbox, received: t.received, paid: t.paid, balance: round2(t.received - t.paid) })) };
   }
 }

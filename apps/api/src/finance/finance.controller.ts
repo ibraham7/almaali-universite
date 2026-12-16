@@ -4,6 +4,7 @@ import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { FinanceService, type RecordBody } from './finance.service.js';
 import { FinanceAccountService } from './finance-account.service.js';
+import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
 import type { InstallmentDef } from './finance-calc.js';
 
 interface AuthRequest { user: { id: string; role: string } }
@@ -12,7 +13,7 @@ interface AuthRequest { user: { id: string; role: string } }
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService) {}
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
@@ -95,4 +96,26 @@ export class FinanceController {
   collection(@Query() q: { from?: string; to?: string; cashboxId?: string; method?: string; semesterId?: string }) { return this.account.collectionReport(q); }
   @Get('reports/cashboxes') @RequirePermission('finance.reports.view')
   cashboxReport(@Query() q: { from?: string; to?: string }) { return this.account.cashboxReport(q); }
+
+  /* ---------- السندات العامة وأطرافها ---------- */
+  @Get('parties') @RequirePermission('finance.vouchers.view')
+  parties(@Query() q: { kind?: string; search?: string }) { return this.vouchers.parties(q); }
+  @Post('parties') @RequirePermission('finance.parties.manage')
+  createParty(@Body() b: Parameters<FinanceVoucherService['saveParty']>[1]) { return this.vouchers.saveParty(null, b); }
+  @Put('parties/:id') @RequirePermission('finance.parties.manage')
+  saveParty(@Param('id') id: string, @Body() b: Parameters<FinanceVoucherService['saveParty']>[1]) { return this.vouchers.saveParty(id, b); }
+  @Get('parties/:id/statement') @RequirePermission('finance.vouchers.view')
+  partyStatement(@Param('id') id: string, @Query() q: { from?: string; to?: string }) { return this.vouchers.partyStatement(id, q); }
+
+  @Get('vouchers') @RequirePermission('finance.vouchers.view')
+  voucherList(@Query() q: Parameters<FinanceVoucherService['list']>[0]) { return this.vouchers.list(q); }
+  @Post('vouchers') @RequirePermission('finance.vouchers.create')
+  voucherCreate(@Body() b: VoucherBody, @Req() req: AuthRequest) { return this.vouchers.create(req.user, b); }
+  @Get('vouchers/:id') @RequirePermission('finance.vouchers.view')
+  voucherGet(@Param('id') id: string) { return this.vouchers.get(id); }
+  @Post('vouchers/:id/void') @RequirePermission('finance.vouchers.void')
+  voucherVoid(@Param('id') id: string, @Body() b: { reason?: string }) { return this.vouchers.void(id, b?.reason); }
+
+  @Get('reports/supply-list') @RequirePermission('finance.reports.view', 'finance.payments.view')
+  supplyList(@Query() q: Parameters<FinanceVoucherService['supplyList']>[0]) { return this.vouchers.supplyList(q); }
 }

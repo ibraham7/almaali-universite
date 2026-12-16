@@ -81,8 +81,8 @@ export default function ReportsTab({ semesters }: { semesters: FinSemester[] }) 
           <TextField size="small" label="صندوق جديد" value={newBox} onChange={(e) => setNewBox(e.target.value)} /><Button size="small" disabled={!newBox.trim()} onClick={addBox}>إضافة</Button>
         </Box>
         {box && <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { p: 0.75, textAlign: 'right', borderBottom: '1px solid', borderColor: 'divider', fontSize: 13 } }}>
-          <thead><tr><th>الصندوق</th><th>اليوم</th><th>المقبوض</th><th>عدد الدفعات</th><th>الملغى</th></tr></thead>
-          <tbody>{box.rows.map((r) => <tr key={`${r.cashbox}${r.day}`}><td>{r.cashbox}</td><td>{r.day}</td><td>{r.received}</td><td>{r.count}</td><td>{r.voided}</td></tr>)}{box.totals.map((t) => <tr key={t.cashbox}><td colSpan={2}><b>إجمالي {t.cashbox}</b></td><td colSpan={3}><b>{t.received}</b></td></tr>)}</tbody>
+          <thead><tr><th>الصندوق</th><th>اليوم</th><th>المقبوض</th><th>المدفوع</th><th>عدد الحركات</th><th>الملغى</th></tr></thead>
+          <tbody>{box.rows.map((r) => <tr key={`${r.cashbox}${r.day}`}><td>{r.cashbox}</td><td>{r.day}</td><td>{r.received}</td><td>{r.paid}</td><td>{r.count}</td><td>{r.voided}</td></tr>)}{box.totals.map((t) => <tr key={t.cashbox}><td colSpan={2}><b>إجمالي {t.cashbox}</b></td><td colSpan={4}><b>مقبوض {t.received} − مدفوع {t.paid} = رصيد {t.balance}</b></td></tr>)}</tbody>
         </Box>}
       </Card>
     </Box>
