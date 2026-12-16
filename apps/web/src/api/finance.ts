@@ -93,3 +93,30 @@ export const orderApi = {
   pay: async (id: string, body: object) => (await apiClient.post<{ voucherNumber: string }>(`/finance/orders/${id}/pay`, body)).data,
   void: async (id: string, note: string) => (await apiClient.post(`/finance/orders/${id}/void`, { note })).data,
 };
+
+export interface BudgetRow { id: string | null; category: string; note: string | null; planned: number; actual: number; remaining: number; pct: number | null }
+export interface BudgetSide { rows: BudgetRow[]; planned: number; actual: number }
+export interface BudgetReport { year: number; revenue: BudgetSide; expense: BudgetSide; surplusPlanned: number; surplusActual: number }
+export interface CashFlow { year: number; months: Array<{ month: string; inflow: number; outflow: number; net: number; balance: number }>; totals: { inflow: number; outflow: number } }
+export interface SalaryRow { partyId: string; name: string; kind: string; basic: number | null; allowances: number | null; taxRate: number | null; isActive: boolean }
+export interface PayrollRunRow { id: string; month: string; status: 'DRAFT' | 'APPROVED'; count: number; net: number; createdByName: string | null; approvedByName: string | null }
+export interface PayrollLineRow { id: string; partyId: string; name: string; kind: string; basic: number; allowances: number; gross: number; tax: number; advanceRecovery: number; otherDeductions: number; net: number; advanceBalance: number }
+export interface PayrollSheet { id: string; month: string; status: 'DRAFT' | 'APPROVED'; createdByName: string | null; approvedByName: string | null; lines: PayrollLineRow[]; totals: { gross: number; tax: number; advanceRecovery: number; otherDeductions: number; net: number } }
+export interface TaxStatement { year: number; rows: Array<{ partyId: string; name: string; kind: string; months: number; gross: number; tax: number; net: number }>; totals: { gross: number; tax: number; net: number } }
+export interface AdvancesSheet { rows: Array<{ partyId: string; name: string; loan: number; advance: number; repaid: number; remaining: number }>; totals: { loan: number; advance: number; repaid: number; remaining: number } }
+export const budgetApi = {
+  budget: async (year: number) => (await apiClient.get<BudgetReport>('/finance/budget', { params: { year } })).data,
+  saveLine: async (body: object) => (await apiClient.post('/finance/budget/lines', body)).data,
+  deleteLine: async (id: string) => (await apiClient.delete(`/finance/budget/lines/${id}`)).data,
+  cashflow: async (year: number) => (await apiClient.get<CashFlow>('/finance/reports/cashflow', { params: { year } })).data,
+  salaries: async () => (await apiClient.get<SalaryRow[]>('/finance/salaries')).data,
+  saveSalary: async (partyId: string, body: object) => (await apiClient.put(`/finance/salaries/${partyId}`, body)).data,
+  runs: async () => (await apiClient.get<PayrollRunRow[]>('/finance/payroll')).data,
+  createRun: async (month: string) => (await apiClient.post<PayrollSheet>('/finance/payroll', { month })).data,
+  run: async (id: string) => (await apiClient.get<PayrollSheet>(`/finance/payroll/${id}`)).data,
+  saveLineDeductions: async (lineId: string, body: object) => (await apiClient.put<PayrollSheet>(`/finance/payroll/lines/${lineId}`, body)).data,
+  approve: async (id: string) => (await apiClient.post<PayrollSheet>(`/finance/payroll/${id}/approve`)).data,
+  deleteRun: async (id: string) => (await apiClient.delete(`/finance/payroll/${id}`)).data,
+  tax: async (year: number) => (await apiClient.get<TaxStatement>('/finance/reports/tax', { params: { year } })).data,
+  advances: async () => (await apiClient.get<AdvancesSheet>('/finance/reports/advances')).data,
+};

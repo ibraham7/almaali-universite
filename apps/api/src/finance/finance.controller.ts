@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { FinanceService, type RecordBody } from './finance.service.js';
 import { FinanceAccountService } from './finance-account.service.js';
+import { FinanceBudgetService } from './finance-budget.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
 import type { InstallmentDef } from './finance-calc.js';
@@ -14,7 +15,7 @@ interface AuthRequest { user: { id: string; role: string } }
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService) {}
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
@@ -137,4 +138,35 @@ export class FinanceController {
   orderPay(@Param('id') id: string, @Body() b: { cashboxId?: string; method?: string }, @Req() req: AuthRequest) { return this.orders.pay(req.user, id, b ?? {}); }
   @Post('orders/:id/void') @RequirePermission('finance.orders.create')
   orderVoid(@Param('id') id: string, @Body() b: { note?: string }) { return this.orders.void(id, b?.note); }
+
+  /* ---------- الموازنة والرواتب والتقارير المالية ---------- */
+  @Get('budget') @RequirePermission('finance.budget.view')
+  budgetGet(@Query() q: { year?: string }) { return this.budget.budget(q.year); }
+  @Post('budget/lines') @RequirePermission('finance.budget.manage')
+  budgetSave(@Body() b: Parameters<FinanceBudgetService['saveLine']>[0]) { return this.budget.saveLine(b); }
+  @Delete('budget/lines/:id') @RequirePermission('finance.budget.manage')
+  budgetDelete(@Param('id') id: string) { return this.budget.deleteLine(id); }
+  @Get('reports/cashflow') @RequirePermission('finance.budget.view', 'finance.reports.view')
+  cashflow(@Query() q: { year?: string }) { return this.budget.cashflow(q.year); }
+  @Get('reports/advances') @RequirePermission('finance.payroll.view', 'finance.reports.view')
+  advancesSheet() { return this.budget.advancesSheet(); }
+  @Get('reports/tax') @RequirePermission('finance.payroll.view')
+  taxStatement(@Query() q: { year?: string }) { return this.budget.taxStatement(q.year); }
+
+  @Get('salaries') @RequirePermission('finance.payroll.view')
+  salaries() { return this.budget.salaries(); }
+  @Put('salaries/:partyId') @RequirePermission('finance.payroll.manage')
+  saveSalary(@Param('partyId') partyId: string, @Body() b: Parameters<FinanceBudgetService['saveSalary']>[1]) { return this.budget.saveSalary(partyId, b); }
+  @Get('payroll') @RequirePermission('finance.payroll.view')
+  payrollRuns() { return this.budget.runs(); }
+  @Post('payroll') @RequirePermission('finance.payroll.manage')
+  payrollCreate(@Body() b: { month?: string }, @Req() req: AuthRequest) { return this.budget.createRun(req.user, b?.month); }
+  @Get('payroll/:id') @RequirePermission('finance.payroll.view')
+  payrollGet(@Param('id') id: string) { return this.budget.run(id); }
+  @Put('payroll/lines/:lineId') @RequirePermission('finance.payroll.manage')
+  payrollLine(@Param('lineId') lineId: string, @Body() b: Parameters<FinanceBudgetService['updateLine']>[1]) { return this.budget.updateLine(lineId, b); }
+  @Post('payroll/:id/approve') @RequirePermission('finance.payroll.approve')
+  payrollApprove(@Param('id') id: string, @Req() req: AuthRequest) { return this.budget.approveRun(req.user, id); }
+  @Delete('payroll/:id') @RequirePermission('finance.payroll.manage')
+  payrollDelete(@Param('id') id: string) { return this.budget.deleteRun(id); }
 }

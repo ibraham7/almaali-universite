@@ -341,13 +341,13 @@ model AdvisorCollegeAssignment {
 }
 
 model Student {
-  id                String    @id @default(uuid())
+  id                String        @id @default(uuid())
   gradeAppeals      GradeAppeal[]
-  universityId      String    @unique
+  universityId      String        @unique
   firstName         String
   fullName          String?
   middleName        String?
-  familyName        String    @default("")
+  familyName        String        @default("")
   // رقم المفاضلة: الرقم الذي تولّده الوزارة للطالب (يختلف عن الرقم الجامعي الخاص بالجامعة)
   meritNumber       String?
   motherName        String?
@@ -413,15 +413,15 @@ model SupportTicketMessage {
 }
 
 model Teacher {
-  id             String  @id @default(uuid())
+  id                String            @id @default(uuid())
   // ربط اختياري بحساب مستخدم ليُدخل علامات شعبه بنفسه.
-  userId         String? @unique
-  user           User?   @relation("TeacherUser", fields: [userId], references: [id], onDelete: SetNull)
-  name           String
-  email          String?
-  phone          String?
-  qualification  String?
-  specialization String?
+  userId            String?           @unique
+  user              User?             @relation("TeacherUser", fields: [userId], references: [id], onDelete: SetNull)
+  name              String
+  email             String?
+  phone             String?
+  qualification     String?
+  specialization    String?
   examInvigilations ExamInvigilator[]
 
   createdAt DateTime @default(now())
@@ -578,19 +578,19 @@ model CoursePrerequisite {
 }
 
 model Classroom {
-  id       String @id @default(uuid())
-  name     String
-  capacity Int?
+  id           String   @id @default(uuid())
+  name         String
+  capacity     Int?
   // نوع القاعة (قاعة، مخبر، حاسوب…) وتجهيزاتها لمحرك الجدولة.
-  roomType String?
-  features String[] @default([])
+  roomType     String?
+  features     String[] @default([])
   // سعة القاعة في أيام الامتحانات (غالباً أقل من السعة العادية لترك مسافات بين الطلاب)؛ فارغة = نفس السعة العادية.
   examCapacity Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  sections CourseSection[]
+  sections         CourseSection[]
   examSessionRooms ExamSessionRoom[]
   examSeats        ExamSeat[]
   examInvigilators ExamInvigilator[]
@@ -1697,20 +1697,20 @@ enum ExamSessionStatus {
 
 // موعد امتحان مقرر في فصل (يجلس عليه طلاب كل شعب المقرر). العنوان مثل «نهائي» أو «نصفي».
 model ExamSession {
-  id         String            @id @default(uuid())
-  courseId   String
-  semesterId String
-  title      String
-  date       DateTime          @db.Date
-  startTime  String
-  endTime    String
-  status     ExamSessionStatus @default(DRAFT)
-  note       String?
+  id          String            @id @default(uuid())
+  courseId    String
+  semesterId  String
+  title       String
+  date        DateTime          @db.Date
+  startTime   String
+  endTime     String
+  status      ExamSessionStatus @default(DRAFT)
+  note        String?
   createdById String?
   publishedAt DateTime?
 
-  rooms ExamSessionRoom[]
-  seats ExamSeat[]
+  rooms        ExamSessionRoom[]
+  seats        ExamSeat[]
   invigilators ExamInvigilator[]
   incidents    ExamIncident[]
 
@@ -1767,11 +1767,11 @@ enum ExamIncidentType {
 
 // مراقب (أستاذ مسجّل) في قاعة ضمن موعد امتحان.
 model ExamInvigilator {
-  id          String          @id @default(uuid())
-  sessionId   String
-  classroomId String
-  teacherId   String
-  role        InvigilatorRole @default(INVIGILATOR)
+  id           String          @id @default(uuid())
+  sessionId    String
+  classroomId  String
+  teacherId    String
+  role         InvigilatorRole @default(INVIGILATOR)
   assignedById String?
 
   session   ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1818,18 +1818,18 @@ model ExamIncident {
 // البرنامج الأسبوعي (جدول المحاضرات) المستورد من ملف الجامعة: مستقل عن شعب المقررات لأن المقررات وخططها غير مدخلة بعد.
 // كل استيراد دفعة (batch)؛ الدفعة الأحدث الفعّالة هي المعروضة، والقديمة تبقى محفوظة (لا حذف نهائي).
 model TimetableBatch {
-  id         String  @id @default(uuid())
-  termLabel  String
-  sourceName String?
-  isActive   Boolean @default(true)
+  id          String   @id @default(uuid())
+  termLabel   String
+  sourceName  String?
+  isActive    Boolean  @default(true)
   createdById String?
-  createdAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
 
   entries TimetableEntry[]
 }
 
 model TimetableEntry {
-  id           String  @id @default(uuid())
+  id           String   @id @default(uuid())
   batchId      String
   // نص الجهة كما في الملف (كلية أو قسم)، والربط الفعلي بالكلية/القسم اختياري.
   groupLabel   String
@@ -1923,15 +1923,15 @@ model StudentPayment {
   voidReason    String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  // طريقة الدفع وقناة التحصيل (مباشر الآن، إلكتروني مستقبلاً) والصندوق المستلِم.
+  method        String        @default("CASH")
+  channel       String        @default("DIRECT")
+  provider      String?
+  externalRef   String?
+  cashboxId     String?
 
   @@index([studentId, semesterId])
   @@index([semesterId, installmentNo, status])
-  // طريقة الدفع وقناة التحصيل (مباشر الآن، إلكتروني مستقبلاً) والصندوق المستلِم.
-  method     String   @default("CASH")
-  channel    String   @default("DIRECT")
-  provider   String?
-  externalRef String?
-  cashboxId  String?
 }
 
 // ===== الملف المالي: أسعار الساعات، الحساب المالي للطالب، الإعفاءات، الصناديق =====
@@ -1945,18 +1945,18 @@ enum PriceScope {
 
 // سعر الساعة المعتمدة. لا يُعدَّل بل يُضاف سعر جديد بتاريخ سريان أو يُلغى (سجل تاريخي كامل).
 model CreditHourPrice {
-  id           String     @id @default(uuid())
-  scopeType    PriceScope
-  scopeId      String?
-  levelNumber  Int?
-  pricePerHour Decimal    @db.Decimal(12, 2)
-  effectiveFrom DateTime  @db.Date
-  note         String?
-  cancelled    Boolean    @default(false)
-  cancelReason String?
-  createdById  String?
+  id            String     @id @default(uuid())
+  scopeType     PriceScope
+  scopeId       String?
+  levelNumber   Int?
+  pricePerHour  Decimal    @db.Decimal(12, 2)
+  effectiveFrom DateTime   @db.Date
+  note          String?
+  cancelled     Boolean    @default(false)
+  cancelReason  String?
+  createdById   String?
   cancelledById String?
-  createdAt    DateTime   @default(now())
+  createdAt     DateTime   @default(now())
 
   @@index([scopeType, scopeId, effectiveFrom])
 }
@@ -2048,21 +2048,21 @@ model SchedulingConfig {
 // توافر المحاضر وتفضيلاته. المفتاح teacherKey (اسم بلا ألقاب) لأن الجداول تُبنى منه؛
 // teacherId/userId للربط لاحقاً بحساب عضو الهيئة التدريسية ليحدد بياناته بنفسه.
 model TeacherAvailability {
-  id            String   @id @default(uuid())
-  teacherKey    String   @unique
-  teacherName   String
-  teacherId     String?
-  userId        String?
-  availableDays String[]
-  preferredDays String[]
-  availableTimes Json    @default("[]")
-  preferredTimes Json    @default("[]")
-  blockedTimes   Json    @default("[]")
-  note          String?
-  source        String   @default("ADMIN")
-  updatedById   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(uuid())
+  teacherKey     String   @unique
+  teacherName    String
+  teacherId      String?
+  userId         String?
+  availableDays  String[]
+  preferredDays  String[]
+  availableTimes Json     @default("[]")
+  preferredTimes Json     @default("[]")
+  blockedTimes   Json     @default("[]")
+  note           String?
+  source         String   @default("ADMIN")
+  updatedById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 // ===== طلبات الطلاب (محرك موحّد: دورة تكميلية، إعادة عملي، حفل تخرج، تنزيل مواد، براءة ذمة) =====
@@ -2089,19 +2089,19 @@ enum FormStepStatus {
 }
 
 model StudentForm {
-  id         String               @id @default(uuid())
-  number     String               @unique
-  type       FormType
-  studentId  String
-  semesterId String?
+  id          String     @id @default(uuid())
+  number      String     @unique
+  type        FormType
+  studentId   String
+  semesterId  String?
   // تفاصيل النموذج: المقررات المختارة، نوع الدورة (فصلية/خريجين)...
-  data       Json
-  note       String?
-  status     FormStatus @default(SUBMITTED)
-  decidedAt  DateTime?
+  data        Json
+  note        String?
+  status      FormStatus @default(SUBMITTED)
+  decidedAt   DateTime?
   appliedNote String?
-  createdAt  DateTime             @default(now())
-  updatedAt  DateTime             @updatedAt
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 
   steps StudentFormStep[]
 
@@ -2110,14 +2110,14 @@ model StudentForm {
 }
 
 model StudentFormStep {
-  id          String            @id @default(uuid())
-  requestId   String
-  dept        String
-  status      FormStepStatus @default(PENDING)
-  decidedById String?
+  id            String         @id @default(uuid())
+  requestId     String
+  dept          String
+  status        FormStepStatus @default(PENDING)
+  decidedById   String?
   decidedByName String?
-  decidedAt   DateTime?
-  note        String?
+  decidedAt     DateTime?
+  note          String?
 
   request StudentForm @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
@@ -2145,29 +2145,30 @@ model FinanceParty {
   createdAt DateTime @default(now())
 
   vouchers FinanceVoucher[]
+  salary   SalaryProfile?
 
   @@index([kind, name])
 }
 
 model FinanceVoucher {
-  id          String        @id @default(uuid())
-  number      String        @unique
-  kind        VoucherKind
-  partyId     String?
-  partyName   String
-  category    String
+  id            String        @id @default(uuid())
+  number        String        @unique
+  kind          VoucherKind
+  partyId       String?
+  partyName     String
+  category      String
   // للمستحق: من عليه المبلغ (PARTY = على الطرف للجامعة، UNIVERSITY = على الجامعة للطرف).
-  owedBy      String?
-  amount      Decimal       @db.Decimal(14, 2)
-  method      String        @default("CASH")
-  cashboxId   String?
-  date        DateTime
-  description String
-  status      PaymentStatus @default(ACTIVE)
-  voidReason  String?
-  createdById String?
+  owedBy        String?
+  amount        Decimal       @db.Decimal(14, 2)
+  method        String        @default("CASH")
+  cashboxId     String?
+  date          DateTime
+  description   String
+  status        PaymentStatus @default(ACTIVE)
+  voidReason    String?
+  createdById   String?
   createdByName String?
-  createdAt   DateTime      @default(now())
+  createdAt     DateTime      @default(now())
 
   party FinanceParty? @relation(fields: [partyId], references: [id])
 
@@ -2190,20 +2191,20 @@ enum HrRequestType {
 }
 
 model HrRequest {
-  id        String        @id @default(uuid())
-  number    String        @unique
-  type      HrRequestType
-  userId    String
-  userName  String
-  data      Json
-  note      String?
+  id          String        @id @default(uuid())
+  number      String        @unique
+  type        HrRequestType
+  userId      String
+  userName    String
+  data        Json
+  note        String?
   // المبلغ المقطوع (للعمل الإضافي/الثانوي) وهو أساس أمر الصرف.
-  amount    Decimal?      @db.Decimal(14, 2)
-  status    FormStatus    @default(SUBMITTED)
-  decidedAt DateTime?
+  amount      Decimal?      @db.Decimal(14, 2)
+  status      FormStatus    @default(SUBMITTED)
+  decidedAt   DateTime?
   appliedNote String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   steps HrRequestStep[]
 
@@ -2237,25 +2238,91 @@ enum PaymentOrderStatus {
 }
 
 model PaymentOrder {
-  id            String             @id @default(uuid())
-  number        String             @unique
-  kind          String
-  partyId       String
-  partyName     String
-  amount        Decimal            @db.Decimal(14, 2)
-  reason        String
-  status        PaymentOrderStatus @default(PENDING)
-  createdById   String?
-  createdByName String?
-  activatedById String?
+  id              String             @id @default(uuid())
+  number          String             @unique
+  kind            String
+  partyId         String
+  partyName       String
+  amount          Decimal            @db.Decimal(14, 2)
+  reason          String
+  status          PaymentOrderStatus @default(PENDING)
+  createdById     String?
+  createdByName   String?
+  activatedById   String?
   activatedByName String?
-  activatedAt   DateTime?
-  decisionNote  String?
-  voucherNumber String?
-  paidAt        DateTime?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  activatedAt     DateTime?
+  decisionNote    String?
+  voucherNumber   String?
+  paidAt          DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   @@index([status, createdAt])
   @@index([partyId])
+}
+
+enum BudgetKind {
+  REVENUE
+  EXPENSE
+}
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+}
+
+// بند موازنة سنوي (إيراد أو مصروف) بقيمة مخططة؛ الفعلي يُحسب من السندات حسب اسم البند.
+model BudgetLine {
+  id        String     @id @default(uuid())
+  year      Int
+  kind      BudgetKind
+  category  String
+  planned   Decimal    @db.Decimal(14, 2)
+  note      String?
+  createdAt DateTime   @default(now())
+
+  @@unique([year, kind, category])
+}
+
+// راتب الموظف/المدرس الشهري الثابت.
+model SalaryProfile {
+  id         String   @id @default(uuid())
+  partyId    String   @unique
+  basic      Decimal  @db.Decimal(14, 2)
+  allowances Decimal  @default(0) @db.Decimal(14, 2)
+  taxRate    Decimal  @default(0) @db.Decimal(5, 2)
+  isActive   Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  party FinanceParty @relation(fields: [partyId], references: [id])
+}
+
+model PayrollRun {
+  id             String        @id @default(uuid())
+  month          String        @unique
+  status         PayrollStatus @default(DRAFT)
+  createdByName  String?
+  approvedByName String?
+  approvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  lines PayrollLine[]
+}
+
+model PayrollLine {
+  id              String  @id @default(uuid())
+  runId           String
+  partyId         String
+  name            String
+  kind            String
+  basic           Decimal @db.Decimal(14, 2)
+  allowances      Decimal @db.Decimal(14, 2)
+  tax             Decimal @db.Decimal(14, 2)
+  advanceRecovery Decimal @default(0) @db.Decimal(14, 2)
+  otherDeductions Decimal @default(0) @db.Decimal(14, 2)
+  net             Decimal @db.Decimal(14, 2)
+
+  run PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, partyId])
 }
