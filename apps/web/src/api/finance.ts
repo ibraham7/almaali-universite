@@ -81,3 +81,15 @@ export const voucherApi = {
   void: async (id: string, reason: string) => (await apiClient.post(`/finance/vouchers/${id}/void`, { reason })).data,
   supply: async (params: object) => (await apiClient.get<SupplyList>('/finance/reports/supply-list', { params })).data,
 };
+
+export interface PayOrder { id: string; number: string; kind: string; kindLabel: string; partyId: string; partyName: string; amount: number; reason: string; status: 'PENDING' | 'ACTIVATED' | 'PAID' | 'REJECTED' | 'VOIDED'; createdByName: string | null; activatedByName: string | null; activatedAt: string | null; decisionNote: string | null; voucherNumber: string | null; createdAt: string; paidAt: string | null }
+export const ORDER_STATUS: Record<string, [string, 'default' | 'warning' | 'info' | 'success' | 'error']> = { PENDING: ['بانتظار تفعيل الإدارة', 'warning'], ACTIVATED: ['مفعّل — جاهز للصرف', 'info'], PAID: ['مصروف', 'success'], REJECTED: ['مرفوض', 'error'], VOIDED: ['ملغى', 'default'] };
+export const orderApi = {
+  kinds: async () => (await apiClient.get<Array<{ value: string; label: string }>>('/finance/orders/kinds')).data,
+  list: async (params: object) => (await apiClient.get<{ total: number; rows: PayOrder[] }>('/finance/orders', { params })).data,
+  create: async (body: object) => (await apiClient.post<PayOrder[]>('/finance/orders', body)).data,
+  activate: async (id: string) => (await apiClient.post(`/finance/orders/${id}/activate`)).data,
+  reject: async (id: string, note: string) => (await apiClient.post(`/finance/orders/${id}/reject`, { note })).data,
+  pay: async (id: string, body: object) => (await apiClient.post<{ voucherNumber: string }>(`/finance/orders/${id}/pay`, body)).data,
+  void: async (id: string, note: string) => (await apiClient.post(`/finance/orders/${id}/void`, { note })).data,
+};

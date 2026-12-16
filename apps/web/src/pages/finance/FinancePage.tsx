@@ -12,6 +12,7 @@ import ReportsTab from './ReportsTab';
 import VouchersTab from './VouchersTab';
 import PartyStatementTab from './PartyStatementTab';
 import SupplyTab from './SupplyTab';
+import OrdersTab from './OrdersTab';
 import { financeApi, financeFileApi, PAY_METHODS, semLabel, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
@@ -195,7 +196,7 @@ export default function FinancePage() {
         </Box>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /></Tabs>
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /><Tab label="أوامر الصرف (منح/مكافآت)" /></Tabs>
       {tab === 0 && <PaymentsTab semesters={semesters} />}
       {tab === 1 && <PlanTab semesters={semesters} reload={reload} />}
       {tab === 2 && <PricesTab />}
@@ -205,6 +206,7 @@ export default function FinancePage() {
       {tab === 6 && <VouchersTab />}
       {tab === 7 && <PartyStatementTab />}
       {tab === 8 && <SupplyTab semesters={semesters} />}
+      {tab === 9 && <OrdersTab />}
     </Box>
   );
 }

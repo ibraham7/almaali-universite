@@ -4,6 +4,7 @@ import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { FinanceService, type RecordBody } from './finance.service.js';
 import { FinanceAccountService } from './finance-account.service.js';
+import { FinanceOrderService } from './finance-order.service.js';
 import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
 import type { InstallmentDef } from './finance-calc.js';
 
@@ -13,7 +14,7 @@ interface AuthRequest { user: { id: string; role: string } }
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService) {}
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
@@ -118,4 +119,22 @@ export class FinanceController {
 
   @Get('reports/supply-list') @RequirePermission('finance.reports.view', 'finance.payments.view')
   supplyList(@Query() q: Parameters<FinanceVoucherService['supplyList']>[0]) { return this.vouchers.supplyList(q); }
+
+  /* ---------- أوامر الصرف: منح ومكافآت بتفعيل الإدارة ---------- */
+  @Get('orders/kinds') @RequirePermission('finance.orders.view')
+  orderKinds() { return this.orders.kinds(); }
+  @Get('orders') @RequirePermission('finance.orders.view')
+  orderList(@Query() q: { status?: string; kind?: string; search?: string; page?: string }) { return this.orders.list(q); }
+  @Get('orders/:id') @RequirePermission('finance.orders.view')
+  orderGet(@Param('id') id: string) { return this.orders.get(id); }
+  @Post('orders') @RequirePermission('finance.orders.create')
+  orderCreate(@Body() b: Parameters<FinanceOrderService['create']>[1], @Req() req: AuthRequest) { return this.orders.create(req.user, b); }
+  @Post('orders/:id/activate') @RequirePermission('finance.orders.approve')
+  orderActivate(@Param('id') id: string, @Req() req: AuthRequest) { return this.orders.activate(req.user, id); }
+  @Post('orders/:id/reject') @RequirePermission('finance.orders.approve')
+  orderReject(@Param('id') id: string, @Body() b: { note?: string }, @Req() req: AuthRequest) { return this.orders.reject(req.user, id, b?.note); }
+  @Post('orders/:id/pay') @RequirePermission('finance.order_pay.create')
+  orderPay(@Param('id') id: string, @Body() b: { cashboxId?: string; method?: string }, @Req() req: AuthRequest) { return this.orders.pay(req.user, id, b ?? {}); }
+  @Post('orders/:id/void') @RequirePermission('finance.orders.create')
+  orderVoid(@Param('id') id: string, @Body() b: { note?: string }) { return this.orders.void(id, b?.note); }
 }

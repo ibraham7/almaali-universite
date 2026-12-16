@@ -2220,3 +2220,37 @@ model HrRequestStep {
 
   @@unique([requestId, dept])
 }
+
+// ===== أوامر الصرف (منح ومكافآت) مع تفعيل الإدارة =====
+
+enum PaymentOrderStatus {
+  PENDING
+  ACTIVATED
+  PAID
+  REJECTED
+  VOIDED
+}
+
+model PaymentOrder {
+  id            String             @id @default(uuid())
+  number        String             @unique
+  kind          String
+  partyId       String
+  partyName     String
+  amount        Decimal            @db.Decimal(14, 2)
+  reason        String
+  status        PaymentOrderStatus @default(PENDING)
+  createdById   String?
+  createdByName String?
+  activatedById String?
+  activatedByName String?
+  activatedAt   DateTime?
+  decisionNote  String?
+  voucherNumber String?
+  paidAt        DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([partyId])
+}

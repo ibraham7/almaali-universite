@@ -39,3 +39,10 @@ ${s.rows.map((r) => `<tr><td>${r.n}</td><td>${esc(r.universityId)}</td><td>${esc
 <tr><th colspan="4">الإجمالي (${s.count} دفعة)</th><th colspan="4">${s.total}</th></tr></table>
 <div class="sig"><span>أمين الصندوق: ..........</span><span>المحاسب: ..........</span><span>المدير المالي: ..........</span></div>`);
 }
+
+export function printOrder(o: import('../../api/finance').PayOrder) {
+  const row = (k: string, v: string) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
+  return open(o.number, `<h2>أمر صرف — ${esc(o.kindLabel)}</h2>
+<table class="k">${row('رقم الأمر', o.number)}${row('التاريخ', d(o.createdAt))}${row('المستفيد', o.partyName)}${row('السبب/البيان', o.reason)}<tr><th>المبلغ</th><td class="amt">${o.amount}</td></tr>${row('أنشأه', o.createdByName ?? '')}${row('موافقة الإدارة', o.activatedAt ? `${o.status === 'REJECTED' ? 'مرفوض' : 'مفعّل'} — ${o.activatedByName ?? ''} — ${d(o.activatedAt)}` : 'غير مفعّل بعد')}${o.voucherNumber ? row('سند الدفع', o.voucherNumber) : ''}${o.decisionNote ? row('ملاحظة', o.decisionNote) : ''}</table>
+<div class="sig"><span>مُعِدّ الأمر: ..........</span><span>الإدارة: ..........</span><span>المحاسب: ..........</span><span>المستلم: ..........</span></div>`);
+}
