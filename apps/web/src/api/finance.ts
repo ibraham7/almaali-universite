@@ -66,7 +66,7 @@ export const financeFileApi = {
 
 export type VoucherKind = 'RECEIPT' | 'PAYMENT' | 'DUE' | 'ADVANCE';
 export const VOUCHER_KIND: Record<VoucherKind, string> = { RECEIPT: 'سند قبض', PAYMENT: 'سند دفع', DUE: 'مستحق', ADVANCE: 'سلفة' };
-export const PARTY_KIND: Record<string, string> = { STUDENT: 'طالب', EMPLOYEE: 'موظف', TEACHER: 'مدرس', CLIENT: 'عميل', FUNDER: 'ممول' };
+export const PARTY_KIND: Record<string, string> = { STUDENT: 'طالب', EMPLOYEE: 'موظف', TEACHER: 'مدرس', CLIENT: 'عميل', FUNDER: 'ممول', SUPPLIER: 'مورّد' };
 export interface Party { id: string; kind: string; name: string; phone: string | null; refId: string | null; note: string | null; isActive: boolean }
 export interface Voucher { id: string; number: string; kind: VoucherKind; partyId: string | null; partyName: string; category: string; owedBy: string | null; amount: number; method: string; cashboxId: string | null; cashbox?: string | null; date: string; description: string; status: 'ACTIVE' | 'VOIDED'; voidReason: string | null; createdByName: string | null }
 export interface PartyStatement { party: Party; opening: number; closing: number; generatedAt: string; note: string | null; totals: { receipts: number; payments: number; advances: number; duesOnParty: number; duesOnUniversity: number }; lines: Array<{ id: string; number: string; date: string; kind: VoucherKind; owedBy: string | null; amount: number; category: string; description: string; effect: number; balance: number }> }
@@ -129,4 +129,49 @@ export const assetApi = {
   create: async (body: object) => (await apiClient.post('/finance/assets', body)).data,
   update: async (id: string, body: object) => (await apiClient.put(`/finance/assets/${id}`, body)).data,
   dispose: async (id: string, reason: string) => (await apiClient.post(`/finance/assets/${id}/dispose`, { reason })).data,
+};
+
+export interface SupplierRow { id: string; code: string; name: string; category: string; contactName: string | null; phone: string | null; email: string | null; address: string | null; taxNo: string | null; note: string | null; isActive: boolean; partyId: string; owed: number; rating: number | null; ratingCount: number }
+export interface SupplierLedger {
+  supplier: Omit<SupplierRow, 'owed' | 'rating' | 'ratingCount'>; owed: number;
+  orders: Array<{ id: string; number: string; description: string; amount: number; date: string; expectedDate: string | null; status: 'OPEN' | 'RECEIVED' | 'CANCELLED'; requestNumber: string | null }>;
+  invoices: Array<{ id: string; invoiceNo: string; amount: number; date: string; dueDate: string | null; description: string; category: string; dueVoucher: string | null }>;
+  statement: { opening: number; closing: number; lines: Array<{ number: string; date: string; category: string; description: string; kind: string; amount: number; owedBy: string | null; balance: number }> };
+  ratings: Array<{ id: string; scores: Record<string, number>; average: number; note: string | null; byName: string | null; createdAt: string }>;
+  contracts: Array<{ id: string; number: string; title: string; status: string; endDate: string; value: number }>;
+}
+export interface ContractRow { id: string; number: string; title: string; type: string; typeLabel: string; counterparty: string; supplierId: string | null; startDate: string; endDate: string; value: number; paymentTerms: string | null; status: 'DRAFT' | 'ACTIVE' | 'TERMINATED'; state: 'DRAFT' | 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'TERMINATED'; daysLeft: number; alertDays: number; note: string | null; createdByName: string | null; approvedByName: string | null; terminateReason: string | null; committed: number; paid: number; remaining: number }
+export interface ContractDetail extends ContractRow {
+  supplier: { id: string; name: string; code: string } | null;
+  events: Array<{ id: string; kind: string; note: string | null; newEndDate: string | null; newValue: number | null; byName: string | null; at: string }>;
+  obligations: Array<{ id: string; title: string; amount: number; dueDate: string; paidAt: string | null; voucherNumber: string | null; overdue: boolean }>;
+}
+export interface ContractAlerts { contracts: ContractRow[]; obligations: Array<{ id: string; contractId: string; number: string; contract: string; counterparty: string; title: string; amount: number; dueDate: string; overdue: boolean }> }
+export interface FileMeta { id: string; fileName: string; mimeType: string; sizeBytes: number; uploadedByName: string | null; createdAt: string }
+export const procApi = {
+  supplierCats: async () => (await apiClient.get<string[]>('/finance/suppliers/categories')).data,
+  suppliers: async (params: object) => (await apiClient.get<SupplierRow[]>('/finance/suppliers', { params })).data,
+  supplier: async (id: string) => (await apiClient.get<SupplierLedger>(`/finance/suppliers/${id}`)).data,
+  saveSupplier: async (id: string | null, body: object) => (id ? await apiClient.put(`/finance/suppliers/${id}`, body) : await apiClient.post('/finance/suppliers', body)).data,
+  criteria: async () => (await apiClient.get<Array<{ id: string; name: string; isActive: boolean }>>('/finance/suppliers/criteria')).data,
+  saveCriterion: async (body: object) => (await apiClient.post('/finance/suppliers/criteria', body)).data,
+  createOrder: async (id: string, body: object) => (await apiClient.post(`/finance/suppliers/${id}/orders`, body)).data,
+  orderStatus: async (id: string, status: string) => (await apiClient.post(`/finance/purchase-orders/${id}/status`, { status })).data,
+  createInvoice: async (id: string, body: object) => (await apiClient.post(`/finance/suppliers/${id}/invoices`, body)).data,
+  rate: async (id: string, body: object) => (await apiClient.post(`/finance/suppliers/${id}/ratings`, body)).data,
+  contractTypes: async () => (await apiClient.get<Array<{ value: string; label: string }>>('/finance/contracts/types')).data,
+  contracts: async (params: object) => (await apiClient.get<ContractRow[]>('/finance/contracts', { params })).data,
+  contract: async (id: string) => (await apiClient.get<ContractDetail>(`/finance/contracts/${id}`)).data,
+  alerts: async () => (await apiClient.get<ContractAlerts>('/finance/contracts/alerts')).data,
+  saveContract: async (id: string | null, body: object) => (id ? await apiClient.put(`/finance/contracts/${id}`, body) : await apiClient.post('/finance/contracts', body)).data,
+  contractAction: async (id: string, action: 'approve' | 'renew' | 'amend' | 'terminate' | 'obligations', body: object = {}) => (await apiClient.post<ContractDetail>(`/finance/contracts/${id}/${action}`, body)).data,
+  deleteObligation: async (id: string) => (await apiClient.delete(`/finance/contract-obligations/${id}`)).data,
+  payObligation: async (id: string, body: object = {}) => (await apiClient.post<{ voucherNumber: string | null }>(`/finance/contract-obligations/${id}/pay`, body)).data,
+  files: async (kind: 'contracts' | 'suppliers', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
+  upload: async (kind: 'contracts' | 'suppliers', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
+  deleteFile: async (id: string) => (await apiClient.delete(`/finance/files/${id}`)).data,
+  downloadFile: async (f: FileMeta) => {
+    const r = await apiClient.get<Blob>(`/finance/files/${f.id}`, { responseType: 'blob' });
+    const url = URL.createObjectURL(r.data); const a = document.createElement('a'); a.href = url; a.download = f.fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  },
 };

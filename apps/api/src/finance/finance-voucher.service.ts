@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
 import { round2, statement, type VoucherKind } from './voucher-calc.js';
 
-const PARTY_KINDS = ['STUDENT', 'EMPLOYEE', 'TEACHER', 'CLIENT', 'FUNDER'];
+const PARTY_KINDS = ['STUDENT', 'EMPLOYEE', 'TEACHER', 'CLIENT', 'FUNDER', 'SUPPLIER'];
 const KINDS: VoucherKind[] = ['RECEIPT', 'PAYMENT', 'DUE', 'ADVANCE'];
 const PREFIX: Record<VoucherKind, string> = { RECEIPT: 'RC', PAYMENT: 'PV', DUE: 'DU', ADVANCE: 'AD' };
 const iso = (d: Date) => d.toISOString().slice(0, 10);

@@ -2144,8 +2144,9 @@ model FinanceParty {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 
-  vouchers FinanceVoucher[]
-  salary   SalaryProfile?
+  vouchers   FinanceVoucher[]
+  salary     SalaryProfile?
+  supplier   Supplier?
 
   @@index([kind, name])
 }
@@ -2356,4 +2357,173 @@ model Asset {
 
   @@index([category])
   @@index([status])
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  TERMINATED
+}
+
+enum PurchaseStatus {
+  OPEN
+  RECEIVED
+  CANCELLED
+}
+
+// مورّد: يُربط تلقائياً بطرف مالي (نوع SUPPLIER) لتظهر مستحقاته ومدفوعاته في كشف الحساب.
+model Supplier {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  category    String
+  contactName String?
+  phone       String?
+  email       String?
+  address     String?
+  taxNo       String?
+  note        String?
+  isActive    Boolean  @default(true)
+  partyId     String   @unique
+  createdAt   DateTime @default(now())
+
+  party          FinanceParty      @relation(fields: [partyId], references: [id])
+  orders         PurchaseOrder[]
+  invoices       SupplierInvoice[]
+  contracts      Contract[]
+  ratings        SupplierRating[]
+
+  @@index([category])
+}
+
+model SupplierCriterion {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  isActive Boolean @default(true)
+}
+
+model SupplierRating {
+  id         String   @id @default(uuid())
+  supplierId String
+  scores     Json
+  average    Decimal  @db.Decimal(3, 2)
+  note       String?
+  byName     String?
+  createdAt  DateTime @default(now())
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+}
+
+model PurchaseOrder {
+  id            String         @id @default(uuid())
+  number        String         @unique
+  supplierId    String
+  description   String
+  amount        Decimal        @db.Decimal(14, 2)
+  date          DateTime
+  expectedDate  DateTime?
+  status        PurchaseStatus @default(OPEN)
+  requestNumber String?
+  createdByName String?
+  createdAt     DateTime       @default(now())
+
+  supplier Supplier          @relation(fields: [supplierId], references: [id])
+  invoices SupplierInvoice[]
+
+  @@index([supplierId])
+}
+
+model SupplierInvoice {
+  id            String    @id @default(uuid())
+  supplierId    String
+  orderId       String?
+  invoiceNo     String
+  amount        Decimal   @db.Decimal(14, 2)
+  date          DateTime
+  dueDate       DateTime?
+  description   String
+  category      String
+  dueVoucher    String?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id])
+  order    PurchaseOrder? @relation(fields: [orderId], references: [id])
+
+  @@unique([supplierId, invoiceNo])
+}
+
+model Contract {
+  id              String         @id @default(uuid())
+  number          String         @unique
+  title           String
+  type            String
+  supplierId      String?
+  counterparty    String
+  startDate       DateTime
+  endDate         DateTime
+  value           Decimal        @db.Decimal(14, 2)
+  paymentTerms    String?
+  status          ContractStatus @default(DRAFT)
+  alertDays       Int            @default(30)
+  note            String?
+  createdByName   String?
+  approvedByName  String?
+  approvedAt      DateTime?
+  terminateReason String?
+  lastAlertKey    String?
+  createdAt       DateTime       @default(now())
+
+  supplier    Supplier?            @relation(fields: [supplierId], references: [id])
+  events      ContractEvent[]
+  obligations ContractObligation[]
+
+  @@index([status, endDate])
+}
+
+model ContractEvent {
+  id         String    @id @default(uuid())
+  contractId String
+  kind       String
+  note       String?
+  newEndDate DateTime?
+  newValue   Decimal?  @db.Decimal(14, 2)
+  byName     String?
+  createdAt  DateTime  @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+}
+
+model ContractObligation {
+  id            String    @id @default(uuid())
+  contractId    String
+  title         String
+  amount        Decimal   @db.Decimal(14, 2)
+  dueDate       DateTime
+  paidAt        DateTime?
+  voucherNumber String?
+  alertedAt     DateTime?
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+}
+
+// مرفقات العقود والموردين (ملفات مخزّنة في القاعدة مثل وسائط الموقع).
+model Attachment {
+  id             String   @id @default(uuid())
+  ownerType      String
+  ownerId        String
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  uploadedByName String?
+  createdAt      DateTime @default(now())
+
+  @@index([ownerType, ownerId])
 }
