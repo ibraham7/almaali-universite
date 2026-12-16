@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
 import { FinanceVoucherService } from './finance-voucher.service.js';
-import { budgetRow, cashFlow, payrollLine } from './budget-calc.js';
+import { budgetHealth, budgetRow, cashFlow, payrollLine } from './budget-calc.js';
 import { round2 } from './voucher-calc.js';
 
 const REPAY = 'تسديد سلفة';
@@ -16,39 +16,109 @@ export class FinanceBudgetService {
 
   /* ---------- الموازنة وبنود المصروفات ---------- */
 
-  async budget(yq?: string) {
-    const year = yearOf(yq);
-    const [lines, grouped] = await Promise.all([
-      this.prisma.budgetLine.findMany({ where: { year }, orderBy: [{ kind: 'asc' }, { category: 'asc' }] }),
-      this.prisma.financeVoucher.groupBy({ by: ['kind', 'category'], where: { status: 'ACTIVE', kind: { in: ['RECEIPT', 'PAYMENT'] }, date: range(year) }, _sum: { amount: true } }),
+  private async yearRow(year: number) {
+    return (await this.prisma.budgetYear.findUnique({ where: { year } })) ?? { year, status: 'DRAFT' as const, alertPercent: 80, createdByName: null, approvedByName: null, approvedAt: null, note: null };
+  }
+
+  private async me(actor: Actor) { const u = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null); return u?.displayName || u?.email || null; }
+  private async editable(year: number) { if ((await this.yearRow(year)).status === 'APPROVED') throw new BadRequestException('موازنة هذه السنة معتمدة. أعد فتحها أولاً لتعديل بنودها.'); }
+
+  // unit: undefined = كل الوحدات، '' = الموازنة العامة، أو معرّف وحدة.
+  async budget(yq?: string, unit?: string) {
+    const year = yearOf(yq); const info = await this.yearRow(year);
+    const [lines, grouped, units] = await Promise.all([
+      this.prisma.budgetLine.findMany({ where: { year, ...(unit === undefined || unit === 'ALL' ? {} : { unitId: unit === 'GENERAL' ? '' : unit }) }, orderBy: [{ kind: 'asc' }, { category: 'asc' }] }),
+      this.prisma.financeVoucher.groupBy({ by: ['kind', 'category', 'unitId'], where: { status: 'ACTIVE', kind: { in: ['RECEIPT', 'PAYMENT'] }, date: range(year) }, _sum: { amount: true } }),
+      this.prisma.budgetUnit.findMany({ orderBy: { name: 'asc' } }),
     ]);
-    const actual = (kind: 'REVENUE' | 'EXPENSE', cat: string) => num(grouped.find((g) => g.category === cat && g.kind === (kind === 'REVENUE' ? 'RECEIPT' : 'PAYMENT'))?._sum.amount);
+    const uname = (id: string) => (id ? units.find((u) => u.id === id)?.name ?? 'وحدة محذوفة' : 'الجامعة (عام)');
+    const wantUnit = unit === undefined || unit === 'ALL' ? null : unit === 'GENERAL' ? '' : unit;
+    const actualOf = (kind: 'REVENUE' | 'EXPENSE', cat: string, uid: string) => num(grouped.find((g) => g.category === cat && (g.unitId ?? '') === uid && g.kind === (kind === 'REVENUE' ? 'RECEIPT' : 'PAYMENT'))?._sum.amount);
     const build = (kind: 'REVENUE' | 'EXPENSE') => {
-      const own = lines.filter((l) => l.kind === kind).map((l) => ({ id: l.id, category: l.category, note: l.note, ...budgetRow(num(l.planned), actual(kind, l.category)) }));
-      const listed = new Set(own.map((r) => r.category));
-      const extra = grouped.filter((g) => g.kind === (kind === 'REVENUE' ? 'RECEIPT' : 'PAYMENT') && !listed.has(g.category)).map((g) => ({ id: null, category: g.category, note: 'غير مدرج بالموازنة', ...budgetRow(0, num(g._sum.amount)) }));
+      const own = lines.filter((l) => l.kind === kind).map((l) => {
+        const row = budgetRow(num(l.planned), actualOf(kind, l.category, l.unitId)); const ceiling = num(l.ceiling ?? l.planned);
+        return { id: l.id as string | null, category: l.category, unitId: l.unitId, unitName: uname(l.unitId), note: l.note, ceiling, health: kind === 'EXPENSE' ? budgetHealth(row.actual, ceiling, info.alertPercent) : ('OK' as const), ...row };
+      });
+      const listed = new Set(own.map((r) => `${r.category}|${r.unitId}`));
+      const extra = grouped.filter((g) => g.kind === (kind === 'REVENUE' ? 'RECEIPT' : 'PAYMENT') && !listed.has(`${g.category}|${g.unitId ?? ''}`) && (wantUnit === null || (g.unitId ?? '') === wantUnit)).map((g) => ({ id: null as string | null, category: g.category, unitId: g.unitId ?? '', unitName: uname(g.unitId ?? ''), note: 'غير مدرج بالموازنة', ceiling: 0, health: 'OK' as const, ...budgetRow(0, num(g._sum.amount)) }));
       const rows = [...own, ...extra];
       return { rows, planned: round2(rows.reduce((a, r) => a + r.planned, 0)), actual: round2(rows.reduce((a, r) => a + r.actual, 0)) };
     };
     const revenue = build('REVENUE'); const expense = build('EXPENSE');
-    return { year, revenue, expense, surplusPlanned: round2(revenue.planned - expense.planned), surplusActual: round2(revenue.actual - expense.actual) };
+    return { year, status: info.status, alertPercent: info.alertPercent, approvedByName: info.approvedByName, createdByName: info.createdByName, units: units.map((u) => ({ id: u.id, name: u.name, isActive: u.isActive, collegeId: u.collegeId })), revenue, expense, surplusPlanned: round2(revenue.planned - expense.planned), surplusActual: round2(revenue.actual - expense.actual), overCount: expense.rows.filter((r) => r.health === 'OVER').length, nearCount: expense.rows.filter((r) => r.health === 'NEAR').length };
   }
 
-  async saveLine(b: { year?: number; kind?: string; category?: string; planned?: number; note?: string }) {
-    const year = Number(b.year); const planned = round2(Number(b.planned)); const category = (b.category ?? '').trim();
+  async saveLine(actor: Actor, b: { year?: number; kind?: string; category?: string; planned?: number; ceiling?: number | null; unitId?: string; note?: string }) {
+    const year = Number(b.year); const planned = round2(Number(b.planned)); const category = (b.category ?? '').trim(); const unitId = (b.unitId ?? '').trim();
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new BadRequestException('السنة غير صالحة.');
     if (b.kind !== 'REVENUE' && b.kind !== 'EXPENSE') throw new BadRequestException('نوع البند غير صالح.');
     if (!category || category.length > 80) throw new BadRequestException('اسم البند مطلوب (حتى 80 حرفاً).');
     if (!Number.isFinite(planned) || planned < 0 || planned > 1e12) throw new BadRequestException('المبلغ المخطط غير صالح.');
-    const data = { year, kind: b.kind as 'REVENUE' | 'EXPENSE', category, planned, note: b.note?.trim().slice(0, 200) || null };
-    return this.prisma.budgetLine.upsert({ where: { year_kind_category: { year, kind: b.kind, category } }, create: data, update: { planned, note: data.note } });
+    const ceiling = b.ceiling === undefined || b.ceiling === null || (b.ceiling as unknown) === '' ? null : round2(Number(b.ceiling));
+    if (ceiling !== null && (!Number.isFinite(ceiling) || ceiling < 0 || ceiling > 1e12)) throw new BadRequestException('السقف غير صالح.');
+    if (unitId && !(await this.prisma.budgetUnit.findUnique({ where: { id: unitId }, select: { id: true } }))) throw new BadRequestException('وحدة الموازنة غير موجودة.');
+    await this.editable(year);
+    await this.prisma.budgetYear.upsert({ where: { year }, create: { year, createdByName: await this.me(actor) }, update: {} });
+    const data = { year, kind: b.kind as 'REVENUE' | 'EXPENSE', category, unitId, planned, ceiling, note: b.note?.trim().slice(0, 200) || null };
+    return this.prisma.budgetLine.upsert({ where: { year_kind_category_unitId: { year, kind: data.kind, category, unitId } }, create: data, update: { planned, ceiling, note: data.note, alertLevel: 0 } });
   }
 
   async deleteLine(id: string) {
     const l = await this.prisma.budgetLine.findUnique({ where: { id } });
     if (!l) throw new NotFoundException('البند غير موجود.');
+    await this.editable(l.year);
     await this.prisma.budgetLine.delete({ where: { id } });
     return { ok: true };
+  }
+
+  // اعتماد موازنة السنة: من أنشأها لا يعتمدها. بعد الاعتماد تُفرض سقوف البنود على سندات الدفع.
+  async approveYear(actor: Actor, yq: string) {
+    const year = yearOf(yq); const info = await this.yearRow(year); const by = await this.me(actor);
+    if (info.status === 'APPROVED') throw new BadRequestException('الموازنة معتمدة مسبقاً.');
+    if (!(await this.prisma.budgetLine.count({ where: { year } }))) throw new BadRequestException('لا توجد بنود لاعتمادها.');
+    if (info.createdByName && info.createdByName === by) throw new ForbiddenException('لا يعتمد المرء موازنة أنشأها بنفسه.');
+    await this.prisma.budgetYear.upsert({ where: { year }, create: { year, status: 'APPROVED', approvedByName: by, approvedAt: new Date() }, update: { status: 'APPROVED', approvedByName: by, approvedAt: new Date() } });
+    await this.prisma.budgetLine.updateMany({ where: { year }, data: { alertLevel: 0 } });
+    return this.budget(String(year));
+  }
+
+  async reopenYear(actor: Actor, yq: string, reason?: string) {
+    const year = yearOf(yq); const info = await this.yearRow(year);
+    if (info.status !== 'APPROVED') throw new BadRequestException('الموازنة ليست معتمدة.');
+    if (!reason?.trim()) throw new BadRequestException('سبب إعادة الفتح مطلوب.');
+    await this.prisma.budgetYear.update({ where: { year }, data: { status: 'DRAFT', approvedByName: null, approvedAt: null, note: `أُعيد فتحها بواسطة ${await this.me(actor)}: ${reason.trim().slice(0, 200)}` } });
+    return this.budget(String(year));
+  }
+
+  async setAlertPercent(yq: string, pct?: number) {
+    const year = yearOf(yq); const n = Number(pct);
+    if (!Number.isInteger(n) || n < 1 || n > 100) throw new BadRequestException('نسبة التنبيه بين 1 و100.');
+    await this.prisma.budgetYear.upsert({ where: { year }, create: { year, alertPercent: n }, update: { alertPercent: n } });
+    await this.prisma.budgetLine.updateMany({ where: { year }, data: { alertLevel: 0 } });
+    return { ok: true };
+  }
+
+  /* ---------- وحدات الموازنة (كليات وإدارات) ---------- */
+
+  async addUnit(b: { name?: string; collegeId?: string }) {
+    const name = (b.name ?? '').trim();
+    if (!name || name.length > 80) throw new BadRequestException('اسم الوحدة مطلوب (حتى 80 حرفاً).');
+    try { return await this.prisma.budgetUnit.create({ data: { name, collegeId: b.collegeId || null } }); }
+    catch (e) { if ((e as { code?: string }).code === 'P2002') throw new ConflictException('يوجد وحدة بهذا الاسم.'); throw e; }
+  }
+
+  async setUnitActive(id: string, isActive: boolean) {
+    if (!(await this.prisma.budgetUnit.findUnique({ where: { id } }))) throw new NotFoundException('الوحدة غير موجودة.');
+    return this.prisma.budgetUnit.update({ where: { id }, data: { isActive: !!isActive } });
+  }
+
+  // إضافة كل كلية كوحدة موازنة (من لا وحدة لها بعد).
+  async syncColleges() {
+    const [colleges, units] = await Promise.all([this.prisma.college.findMany({ select: { id: true, nameAr: true } }), this.prisma.budgetUnit.findMany({ select: { name: true, collegeId: true } })]);
+    const have = new Set(units.flatMap((u) => [u.collegeId, u.name]));
+    const missing = colleges.filter((c) => !have.has(c.id) && !have.has(c.nameAr));
+    if (missing.length) await this.prisma.budgetUnit.createMany({ data: missing.map((c) => ({ name: c.nameAr, collegeId: c.id })), skipDuplicates: true });
+    return { added: missing.length };
   }
 
   /* ---------- التدفق المالي ---------- */

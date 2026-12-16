@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
-import { financeFileApi, voucherApi, PARTY_KIND, VOUCHER_KIND, type Cashbox, type Party, type Voucher, type VoucherKind } from '../../api/finance';
+import { budgetApi, financeFileApi, voucherApi, PARTY_KIND, VOUCHER_KIND, type Cashbox, type Party, type Voucher, type VoucherKind } from '../../api/finance';
 import { printVoucher } from './voucherPrint';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -12,7 +12,7 @@ const CATS: Record<VoucherKind, string[]> = {
   DUE: ['راتب مستحق', 'مورّد', 'خدمات', 'أخرى'],
   ADVANCE: ['سلفة شهرية', 'قرض', 'عهدة', 'أخرى'],
 };
-const EMPTY = { kind: 'RECEIPT' as VoucherKind, partyId: '', partyName: '', category: '', owedBy: 'PARTY', amount: '', method: 'CASH', cashboxId: '', date: today(), description: '' };
+const EMPTY = { kind: 'RECEIPT' as VoucherKind, partyId: '', partyName: '', category: '', owedBy: 'PARTY', amount: '', method: 'CASH', cashboxId: '', unitId: '', date: today(), description: '' };
 
 export default function VouchersTab() {
   const [rows, setRows] = useState<Voucher[]>([]); const [total, setTotal] = useState(0); const [page, setPage] = useState(0);
@@ -26,7 +26,10 @@ export default function VouchersTab() {
   const loadParties = useCallback(() => { voucherApi.parties({}).then(setParties).catch(() => undefined); }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { loadParties(); financeFileApi.cashboxes().then(setBoxes).catch(() => undefined); }, [loadParties]);
-  const save = async () => { if (!f) return; try { const v = await voucherApi.create({ ...f, amount: Number(f.amount), partyId: f.partyId || undefined, cashboxId: f.cashboxId || undefined }); setF(null); setOk(`صدر ${VOUCHER_KIND[v.kind]} رقم ${v.number}.`); load(); printVoucher({ ...v, amount: Number(v.amount) }); } catch (e) { setErr(accessError(e)); } };
+  const [bud, setBud] = useState<{ units: Array<{ id: string; name: string }>; exp: string[]; rev: string[] }>({ units: [], exp: [], rev: [] });
+  useEffect(() => { budgetApi.budget(new Date().getFullYear()).then((b) => setBud({ units: b.units.filter((u) => u.isActive), exp: [...new Set(b.expense.rows.filter((r) => r.id).map((r) => r.category))], rev: [...new Set(b.revenue.rows.filter((r) => r.id).map((r) => r.category))] })).catch(() => undefined); }, []);
+  const catsFor = (k: VoucherKind) => [...new Set([...CATS[k], ...(k === 'PAYMENT' ? bud.exp : k === 'RECEIPT' ? bud.rev : [])])];
+  const save = async (overBudget = false): Promise<void> => { if (!f) return; try { const v = await voucherApi.create({ ...f, overBudget: overBudget || undefined, unitId: f.unitId || undefined, amount: Number(f.amount), partyId: f.partyId || undefined, cashboxId: f.cashboxId || undefined }); setF(null); setOk(`صدر ${VOUCHER_KIND[v.kind]} رقم ${v.number}.`); load(); printVoucher({ ...v, amount: Number(v.amount) }); } catch (e) { const m = accessError(e); if (m.includes('يتجاوز سقف') && window.confirm(`${m}\n\nهل تأذن بالتجاوز؟ (يتطلب صلاحية اعتماد الموازنة)`)) return save(true); setErr(m); } };
   const saveParty = async () => { if (!pf) return; try { const p = await voucherApi.saveParty(null, pf); setPf(null); loadParties(); if (f) setF({ ...f, partyId: p.id }); } catch (e) { setErr(accessError(e)); } };
   const doVoid = async () => { if (!voidFor) return; try { await voucherApi.void(voidFor.id, reason); setVoidFor(null); setReason(''); load(); } catch (e) { setErr(accessError(e)); } };
   return (
@@ -65,7 +68,8 @@ export default function VouchersTab() {
             <TextField select label="الطرف" value={f.partyId} onChange={(e) => setF({ ...f, partyId: e.target.value })}><MenuItem value="">— بدون طرف مسجّل (اكتب الاسم) —</MenuItem>{parties.filter((p) => p.isActive).map((p) => <MenuItem key={p.id} value={p.id}>{p.name} ({PARTY_KIND[p.kind]})</MenuItem>)}</TextField>
             {!f.partyId && <TextField label={f.kind === 'RECEIPT' ? 'استلمنا من' : 'اسم المستفيد'} value={f.partyName} onChange={(e) => setF({ ...f, partyName: e.target.value })} />}
             {f.kind === 'DUE' && <TextField select label="المستحق" value={f.owedBy} onChange={(e) => setF({ ...f, owedBy: e.target.value })}><MenuItem value="PARTY">على الطرف للجامعة</MenuItem><MenuItem value="UNIVERSITY">على الجامعة للطرف</MenuItem></TextField>}
-            <TextField select label="التصنيف" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATS[f.kind].map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}</TextField>
+            <TextField select label="التصنيف" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{catsFor(f.kind).map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}</TextField>
+            {(f.kind === 'PAYMENT' || f.kind === 'RECEIPT') && <TextField select label="الوحدة (كلية/إدارة)" value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })}><MenuItem value="">الجامعة (عام)</MenuItem>{bud.units.map((u) => <MenuItem key={u.id} value={u.id}>{u.name}</MenuItem>)}</TextField>}
             <TextField label="المبلغ" type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
             <TextField label="التاريخ" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
             {f.kind !== 'DUE' && <TextField select label="الصندوق" value={f.cashboxId} onChange={(e) => setF({ ...f, cashboxId: e.target.value })}><MenuItem value="">—</MenuItem>{boxes.filter((b) => b.isActive).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>}

@@ -142,11 +142,23 @@ export class FinanceController {
 
   /* ---------- الموازنة والرواتب والتقارير المالية ---------- */
   @Get('budget') @RequirePermission('finance.budget.view')
-  budgetGet(@Query() q: { year?: string }) { return this.budget.budget(q.year); }
+  budgetGet(@Query() q: { year?: string; unit?: string }) { return this.budget.budget(q.year, q.unit); }
   @Post('budget/lines') @RequirePermission('finance.budget.manage')
-  budgetSave(@Body() b: Parameters<FinanceBudgetService['saveLine']>[0]) { return this.budget.saveLine(b); }
+  budgetSave(@Body() b: Parameters<FinanceBudgetService['saveLine']>[1], @Req() req: AuthRequest) { return this.budget.saveLine(req.user, b); }
   @Delete('budget/lines/:id') @RequirePermission('finance.budget.manage')
   budgetDelete(@Param('id') id: string) { return this.budget.deleteLine(id); }
+  @Post('budget/:year/approve') @RequirePermission('finance.budget.approve')
+  budgetApprove(@Param('year') year: string, @Req() req: AuthRequest) { return this.budget.approveYear(req.user, year); }
+  @Post('budget/:year/reopen') @RequirePermission('finance.budget.approve')
+  budgetReopen(@Param('year') year: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.budget.reopenYear(req.user, year, b?.reason); }
+  @Post('budget/:year/alert') @RequirePermission('finance.budget.manage')
+  budgetAlert(@Param('year') year: string, @Body() b: { percent?: number }) { return this.budget.setAlertPercent(year, b?.percent); }
+  @Post('budget-units') @RequirePermission('finance.budget.manage')
+  unitAdd(@Body() b: { name?: string; collegeId?: string }) { return this.budget.addUnit(b); }
+  @Post('budget-units/sync-colleges') @RequirePermission('finance.budget.manage')
+  unitSync() { return this.budget.syncColleges(); }
+  @Post('budget-units/:id/active') @RequirePermission('finance.budget.manage')
+  unitActive(@Param('id') id: string, @Body() b: { isActive?: boolean }) { return this.budget.setUnitActive(id, !!b?.isActive); }
   @Get('reports/cashflow') @RequirePermission('finance.budget.view', 'finance.reports.view')
   cashflow(@Query() q: { year?: string }) { return this.budget.cashflow(q.year); }
   @Get('reports/advances') @RequirePermission('finance.payroll.view', 'finance.reports.view')

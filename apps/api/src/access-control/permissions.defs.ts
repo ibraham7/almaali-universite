@@ -127,6 +127,7 @@ export const PERMISSIONS: PermissionDef[] = [
   d('finance', 'parties', 'MANAGE', 'إدارة الأطراف المالية', 'إضافة وتعديل الموظفين والمدرسين والعملاء والممولين كأطراف مالية.', { enforced: true }),
   d('finance', 'budget', 'VIEW', 'عرض الموازنة والتدفق المالي', 'عرض بنود الموازنة والفعلي والتدفق النقدي.', { enforced: true }),
   d('finance', 'budget', 'MANAGE', 'إدارة بنود الموازنة', 'إضافة بنود الإيرادات والمصروفات وتعديل قيمها المخططة.', { sensitive: true, enforced: true }),
+  d('finance', 'budget', 'APPROVE', 'اعتماد الموازنة والإذن بتجاوز السقف', 'اعتماد موازنة السنة وإعادة فتحها، والإذن بصرف يتجاوز سقف بند. لا يعتمد المرء موازنة أنشأها.', { sensitive: true, enforced: true }),
   d('finance', 'payroll', 'VIEW', 'عرض الرواتب وكشوفها', 'عرض الرواتب وكشوف الرواتب وبيان الضرائب وكشف السلف والقروض.', { sensitive: true, enforced: true }),
   d('finance', 'payroll', 'MANAGE', 'إعداد الرواتب وكشوفها', 'تعريف رواتب العاملين وإنشاء كشف الشهر وتعديل استقطاعاته.', { sensitive: true, enforced: true }),
   d('finance', 'payroll', 'APPROVE', 'اعتماد كشف الرواتب', 'اعتماد كشف الشهر وإصدار مستحقات الرواتب. لا يعتمد المرء كشفاً أنشأه.', { sensitive: true, enforced: true }),

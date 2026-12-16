@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
 import { round2, statement, type VoucherKind } from './voucher-calc.js';
+import { FinanceBudgetGuardService } from './finance-budget-guard.service.js';
 
 const PARTY_KINDS = ['STUDENT', 'EMPLOYEE', 'TEACHER', 'CLIENT', 'FUNDER', 'SUPPLIER'];
 const KINDS: VoucherKind[] = ['RECEIPT', 'PAYMENT', 'DUE', 'ADVANCE'];
@@ -9,11 +10,11 @@ const PREFIX: Record<VoucherKind, string> = { RECEIPT: 'RC', PAYMENT: 'PV', DUE:
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const day = (s: string, end = false) => new Date(`${s}T${end ? '23:59:59.999' : '00:00:00.000'}Z`);
 
-export interface VoucherBody { kind?: VoucherKind; partyId?: string; partyName?: string; category?: string; owedBy?: string; amount?: number; method?: string; cashboxId?: string; date?: string; description?: string }
+export interface VoucherBody { kind?: VoucherKind; partyId?: string; partyName?: string; category?: string; owedBy?: string; amount?: number; method?: string; cashboxId?: string; date?: string; description?: string; unitId?: string; overBudget?: boolean }
 
 @Injectable()
 export class FinanceVoucherService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly guard: FinanceBudgetGuardService) {}
 
   /* ---------- الأطراف ---------- */
 
@@ -59,11 +60,16 @@ export class FinanceVoucherService {
     if (b.cashboxId && !(await this.prisma.financeCashbox.findFirst({ where: { id: b.cashboxId, isActive: true } }))) throw new BadRequestException('الصندوق غير صالح.');
     const date = b.date ? day(b.date) : day(iso(new Date()));
     if (Number.isNaN(date.getTime())) throw new BadRequestException('التاريخ غير صالح.');
+    const unitId = b.unitId?.trim() || null;
+    if (unitId && !(await this.prisma.budgetUnit.findUnique({ where: { id: unitId }, select: { id: true } }))) throw new BadRequestException('وحدة الموازنة غير موجودة.');
+    await this.guard.assertWithinCeiling(actor, { kind: b.kind, category: b.category.trim(), amount, date, unitId, overBudget: b.overBudget });
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         const number = await this.nextNumber(b.kind, date);
-        return await this.prisma.financeVoucher.create({ data: { number, kind: b.kind, partyId: party?.id ?? null, partyName, category: b.category.trim(), owedBy: b.kind === 'DUE' ? b.owedBy : null, amount, method: b.method?.trim() || 'CASH', cashboxId: b.cashboxId || null, date, description: description.slice(0, 500), createdById: actor.id, createdByName: me?.displayName || me?.email || null } });
+        const created = await this.prisma.financeVoucher.create({ data: { unitId, number, kind: b.kind, partyId: party?.id ?? null, partyName, category: b.category.trim(), owedBy: b.kind === 'DUE' ? b.owedBy : null, amount, method: b.method?.trim() || 'CASH', cashboxId: b.cashboxId || null, date, description: description.slice(0, 500), createdById: actor.id, createdByName: me?.displayName || me?.email || null } });
+        await this.guard.afterSpend({ kind: b.kind, category: b.category.trim(), amount, date, unitId });
+        return created;
       } catch (e) { if ((e as { code?: string }).code !== 'P2002' || attempt === 2) throw e; }
     }
     throw new ConflictException('تعذّر توليد رقم السند، أعد المحاولة.');

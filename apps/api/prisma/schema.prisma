@@ -2165,6 +2165,7 @@ model FinanceVoucher {
   cashboxId     String?
   date          DateTime
   description   String
+  unitId        String?
   status        PaymentStatus @default(ACTIVE)
   voidReason    String?
   createdById   String?
@@ -2278,11 +2279,41 @@ model BudgetLine {
   year      Int
   kind      BudgetKind
   category  String
-  planned   Decimal    @db.Decimal(14, 2)
-  note      String?
-  createdAt DateTime   @default(now())
+  // الوحدة (كلية/إدارة): نص فارغ = موازنة عامة للجامعة.
+  unitId     String     @default("")
+  planned    Decimal    @db.Decimal(14, 2)
+  // السقف الأعلى للصرف على البند (افتراضياً = المخطط).
+  ceiling    Decimal?   @db.Decimal(14, 2)
+  alertLevel Int        @default(0)
+  note       String?
+  createdAt  DateTime   @default(now())
 
-  @@unique([year, kind, category])
+  @@unique([year, kind, category, unitId])
+}
+
+enum BudgetYearStatus {
+  DRAFT
+  APPROVED
+}
+
+// حالة موازنة سنة: مسودة حتى اعتمادها، ونسبة التنبيه قبل بلوغ السقف.
+model BudgetYear {
+  year           Int              @id
+  status         BudgetYearStatus @default(DRAFT)
+  alertPercent   Int              @default(80)
+  createdByName  String?
+  approvedByName String?
+  approvedAt     DateTime?
+  note           String?
+}
+
+// وحدة موازنة: كلية أو إدارة أو مركز تكلفة.
+model BudgetUnit {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  collegeId String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
 }
 
 // راتب الموظف/المدرس الشهري الثابت.
