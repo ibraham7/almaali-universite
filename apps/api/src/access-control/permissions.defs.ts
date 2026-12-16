@@ -135,6 +135,8 @@ export const PERMISSIONS: PermissionDef[] = [
   d('finance', 'assets', 'MANAGE', 'إدارة سجل الموجودات', 'تسجيل الأصول وتعديلها واستبعادها.', { sensitive: true, enforced: true }),
   d('finance', 'suppliers', 'VIEW', 'عرض الموردين', 'عرض الموردين وأوامر الشراء والفواتير وكشف حساب المورّد ومرفقاته.', { enforced: true }),
   d('finance', 'suppliers', 'MANAGE', 'إدارة الموردين', 'إضافة الموردين وتعديلهم وتسجيل أوامر الشراء والفواتير والتقييم ورفع المرفقات.', { sensitive: true, enforced: true }),
+  d('finance', 'custody', 'VIEW', 'عرض العهد', 'عرض العهد المالية ومواعيد تسويتها وفواتيرها.', { enforced: true }),
+  d('finance', 'custody', 'MANAGE', 'إدارة العهد', 'صرف عهدة لموظف وتسويتها بفواتير وإلغاؤها.', { sensitive: true, enforced: true }),
   d('finance', 'expenses', 'VIEW', 'عرض المصروفات', 'عرض سجل المصروفات والمستحقات وتقارير المصروفات.', { enforced: true }),
   d('finance', 'expenses', 'CREATE', 'تسجيل طلبات مصروف', 'تسجيل مصروف وإرفاق فواتيره ومستنداته وإلغاء ما سجّله قبل الصرف.', { sensitive: true, enforced: true }),
   d('finance', 'expenses', 'APPROVE', 'اعتماد المصروفات', 'اعتماد المصروف أو رفضه. لا يعتمد المرء مصروفاً سجّله بنفسه.', { sensitive: true, enforced: true }),

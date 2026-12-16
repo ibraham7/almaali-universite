@@ -184,8 +184,8 @@ export const procApi = {
   contractAction: async (id: string, action: 'approve' | 'renew' | 'amend' | 'terminate' | 'obligations', body: object = {}) => (await apiClient.post<ContractDetail>(`/finance/contracts/${id}/${action}`, body)).data,
   deleteObligation: async (id: string) => (await apiClient.delete(`/finance/contract-obligations/${id}`)).data,
   payObligation: async (id: string, body: object = {}) => (await apiClient.post<{ voucherNumber: string | null }>(`/finance/contract-obligations/${id}/pay`, body)).data,
-  files: async (kind: 'contracts' | 'suppliers' | 'expenses', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
-  upload: async (kind: 'contracts' | 'suppliers' | 'expenses', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
+  files: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
+  upload: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
   deleteFile: async (id: string) => (await apiClient.delete(`/finance/files/${id}`)).data,
   downloadFile: async (f: FileMeta) => {
     const r = await apiClient.get<Blob>(`/finance/files/${f.id}`, { responseType: 'blob' });
@@ -209,4 +209,15 @@ export const expenseApi = {
   cancel: async (id: string, note: string) => (await apiClient.post(`/finance/expenses/${id}/cancel`, { note })).data,
   pay: async (id: string, body: object) => (await apiClient.post<{ voucherNumber: string; status: string; remaining: number }>(`/finance/expenses/${id}/pay`, body)).data,
   report: async (params: object) => (await apiClient.get<ExpenseReport>('/finance/expenses/report', { params })).data,
+};
+
+export interface CustodyRow { id: string; number: string; kind: string; kindLabel: string; partyId: string; partyName: string; purpose: string; amount: number; issuedAt: string; dueDate: string; status: 'OPEN' | 'SETTLED' | 'CANCELLED'; issueVoucherNumber: string | null; spent: number; returned: number; shortage: number; overspend: number; settledByName: string | null; settleNote: string | null; due: { state: 'OVERDUE' | 'SOON' | 'OK' | 'CLOSED'; daysLeft: number } }
+export interface CustodyOptions { kinds: Array<{ value: string; label: string }>; parties: Array<{ id: string; name: string; kind: string }>; cashboxes: Array<{ id: string; name: string }> }
+export const custodyApi = {
+  options: async () => (await apiClient.get<CustodyOptions>('/finance/custody/options')).data,
+  list: async (params: object) => (await apiClient.get<{ rows: CustodyRow[]; totals: { openCount: number; openAmount: number; overdueCount: number; overdueAmount: number } }>('/finance/custody', { params })).data,
+  get: async (id: string) => (await apiClient.get<CustodyRow>(`/finance/custody/${id}`)).data,
+  issue: async (body: object) => (await apiClient.post<CustodyRow>('/finance/custody', body)).data,
+  settle: async (id: string, body: object) => (await apiClient.post<{ ok: boolean; notes: string[] }>(`/finance/custody/${id}/settle`, body)).data,
+  cancel: async (id: string, note: string) => (await apiClient.post(`/finance/custody/${id}/cancel`, { note })).data,
 };

@@ -7,7 +7,7 @@ import { procApi, type FileMeta } from '../../api/finance';
 const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 // قائمة مرفقات (عقد أو مورّد) مع رفع وتنزيل وحذف. الرفع/الحذف يظهران عند canEdit.
-export default function FilesPanel({ kind, id, canEdit }: { kind: 'contracts' | 'suppliers' | 'expenses'; id: string; canEdit: boolean }) {
+export default function FilesPanel({ kind, id, canEdit }: { kind: 'contracts' | 'suppliers' | 'expenses' | 'custody'; id: string; canEdit: boolean }) {
   const [files, setFiles] = useState<FileMeta[]>([]); const [err, setErr] = useState(''); const input = useRef<HTMLInputElement>(null);
   const load = useCallback(() => { procApi.files(kind, id).then(setFiles).catch((e) => setErr(accessError(e))); }, [kind, id]);
   useEffect(() => { load(); }, [load]);

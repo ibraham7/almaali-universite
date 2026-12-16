@@ -2663,3 +2663,44 @@ model ExpensePayment {
 
   @@index([expenseId])
 }
+
+// ===== العهد المالية (تسجيل مباشر من المالية، موعد تسوية، فواتير) =====
+
+enum CustodyKind {
+  CASH
+  PURCHASE
+}
+
+enum CustodyStatus {
+  OPEN
+  SETTLED
+  CANCELLED
+}
+
+model Custody {
+  id                 String        @id @default(uuid())
+  number             String        @unique
+  kind               CustodyKind
+  partyId            String
+  partyName          String
+  purpose            String
+  amount             Decimal       @db.Decimal(14, 2)
+  issuedAt           DateTime
+  dueDate            DateTime
+  status             CustodyStatus @default(OPEN)
+  issueVoucherNumber String?
+  spent              Decimal       @default(0) @db.Decimal(14, 2)
+  returned           Decimal       @default(0) @db.Decimal(14, 2)
+  shortage           Decimal       @default(0) @db.Decimal(14, 2)
+  overspend          Decimal       @default(0) @db.Decimal(14, 2)
+  settledAt          DateTime?
+  settledByName      String?
+  settleNote         String?
+  alertKey           String?
+  createdById        String?
+  createdByName      String?
+  createdAt          DateTime      @default(now())
+
+  @@index([status, dueDate])
+  @@index([partyId])
+}
