@@ -5,7 +5,18 @@ import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { printReceipt } from './receipt';
-import { financeApi, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
+import PricesTab from './PricesTab';
+import AccountTab from './AccountTab';
+import AdjustmentsTab from './AdjustmentsTab';
+import ReportsTab from './ReportsTab';
+import VouchersTab from './VouchersTab';
+import PartyStatementTab from './PartyStatementTab';
+import SupplyTab from './SupplyTab';
+import OrdersTab from './OrdersTab';
+import BudgetTab from './BudgetTab';
+import PayrollTab from './PayrollTab';
+import AssetsTab from './AssetsTab';
+import { financeApi, financeFileApi, PAY_METHODS, semLabel, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
   { number: 1, minAmount: 0, maxAmount: 0, dueDate: '', requiredForRegistration: true },
@@ -16,7 +27,7 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
   const [plan, setPlan] = useState<Installment[]>(DEFAULT_PLAN);
   const [picked, setPicked] = useState<string[]>([]);
   const [programId, setProgramId] = useState('');
-  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, x.programName as string])).entries()], [semesters]);
+  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, [x.collegeName, x.departmentName, x.programName].filter(Boolean).join(" — ")])).entries()], [semesters]);
   const shown = useMemo(() => (programId ? semesters.filter((x) => x.programId === programId) : semesters), [semesters, programId]);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const loadFrom = async (id: string) => {
@@ -59,7 +70,7 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', maxHeight: 280, overflow: 'auto' }}>
           {shown.map((s) => (
             <FormControlLabel key={s.id} control={<Checkbox size="small" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} />}
-              label={<span>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
+              label={<span>{semLabel(s)} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
           ))}
         </Box>
         <Button variant="contained" disabled={!picked.length} onClick={save}>حفظ خطة الدفعات</Button>
@@ -77,7 +88,9 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
   const [data, setData] = useState<PayList | null>(null);
   const [err, setErr] = useState(''); const [ok, setOk] = useState('');
   const [dlg, setDlg] = useState<{ row: PayRow; no: number } | null>(null);
-  const [form, setForm] = useState({ amount: '', receiptNo: '', note: '', allowLate: false });
+  const [form, setForm] = useState({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' });
+  const [boxes, setBoxes] = useState<Cashbox[]>([]);
+  useEffect(() => { financeFileApi.cashboxes().then((b) => setBoxes(b.filter((x) => x.isActive))).catch(() => undefined); }, []);
   const [voidFor, setVoidFor] = useState<{ id: string; label: string } | null>(null);
   const [reason, setReason] = useState('');
   const load = useCallback(() => {
@@ -88,7 +101,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
   const pay = async () => {
     if (!dlg) return;
     try {
-      const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate });
+      const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate, method: form.method, cashboxId: form.cashboxId || undefined });
       setOk(r.late ? 'سُجّلت الدفعة (متأخرة).' : 'سُجّلت الدفعة.'); setDlg(null); await reprint(r.id); setErr(''); await load();
     } catch (e) { setErr(accessError(e)); }
   };
@@ -104,7 +117,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
       {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField select size="small" label="الفصل" value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 280 }}>
-          {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr}</MenuItem>)}
+          {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{semLabel(s)}</MenuItem>)}
         </TextField>
         <TextField select size="small" label="الدفعة" value={installmentNo} onChange={(e) => setInstallmentNo(Number(e.target.value))} sx={{ minWidth: 120 }}>
           <MenuItem value={0}>الكل</MenuItem>
@@ -133,7 +146,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
                     <td key={c.number}>
                       {c.paid
                         ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ' (متأخر)' : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: `${r.name} — الدفعة ${c.number}` }) : undefined} />
-                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false }); setDlg({ row: r, no: c.number }); }}>تسجيل سداد</Button>}
+                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>تسجيل سداد</Button>}
                     </td>
                   ))}
                   <td>{r.cleared ? <Chip size="small" color="success" label="مثبّت مالياً" /> : <Chip size="small" color="error" label="غير مثبّت (لم يسدّد)" />}</td>
@@ -151,6 +164,8 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
           <Typography variant="body2">{dlg?.row.name} ({dlg?.row.universityId})</Typography>
           {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">المبلغ بين {planOf(dlg.no)!.minAmount} و{planOf(dlg.no)!.maxAmount} — آخر موعد {planOf(dlg.no)!.dueDate}</Typography>}
           <TextField label="المبلغ" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} autoFocus />
+          <TextField select label="طريقة الدفع" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>{Object.entries(PAY_METHODS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}</TextField>
+          {boxes.length > 0 && <TextField select label="الصندوق" value={form.cashboxId} onChange={(e) => setForm({ ...form, cashboxId: e.target.value })}><MenuItem value="">بدون</MenuItem>{boxes.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>}
           <TextField label="رقم الوصل (اتركه فارغاً ليُولَّد تلقائياً)" value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
           <TextField label="ملاحظة" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           <FormControlLabel control={<Checkbox checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} />} label="قبول بعد الموعد (يحتاج صلاحية خاصة)" />
@@ -184,8 +199,20 @@ export default function FinancePage() {
         </Box>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /></Tabs>
-      {tab === 0 ? <PaymentsTab semesters={semesters} /> : <PlanTab semesters={semesters} reload={reload} />}
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /><Tab label="أوامر الصرف (منح/مكافآت)" /><Tab label="الموازنة والتدفق" /><Tab label="الرواتب والضرائب والسلف" /><Tab label="سجل الموجودات (الأصول)" /></Tabs>
+      {tab === 0 && <PaymentsTab semesters={semesters} />}
+      {tab === 1 && <PlanTab semesters={semesters} reload={reload} />}
+      {tab === 2 && <PricesTab />}
+      {tab === 3 && <AccountTab />}
+      {tab === 4 && <AdjustmentsTab />}
+      {tab === 5 && <ReportsTab semesters={semesters} />}
+      {tab === 6 && <VouchersTab />}
+      {tab === 7 && <PartyStatementTab />}
+      {tab === 8 && <SupplyTab semesters={semesters} />}
+      {tab === 9 && <OrdersTab />}
+      {tab === 10 && <BudgetTab />}
+      {tab === 11 && <PayrollTab />}
+      {tab === 12 && <AssetsTab />}
     </Box>
   );
 }

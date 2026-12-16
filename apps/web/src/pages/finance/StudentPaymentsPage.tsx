@@ -4,14 +4,16 @@ import Alert from '../../components/FeedbackAlert';
 import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
-import { financeApi, type Clearance } from '../../api/finance';
+import { financeApi, financeFileApi, type Account, type Clearance } from '../../api/finance';
+import { AccountView } from './AccountTab';
 
 const STATE = { PAID: ['success', 'مسدّدة'], DUE: ['info', 'مستحقة'], OVERDUE: ['error', 'متأخرة'] } as const;
 
 export default function StudentPaymentsPage() {
   const [data, setData] = useState<Clearance | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
   const [err, setErr] = useState('');
-  useEffect(() => { financeApi.mine().then(setData).catch((e) => setErr(accessError(e))); }, []);
+  useEffect(() => { financeApi.mine().then(setData).catch((e) => setErr(accessError(e))); financeFileApi.accountMine().then(setAccount).catch(() => undefined); }, []);
   return (
     <Box>
       <PageHeader icon={<PaymentsRoundedIcon />} tone="gold">
@@ -36,6 +38,7 @@ export default function StudentPaymentsPage() {
           </Card>
         ))}
       </Box>
+      {account && <Box sx={{ mt: 3 }}><Typography sx={{ fontWeight: 800, mb: 1 }}>حسابي المالي</Typography><AccountView account={account} staff={false} /></Box>}
     </Box>
   );
 }

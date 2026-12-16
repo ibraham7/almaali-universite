@@ -7,7 +7,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 const num = (v: unknown) => Number(v);
 const studentName = (s: { fullName: string | null; firstName: string; middleName: string | null; familyName: string }) => s.fullName?.trim() || [s.firstName, s.middleName, s.familyName].filter(Boolean).join(' ');
 
-export interface RecordBody { studentId?: string; universityId?: string; semesterId?: string; installmentNo?: number; amount?: number; paidAt?: string; receiptNo?: string; note?: string; allowLate?: boolean }
+export interface RecordBody { studentId?: string; universityId?: string; semesterId?: string; installmentNo?: number; amount?: number; paidAt?: string; receiptNo?: string; note?: string; allowLate?: boolean; method?: string; cashboxId?: string }
+const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD'];
 
 @Injectable()
 export class FinanceService {
@@ -25,9 +26,9 @@ export class FinanceService {
   }
 
   semesters() {
-    return this.prisma.semester.findMany({ select: { id: true, nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { id: true, nameAr: true } } } } } } }, orderBy: [{ academicYear: { studyPlan: { nameAr: 'asc' } } }, { semesterNumber: 'asc' }] }).then(async (list) => {
+    return this.prisma.semester.findMany({ select: { id: true, nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { id: true, nameAr: true, college: { select: { nameAr: true } }, department: { select: { nameAr: true, college: { select: { nameAr: true } } } } } } } } } } }, orderBy: [{ academicYear: { studyPlan: { nameAr: 'asc' } } }, { semesterNumber: 'asc' }] }).then(async (list) => {
       const planned = new Set((await this.prisma.semesterInstallment.findMany({ select: { semesterId: true }, distinct: ['semesterId'] })).map((x) => x.semesterId));
-      return list.map((s) => ({ id: s.id, nameAr: s.nameAr, yearName: s.academicYear.nameAr, planName: s.academicYear.studyPlan?.nameAr ?? null, programId: s.academicYear.studyPlan?.program.id ?? null, programName: s.academicYear.studyPlan?.program.nameAr ?? null, hasPlan: planned.has(s.id) }));
+      return list.map((s) => ({ id: s.id, nameAr: s.nameAr, yearName: s.academicYear.nameAr, planName: s.academicYear.studyPlan?.nameAr ?? null, programId: s.academicYear.studyPlan?.program.id ?? null, programName: s.academicYear.studyPlan?.program.nameAr ?? null, collegeName: s.academicYear.studyPlan?.program.college?.nameAr ?? s.academicYear.studyPlan?.program.department?.college.nameAr ?? null, departmentName: s.academicYear.studyPlan?.program.department?.nameAr ?? null, hasPlan: planned.has(s.id) }));
     });
   }
 
@@ -89,27 +90,38 @@ export class FinanceService {
 
   async record(actor: Actor, body: RecordBody) {
     const semesterId = body.semesterId;
-    if (!semesterId || !body.installmentNo) throw new BadRequestException('الفصل ورقم الدفعة مطلوبان.');
+    const installmentNo = Number(body.installmentNo ?? 0);
+    if (!semesterId || !Number.isInteger(installmentNo) || installmentNo < 0) throw new BadRequestException('الفصل ورقم الدفعة مطلوبان (0 = دفعة على الحساب).');
+    const method = body.method ?? 'CASH';
+    if (!METHODS.includes(method)) throw new BadRequestException('طريقة الدفع غير معروفة.');
+    if (body.cashboxId) {
+      const box = await this.prisma.financeCashbox.findUnique({ where: { id: body.cashboxId } });
+      if (!box || !box.isActive) throw new BadRequestException('الصندوق غير موجود أو معطّل.');
+    }
     const student = body.studentId
       ? await this.prisma.student.findUnique({ where: { id: body.studentId }, select: { id: true, universityId: true } })
       : body.universityId ? await this.prisma.student.findUnique({ where: { universityId: body.universityId.trim() }, select: { id: true, universityId: true } }) : null;
     if (!student) throw new NotFoundException('الطالب غير موجود.');
-    const inst = await this.prisma.semesterInstallment.findUnique({ where: { semesterId_number: { semesterId, number: body.installmentNo } } });
-    if (!inst) throw new BadRequestException('هذه الدفعة غير معرّفة لهذا الفصل.');
     const amount = Number(body.amount);
     if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException('المبلغ مطلوب.');
-    if (!amountInRange(amount, num(inst.minAmount), num(inst.maxAmount))) throw new BadRequestException(`مبلغ الدفعة يجب أن يكون بين ${num(inst.minAmount)} و${num(inst.maxAmount)}.`);
     const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
     if (Number.isNaN(paidAt.getTime())) throw new BadRequestException('تاريخ الدفع غير صالح.');
-    const late = iso(paidAt) > iso(inst.dueDate);
-    if (late) {
-      const may = body.allowLate ? await this.access.has(actor, ['finance.late_payment.approve']) : false;
-      if (!may) throw new ConflictException(`انتهى الموعد الأقصى لهذه الدفعة (${iso(inst.dueDate)}). تسجيلها بعد الموعد يحتاج صلاحية خاصة.`);
+    let late = false;
+    // دفعة على الحساب (0) لا تخضع لحدود دفعات الخطة. أما دفعات الخطة فلها حدّ أدنى/أقصى وموعد.
+    if (installmentNo > 0) {
+      const inst = await this.prisma.semesterInstallment.findUnique({ where: { semesterId_number: { semesterId, number: installmentNo } } });
+      if (!inst) throw new BadRequestException('هذه الدفعة غير معرّفة لهذا الفصل.');
+      if (!amountInRange(amount, num(inst.minAmount), num(inst.maxAmount))) throw new BadRequestException(`مبلغ الدفعة يجب أن يكون بين ${num(inst.minAmount)} و${num(inst.maxAmount)}.`);
+      late = iso(paidAt) > iso(inst.dueDate);
+      if (late) {
+        const may = body.allowLate ? await this.access.has(actor, ['finance.late_payment.approve']) : false;
+        if (!may) throw new ConflictException(`انتهى الموعد الأقصى لهذه الدفعة (${iso(inst.dueDate)}). تسجيلها بعد الموعد يحتاج صلاحية خاصة.`);
+      }
+      const dup = await this.prisma.studentPayment.findFirst({ where: { studentId: student.id, semesterId, installmentNo, status: 'ACTIVE' } });
+      if (dup) throw new ConflictException('هذه الدفعة مسجّلة سداداً لهذا الطالب مسبقاً.');
     }
-    const dup = await this.prisma.studentPayment.findFirst({ where: { studentId: student.id, semesterId, installmentNo: body.installmentNo, status: 'ACTIVE' } });
-    if (dup) throw new ConflictException('هذه الدفعة مسجّلة سداداً لهذا الطالب مسبقاً.');
-    const row = await this.prisma.studentPayment.create({ data: { studentId: student.id, semesterId, installmentNo: body.installmentNo, amount, paidAt, receiptNo: body.receiptNo?.trim() || await this.nextReceiptNo(paidAt), note: body.note?.trim() || null, late, recordedById: actor.id } });
-    await this.audit(actor.id, 'FINANCE_PAYMENT_RECORDED', row.id, { studentId: student.id, semesterId, installmentNo: body.installmentNo, amount, late });
+    const row = await this.prisma.studentPayment.create({ data: { studentId: student.id, semesterId, installmentNo, amount, paidAt, receiptNo: body.receiptNo?.trim() || await this.nextReceiptNo(paidAt), note: body.note?.trim() || null, late, method, channel: 'DIRECT', cashboxId: body.cashboxId || null, recordedById: actor.id } });
+    await this.audit(actor.id, 'FINANCE_PAYMENT_RECORDED', row.id, { studentId: student.id, semesterId, installmentNo, amount, late, method });
     return { id: row.id, late };
   }
 
@@ -131,7 +143,7 @@ export class FinanceService {
       this.prisma.semester.findUnique({ where: { id: p.semesterId }, select: { nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { nameAr: true } } } } } } } }),
       p.recordedById ? this.prisma.user.findUnique({ where: { id: p.recordedById }, select: { displayName: true, email: true } }) : null,
     ]);
-    return { id: p.id, receiptNo: p.receiptNo, status: p.status, studentName: studentName(p.student), universityId: p.student.universityId, program: sem?.academicYear.studyPlan.program.nameAr ?? '', semester: sem ? `${sem.academicYear.nameAr} — ${sem.nameAr}` : '', installmentNo: p.installmentNo, amount: num(p.amount), paidAt: p.paidAt.toISOString(), late: p.late, note: p.note, recordedBy: by?.displayName || by?.email || '' };
+    return { id: p.id, receiptNo: p.receiptNo, status: p.status, studentName: studentName(p.student), universityId: p.student.universityId, program: sem?.academicYear.studyPlan.program.nameAr ?? '', semester: sem ? `${sem.academicYear.nameAr} — ${sem.nameAr}` : '', installmentNo: p.installmentNo, amount: num(p.amount), method: p.method, paidAt: p.paidAt.toISOString(), late: p.late, note: p.note, recordedBy: by?.displayName || by?.email || '' };
   }
 
   async voidPayment(userId: string, id: string, reason?: string) {

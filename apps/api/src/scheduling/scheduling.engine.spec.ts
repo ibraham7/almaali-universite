@@ -102,3 +102,61 @@ describe('scheduling engine - relaxable constraints', () => {
     expect(r.placements.every((x) => x.slotId.startsWith('mon'))).toBe(true);
   });
 });
+
+describe('scenario comparison is honest', () => {
+  it('scores all scenarios with the same weights, so only the arrangement matters', () => {
+    const p = lectures();
+    const out = scenarios(p, [{ name: 'a', seed: 5 }, { name: 'b', seed: 5, weights: { gaps: 50, balance: 50 } }]);
+    for (const r of out) expect(r.report.score).toBe(analyze(p, r.placements).score);
+  });
+  it('flags a scenario identical to another instead of pretending it differs', () => {
+    const out = scenarios(lectures(), [{ name: 'a', seed: 7 }, { name: 'b', seed: 7 }]);
+    expect(out.filter((r) => r.sameAs).length).toBe(1);
+  });
+  it('score moves with real changes and breakdown explains the deduction', () => {
+    const p = lectures(); const r = solve(p, { seed: 1 });
+    const worse = r.placements.map((x, i) => (i < 3 ? { ...x, slotId: 'sat-3' } : x));
+    const a = analyze(p, r.placements); const b = analyze(p, worse);
+    expect(b.score).toBeLessThan(a.score);
+    const pen = a.penalties!;
+    expect(Math.round((100 - a.score) * 10) / 10).toBeCloseTo(pen.hard + pen.unplaced + pen.gaps + pen.balance + pen.roomWaste + pen.teacherLoad + pen.spread + pen.preference + pen.relaxed, 0);
+  });
+});
+
+describe('scheduling engine - work hours, shared lectures, preferences', () => {
+  it('never uses off-hours slots and flags manual placement there', () => {
+    const s = slots.map((x) => (x.dayKey === 'wed' ? { ...x, offHours: true } : x));
+    const p: Problem = { slots: s, rooms, events: [ev('X', ['A'], ['T1'])] };
+    const r = solve(p, { seed: 1 });
+    expect(r.placements[0].slotId.startsWith('wed')).toBe(false);
+    const bad = analyze(p, [{ eventId: 'X', slotId: 'wed-0', roomIds: ['r1'] }]);
+    expect(bad.hard.some((v) => v.kind === 'WORKDAY')).toBe(true);
+    expect(bad.adherence?.workdayViolations).toBe(1);
+  });
+  it('shared lecture is not a conflict with itself but blocks different courses of common students', () => {
+    const p: Problem = {
+      slots, rooms,
+      audienceCovers: { 'كلية|1': ['قسم1|1', 'قسم2|1'] },
+      events: [ev('U', ['كلية|1'], ['T1'], 30), ev('D1', ['قسم1|1'], ['T2'], 20), ev('D3', ['قسم3|1'], ['T3'], 20)],
+    };
+    const same = [{ eventId: 'U', slotId: 'sat-0', roomIds: ['r1'] }, { eventId: 'D3', slotId: 'sat-0', roomIds: ['r2'] }];
+    expect(checkHard(p, same)).toEqual([]);
+    const clash = [{ eventId: 'U', slotId: 'sat-0', roomIds: ['r1'] }, { eventId: 'D1', slotId: 'sat-0', roomIds: ['r2'] }];
+    const v = checkHard(p, clash);
+    expect(v).toHaveLength(1);
+    expect(v[0].kind).toBe('AUDIENCE');
+    expect(v[0].shared).toEqual(['قسم1|1']);
+    const r = solve(p, { seed: 2 });
+    expect(checkHard(p, r.placements)).toEqual([]);
+  });
+  it('counts teacher time preferences and reports criteria', () => {
+    const p: Problem = { slots, rooms, events: [ev('X', ['A'], ['T1'])], rules: { preferredSlots: { T1: ['sun-1'] } } };
+    const r = solve(p, { seed: 1 });
+    expect(r.placements[0].slotId).toBe('sun-1');
+    expect(r.report.adherence?.prefSlotsMet).toBe(1);
+    const miss = analyze(p, [{ eventId: 'X', slotId: 'sat-0', roomIds: ['r1'] }]);
+    expect(miss.adherence?.prefSlotsMet).toBe(0);
+    expect(miss.criteria?.find((c) => c.key === 'preferences')!.deduction).toBeGreaterThan(0);
+    expect(r.report.criteria!.some((c) => c.group === 'MANDATORY')).toBe(true);
+  });
+});

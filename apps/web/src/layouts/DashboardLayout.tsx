@@ -119,10 +119,10 @@ const COMMON_BOTTOM = ['/account'];
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/timetable', '/student/academic-status', '/student/transcript'] },
   { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
-  { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests'] },
+  { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/finance'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/finance', '/student-requests', '/my-hr-requests', '/hr-requests'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -219,6 +219,34 @@ const navigationItems: NavigationItem[] = [
     path: '/finance',
     icon: <PaymentsRoundedIcon />,
     roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+
+  {
+    label: 'طلباتي كموظف',
+    path: '/my-hr-requests',
+    icon: <PaymentsRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+  },
+
+  {
+    label: 'طلبات الموظفين',
+    path: '/hr-requests',
+    icon: <PaymentsRoundedIcon />,
+    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+  },
+
+  {
+    label: 'طلبات الطلاب',
+    path: '/student-requests',
+    icon: <PaymentsRoundedIcon />,
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+  },
+
+  {
+    label: 'نماذجي وطلباتي',
+    path: '/student/forms',
+    icon: <PaymentsRoundedIcon />,
+    roles: ['STUDENT'],
   },
 
   {
