@@ -59,4 +59,3 @@ CREATE INDEX "ExpensePayment_expenseId_idx" ON "ExpensePayment"("expenseId");
 
 -- AddForeignKey
 ALTER TABLE "ExpensePayment" ADD CONSTRAINT "ExpensePayment_expenseId_fkey" FOREIGN KEY ("expenseId") REFERENCES "Expense"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-

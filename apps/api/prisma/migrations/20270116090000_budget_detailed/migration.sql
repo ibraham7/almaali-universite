@@ -41,4 +41,3 @@ CREATE UNIQUE INDEX "BudgetUnit_name_key" ON "BudgetUnit"("name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "BudgetLine_year_kind_category_unitId_key" ON "BudgetLine"("year", "kind", "category", "unitId");
-
