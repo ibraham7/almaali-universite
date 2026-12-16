@@ -9,7 +9,7 @@ import PricesTab from './PricesTab';
 import AccountTab from './AccountTab';
 import AdjustmentsTab from './AdjustmentsTab';
 import ReportsTab from './ReportsTab';
-import { financeApi, financeFileApi, PAY_METHODS, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
+import { financeApi, financeFileApi, PAY_METHODS, semLabel, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
   { number: 1, minAmount: 0, maxAmount: 0, dueDate: '', requiredForRegistration: true },
@@ -20,7 +20,7 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
   const [plan, setPlan] = useState<Installment[]>(DEFAULT_PLAN);
   const [picked, setPicked] = useState<string[]>([]);
   const [programId, setProgramId] = useState('');
-  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, x.programName as string])).entries()], [semesters]);
+  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, [x.collegeName, x.departmentName, x.programName].filter(Boolean).join(" — ")])).entries()], [semesters]);
   const shown = useMemo(() => (programId ? semesters.filter((x) => x.programId === programId) : semesters), [semesters, programId]);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const loadFrom = async (id: string) => {
@@ -63,7 +63,7 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', maxHeight: 280, overflow: 'auto' }}>
           {shown.map((s) => (
             <FormControlLabel key={s.id} control={<Checkbox size="small" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} />}
-              label={<span>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
+              label={<span>{semLabel(s)} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
           ))}
         </Box>
         <Button variant="contained" disabled={!picked.length} onClick={save}>حفظ خطة الدفعات</Button>
@@ -110,7 +110,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
       {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField select size="small" label="الفصل" value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 280 }}>
-          {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr}</MenuItem>)}
+          {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{semLabel(s)}</MenuItem>)}
         </TextField>
         <TextField select size="small" label="الدفعة" value={installmentNo} onChange={(e) => setInstallmentNo(Number(e.target.value))} sx={{ minWidth: 120 }}>
           <MenuItem value={0}>الكل</MenuItem>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Card, Chip, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
-import { financeFileApi, PAY_METHODS, type CashboxReport, type Cashbox, type CollectionReport, type DistRow, type FinSemester, type Summary } from '../../api/finance';
+import { financeFileApi, PAY_METHODS, semLabel, type CashboxReport, type Cashbox, type CollectionReport, type DistRow, type FinSemester, type Summary } from '../../api/finance';
 
 const Stat = ({ label, value, tone }: { label: string; value: number | string; tone?: 'error' | 'success' | 'warning' }) => (
   <Card sx={{ p: 2, minWidth: 170, flex: 1 }}><Typography variant="body2" color="text.secondary">{label}</Typography><Typography sx={{ fontSize: 24, fontWeight: 800 }} color={tone ? `${tone}.main` : undefined}>{value}</Typography></Card>
@@ -44,7 +44,7 @@ export default function ReportsTab({ semesters }: { semesters: FinSemester[] }) 
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField select size="small" label="الفصل" value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 260 }}>
-          <MenuItem value="">كل الفصول</MenuItem>{semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.programName ? `${s.programName} — ` : ''}{s.yearName} — {s.nameAr}</MenuItem>)}
+          <MenuItem value="">كل الفصول</MenuItem>{semesters.map((s) => <MenuItem key={s.id} value={s.id}>{semLabel(s)}</MenuItem>)}
         </TextField>
         <TextField size="small" type="date" label="من" slotProps={{ inputLabel: { shrink: true } }} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
         <TextField size="small" type="date" label="إلى" slotProps={{ inputLabel: { shrink: true } }} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />

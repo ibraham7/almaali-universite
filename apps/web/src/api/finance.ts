@@ -3,7 +3,8 @@ import { apiClient } from './client';
 export interface Installment { number: number; minAmount: number; maxAmount: number; dueDate: string; requiredForRegistration: boolean }
 export interface InstallmentStatus extends Installment { paid: boolean; paidAmount: number | null; paidAt: string | null; late: boolean; paymentId: string | null; receiptNo: string | null; state: 'PAID' | 'DUE' | 'OVERDUE' }
 export interface Clearance { hasPlan: boolean; installments: InstallmentStatus[]; registrationCleared: boolean; message: string | null; semester?: string | null }
-export interface FinSemester { id: string; nameAr: string; yearName: string; planName: string | null; programId: string | null; programName: string | null; hasPlan: boolean }
+export interface FinSemester { id: string; nameAr: string; yearName: string; planName: string | null; programId: string | null; programName: string | null; collegeName: string | null; departmentName: string | null; hasPlan: boolean }
+export const semLabel = (s: FinSemester) => [s.collegeName, s.departmentName, s.programName, s.yearName, s.nameAr].filter(Boolean).join(' — ');
 export interface Receipt { id: string; receiptNo: string | null; status: string; studentName: string; universityId: string; program: string; semester: string; installmentNo: number; amount: number; paidAt: string; late: boolean; note: string | null; recordedBy: string }
 export interface PayRow { id: string; universityId: string; name: string; status: string; cleared: boolean; installments: Array<{ number: number; paid: boolean; amount: number | null; late: boolean; paymentId: string | null }> }
 export interface PayList { plan: Installment[]; total: number; rows: PayRow[]; summary: Array<{ number: number; paid: number; total: number }> }

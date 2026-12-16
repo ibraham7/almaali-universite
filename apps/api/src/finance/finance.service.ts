@@ -26,9 +26,9 @@ export class FinanceService {
   }
 
   semesters() {
-    return this.prisma.semester.findMany({ select: { id: true, nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { id: true, nameAr: true } } } } } } }, orderBy: [{ academicYear: { studyPlan: { nameAr: 'asc' } } }, { semesterNumber: 'asc' }] }).then(async (list) => {
+    return this.prisma.semester.findMany({ select: { id: true, nameAr: true, academicYear: { select: { nameAr: true, studyPlan: { select: { nameAr: true, program: { select: { id: true, nameAr: true, college: { select: { nameAr: true } }, department: { select: { nameAr: true, college: { select: { nameAr: true } } } } } } } } } } }, orderBy: [{ academicYear: { studyPlan: { nameAr: 'asc' } } }, { semesterNumber: 'asc' }] }).then(async (list) => {
       const planned = new Set((await this.prisma.semesterInstallment.findMany({ select: { semesterId: true }, distinct: ['semesterId'] })).map((x) => x.semesterId));
-      return list.map((s) => ({ id: s.id, nameAr: s.nameAr, yearName: s.academicYear.nameAr, planName: s.academicYear.studyPlan?.nameAr ?? null, programId: s.academicYear.studyPlan?.program.id ?? null, programName: s.academicYear.studyPlan?.program.nameAr ?? null, hasPlan: planned.has(s.id) }));
+      return list.map((s) => ({ id: s.id, nameAr: s.nameAr, yearName: s.academicYear.nameAr, planName: s.academicYear.studyPlan?.nameAr ?? null, programId: s.academicYear.studyPlan?.program.id ?? null, programName: s.academicYear.studyPlan?.program.nameAr ?? null, collegeName: s.academicYear.studyPlan?.program.college?.nameAr ?? s.academicYear.studyPlan?.program.department?.college.nameAr ?? null, departmentName: s.academicYear.studyPlan?.program.department?.nameAr ?? null, hasPlan: planned.has(s.id) }));
     });
   }
 
