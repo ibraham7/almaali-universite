@@ -2326,3 +2326,34 @@ model PayrollLine {
 
   @@unique([runId, partyId])
 }
+
+enum AssetStatus {
+  IN_USE
+  MAINTENANCE
+  DISPOSED
+}
+
+// سجل موجودات الجامعة (الأصول).
+model Asset {
+  id              String      @id @default(uuid())
+  code            String      @unique
+  name            String
+  category        String
+  location        String?
+  custodian       String?
+  serialNo        String?
+  quantity        Int         @default(1)
+  unitCost        Decimal     @db.Decimal(14, 2)
+  acquiredAt      DateTime
+  usefulLifeYears Int?
+  status          AssetStatus @default(IN_USE)
+  disposedAt      DateTime?
+  disposeReason   String?
+  requestNumber   String?
+  note            String?
+  createdByName   String?
+  createdAt       DateTime    @default(now())
+
+  @@index([category])
+  @@index([status])
+}

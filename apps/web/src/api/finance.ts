@@ -120,3 +120,13 @@ export const budgetApi = {
   tax: async (year: number) => (await apiClient.get<TaxStatement>('/finance/reports/tax', { params: { year } })).data,
   advances: async () => (await apiClient.get<AdvancesSheet>('/finance/reports/advances')).data,
 };
+
+export interface AssetRow { id: string; code: string; name: string; category: string; location: string | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; acquiredAt: string; usefulLifeYears: number | null; status: 'IN_USE' | 'MAINTENANCE' | 'DISPOSED'; disposedAt: string | null; disposeReason: string | null; requestNumber: string | null; note: string | null; depreciation: number; book: number }
+export interface AssetList { rows: AssetRow[]; byCategory: Array<{ category: string; items: number; total: number; book: number }>; totals: { items: number; cost: number; book: number } }
+export const assetApi = {
+  categories: async () => (await apiClient.get<string[]>('/finance/assets/categories')).data,
+  list: async (params: object) => (await apiClient.get<AssetList>('/finance/assets', { params })).data,
+  create: async (body: object) => (await apiClient.post('/finance/assets', body)).data,
+  update: async (id: string, body: object) => (await apiClient.put(`/finance/assets/${id}`, body)).data,
+  dispose: async (id: string, reason: string) => (await apiClient.post(`/finance/assets/${id}/dispose`, { reason })).data,
+};

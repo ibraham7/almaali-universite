@@ -130,6 +130,8 @@ export const PERMISSIONS: PermissionDef[] = [
   d('finance', 'payroll', 'VIEW', 'عرض الرواتب وكشوفها', 'عرض الرواتب وكشوف الرواتب وبيان الضرائب وكشف السلف والقروض.', { sensitive: true, enforced: true }),
   d('finance', 'payroll', 'MANAGE', 'إعداد الرواتب وكشوفها', 'تعريف رواتب العاملين وإنشاء كشف الشهر وتعديل استقطاعاته.', { sensitive: true, enforced: true }),
   d('finance', 'payroll', 'APPROVE', 'اعتماد كشف الرواتب', 'اعتماد كشف الشهر وإصدار مستحقات الرواتب. لا يعتمد المرء كشفاً أنشأه.', { sensitive: true, enforced: true }),
+  d('finance', 'assets', 'VIEW', 'عرض سجل الموجودات', 'عرض أصول الجامعة وقيمها وكشفها.', { enforced: true }),
+  d('finance', 'assets', 'MANAGE', 'إدارة سجل الموجودات', 'تسجيل الأصول وتعديلها واستبعادها.', { sensitive: true, enforced: true }),
   d('finance', 'cashboxes', 'MANAGE', 'إدارة الصناديق المالية', 'إضافة الصناديق وتعطيلها.', { enforced: true }),
   d('results', 'financial_hold', 'MANAGE', 'المنع المالي من الامتحانات', 'وضع منع مالي على طالب في فصل ورفعه.', { sensitive: true, enforced: true }),
   d('results', 'exam_schedule', 'VIEW', 'عرض جدول الامتحانات', 'الاطلاع على مواعيد الامتحانات وقاعاتها وتوزيع الطلاب ضمن نطاقه.', { enforced: true }),

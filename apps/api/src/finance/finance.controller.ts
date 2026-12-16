@@ -4,6 +4,7 @@ import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { FinanceService, type RecordBody } from './finance.service.js';
 import { FinanceAccountService } from './finance-account.service.js';
+import { FinanceAssetService, type AssetBody } from './finance-asset.service.js';
 import { FinanceBudgetService } from './finance-budget.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
@@ -15,7 +16,7 @@ interface AuthRequest { user: { id: string; role: string } }
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService, private readonly assets: FinanceAssetService) {}
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
@@ -169,4 +170,16 @@ export class FinanceController {
   payrollApprove(@Param('id') id: string, @Req() req: AuthRequest) { return this.budget.approveRun(req.user, id); }
   @Delete('payroll/:id') @RequirePermission('finance.payroll.manage')
   payrollDelete(@Param('id') id: string) { return this.budget.deleteRun(id); }
+
+  /* ---------- سجل موجودات الجامعة (الأصول) ---------- */
+  @Get('assets/categories') @RequirePermission('finance.assets.view')
+  assetCats() { return this.assets.categories(); }
+  @Get('assets') @RequirePermission('finance.assets.view')
+  assetList(@Query() q: Parameters<FinanceAssetService['list']>[0]) { return this.assets.list(q); }
+  @Post('assets') @RequirePermission('finance.assets.manage')
+  assetCreate(@Body() b: AssetBody, @Req() req: AuthRequest) { return this.assets.create(req.user, b); }
+  @Put('assets/:id') @RequirePermission('finance.assets.manage')
+  assetUpdate(@Param('id') id: string, @Body() b: AssetBody) { return this.assets.update(id, b); }
+  @Post('assets/:id/dispose') @RequirePermission('finance.assets.manage')
+  assetDispose(@Param('id') id: string, @Body() b: { reason?: string }) { return this.assets.dispose(id, b?.reason); }
 }
