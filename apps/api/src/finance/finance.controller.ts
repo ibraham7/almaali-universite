@@ -142,11 +142,23 @@ export class FinanceController {
 
   /* ---------- الموازنة والرواتب والتقارير المالية ---------- */
   @Get('budget') @RequirePermission('finance.budget.view')
-  budgetGet(@Query() q: { year?: string }) { return this.budget.budget(q.year); }
+  budgetGet(@Query() q: { year?: string; unit?: string }) { return this.budget.budget(q.year, q.unit); }
   @Post('budget/lines') @RequirePermission('finance.budget.manage')
-  budgetSave(@Body() b: Parameters<FinanceBudgetService['saveLine']>[0]) { return this.budget.saveLine(b); }
+  budgetSave(@Body() b: Parameters<FinanceBudgetService['saveLine']>[1], @Req() req: AuthRequest) { return this.budget.saveLine(req.user, b); }
   @Delete('budget/lines/:id') @RequirePermission('finance.budget.manage')
   budgetDelete(@Param('id') id: string) { return this.budget.deleteLine(id); }
+  @Post('budget/:year/approve') @RequirePermission('finance.budget.approve')
+  budgetApprove(@Param('year') year: string, @Req() req: AuthRequest) { return this.budget.approveYear(req.user, year); }
+  @Post('budget/:year/reopen') @RequirePermission('finance.budget.approve')
+  budgetReopen(@Param('year') year: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.budget.reopenYear(req.user, year, b?.reason); }
+  @Post('budget/:year/alert') @RequirePermission('finance.budget.manage')
+  budgetAlert(@Param('year') year: string, @Body() b: { percent?: number }) { return this.budget.setAlertPercent(year, b?.percent); }
+  @Post('budget-units') @RequirePermission('finance.budget.manage')
+  unitAdd(@Body() b: { name?: string; collegeId?: string }) { return this.budget.addUnit(b); }
+  @Post('budget-units/sync-colleges') @RequirePermission('finance.budget.manage')
+  unitSync() { return this.budget.syncColleges(); }
+  @Post('budget-units/:id/active') @RequirePermission('finance.budget.manage')
+  unitActive(@Param('id') id: string, @Body() b: { isActive?: boolean }) { return this.budget.setUnitActive(id, !!b?.isActive); }
   @Get('reports/cashflow') @RequirePermission('finance.budget.view', 'finance.reports.view')
   cashflow(@Query() q: { year?: string }) { return this.budget.cashflow(q.year); }
   @Get('reports/advances') @RequirePermission('finance.payroll.view', 'finance.reports.view')
@@ -174,12 +186,24 @@ export class FinanceController {
   /* ---------- سجل موجودات الجامعة (الأصول) ---------- */
   @Get('assets/categories') @RequirePermission('finance.assets.view')
   assetCats() { return this.assets.categories(); }
+  @Get('assets/options') @RequirePermission('finance.assets.view')
+  assetOptions() { return this.assets.options(); }
   @Get('assets') @RequirePermission('finance.assets.view')
   assetList(@Query() q: Parameters<FinanceAssetService['list']>[0]) { return this.assets.list(q); }
+  @Get('assets/:id') @RequirePermission('finance.assets.view')
+  assetGet(@Param('id') id: string) { return this.assets.get(id); }
   @Post('assets') @RequirePermission('finance.assets.manage')
   assetCreate(@Body() b: AssetBody, @Req() req: AuthRequest) { return this.assets.create(req.user, b); }
   @Put('assets/:id') @RequirePermission('finance.assets.manage')
   assetUpdate(@Param('id') id: string, @Body() b: AssetBody) { return this.assets.update(id, b); }
+  @Post('assets/:id/transfer') @RequirePermission('finance.assets.manage')
+  assetTransfer(@Param('id') id: string, @Body() b: Parameters<FinanceAssetService['transfer']>[2], @Req() req: AuthRequest) { return this.assets.transfer(req.user, id, b); }
+  @Post('assets/:id/status') @RequirePermission('finance.assets.manage')
+  assetStatus(@Param('id') id: string, @Body() b: { status?: string; note?: string }, @Req() req: AuthRequest) { return this.assets.setStatus(req.user, id, b); }
+  @Post('assets/:id/maintenance') @RequirePermission('finance.assets.manage')
+  assetMaint(@Param('id') id: string, @Body() b: Parameters<FinanceAssetService['openMaintenance']>[2], @Req() req: AuthRequest) { return this.assets.openMaintenance(req.user, id, b); }
+  @Post('asset-maintenance/:mid/close') @RequirePermission('finance.assets.manage')
+  assetMaintClose(@Param('mid') mid: string, @Body() b: Parameters<FinanceAssetService['closeMaintenance']>[2], @Req() req: AuthRequest) { return this.assets.closeMaintenance(req.user, mid, b); }
   @Post('assets/:id/dispose') @RequirePermission('finance.assets.manage')
-  assetDispose(@Param('id') id: string, @Body() b: { reason?: string }) { return this.assets.dispose(id, b?.reason); }
+  assetDispose(@Param('id') id: string, @Body() b: { reason?: string }, @Req() req: AuthRequest) { return this.assets.dispose(req.user, id, b?.reason); }
 }

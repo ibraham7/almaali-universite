@@ -66,7 +66,7 @@ export const financeFileApi = {
 
 export type VoucherKind = 'RECEIPT' | 'PAYMENT' | 'DUE' | 'ADVANCE';
 export const VOUCHER_KIND: Record<VoucherKind, string> = { RECEIPT: 'سند قبض', PAYMENT: 'سند دفع', DUE: 'مستحق', ADVANCE: 'سلفة' };
-export const PARTY_KIND: Record<string, string> = { STUDENT: 'طالب', EMPLOYEE: 'موظف', TEACHER: 'مدرس', CLIENT: 'عميل', FUNDER: 'ممول' };
+export const PARTY_KIND: Record<string, string> = { STUDENT: 'طالب', EMPLOYEE: 'موظف', TEACHER: 'مدرس', CLIENT: 'عميل', FUNDER: 'ممول', SUPPLIER: 'مورّد' };
 export interface Party { id: string; kind: string; name: string; phone: string | null; refId: string | null; note: string | null; isActive: boolean }
 export interface Voucher { id: string; number: string; kind: VoucherKind; partyId: string | null; partyName: string; category: string; owedBy: string | null; amount: number; method: string; cashboxId: string | null; cashbox?: string | null; date: string; description: string; status: 'ACTIVE' | 'VOIDED'; voidReason: string | null; createdByName: string | null }
 export interface PartyStatement { party: Party; opening: number; closing: number; generatedAt: string; note: string | null; totals: { receipts: number; payments: number; advances: number; duesOnParty: number; duesOnUniversity: number }; lines: Array<{ id: string; number: string; date: string; kind: VoucherKind; owedBy: string | null; amount: number; category: string; description: string; effect: number; balance: number }> }
@@ -94,9 +94,11 @@ export const orderApi = {
   void: async (id: string, note: string) => (await apiClient.post(`/finance/orders/${id}/void`, { note })).data,
 };
 
-export interface BudgetRow { id: string | null; category: string; note: string | null; planned: number; actual: number; remaining: number; pct: number | null }
+export type BudgetHealth = 'OK' | 'NEAR' | 'OVER';
+export interface BudgetRow { id: string | null; category: string; unitId: string; unitName: string; note: string | null; ceiling: number; health: BudgetHealth; planned: number; actual: number; remaining: number; pct: number | null }
 export interface BudgetSide { rows: BudgetRow[]; planned: number; actual: number }
-export interface BudgetReport { year: number; revenue: BudgetSide; expense: BudgetSide; surplusPlanned: number; surplusActual: number }
+export interface BudgetUnit { id: string; name: string; isActive: boolean; collegeId: string | null }
+export interface BudgetReport { year: number; status: 'DRAFT' | 'APPROVED'; alertPercent: number; approvedByName: string | null; createdByName: string | null; units: BudgetUnit[]; revenue: BudgetSide; expense: BudgetSide; surplusPlanned: number; surplusActual: number; overCount: number; nearCount: number }
 export interface CashFlow { year: number; months: Array<{ month: string; inflow: number; outflow: number; net: number; balance: number }>; totals: { inflow: number; outflow: number } }
 export interface SalaryRow { partyId: string; name: string; kind: string; basic: number | null; allowances: number | null; taxRate: number | null; isActive: boolean }
 export interface PayrollRunRow { id: string; month: string; status: 'DRAFT' | 'APPROVED'; count: number; net: number; createdByName: string | null; approvedByName: string | null }
@@ -105,7 +107,13 @@ export interface PayrollSheet { id: string; month: string; status: 'DRAFT' | 'AP
 export interface TaxStatement { year: number; rows: Array<{ partyId: string; name: string; kind: string; months: number; gross: number; tax: number; net: number }>; totals: { gross: number; tax: number; net: number } }
 export interface AdvancesSheet { rows: Array<{ partyId: string; name: string; loan: number; advance: number; repaid: number; remaining: number }>; totals: { loan: number; advance: number; repaid: number; remaining: number } }
 export const budgetApi = {
-  budget: async (year: number) => (await apiClient.get<BudgetReport>('/finance/budget', { params: { year } })).data,
+  budget: async (year: number, unit?: string) => (await apiClient.get<BudgetReport>('/finance/budget', { params: { year, unit } })).data,
+  approveYear: async (year: number) => (await apiClient.post<BudgetReport>(`/finance/budget/${year}/approve`)).data,
+  reopenYear: async (year: number, reason: string) => (await apiClient.post<BudgetReport>(`/finance/budget/${year}/reopen`, { reason })).data,
+  setAlert: async (year: number, percent: number) => (await apiClient.post(`/finance/budget/${year}/alert`, { percent })).data,
+  addUnit: async (name: string) => (await apiClient.post('/finance/budget-units', { name })).data,
+  syncColleges: async () => (await apiClient.post<{ added: number }>('/finance/budget-units/sync-colleges')).data,
+  setUnitActive: async (id: string, isActive: boolean) => (await apiClient.post(`/finance/budget-units/${id}/active`, { isActive })).data,
   saveLine: async (body: object) => (await apiClient.post('/finance/budget/lines', body)).data,
   deleteLine: async (id: string) => (await apiClient.delete(`/finance/budget/lines/${id}`)).data,
   cashflow: async (year: number) => (await apiClient.get<CashFlow>('/finance/reports/cashflow', { params: { year } })).data,
@@ -121,12 +129,95 @@ export const budgetApi = {
   advances: async () => (await apiClient.get<AdvancesSheet>('/finance/reports/advances')).data,
 };
 
-export interface AssetRow { id: string; code: string; name: string; category: string; location: string | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; acquiredAt: string; usefulLifeYears: number | null; status: 'IN_USE' | 'MAINTENANCE' | 'DISPOSED'; disposedAt: string | null; disposeReason: string | null; requestNumber: string | null; note: string | null; depreciation: number; book: number }
-export interface AssetList { rows: AssetRow[]; byCategory: Array<{ category: string; items: number; total: number; book: number }>; totals: { items: number; cost: number; book: number } }
+export type AssetStatus = 'IN_USE' | 'MAINTENANCE' | 'OUT_OF_SERVICE' | 'DISPOSED';
+export interface AssetRow { id: string; code: string; name: string; category: string; location: string | null; building: string | null; collegeId: string | null; departmentId: string | null; collegeName: string | null; departmentName: string | null; supplierName: string | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; acquiredAt: string; usefulLifeYears: number | null; status: AssetStatus; disposedAt: string | null; disposeReason: string | null; requestNumber: string | null; note: string | null; depreciation: number; book: number }
+export interface AssetList { rows: AssetRow[]; byCategory: Array<{ category: string; items: number; total: number; book: number }>; byCollege: Array<{ name: string; items: number; total: number; book: number }>; totals: { items: number; cost: number; book: number } }
+export interface AssetDetail { id: string; code: string; name: string; category: string; status: AssetStatus; place: string; supplier: { name: string; code: string } | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; requestNumber: string | null; note: string | null; acquiredAt: string; disposeReason: string | null; collegeId: string | null; departmentId: string | null; building: string | null; location: string | null; supplierId: string | null; usefulLifeYears: number | null; maintenanceCost: number; events: Array<{ id: string; kind: string; fromLabel: string | null; toLabel: string | null; note: string | null; byName: string | null; at: string }>; maintenance: Array<{ id: string; kind: string; description: string; vendor: string | null; cost: number | null; openedAt: string; closedAt: string | null; result: string | null; byName: string | null }> }
+export interface AssetOptions { colleges: Array<{ id: string; name: string; departments: Array<{ id: string; name: string }> }>; suppliers: Array<{ id: string; code: string; name: string }> }
 export const assetApi = {
   categories: async () => (await apiClient.get<string[]>('/finance/assets/categories')).data,
+  options: async () => (await apiClient.get<AssetOptions>('/finance/assets/options')).data,
   list: async (params: object) => (await apiClient.get<AssetList>('/finance/assets', { params })).data,
+  get: async (id: string) => (await apiClient.get<AssetDetail>(`/finance/assets/${id}`)).data,
   create: async (body: object) => (await apiClient.post('/finance/assets', body)).data,
   update: async (id: string, body: object) => (await apiClient.put(`/finance/assets/${id}`, body)).data,
-  dispose: async (id: string, reason: string) => (await apiClient.post(`/finance/assets/${id}/dispose`, { reason })).data,
+  transfer: async (id: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/transfer`, body)).data,
+  setStatus: async (id: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/status`, body)).data,
+  openMaintenance: async (id: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/maintenance`, body)).data,
+  closeMaintenance: async (mid: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/asset-maintenance/${mid}/close`, body)).data,
+  dispose: async (id: string, reason: string) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/dispose`, { reason })).data,
+};
+
+export interface SupplierRow { id: string; code: string; name: string; category: string; contactName: string | null; phone: string | null; email: string | null; address: string | null; taxNo: string | null; note: string | null; isActive: boolean; partyId: string; owed: number; rating: number | null; ratingCount: number }
+export interface SupplierLedger {
+  supplier: Omit<SupplierRow, 'owed' | 'rating' | 'ratingCount'>; owed: number;
+  orders: Array<{ id: string; number: string; description: string; amount: number; date: string; expectedDate: string | null; status: 'OPEN' | 'RECEIVED' | 'CANCELLED'; requestNumber: string | null }>;
+  invoices: Array<{ id: string; invoiceNo: string; amount: number; date: string; dueDate: string | null; description: string; category: string; dueVoucher: string | null }>;
+  statement: { opening: number; closing: number; lines: Array<{ number: string; date: string; category: string; description: string; kind: string; amount: number; owedBy: string | null; balance: number }> };
+  ratings: Array<{ id: string; scores: Record<string, number>; average: number; note: string | null; byName: string | null; createdAt: string }>;
+  contracts: Array<{ id: string; number: string; title: string; status: string; endDate: string; value: number }>;
+}
+export interface ContractRow { id: string; number: string; title: string; type: string; typeLabel: string; counterparty: string; supplierId: string | null; startDate: string; endDate: string; value: number; paymentTerms: string | null; status: 'DRAFT' | 'ACTIVE' | 'TERMINATED'; state: 'DRAFT' | 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'TERMINATED'; daysLeft: number; alertDays: number; note: string | null; createdByName: string | null; approvedByName: string | null; terminateReason: string | null; committed: number; paid: number; remaining: number }
+export interface ContractDetail extends ContractRow {
+  supplier: { id: string; name: string; code: string } | null;
+  events: Array<{ id: string; kind: string; note: string | null; newEndDate: string | null; newValue: number | null; byName: string | null; at: string }>;
+  obligations: Array<{ id: string; title: string; amount: number; dueDate: string; paidAt: string | null; voucherNumber: string | null; overdue: boolean }>;
+}
+export interface ContractAlerts { contracts: ContractRow[]; obligations: Array<{ id: string; contractId: string; number: string; contract: string; counterparty: string; title: string; amount: number; dueDate: string; overdue: boolean }> }
+export interface FileMeta { id: string; fileName: string; mimeType: string; sizeBytes: number; uploadedByName: string | null; createdAt: string }
+export const procApi = {
+  supplierCats: async () => (await apiClient.get<string[]>('/finance/suppliers/categories')).data,
+  suppliers: async (params: object) => (await apiClient.get<SupplierRow[]>('/finance/suppliers', { params })).data,
+  supplier: async (id: string) => (await apiClient.get<SupplierLedger>(`/finance/suppliers/${id}`)).data,
+  saveSupplier: async (id: string | null, body: object) => (id ? await apiClient.put(`/finance/suppliers/${id}`, body) : await apiClient.post('/finance/suppliers', body)).data,
+  criteria: async () => (await apiClient.get<Array<{ id: string; name: string; isActive: boolean }>>('/finance/suppliers/criteria')).data,
+  saveCriterion: async (body: object) => (await apiClient.post('/finance/suppliers/criteria', body)).data,
+  createOrder: async (id: string, body: object) => (await apiClient.post(`/finance/suppliers/${id}/orders`, body)).data,
+  orderStatus: async (id: string, status: string) => (await apiClient.post(`/finance/purchase-orders/${id}/status`, { status })).data,
+  createInvoice: async (id: string, body: object) => (await apiClient.post(`/finance/suppliers/${id}/invoices`, body)).data,
+  rate: async (id: string, body: object) => (await apiClient.post(`/finance/suppliers/${id}/ratings`, body)).data,
+  contractTypes: async () => (await apiClient.get<Array<{ value: string; label: string }>>('/finance/contracts/types')).data,
+  contracts: async (params: object) => (await apiClient.get<ContractRow[]>('/finance/contracts', { params })).data,
+  contract: async (id: string) => (await apiClient.get<ContractDetail>(`/finance/contracts/${id}`)).data,
+  alerts: async () => (await apiClient.get<ContractAlerts>('/finance/contracts/alerts')).data,
+  saveContract: async (id: string | null, body: object) => (id ? await apiClient.put(`/finance/contracts/${id}`, body) : await apiClient.post('/finance/contracts', body)).data,
+  contractAction: async (id: string, action: 'approve' | 'renew' | 'amend' | 'terminate' | 'obligations', body: object = {}) => (await apiClient.post<ContractDetail>(`/finance/contracts/${id}/${action}`, body)).data,
+  deleteObligation: async (id: string) => (await apiClient.delete(`/finance/contract-obligations/${id}`)).data,
+  payObligation: async (id: string, body: object = {}) => (await apiClient.post<{ voucherNumber: string | null }>(`/finance/contract-obligations/${id}/pay`, body)).data,
+  files: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
+  upload: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
+  deleteFile: async (id: string) => (await apiClient.delete(`/finance/files/${id}`)).data,
+  downloadFile: async (f: FileMeta) => {
+    const r = await apiClient.get<Blob>(`/finance/files/${f.id}`, { responseType: 'blob' });
+    const url = URL.createObjectURL(r.data); const a = document.createElement('a'); a.href = url; a.download = f.fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  },
+};
+
+export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | 'CANCELLED';
+export interface ExpenseRow { id: string; number: string; type: string; typeLabel: string; category: string; unitId: string | null; unitName?: string; partyId: string | null; beneficiaryName: string; amount: number; paidAmount: number; remaining: number; expenseDate: string; dueDate: string | null; invoiceNo: string | null; description: string; status: ExpenseStatus; requestedByName: string | null; decidedByName: string | null; decisionNote: string | null; overdue: boolean }
+export interface ExpenseDetail extends ExpenseRow { payments: Array<{ id: string; voucherNumber: string; amount: number; paidByName: string | null; paidAt: string }> }
+export interface ExpenseOptions { types: Array<{ value: string; label: string }>; units: Array<{ id: string; name: string }>; categories: string[]; parties: Array<{ id: string; name: string; kind: string }>; cashboxes: Array<{ id: string; name: string }> }
+export interface ExpenseGroup { name: string; count: number; amount: number; paid: number; due: number }
+export interface ExpenseReport { totals: { count: number; amount: number; paid: number; due: number; pendingApproval: number; overdueCount: number; overdueAmount: number }; byType: ExpenseGroup[]; byUnit: ExpenseGroup[]; byCategory: ExpenseGroup[]; byBeneficiary: ExpenseGroup[]; byMonth: ExpenseGroup[]; reconciliation: { expensesPaid: number; allPaymentVouchers: number; note: string } }
+export const expenseApi = {
+  options: async () => (await apiClient.get<ExpenseOptions>('/finance/expenses/options')).data,
+  list: async (params: object) => (await apiClient.get<{ total: number; rows: ExpenseRow[] }>('/finance/expenses', { params })).data,
+  get: async (id: string) => (await apiClient.get<ExpenseDetail>(`/finance/expenses/${id}`)).data,
+  create: async (body: object) => (await apiClient.post<ExpenseRow>('/finance/expenses', body)).data,
+  approve: async (id: string) => (await apiClient.post(`/finance/expenses/${id}/approve`)).data,
+  reject: async (id: string, note: string) => (await apiClient.post(`/finance/expenses/${id}/reject`, { note })).data,
+  cancel: async (id: string, note: string) => (await apiClient.post(`/finance/expenses/${id}/cancel`, { note })).data,
+  pay: async (id: string, body: object) => (await apiClient.post<{ voucherNumber: string; status: string; remaining: number }>(`/finance/expenses/${id}/pay`, body)).data,
+  report: async (params: object) => (await apiClient.get<ExpenseReport>('/finance/expenses/report', { params })).data,
+};
+
+export interface CustodyRow { id: string; number: string; kind: string; kindLabel: string; partyId: string; partyName: string; purpose: string; amount: number; issuedAt: string; dueDate: string; status: 'OPEN' | 'SETTLED' | 'CANCELLED'; issueVoucherNumber: string | null; spent: number; returned: number; shortage: number; overspend: number; settledByName: string | null; settleNote: string | null; due: { state: 'OVERDUE' | 'SOON' | 'OK' | 'CLOSED'; daysLeft: number } }
+export interface CustodyOptions { kinds: Array<{ value: string; label: string }>; parties: Array<{ id: string; name: string; kind: string }>; cashboxes: Array<{ id: string; name: string }> }
+export const custodyApi = {
+  options: async () => (await apiClient.get<CustodyOptions>('/finance/custody/options')).data,
+  list: async (params: object) => (await apiClient.get<{ rows: CustodyRow[]; totals: { openCount: number; openAmount: number; overdueCount: number; overdueAmount: number } }>('/finance/custody', { params })).data,
+  get: async (id: string) => (await apiClient.get<CustodyRow>(`/finance/custody/${id}`)).data,
+  issue: async (body: object) => (await apiClient.post<CustodyRow>('/finance/custody', body)).data,
+  settle: async (id: string, body: object) => (await apiClient.post<{ ok: boolean; notes: string[] }>(`/finance/custody/${id}/settle`, body)).data,
+  cancel: async (id: string, note: string) => (await apiClient.post(`/finance/custody/${id}/cancel`, { note })).data,
 };

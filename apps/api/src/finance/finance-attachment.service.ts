@@ -1,0 +1,56 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { Actor } from '../access-control/access-control.service.js';
+import { detectMedia, type UploadedBinary } from '../site/site-media.service.js';
+
+const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_PER_OWNER = 25;
+export const OWNER_TYPES = ['CONTRACT', 'SUPPLIER', 'EXPENSE', 'CUSTODY'] as const;
+export type OwnerType = (typeof OWNER_TYPES)[number];
+
+// الأنواع المسموحة: PDF وصور (تُعرَف من المحتوى)، وWord/Excel الحديثة (حاوية zip مع امتداد docx/xlsx).
+function detect(file: UploadedBinary) {
+  const m = detectMedia(file.buffer); if (m) return m;
+  const ext = file.originalname.split('.').pop()?.toLowerCase();
+  const zip = file.buffer.length > 4 && file.buffer[0] === 0x50 && file.buffer[1] === 0x4b && file.buffer[2] === 0x03 && file.buffer[3] === 0x04;
+  if (zip && ext === 'docx') return { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ext };
+  if (zip && ext === 'xlsx') return { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ext };
+  return null;
+}
+// multer يفك أسماء الملفات كـ latin1؛ نعيدها إلى UTF-8 كي لا تتشوه الأسماء العربية.
+const fromLatin1 = (n: string) => { try { const u = Buffer.from(n, 'latin1').toString('utf8'); return u.includes('\uFFFD') ? n : u; } catch { return n; } };
+const safe = (name: string, ext: string) => `${(fromLatin1(name) || 'file').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\.[^.]*$/, '').trim().slice(0, 80) || 'file'}.${ext}`;
+
+@Injectable()
+export class FinanceAttachmentService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async assertOwner(type: string, id: string) {
+    if (!OWNER_TYPES.includes(type as OwnerType)) throw new BadRequestException('نوع المالك غير صالح.');
+    const found = type === 'CONTRACT' ? await this.prisma.contract.findUnique({ where: { id }, select: { id: true } }) : type === 'EXPENSE' ? await this.prisma.expense.findUnique({ where: { id }, select: { id: true } }) : type === 'CUSTODY' ? await this.prisma.custody.findUnique({ where: { id }, select: { id: true } }) : await this.prisma.supplier.findUnique({ where: { id }, select: { id: true } });
+    if (!found) throw new NotFoundException('العنصر غير موجود.');
+  }
+
+  list(type: string, id: string) {
+    return this.prisma.attachment.findMany({ where: { ownerType: type, ownerId: id }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true, uploadedByName: true, createdAt: true }, orderBy: { createdAt: 'desc' } });
+  }
+
+  async upload(actor: Actor, type: string, id: string, file: UploadedBinary | undefined) {
+    await this.assertOwner(type, id);
+    if (!file?.buffer?.length) throw new BadRequestException('اختر ملفاً.');
+    if (file.buffer.length > MAX_BYTES) throw new BadRequestException('حجم الملف أكبر من 8 ميغابايت.');
+    const kind = detect(file);
+    if (!kind) throw new BadRequestException('النوع غير مسموح: PDF أو صورة أو Word (docx) أو Excel (xlsx).');
+    if ((await this.prisma.attachment.count({ where: { ownerType: type, ownerId: id } })) >= MAX_PER_OWNER) throw new BadRequestException('بلغ الحد الأقصى للمرفقات (25).');
+    const u = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null);
+    return this.prisma.attachment.create({ data: { ownerType: type, ownerId: id, fileName: safe(file.originalname, kind.ext), mimeType: kind.mime, sizeBytes: file.buffer.length, data: new Uint8Array(file.buffer), uploadedByName: u?.displayName || u?.email || null }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true } });
+  }
+
+  async get(id: string) {
+    const a = await this.prisma.attachment.findUnique({ where: { id } });
+    if (!a) throw new NotFoundException('المرفق غير موجود.');
+    return a;
+  }
+
+  async remove(id: string) { await this.get(id); await this.prisma.attachment.delete({ where: { id } }); return { ok: true }; }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetRow, cashFlow, payrollLine } from './budget-calc.js';
+import { alertLevelOf, budgetHealth, budgetRow, cashFlow, payrollLine } from './budget-calc.js';
 
 describe('budget-calc', () => {
   it('computes payroll line', () => {
@@ -22,5 +22,14 @@ describe('budget-calc', () => {
     expect(r.months[0]).toMatchObject({ inflow: 500, outflow: 200, net: 300, balance: 300 });
     expect(r.months[1]).toMatchObject({ outflow: 50, balance: 250 });
     expect(r.totals).toEqual({ inflow: 500, outflow: 250 });
+  });
+  it('classifies budget health', () => {
+    expect(budgetHealth(50, 100, 80)).toBe('OK');
+    expect(budgetHealth(80, 100, 80)).toBe('NEAR');
+    expect(budgetHealth(100, 100, 80)).toBe('NEAR');
+    expect(budgetHealth(100.5, 100, 80)).toBe('OVER');
+    expect(budgetHealth(1, 0, 80)).toBe('OVER');
+    expect(budgetHealth(0, 0, 80)).toBe('OK');
+    expect(alertLevelOf('OVER')).toBe(2);
   });
 });

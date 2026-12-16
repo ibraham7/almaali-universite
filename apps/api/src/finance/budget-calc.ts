@@ -31,3 +31,13 @@ export function cashFlow(vs: FlowVoucher[], year: number) {
   for (const m of months) { m.inflow = round2(m.inflow); m.outflow = round2(m.outflow); m.net = round2(m.inflow - m.outflow); run = round2(run + m.net); m.balance = run; }
   return { months, totals: { inflow: round2(months.reduce((a, m) => a + m.inflow, 0)), outflow: round2(months.reduce((a, m) => a + m.outflow, 0)) } };
 }
+
+export type BudgetHealth = 'OK' | 'NEAR' | 'OVER';
+// حالة التنفيذ مقابل السقف: تجاوز إذا تعدى السقف، وقريب إذا بلغ نسبة التنبيه. بلا سقف (صفر) فأي صرف تجاوز.
+export function budgetHealth(actual: number, ceiling: number, alertPercent: number): BudgetHealth {
+  if (actual > ceiling + 0.0001) return 'OVER';
+  if (ceiling > 0 && (actual / ceiling) * 100 >= alertPercent) return 'NEAR';
+  return 'OK';
+}
+// مستوى التنبيه المسجَّل: 0 لا شيء، 1 اقترب، 2 تجاوز.
+export const alertLevelOf = (h: BudgetHealth) => (h === 'OVER' ? 2 : h === 'NEAR' ? 1 : 0);

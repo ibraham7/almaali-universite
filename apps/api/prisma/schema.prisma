@@ -2146,6 +2146,7 @@ model FinanceParty {
 
   vouchers FinanceVoucher[]
   salary   SalaryProfile?
+  supplier Supplier?
 
   @@index([kind, name])
 }
@@ -2164,6 +2165,7 @@ model FinanceVoucher {
   cashboxId     String?
   date          DateTime
   description   String
+  unitId        String?
   status        PaymentStatus @default(ACTIVE)
   voidReason    String?
   createdById   String?
@@ -2273,15 +2275,45 @@ enum PayrollStatus {
 
 // بند موازنة سنوي (إيراد أو مصروف) بقيمة مخططة؛ الفعلي يُحسب من السندات حسب اسم البند.
 model BudgetLine {
-  id        String     @id @default(uuid())
-  year      Int
-  kind      BudgetKind
-  category  String
-  planned   Decimal    @db.Decimal(14, 2)
-  note      String?
-  createdAt DateTime   @default(now())
+  id         String     @id @default(uuid())
+  year       Int
+  kind       BudgetKind
+  category   String
+  // الوحدة (كلية/إدارة): نص فارغ = موازنة عامة للجامعة.
+  unitId     String     @default("")
+  planned    Decimal    @db.Decimal(14, 2)
+  // السقف الأعلى للصرف على البند (افتراضياً = المخطط).
+  ceiling    Decimal?   @db.Decimal(14, 2)
+  alertLevel Int        @default(0)
+  note       String?
+  createdAt  DateTime   @default(now())
 
-  @@unique([year, kind, category])
+  @@unique([year, kind, category, unitId])
+}
+
+enum BudgetYearStatus {
+  DRAFT
+  APPROVED
+}
+
+// حالة موازنة سنة: مسودة حتى اعتمادها، ونسبة التنبيه قبل بلوغ السقف.
+model BudgetYear {
+  year           Int              @id
+  status         BudgetYearStatus @default(DRAFT)
+  alertPercent   Int              @default(80)
+  createdByName  String?
+  approvedByName String?
+  approvedAt     DateTime?
+  note           String?
+}
+
+// وحدة موازنة: كلية أو إدارة أو مركز تكلفة.
+model BudgetUnit {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  collegeId String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
 }
 
 // راتب الموظف/المدرس الشهري الثابت.
@@ -2330,6 +2362,7 @@ model PayrollLine {
 enum AssetStatus {
   IN_USE
   MAINTENANCE
+  OUT_OF_SERVICE
   DISPOSED
 }
 
@@ -2340,6 +2373,10 @@ model Asset {
   name            String
   category        String
   location        String?
+  collegeId       String?
+  departmentId    String?
+  building        String?
+  supplierId      String?
   custodian       String?
   serialNo        String?
   quantity        Int         @default(1)
@@ -2354,6 +2391,316 @@ model Asset {
   createdByName   String?
   createdAt       DateTime    @default(now())
 
+  events      AssetEvent[]
+  maintenance AssetMaintenance[]
+
   @@index([category])
   @@index([status])
+  @@index([collegeId])
+}
+
+// سجل حياة الأصل: نقل، تغيير حالة، صيانة، استبعاد.
+model AssetEvent {
+  id        String   @id @default(uuid())
+  assetId   String
+  kind      String
+  fromLabel String?
+  toLabel   String?
+  note      String?
+  byName    String?
+  createdAt DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+}
+
+model AssetMaintenance {
+  id          String    @id @default(uuid())
+  assetId     String
+  kind        String
+  description String
+  vendor      String?
+  cost        Decimal?  @db.Decimal(14, 2)
+  openedAt    DateTime
+  closedAt    DateTime?
+  result      String?
+  byName      String?
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  TERMINATED
+}
+
+enum PurchaseStatus {
+  OPEN
+  RECEIVED
+  CANCELLED
+}
+
+// مورّد: يُربط تلقائياً بطرف مالي (نوع SUPPLIER) لتظهر مستحقاته ومدفوعاته في كشف الحساب.
+model Supplier {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  category    String
+  contactName String?
+  phone       String?
+  email       String?
+  address     String?
+  taxNo       String?
+  note        String?
+  isActive    Boolean  @default(true)
+  partyId     String   @unique
+  createdAt   DateTime @default(now())
+
+  party     FinanceParty      @relation(fields: [partyId], references: [id])
+  orders    PurchaseOrder[]
+  invoices  SupplierInvoice[]
+  contracts Contract[]
+  ratings   SupplierRating[]
+
+  @@index([category])
+}
+
+model SupplierCriterion {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  isActive Boolean @default(true)
+}
+
+model SupplierRating {
+  id         String   @id @default(uuid())
+  supplierId String
+  scores     Json
+  average    Decimal  @db.Decimal(3, 2)
+  note       String?
+  byName     String?
+  createdAt  DateTime @default(now())
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+}
+
+model PurchaseOrder {
+  id            String         @id @default(uuid())
+  number        String         @unique
+  supplierId    String
+  description   String
+  amount        Decimal        @db.Decimal(14, 2)
+  date          DateTime
+  expectedDate  DateTime?
+  status        PurchaseStatus @default(OPEN)
+  requestNumber String?
+  createdByName String?
+  createdAt     DateTime       @default(now())
+
+  supplier Supplier          @relation(fields: [supplierId], references: [id])
+  invoices SupplierInvoice[]
+
+  @@index([supplierId])
+}
+
+model SupplierInvoice {
+  id            String    @id @default(uuid())
+  supplierId    String
+  orderId       String?
+  invoiceNo     String
+  amount        Decimal   @db.Decimal(14, 2)
+  date          DateTime
+  dueDate       DateTime?
+  description   String
+  category      String
+  dueVoucher    String?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id])
+  order    PurchaseOrder? @relation(fields: [orderId], references: [id])
+
+  @@unique([supplierId, invoiceNo])
+}
+
+model Contract {
+  id              String         @id @default(uuid())
+  number          String         @unique
+  title           String
+  type            String
+  supplierId      String?
+  counterparty    String
+  startDate       DateTime
+  endDate         DateTime
+  value           Decimal        @db.Decimal(14, 2)
+  paymentTerms    String?
+  status          ContractStatus @default(DRAFT)
+  alertDays       Int            @default(30)
+  note            String?
+  createdByName   String?
+  approvedByName  String?
+  approvedAt      DateTime?
+  terminateReason String?
+  lastAlertKey    String?
+  createdAt       DateTime       @default(now())
+
+  supplier    Supplier?            @relation(fields: [supplierId], references: [id])
+  events      ContractEvent[]
+  obligations ContractObligation[]
+
+  @@index([status, endDate])
+}
+
+model ContractEvent {
+  id         String    @id @default(uuid())
+  contractId String
+  kind       String
+  note       String?
+  newEndDate DateTime?
+  newValue   Decimal?  @db.Decimal(14, 2)
+  byName     String?
+  createdAt  DateTime  @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+}
+
+model ContractObligation {
+  id            String    @id @default(uuid())
+  contractId    String
+  title         String
+  amount        Decimal   @db.Decimal(14, 2)
+  dueDate       DateTime
+  paidAt        DateTime?
+  voucherNumber String?
+  alertedAt     DateTime?
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+}
+
+// مرفقات العقود والموردين (ملفات مخزّنة في القاعدة مثل وسائط الموقع).
+model Attachment {
+  id             String   @id @default(uuid())
+  ownerType      String
+  ownerId        String
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  uploadedByName String?
+  createdAt      DateTime @default(now())
+
+  @@index([ownerType, ownerId])
+}
+
+// ===== المصروفات =====
+
+enum ExpenseType {
+  OPERATIONAL
+  ADMINISTRATIVE
+  MAINTENANCE
+  PURCHASES
+  SALARIES
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+  CANCELLED
+}
+
+model Expense {
+  id              String        @id @default(uuid())
+  number          String        @unique
+  type            ExpenseType
+  category        String
+  unitId          String?
+  partyId         String?
+  beneficiaryName String
+  amount          Decimal       @db.Decimal(14, 2)
+  paidAmount      Decimal       @default(0) @db.Decimal(14, 2)
+  expenseDate     DateTime
+  dueDate         DateTime?
+  invoiceNo       String?
+  description     String
+  status          ExpenseStatus @default(PENDING)
+  requestedById   String?
+  requestedByName String?
+  decidedById     String?
+  decidedByName   String?
+  decidedAt       DateTime?
+  decisionNote    String?
+  createdAt       DateTime      @default(now())
+
+  payments ExpensePayment[]
+
+  @@index([status, dueDate])
+  @@index([type, expenseDate])
+}
+
+model ExpensePayment {
+  id            String   @id @default(uuid())
+  expenseId     String
+  voucherId     String
+  voucherNumber String
+  amount        Decimal  @db.Decimal(14, 2)
+  paidById      String?
+  paidByName    String?
+  paidAt        DateTime @default(now())
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+}
+
+// ===== العهد المالية (تسجيل مباشر من المالية، موعد تسوية، فواتير) =====
+
+enum CustodyKind {
+  CASH
+  PURCHASE
+}
+
+enum CustodyStatus {
+  OPEN
+  SETTLED
+  CANCELLED
+}
+
+model Custody {
+  id                 String        @id @default(uuid())
+  number             String        @unique
+  kind               CustodyKind
+  partyId            String
+  partyName          String
+  purpose            String
+  amount             Decimal       @db.Decimal(14, 2)
+  issuedAt           DateTime
+  dueDate            DateTime
+  status             CustodyStatus @default(OPEN)
+  issueVoucherNumber String?
+  spent              Decimal       @default(0) @db.Decimal(14, 2)
+  returned           Decimal       @default(0) @db.Decimal(14, 2)
+  shortage           Decimal       @default(0) @db.Decimal(14, 2)
+  overspend          Decimal       @default(0) @db.Decimal(14, 2)
+  settledAt          DateTime?
+  settledByName      String?
+  settleNote         String?
+  alertKey           String?
+  createdById        String?
+  createdByName      String?
+  createdAt          DateTime      @default(now())
+
+  @@index([status, dueDate])
+  @@index([partyId])
 }

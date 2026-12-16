@@ -16,6 +16,10 @@ import OrdersTab from './OrdersTab';
 import BudgetTab from './BudgetTab';
 import PayrollTab from './PayrollTab';
 import AssetsTab from './AssetsTab';
+import SuppliersTab from './SuppliersTab';
+import ContractsTab from './ContractsTab';
+import ExpensesTab from './ExpensesTab';
+import CustodyTab from './CustodyTab';
 import { financeApi, financeFileApi, PAY_METHODS, semLabel, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
@@ -199,7 +203,7 @@ export default function FinancePage() {
         </Box>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /><Tab label="أوامر الصرف (منح/مكافآت)" /><Tab label="الموازنة والتدفق" /><Tab label="الرواتب والضرائب والسلف" /><Tab label="سجل الموجودات (الأصول)" /></Tabs>
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /><Tab label="أوامر الصرف (منح/مكافآت)" /><Tab label="الموازنة والتدفق" /><Tab label="الرواتب والضرائب والسلف" /><Tab label="سجل الموجودات (الأصول)" /><Tab label="الموردون" /><Tab label="العقود والاتفاقيات" /><Tab label="المصروفات" /><Tab label="العهد المالية" /></Tabs>
       {tab === 0 && <PaymentsTab semesters={semesters} />}
       {tab === 1 && <PlanTab semesters={semesters} reload={reload} />}
       {tab === 2 && <PricesTab />}
@@ -213,6 +217,10 @@ export default function FinancePage() {
       {tab === 10 && <BudgetTab />}
       {tab === 11 && <PayrollTab />}
       {tab === 12 && <AssetsTab />}
+      {tab === 13 && <SuppliersTab />}
+      {tab === 14 && <ContractsTab />}
+      {tab === 15 && <ExpensesTab />}
+      {tab === 16 && <CustodyTab />}
     </Box>
   );
 }
