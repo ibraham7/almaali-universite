@@ -53,11 +53,12 @@ export function checkHard(p: Problem, placements: Placement[]): Violation[] {
   for (let i = 0; i < placed.length; i += 1) for (let j = i + 1; j < placed.length; j += 1) {
     const a = placed[i], b = placed[j];
     if (!a.ev || !b.ev || !a.span || !b.span) continue;
-    const share = a.span.some((s) => b.span!.some((t) => t.id === s.id));
-    if (!share) continue;
-    if (inter(a.ev.audience, b.ev.audience)) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], message: `تعارض طلاب بين «${a.ev.title}» و«${b.ev.title}».` });
-    if (inter(a.ev.teachers ?? [], b.ev.teachers ?? [])) v.push({ kind: 'TEACHER', eventIds: [a.ev.id, b.ev.id], message: `تعارض محاضر بين «${a.ev.title}» و«${b.ev.title}».` });
-    if (inter(a.pl.roomIds, b.pl.roomIds)) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}».` });
+    const common = a.span.find((s) => b.span!.some((t) => t.id === s.id));
+    if (!common) continue;
+    const when = ` — ${common.dayKey}${common.label ? ` ${common.label}` : common.start ? ` ${common.start}–${common.end ?? ''}` : ''}`;
+    if (inter(a.ev.audience, b.ev.audience)) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], message: `تعارض طلاب بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
+    if (inter(a.ev.teachers ?? [], b.ev.teachers ?? [])) v.push({ kind: 'TEACHER', eventIds: [a.ev.id, b.ev.id], message: `تعارض محاضر بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
+    if (inter(a.pl.roomIds, b.pl.roomIds)) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}»${when} (${a.pl.roomIds.filter((r) => b.pl.roomIds.includes(r)).map((r) => ix.rooms.get(r)?.name ?? r).join('، ')}).` });
   }
   // حدود يومية وفواصل لنفس الجمهور
   const r = p.rules ?? {};
