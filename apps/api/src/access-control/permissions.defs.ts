@@ -103,6 +103,8 @@ export const PERMISSIONS: PermissionDef[] = [
   d('requests', 'finance', 'APPROVE', 'البتّ في طلبات الطلاب — المالية', 'الموافقة أو الرفض على بند الشؤون المالية في طلبات الطلاب.', { sensitive: true, enforced: true }),
   d('requests', 'dean', 'APPROVE', 'البتّ في طلبات الطلاب — العمادة', 'الموافقة أو الرفض على بند العمادة في طلبات الطلاب.', { sensitive: true, enforced: true }),
   d('requests', 'affairs', 'APPROVE', 'البتّ في طلبات الطلاب — شؤون الطلاب', 'الموافقة أو الرفض على بند شؤون الطلاب في طلبات الطلاب.', { sensitive: true, enforced: true }),
+  d('requests', 'hr', 'APPROVE', 'البتّ في طلبات الموظفين — الموارد البشرية', 'الموافقة أو الرفض على بند الموارد البشرية في طلبات الموظفين (مهمة ورقية، إجازة، عمل إضافي/ثانوي).', { sensitive: true, enforced: true }),
+  d('requests', 'director', 'APPROVE', 'البتّ في طلبات الموظفين — الإدارة', 'الموافقة أو الرفض على بند الإدارة في طلبات الموظفين (إجازات، أعمال إضافية وثانوية).', { sensitive: true, enforced: true }),
   d('requests', 'registry', 'APPROVE', 'البتّ في طلبات الطلاب — القبول والتسجيل', 'الموافقة أو الرفض على بند القبول والتسجيل في طلبات الطلاب.', { sensitive: true, enforced: true }),
   d('finance', 'installments', 'MANAGE', 'إعداد الدفعات المالية للفصول', 'تحديد دفعات الفصل وحدّها الأدنى والأعلى وموعدها الأقصى وهل تُشترط للتسجيل.', { sensitive: true, enforced: true }),
   d('finance', 'payments', 'VIEW', 'عرض دفعات الطلاب', 'عرض حالة سداد الدفعات للطلاب.', { enforced: true }),

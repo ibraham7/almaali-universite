@@ -2174,3 +2174,49 @@ model FinanceVoucher {
   @@index([partyId])
   @@index([kind, date])
 }
+
+// ===== طلبات الموظفين (مهمة ورقية، إجازة، عمل إضافي، عمل ثانوي) =====
+
+enum HrRequestType {
+  PAPER_MISSION
+  LEAVE
+  OVERTIME
+  SECONDARY_WORK
+}
+
+model HrRequest {
+  id        String        @id @default(uuid())
+  number    String        @unique
+  type      HrRequestType
+  userId    String
+  userName  String
+  data      Json
+  note      String?
+  // المبلغ المقطوع (للعمل الإضافي/الثانوي) وهو أساس أمر الصرف.
+  amount    Decimal?      @db.Decimal(14, 2)
+  status    FormStatus    @default(SUBMITTED)
+  decidedAt DateTime?
+  appliedNote String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  steps HrRequestStep[]
+
+  @@index([userId])
+  @@index([type, status])
+}
+
+model HrRequestStep {
+  id            String         @id @default(uuid())
+  requestId     String
+  dept          String
+  status        FormStepStatus @default(PENDING)
+  decidedById   String?
+  decidedByName String?
+  decidedAt     DateTime?
+  note          String?
+
+  request HrRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, dept])
+}
