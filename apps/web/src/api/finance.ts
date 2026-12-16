@@ -121,14 +121,23 @@ export const budgetApi = {
   advances: async () => (await apiClient.get<AdvancesSheet>('/finance/reports/advances')).data,
 };
 
-export interface AssetRow { id: string; code: string; name: string; category: string; location: string | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; acquiredAt: string; usefulLifeYears: number | null; status: 'IN_USE' | 'MAINTENANCE' | 'DISPOSED'; disposedAt: string | null; disposeReason: string | null; requestNumber: string | null; note: string | null; depreciation: number; book: number }
-export interface AssetList { rows: AssetRow[]; byCategory: Array<{ category: string; items: number; total: number; book: number }>; totals: { items: number; cost: number; book: number } }
+export type AssetStatus = 'IN_USE' | 'MAINTENANCE' | 'OUT_OF_SERVICE' | 'DISPOSED';
+export interface AssetRow { id: string; code: string; name: string; category: string; location: string | null; building: string | null; collegeId: string | null; departmentId: string | null; collegeName: string | null; departmentName: string | null; supplierName: string | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; acquiredAt: string; usefulLifeYears: number | null; status: AssetStatus; disposedAt: string | null; disposeReason: string | null; requestNumber: string | null; note: string | null; depreciation: number; book: number }
+export interface AssetList { rows: AssetRow[]; byCategory: Array<{ category: string; items: number; total: number; book: number }>; byCollege: Array<{ name: string; items: number; total: number; book: number }>; totals: { items: number; cost: number; book: number } }
+export interface AssetDetail { id: string; code: string; name: string; category: string; status: AssetStatus; place: string; supplier: { name: string; code: string } | null; custodian: string | null; serialNo: string | null; quantity: number; unitCost: number; total: number; requestNumber: string | null; note: string | null; acquiredAt: string; disposeReason: string | null; collegeId: string | null; departmentId: string | null; building: string | null; location: string | null; supplierId: string | null; usefulLifeYears: number | null; maintenanceCost: number; events: Array<{ id: string; kind: string; fromLabel: string | null; toLabel: string | null; note: string | null; byName: string | null; at: string }>; maintenance: Array<{ id: string; kind: string; description: string; vendor: string | null; cost: number | null; openedAt: string; closedAt: string | null; result: string | null; byName: string | null }> }
+export interface AssetOptions { colleges: Array<{ id: string; name: string; departments: Array<{ id: string; name: string }> }>; suppliers: Array<{ id: string; code: string; name: string }> }
 export const assetApi = {
   categories: async () => (await apiClient.get<string[]>('/finance/assets/categories')).data,
+  options: async () => (await apiClient.get<AssetOptions>('/finance/assets/options')).data,
   list: async (params: object) => (await apiClient.get<AssetList>('/finance/assets', { params })).data,
+  get: async (id: string) => (await apiClient.get<AssetDetail>(`/finance/assets/${id}`)).data,
   create: async (body: object) => (await apiClient.post('/finance/assets', body)).data,
   update: async (id: string, body: object) => (await apiClient.put(`/finance/assets/${id}`, body)).data,
-  dispose: async (id: string, reason: string) => (await apiClient.post(`/finance/assets/${id}/dispose`, { reason })).data,
+  transfer: async (id: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/transfer`, body)).data,
+  setStatus: async (id: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/status`, body)).data,
+  openMaintenance: async (id: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/maintenance`, body)).data,
+  closeMaintenance: async (mid: string, body: object) => (await apiClient.post<AssetDetail>(`/finance/asset-maintenance/${mid}/close`, body)).data,
+  dispose: async (id: string, reason: string) => (await apiClient.post<AssetDetail>(`/finance/assets/${id}/dispose`, { reason })).data,
 };
 
 export interface SupplierRow { id: string; code: string; name: string; category: string; contactName: string | null; phone: string | null; email: string | null; address: string | null; taxNo: string | null; note: string | null; isActive: boolean; partyId: string; owed: number; rating: number | null; ratingCount: number }

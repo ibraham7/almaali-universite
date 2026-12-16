@@ -2331,6 +2331,7 @@ model PayrollLine {
 enum AssetStatus {
   IN_USE
   MAINTENANCE
+  OUT_OF_SERVICE
   DISPOSED
 }
 
@@ -2341,6 +2342,10 @@ model Asset {
   name            String
   category        String
   location        String?
+  collegeId     String?
+  departmentId  String?
+  building      String?
+  supplierId    String?
   custodian       String?
   serialNo        String?
   quantity        Int         @default(1)
@@ -2357,6 +2362,43 @@ model Asset {
 
   @@index([category])
   @@index([status])
+  @@index([collegeId])
+
+  events      AssetEvent[]
+  maintenance AssetMaintenance[]
+}
+
+// سجل حياة الأصل: نقل، تغيير حالة، صيانة، استبعاد.
+model AssetEvent {
+  id        String   @id @default(uuid())
+  assetId   String
+  kind      String
+  fromLabel String?
+  toLabel   String?
+  note      String?
+  byName    String?
+  createdAt DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+}
+
+model AssetMaintenance {
+  id          String    @id @default(uuid())
+  assetId     String
+  kind        String
+  description String
+  vendor      String?
+  cost        Decimal?  @db.Decimal(14, 2)
+  openedAt    DateTime
+  closedAt    DateTime?
+  result      String?
+  byName      String?
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
 }
 
 enum ContractStatus {
