@@ -221,3 +221,13 @@ export const custodyApi = {
   settle: async (id: string, body: object) => (await apiClient.post<{ ok: boolean; notes: string[] }>(`/finance/custody/${id}/settle`, body)).data,
   cancel: async (id: string, note: string) => (await apiClient.post(`/finance/custody/${id}/cancel`, { note })).data,
 };
+
+export interface FinanceDashboard {
+  kpis: { due: number; totalIn: number; totalOut: number; pending: number };
+  cashbox: { opening: number; inflow: number; outflow: number; current: number };
+  months: Array<{ month: string; inflow: number; outflow: number }>; monthsTotalIn: number; collectionPct: number;
+  byCollege: Array<{ id: string; name: string; amount: number }>;
+  latest: Array<{ id: string; number: string; date: string; type: string; kind: string; statement: string; party: string; amount: number; status: string }>;
+  urgent: Array<{ key: string; label: string; count: number; tab: number }>;
+}
+export const financeDashboardApi = { overview: async () => (await apiClient.get<FinanceDashboard>('/finance/dashboard')).data };

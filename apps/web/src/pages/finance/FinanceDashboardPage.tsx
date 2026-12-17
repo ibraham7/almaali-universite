@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'react';
+import { Alert, Box, Button, Chip, CircularProgress, Typography } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
+import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
+import PendingActionsRoundedIcon from '@mui/icons-material/PendingActionsRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
+import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded';
+import InventoryRoundedIcon from '@mui/icons-material/InventoryRounded';
+import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
+import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
+import { PageHeader, Panel, PanelEmpty, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
+import { TONES, universityColors } from '../../theme/theme';
+import { financeDashboardApi, type FinanceDashboard } from '../../api/finance';
+import { accessError } from '../../api/access';
+
+const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const monthName = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1] ?? m;
+const PIE = [TONES.blue.main, TONES.green.main, TONES.gold.main, TONES.navy.main, TONES.red.main, '#7B8FA3'];
+const SHORTCUTS = [
+  { label: 'إيصال قبض / أمر صرف', tab: 6, icon: <ReceiptLongRoundedIcon />, tone: 'green' as const },
+  { label: 'أوامر الصرف', tab: 9, icon: <PaymentsRoundedIcon />, tone: 'gold' as const },
+  { label: 'حسابات الطلاب', tab: 3, icon: <PeopleAltRoundedIcon />, tone: 'blue' as const },
+  { label: 'الموازنات', tab: 10, icon: <SavingsRoundedIcon />, tone: 'navy' as const },
+  { label: 'الأصول', tab: 12, icon: <InventoryRoundedIcon />, tone: 'gold' as const },
+  { label: 'التقارير', tab: 5, icon: <AssessmentRoundedIcon />, tone: 'blue' as const },
+];
+
+function Bars({ months }: { months: FinanceDashboard['months'] }) {
+  const max = Math.max(1, ...months.flatMap((m) => [m.inflow, m.outflow]));
+  return (
+    <Box>
+      <Box sx={{ display: 'flex', gap: 2, mb: 1, fontSize: 12, color: universityColors.textSecondary }}>
+        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6 }}><Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: TONES.green.main }} />المقبوضات</Box>
+        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6 }}><Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: TONES.red.main }} />المدفوعات</Box>
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${months.length}, 1fr)`, gap: 1, alignItems: 'end', height: 170, borderBottom: `1px solid ${universityColors.border}` }}>
+        {months.map((m) => (
+          <Box key={m.month} title={`${monthName(m.month)}: مقبوض ${fmt(m.inflow)} — مدفوع ${fmt(m.outflow)}`} sx={{ display: 'flex', alignItems: 'end', justifyContent: 'center', gap: 0.5, height: '100%' }}>
+            <Box sx={{ width: '38%', maxWidth: 22, height: `${(m.inflow / max) * 100}%`, minHeight: m.inflow ? 3 : 0, bgcolor: TONES.green.main, borderRadius: '4px 4px 0 0' }} />
+            <Box sx={{ width: '38%', maxWidth: 22, height: `${(m.outflow / max) * 100}%`, minHeight: m.outflow ? 3 : 0, bgcolor: TONES.red.main, borderRadius: '4px 4px 0 0' }} />
+          </Box>
+        ))}
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${months.length}, 1fr)`, gap: 1, mt: 0.8 }}>
+        {months.map((m) => <Typography key={m.month} sx={{ fontSize: 11.5, textAlign: 'center', color: universityColors.textSecondary }}>{monthName(m.month)}</Typography>)}
+      </Box>
+    </Box>
+  );
+}
+
+function Donut({ rows }: { rows: FinanceDashboard['byCollege'] }) {
+  const total = rows.reduce((a, r) => a + r.amount, 0);
+  if (!total) return <PanelEmpty text="لا توجد دفعات طلاب مسجلة بعد." />;
+  const R = 52; const C = 2 * Math.PI * R;
+  const offsets = rows.map((_, i) => rows.slice(0, i).reduce((a, r) => a + (r.amount / total) * C, 0));
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: 'wrap', justifyContent: 'center' }}>
+      <Box component="svg" viewBox="0 0 140 140" sx={{ width: 150, height: 150, flexShrink: 0 }} role="img" aria-label="توزيع الإيرادات حسب الكلية">
+        <g transform="rotate(-90 70 70)">
+          {rows.map((r, i) => { const len = (r.amount / total) * C; return <circle key={r.id} cx="70" cy="70" r={R} fill="none" stroke={PIE[i % PIE.length]} strokeWidth="22" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offsets[i]} />; })}
+        </g>
+        <text x="70" y="68" textAnchor="middle" fontSize="11" fill={universityColors.textSecondary}>الإجمالي</text>
+        <text x="70" y="86" textAnchor="middle" fontSize="13" fontWeight="700" fill={universityColors.navy}>{fmt(total)}</text>
+      </Box>
+      <Box sx={{ display: 'grid', gap: 0.8, minWidth: 160 }}>
+        {rows.map((r, i) => (
+          <Box key={r.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 13 }}>
+            <Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: PIE[i % PIE.length], flexShrink: 0 }} />
+            <Box sx={{ flex: 1 }}>{r.name}</Box>
+            <Box sx={{ fontWeight: 700 }} dir="ltr">{Math.round((r.amount / total) * 100)}%</Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+export default function FinanceDashboardPage() {
+  const navigate = useNavigate();
+  const [d, setD] = useState<FinanceDashboard | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { financeDashboardApi.overview().then(setD).catch((e) => setErr(accessError(e))); }, []);
+  const go = (tab: number) => navigate(`/finance?tab=${tab}`);
+
+  return (
+    <Box>
+      <PageHeader icon={<AccountBalanceWalletRoundedIcon />} tone="gold">
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>لوحة الشؤون المالية</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: 14 }}>نظرة سريعة على الصندوق والمقبوضات والمدفوعات والطلبات التي تنتظر إجراءً.</Typography>
+        </Box>
+        <Button variant="outlined" onClick={() => navigate('/finance')}>الدفعات المالية</Button>
+      </PageHeader>
+      {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
+      {!d && !err && <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box>}
+      {d && (
+        <>
+          <StatRow>
+            <StatTile label="المستحقات على الطلاب" value={fmt(d.kpis.due)} icon={<AccountBalanceWalletRoundedIcon />} tone="gold" hint="المتبقي بعد الدفعات والتسويات" onClick={() => go(3)} />
+            <StatTile label="إجمالي المقبوضات" value={fmt(d.kpis.totalIn)} icon={<TrendingUpRoundedIcon />} tone="green" hint="دفعات الطلاب + إيصالات القبض" onClick={() => go(5)} />
+            <StatTile label="إجمالي المدفوعات" value={fmt(d.kpis.totalOut)} icon={<TrendingDownRoundedIcon />} tone="red" hint="سندات الصرف والسلف" onClick={() => go(6)} />
+            <StatTile label="طلبات بانتظار الإجراء" value={String(d.kpis.pending)} icon={<PendingActionsRoundedIcon />} tone="blue" hint="أوامر صرف ومصروفات" onClick={() => go(9)} />
+          </StatRow>
+
+          <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: '1fr', lg: '1fr 2fr' }, mb: 2 }}>
+            <Panel title="الصندوق المالي اليوم" icon={<SavingsRoundedIcon />}>
+              <Box sx={{ display: 'grid', gap: 1.2 }}>
+                {[
+                  ['الرصيد الافتتاحي', d.cashbox.opening, universityColors.text],
+                  ['مقبوضات اليوم', d.cashbox.inflow, TONES.green.main],
+                  ['مدفوعات اليوم', d.cashbox.outflow, TONES.red.main],
+                ].map(([l, v, c]) => (
+                  <Box key={String(l)} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.8, borderBottom: `1px dashed ${universityColors.border}` }}>
+                    <Typography sx={{ fontSize: 13.5 }}>{l}</Typography>
+                    <Typography sx={{ fontWeight: 700, color: String(c) }} dir="ltr">{fmt(Number(v))}</Typography>
+                  </Box>
+                ))}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', p: 1.4, borderRadius: '12px', bgcolor: TONES.navy.soft }}>
+                  <Typography sx={{ fontWeight: 700 }}>الرصيد الحالي</Typography>
+                  <Typography sx={{ fontWeight: 800, color: universityColors.navy }} dir="ltr">{fmt(d.cashbox.current)}</Typography>
+                </Box>
+              </Box>
+            </Panel>
+            <Panel title="الحالة المالية — آخر 6 أشهر" icon={<AssessmentRoundedIcon />}>
+              <Bars months={d.months} />
+              <Typography sx={{ mt: 1.5, fontSize: 12.5, color: universityColors.textSecondary }}>نسبة التحصيل من إجمالي المستحق: <b>{d.collectionPct}%</b></Typography>
+            </Panel>
+          </Box>
+
+          <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, mb: 2 }}>
+            <Panel title="دفعات الطلاب حسب الكلية" icon={<PeopleAltRoundedIcon />}><Donut rows={d.byCollege} /></Panel>
+            <Panel title="الطلبات والإجراءات العاجلة" icon={<PendingActionsRoundedIcon />}>
+              {d.urgent.length === 0 ? <PanelEmpty text="لا توجد طلبات معلّقة الآن." /> : (
+                <Box sx={{ display: 'grid', gap: 1 }}>
+                  {d.urgent.map((u) => (
+                    <Box key={u.key} onClick={() => go(u.tab)} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, p: 1.2, borderRadius: '12px', border: `1px solid ${universityColors.border}`, cursor: 'pointer', '&:hover': { bgcolor: TONES.blue.soft } }}>
+                      <Chip size="small" label={u.count} sx={{ fontWeight: 700, bgcolor: TONES.red.soft, color: TONES.red.main }} />
+                      <Typography sx={{ flex: 1, fontSize: 13.5 }}>{u.label}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </Panel>
+          </Box>
+
+          <Panel title="آخر العمليات المالية" icon={<ReceiptLongRoundedIcon />}>
+            {d.latest.length === 0 ? <PanelEmpty text="لا توجد سندات بعد." /> : (
+              <Box sx={{ overflowX: 'auto' }}>
+                <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, '& th, & td': { textAlign: 'start', py: 1, px: 1, borderBottom: `1px solid ${universityColors.border}`, whiteSpace: 'nowrap' }, '& th': { color: universityColors.textSecondary, fontWeight: 600 } }}>
+                  <thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+                  <tbody>
+                    {d.latest.map((r) => (
+                      <tr key={r.id}>
+                        <td dir="ltr" style={{ textAlign: 'right' }}>{r.date.slice(0, 10)}</td><td>{r.type}</td>
+                        <td style={{ whiteSpace: 'normal', minWidth: 160 }}>{r.statement}</td>
+                        <td dir="ltr" style={{ textAlign: 'right', fontWeight: 700 }}>{fmt(r.amount)}</td>
+                        <td><Chip size="small" label={r.status === 'ACTIVE' ? 'نافذ' : 'ملغى'} color={r.status === 'ACTIVE' ? 'success' : 'default'} variant="outlined" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Box>
+              </Box>
+            )}
+          </Panel>
+
+          <Box sx={{ mt: 2 }}>
+            <Panel title="الوصول السريع" icon={<AssessmentRoundedIcon />}>
+              <Box sx={{ display: 'grid', gap: 1.2, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(6, 1fr)' } }}>
+                {SHORTCUTS.map((s) => (
+                  <Box key={s.label} onClick={() => go(s.tab)} sx={{ textAlign: 'center', p: 1.5, borderRadius: '14px', cursor: 'pointer', bgcolor: TONES[s.tone].soft, border: `1px solid ${TONES[s.tone].line}`, color: TONES[s.tone].main, '&:hover': { filter: 'brightness(.97)' } }}>
+                    {s.icon}<Typography sx={{ fontSize: 12.5, fontWeight: 600, mt: 0.5 }}>{s.label}</Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Panel>
+          </Box>
+        </>
+      )}
+    </Box>
+  );
+}

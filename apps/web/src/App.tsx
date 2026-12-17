@@ -40,6 +40,7 @@ const StudentRegistrationPage = lazy(() => import('./pages/student/StudentRegist
 const WeeklyTimetablePage = lazy(() => import('./pages/timetable/WeeklyTimetablePage'));
 const SchedulingPage = lazy(() => import('./pages/scheduling/SchedulingPage'));
 const FinancePage = lazy(() => import('./pages/finance/FinancePage'));
+const FinanceDashboardPage = lazy(() => import('./pages/finance/FinanceDashboardPage'));
 const StudentFormsPage = lazy(() => import('./pages/requests/StudentRequestsPage'));
 const RequestsQueuePage = lazy(() => import('./pages/requests/RequestsQueuePage'));
 const MyHrRequestsPage = lazy(() => import('./pages/hr/MyHrRequestsPage'));
@@ -168,6 +169,7 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/finance" element={<FinancePage />} />
+            <Route path="/finance/dashboard" element={<FinanceDashboardPage />} />
             <Route path="/student-requests" element={<RequestsQueuePage />} />
           </Route>
         </Route>

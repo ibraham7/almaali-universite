@@ -6,6 +6,7 @@ import { FinanceService, type RecordBody } from './finance.service.js';
 import { FinanceAccountService } from './finance-account.service.js';
 import { FinanceAssetService, type AssetBody } from './finance-asset.service.js';
 import { FinanceBudgetService } from './finance-budget.service.js';
+import { FinanceDashboardService } from './finance-dashboard.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
 import type { InstallmentDef } from './finance-calc.js';
@@ -16,7 +17,10 @@ interface AuthRequest { user: { id: string; role: string } }
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService, private readonly assets: FinanceAssetService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService, private readonly assets: FinanceAssetService, private readonly dashboard: FinanceDashboardService) {}
+
+  @Get('dashboard') @RequirePermission('finance.vouchers.view', 'finance.reports.view', 'finance.payments.view', 'finance.expenses.view', 'finance.budget.view')
+  dashboardOverview() { return this.dashboard.overview(); }
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
