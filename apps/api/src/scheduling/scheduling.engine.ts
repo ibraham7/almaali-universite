@@ -34,6 +34,20 @@ function span(ix: Index, slotId: string, d: number): Slot[] | null {
   return out;
 }
 
+// تداخل زمني حقيقي: نفس الفترة، أو فترتان مختلفتان في اليوم نفسه تتقاطع ساعاتهما (مثل 13:00–14:30 و13:30–15:00).
+const mins = (t?: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t?.trim() ?? ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+export function slotsClash(a: Slot, b: Slot): boolean {
+  if (a.id === b.id) return true;
+  if (a.dayKey !== b.dayKey) return false;
+  const as = mins(a.start), ae = mins(a.end), bs = mins(b.start), be = mins(b.end);
+  return as !== null && ae !== null && bs !== null && be !== null && as < be && bs < ae;
+}
+const firstClash = (x: Slot[], y: Slot[]) => { for (const s of x) for (const t of y) if (slotsClash(s, t)) return s; return undefined; };
+
+// رمز الشعبة «كلية|سنة|مسار» يُعرض «كلية سنة 2 مسار»، أما معرّفات الطلاب (في الامتحانات) فتُعرض كعدد.
+const audText = (sa: string[]) => (sa.every((x) => x.includes('|'))
+  ? `${sa.slice(0, 3).map((x) => { const [g, y, t] = x.split('|'); return [g, y ? `سنة ${y}` : '', t].filter(Boolean).join(' '); }).join('، ')}${sa.length > 3 ? '…' : ''}`
+  : `${sa.length} طالب مشترك`);
 const inter = (a: string[], b: string[]) => a.some((x) => b.includes(x));
 const common = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
 const aud = (ix: Index, ev: SchedEvent) => ix.atoms.get(ev.id) ?? ev.audience;
@@ -58,11 +72,14 @@ export function checkHard(p: Problem, placements: Placement[]): Violation[] {
   for (let i = 0; i < placed.length; i += 1) for (let j = i + 1; j < placed.length; j += 1) {
     const a = placed[i], b = placed[j];
     if (!a.ev || !b.ev || !a.span || !b.span) continue;
-    const cs = a.span.find((s) => b.span!.some((t) => t.id === s.id));
+    const cs = firstClash(a.span, b.span);
     if (!cs) continue;
-    const when = ` — ${cs.dayKey}${cs.label ? ` ${cs.label}` : cs.start ? ` ${cs.start}–${cs.end ?? ''}` : ''}`;
+    const ct = firstClash(b.span, a.span)!;
+    const tm = (x: Slot) => (x.start && x.end ? `${x.start}–${x.end}` : x.label ?? '');
+    // فترتان مختلفتان متداخلتان: نذكر وقت كل منهما ليتضح سبب التعارض.
+    const when = cs.id === ct.id ? ` — ${cs.dayKey}${cs.label ? ` ${cs.label}` : cs.start ? ` ${cs.start}–${cs.end ?? ''}` : ''}` : ` — ${cs.dayKey}: ${tm(cs)} يتداخل مع ${tm(ct)}`;
     const sa = common(aud(ix, a.ev), aud(ix, b.ev));
-    if (sa.length) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], shared: sa, message: `تعارض طلاب (${sa.slice(0, 3).join('، ')}${sa.length > 3 ? '…' : ''}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
+    if (sa.length) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], shared: sa, message: `تعارض طلاب (${audText(sa)}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
     const st = common(a.ev.teachers ?? [], b.ev.teachers ?? []);
     if (st.length) v.push({ kind: 'TEACHER', eventIds: [a.ev.id, b.ev.id], shared: st, message: `تعارض محاضر (${st.join('، ')}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
     if (inter(a.pl.roomIds, b.pl.roomIds)) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], shared: common(a.pl.roomIds, b.pl.roomIds), message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}»${when} (${a.pl.roomIds.filter((r) => b.pl.roomIds.includes(r)).map((r) => ix.rooms.get(r)?.name ?? r).join('، ')}).` });
@@ -90,11 +107,27 @@ export function checkHard(p: Problem, placements: Placement[]): Violation[] {
 }
 
 // ------------------------------------------------------------------ تقييم الجودة (الجزء الناعم)
+// الفراغات: عدد الفترات التي كانت تتسع كاملة في الوقت الفارغ بين محاضرات الجمهور في اليوم (بالساعات الفعلية إن وُجدت، وإلا بترتيب الفترات).
+function idleSlots(daySlots: Slot[], used: Slot[]): number {
+  const timed = (x: Slot) => mins(x.start) !== null && mins(x.end) !== null;
+  if (!used.length) return 0;
+  if (!used.every(timed) || !daySlots.every(timed)) { const o = [...new Set(used.map((x) => x.order))].sort((a, b) => a - b); return o[o.length - 1] - o[0] + 1 - o.length; }
+  const iv = used.map((x) => [mins(x.start)!, mins(x.end)!] as [number, number]).sort((a, b) => a[0] - b[0]);
+  const merged: Array<[number, number]> = [];
+  for (const [a, b] of iv) { const last = merged[merged.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else merged.push([a, b]); }
+  let n = 0;
+  for (let i = 1; i < merged.length; i += 1) {
+    const from = merged[i - 1][1], to = merged[i][0];
+    let cursor = from;
+    for (const x of [...daySlots].sort((a, b) => mins(a.end)! - mins(b.end)!)) if (mins(x.start)! >= cursor && mins(x.end)! <= to) { n += 1; cursor = mins(x.end)!; }
+  }
+  return n;
+}
 function soft(p: Problem, placements: Placement[]) {
   const ix = index(p);
   const wt = w(p);
   let gaps = 0, roomWaste = 0, spreadPenalty = 0;
-  const audDay = new Map<string, Map<string, number[]>>();
+  const audDay = new Map<string, Map<string, Slot[]>>();
   const teacherDay = new Map<string, Map<string, number>>();
   const dayLoad = new Map<string, number>([...ix.byDay.keys()].map((d) => [d, 0]));
   for (const pl of placements) {
@@ -102,12 +135,12 @@ function soft(p: Problem, placements: Placement[]) {
     const sp = span(ix, pl.slotId, dur(ev)); if (!sp) continue;
     const day = sp[0].dayKey;
     dayLoad.set(day, (dayLoad.get(day) ?? 0) + 1);
-    for (const a of aud(ix, ev)) { const m = audDay.get(a) ?? new Map(); m.set(day, [...(m.get(day) ?? []), ...sp.map((s) => s.order)]); audDay.set(a, m); }
+    for (const a of aud(ix, ev)) { const m = audDay.get(a) ?? new Map(); m.set(day, [...(m.get(day) ?? []), ...sp]); audDay.set(a, m); }
     for (const t of ev.teachers ?? []) { const m = teacherDay.get(t) ?? new Map(); m.set(day, (m.get(day) ?? 0) + 1); teacherDay.set(t, m); }
     const cap = pl.roomIds.reduce((a, id) => a + (ix.rooms.get(id)?.capacity ?? 0), 0);
     roomWaste += Math.max(0, cap - ev.size) / Math.max(1, cap);
   }
-  for (const m of audDay.values()) for (const orders of m.values()) { const o = [...new Set(orders)].sort((a, b) => a - b); gaps += o[o.length - 1] - o[0] + 1 - o.length; }
+  for (const m of audDay.values()) for (const [day, used] of m) gaps += idleSlots(ix.byDay.get(day) ?? [], used);
   if (p.rules?.dayOrder || p.rules?.minDaysBetweenAudience) {
     for (const m of audDay.values()) { const ranks = [...m.keys()].map((d) => ix.dayRank.get(d) ?? 0).sort((a, b) => a - b); for (let i = 1; i < ranks.length; i += 1) spreadPenalty += 1 / Math.max(1, ranks[i] - ranks[i - 1]); }
   }
@@ -189,7 +222,7 @@ function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: stri
   for (const pl of st.used.values()) {
     const o = ix.events.get(pl.eventId); if (!o || o.id === ev.id) continue;
     const os = span(ix, pl.slotId, dur(o)); if (!os) continue;
-    const shares = os.some((s) => sp.some((t) => t.id === s.id));
+    const shares = !!firstClash(os, sp);
     const sa = inter(myAud, aud(ix, o));
     if (shares && (sa || inter(ev.teachers ?? [], o.teachers ?? []) || inter(roomIds, pl.roomIds))) return false;
     if (!sa) continue;
@@ -216,9 +249,8 @@ function roomChoices(p: Problem, ev: SchedEvent, ix: Index, busy: Set<string>): 
 }
 
 function busyRooms(ix: Index, st: State, slots: Slot[]): Set<string> {
-  const ids = new Set(slots.map((s) => s.id));
   const busy = new Set<string>();
-  for (const pl of st.used.values()) { const ev = ix.events.get(pl.eventId)!; const sp = span(ix, pl.slotId, dur(ev)); if (sp?.some((s) => ids.has(s.id))) pl.roomIds.forEach((r) => busy.add(r)); }
+  for (const pl of st.used.values()) { const ev = ix.events.get(pl.eventId)!; const sp = span(ix, pl.slotId, dur(ev)); if (sp && firstClash(sp, slots)) pl.roomIds.forEach((r) => busy.add(r)); }
   return busy;
 }
 

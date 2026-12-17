@@ -85,13 +85,13 @@ export default function SettingsTab() {
                   <TableCell>{t.availableDays.length ? t.availableDays.join('، ') : 'كل الأيام'}</TableCell>
                   <TableCell>{t.preferredDays.join('، ') || '—'}</TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
-                    {t.availableTimes.length > 0 && <div>متاح: {t.availableTimes.map((r) => `${r.day ?? 'كل الأيام'} ${r.from}–${r.to}`).join('، ')}</div>}
-                    {t.preferredTimes.length > 0 && <div>مفضّل: {t.preferredTimes.map((r) => `${r.day ?? 'كل الأيام'} ${r.from}–${r.to}`).join('، ')}</div>}
-                    {t.blockedTimes.length > 0 && <div>لا يستطيع: {t.blockedTimes.map((r) => `${r.day ?? 'كل الأيام'} ${r.from}–${r.to}`).join('، ')}</div>}
+                    {t.availableTimes.length > 0 && <div>متاح: {t.availableTimes.map((r, i) => <span key={i}>{i ? '، ' : ''}{r.day ?? 'كل الأيام'} <bdi dir="ltr">{r.from}–{r.to}</bdi></span>)}</div>}
+                    {t.preferredTimes.length > 0 && <div>مفضّل: {t.preferredTimes.map((r, i) => <span key={i}>{i ? '، ' : ''}{r.day ?? 'كل الأيام'} <bdi dir="ltr">{r.from}–{r.to}</bdi></span>)}</div>}
+                    {t.blockedTimes.length > 0 && <div>لا يستطيع: {t.blockedTimes.map((r, i) => <span key={i}>{i ? '، ' : ''}{r.day ?? 'كل الأيام'} <bdi dir="ltr">{r.from}–{r.to}</bdi></span>)}</div>}
                   </TableCell>
                   <TableCell>
                     <Button size="small" onClick={() => setEdit({ teacherName: t.teacherName, teacherKey: t.teacherKey, availableDays: t.availableDays, preferredDays: t.preferredDays, availableTimes: t.availableTimes, preferredTimes: t.preferredTimes, blockedTimes: t.blockedTimes, note: t.note ?? '' })}>تعديل</Button>
-                    <Button size="small" color="error" onClick={() => void schedulingApi.removeAvailability(t.id).then(reload)}>حذف</Button>
+                    <Button size="small" color="error" onClick={() => { if (window.confirm(`حذف قيود المحاضر «${t.teacherName}»؟`)) void schedulingApi.removeAvailability(t.id).then(() => { setOk('حُذف.'); reload(); }).catch((e) => setMsg(accessError(e))); }}>حذف</Button>
                   </TableCell>
                 </TableRow>
               ))}

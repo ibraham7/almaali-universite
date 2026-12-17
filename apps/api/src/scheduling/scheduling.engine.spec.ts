@@ -160,3 +160,49 @@ describe('scheduling engine - work hours, shared lectures, preferences', () => {
     expect(r.report.criteria!.some((c) => c.group === 'MANDATORY')).toBe(true);
   });
 });
+
+describe('scheduling engine - real clock-time overlap', () => {
+  // شبكة فيها فترات متداخلة الساعات (كما في ملفات الجامعة): 13:00–14:30 و13:30–15:00 فترتان مختلفتان لكنهما متقاطعتان.
+  const grid = [
+    { id: 'sat|08:00-09:30', dayKey: 'sat', order: 0, start: '08:00', end: '09:30' },
+    { id: 'sat|09:30-11:00', dayKey: 'sat', order: 1, start: '09:30', end: '11:00' },
+    { id: 'sat|11:00-12:30', dayKey: 'sat', order: 2, start: '11:00', end: '12:30' },
+    { id: 'sat|13:00-14:30', dayKey: 'sat', order: 3, start: '13:00', end: '14:30' },
+    { id: 'sat|13:30-15:00', dayKey: 'sat', order: 4, start: '13:30', end: '15:00' },
+    { id: 'sun|13:30-15:00', dayKey: 'sun', order: 4, start: '13:30', end: '15:00' },
+  ];
+  const base = (events: Problem['events']): Problem => ({ slots: grid, rooms: [{ id: 'R1', capacity: 60 }, { id: 'R2', capacity: 60 }], events });
+
+  it('flags same room in overlapping (different) slots', () => {
+    const p = base([ev('a', ['G1'], ['T1']), ev('b', ['G2'], ['T2'])]);
+    const v = checkHard(p, [{ eventId: 'a', slotId: 'sat|13:00-14:30', roomIds: ['R1'] }, { eventId: 'b', slotId: 'sat|13:30-15:00', roomIds: ['R1'] }]);
+    expect(v.map((x) => x.kind)).toEqual(['ROOM']);
+  });
+  it('flags same teacher in overlapping slots, but not back-to-back or other day', () => {
+    const p = base([ev('a', ['G1'], ['T1']), ev('b', ['G2'], ['T1']), ev('c', ['G3'], ['T1']), ev('d', ['G4'], ['T1'])]);
+    const v = checkHard(p, [
+      { eventId: 'a', slotId: 'sat|13:00-14:30', roomIds: ['R1'] },
+      { eventId: 'b', slotId: 'sat|13:30-15:00', roomIds: ['R2'] },
+      { eventId: 'c', slotId: 'sat|11:00-12:30', roomIds: ['R1'] },
+      { eventId: 'd', slotId: 'sun|13:30-15:00', roomIds: ['R1'] },
+    ]);
+    expect(v.map((x) => `${x.kind}:${x.eventIds.join('+')}`)).toEqual(['TEACHER:a+b']);
+  });
+  it('different times, same room/teacher = no conflict', () => {
+    const p = base([ev('a', ['G1'], ['T1']), ev('b', ['G1'], ['T1'])]);
+    expect(checkHard(p, [{ eventId: 'a', slotId: 'sat|08:00-09:30', roomIds: ['R1'] }, { eventId: 'b', slotId: 'sat|09:30-11:00', roomIds: ['R1'] }])).toEqual([]);
+  });
+  it('solver never produces overlapping-time clashes', () => {
+    const events = Array.from({ length: 8 }, (_, i) => ev(`e${i}`, [`G${i % 2}`], [`T${i % 3}`]));
+    const p = base(events);
+    const r = solve(p, { seed: 4 });
+    expect(checkHard(p, r.placements)).toEqual([]);
+  });
+  it('gaps are counted in real time, not slot positions', () => {
+    const p = base([ev('a', ['G1'], ['T1']), ev('b', ['G1'], ['T2'])]);
+    // 08:00–09:30 ثم 09:30–11:00: متتاليتان بلا فراغ
+    expect(analyze(p, [{ eventId: 'a', slotId: 'sat|08:00-09:30', roomIds: ['R1'] }, { eventId: 'b', slotId: 'sat|09:30-11:00', roomIds: ['R1'] }]).metrics.gaps).toBe(0);
+    // 08:00–09:30 ثم 13:00–14:30: يتسع بينهما فترتان (09:30–11:00 و11:00–12:30)
+    expect(analyze(p, [{ eventId: 'a', slotId: 'sat|08:00-09:30', roomIds: ['R1'] }, { eventId: 'b', slotId: 'sat|13:00-14:30', roomIds: ['R1'] }]).metrics.gaps).toBe(2);
+  });
+});

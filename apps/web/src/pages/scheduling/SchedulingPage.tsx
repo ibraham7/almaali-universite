@@ -5,7 +5,7 @@ import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded
 import { Card as Panel } from '@mui/material';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
-import { schedulingApi, type Placement, type Problem, type RoomRow, type SavedScenario } from '../../api/scheduling';
+import { schedulingApi, type Placement, type Problem, type Report, type RoomRow, type SavedScenario } from '../../api/scheduling';
 import SchedulingWorkbench from './SchedulingWorkbench';
 import SettingsTab from './SettingsTab';
 
@@ -17,13 +17,17 @@ function useWorkbench(kind: 'LECTURES' | 'EXAMS') {
   const [saved, setSaved] = useState<SavedScenario[]>([]);
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   const [name, setName] = useState('');
+  // كل تحميل جديد للمسألة يبدأ مساحة عمل نظيفة (بلا تقرير/سيناريوهات/تثبيت من المسألة السابقة).
+  const [loadKey, setLoadKey] = useState(0);
+  const [initialReport, setInitialReport] = useState<Report | null>(null);
+  const reset = (r: Report | null) => { setInitialReport(r); setLoadKey((k) => k + 1); };
   const reloadSaved = useCallback(() => { schedulingApi.list(kind).then(setSaved).catch(() => setSaved([])); }, [kind]);
   useEffect(() => { reloadSaved(); }, [reloadSaved]);
-  return { problem, setProblem, placements, setPlacements, saved, reloadSaved, scenarioId, setScenarioId, name, setName };
+  return { wb: { problem, setProblem, placements, setPlacements, saved, reloadSaved, scenarioId, setScenarioId, name, setName, initialReport }, loadKey, reset };
 }
 
 function Lectures() {
-  const wb = useWorkbench('LECTURES');
+  const { wb, loadKey, reset } = useWorkbench('LECTURES');
   const [err, setErr] = useState('');
   const load = async (scratch: boolean) => {
     setErr('');
@@ -31,6 +35,7 @@ function Lectures() {
       const r = await schedulingApi.fromActive();
       wb.setProblem(r.problem); wb.setPlacements(scratch ? [] : r.current); wb.setScenarioId(null);
       wb.setName(scratch ? `برنامج جديد` : `${r.termLabel} (معدّل)`);
+      reset(scratch ? null : r.report);
     } catch (e) { setErr(accessError(e)); }
   };
   return (
@@ -43,7 +48,7 @@ function Lectures() {
           <Button variant="outlined" onClick={() => void load(true)}>من الصفر (نفس المحاضرات بلا توزيع)</Button>
         </Box>
       </Panel>
-      <Box sx={{ mt: 2 }}><SchedulingWorkbench kind="LECTURES" semesterId={null} {...wb} /></Box>
+      <Box sx={{ mt: 2 }}><SchedulingWorkbench key={loadKey} kind="LECTURES" semesterId={null} {...wb} /></Box>
     </Box>
   );
 }
@@ -51,7 +56,7 @@ function Lectures() {
 const addDays = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
 function Exams() {
-  const wb = useWorkbench('EXAMS');
+  const { wb, loadKey, reset } = useWorkbench('EXAMS');
   const [semesters, setSemesters] = useState<Array<{ id: string; nameAr: string; academicYear: { nameAr: string } }>>([]);
   const [semesterId, setSemesterId] = useState('');
   const [start, setStart] = useState('');
@@ -69,7 +74,7 @@ function Exams() {
       const dates: string[] = []; for (let i = 0; dates.length < days && i < 60; i += 1) { const d = addDays(start, i); if (new Date(`${d}T00:00:00Z`).getUTCDay() !== 5) dates.push(d); }
       const ps = periods.split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [a, b] = x.split('-'); return { start: a?.trim(), end: b?.trim() }; });
       const r = await schedulingApi.examsProblem({ semesterId, dates, periods: ps, title, minDaysBetween: minDays, maxPerDay });
-      wb.setProblem(r.problem); wb.setPlacements([]); wb.setScenarioId(null); wb.setName(`امتحانات ${title}`);
+      wb.setProblem(r.problem); wb.setPlacements([]); wb.setScenarioId(null); wb.setName(`امتحانات ${title}`); reset(r.report);
     } catch (e) { setErr(accessError(e)); }
   };
   return (
@@ -90,7 +95,7 @@ function Exams() {
           <Typography variant="caption" color="text.secondary" sx={{ width: '100%' }}>يُستثنى يوم الجمعة تلقائياً. القيود (الحد الأقصى باليوم، الفواصل) قابلة للتعديل وللتحويل إلى «مرن» بعد البناء.</Typography>
         </Box>
       </Panel>
-      <Box sx={{ mt: 2 }}><SchedulingWorkbench kind="EXAMS" semesterId={semesterId || null} {...wb} /></Box>
+      <Box sx={{ mt: 2 }}><SchedulingWorkbench key={loadKey} kind="EXAMS" semesterId={semesterId || null} {...wb} /></Box>
     </Box>
   );
 }
@@ -153,8 +158,9 @@ export default function SchedulingPage() {
         <Tab value="rooms" label="القاعات" />
         <Tab value="settings" label="أيام الدوام وتوافر المحاضرين" />
       </Tabs>
-      {tab === 'lectures' && <Lectures />}
-      {tab === 'exams' && <Exams />}
+      {/* تبقى مساحات العمل محمّلة عند التنقل بين التبويبات كي لا يضيع العمل غير المحفوظ. */}
+      <Box sx={{ display: tab === 'lectures' ? 'block' : 'none' }}><Lectures /></Box>
+      <Box sx={{ display: tab === 'exams' ? 'block' : 'none' }}><Exams /></Box>
       {tab === 'rooms' && <Rooms />}
       {tab === 'settings' && <SettingsTab />}
     </Box>
