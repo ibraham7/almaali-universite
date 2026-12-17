@@ -1,3 +1,4 @@
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -189,7 +190,8 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
 }
 
 export default function FinancePage() {
-  const [tab, setTab] = useState(0);
+  const [searchParams] = useSearchParams(); const navigate = useNavigate();
+  const [tab, setTab] = useState(() => { const t = Number(searchParams.get('tab')); return Number.isInteger(t) && t >= 0 && t <= 16 ? t : 0; });
   const [semesters, setSemesters] = useState<FinSemester[]>([]);
   const [err, setErr] = useState('');
   const reload = useCallback(() => { financeApi.semesters().then(setSemesters).catch((e) => setErr(accessError(e))); }, []);
@@ -201,6 +203,7 @@ export default function FinancePage() {
           <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>الدفعات المالية</Typography>
           <Typography color="text.secondary" sx={{ fontSize: 14 }}>خطة دفعات كل فصل وتسجيل السداد، وهي شرط تثبيت تسجيل الطالب.</Typography>
         </Box>
+        <Button variant="outlined" onClick={() => navigate('/finance/dashboard')}>لوحة الشؤون المالية</Button>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
       <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /><Tab label="أوامر الصرف (منح/مكافآت)" /><Tab label="الموازنة والتدفق" /><Tab label="الرواتب والضرائب والسلف" /><Tab label="سجل الموجودات (الأصول)" /><Tab label="الموردون" /><Tab label="العقود والاتفاقيات" /><Tab label="المصروفات" /><Tab label="العهد المالية" /></Tabs>

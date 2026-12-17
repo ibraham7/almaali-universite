@@ -11,10 +11,11 @@ import { FinanceContractService } from './finance-contract.service.js';
 import { FinanceAttachmentService } from './finance-attachment.service.js';
 import { FinanceBudgetGuardService } from './finance-budget-guard.service.js';
 import { FinanceAssetService } from './finance-asset.service.js';
+import { FinanceDashboardService } from './finance-dashboard.service.js';
 import { FinanceBudgetService } from './finance-budget.service.js';
 import { FinanceExpenseService } from './finance-expense.service.js';
 import { FinanceCustodyService } from './finance-custody.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 
-@Module({ imports: [PrismaModule, AccessControlModule], controllers: [FinanceController, FinanceProcurementController], providers: [FinanceService, FinanceAccountService, FinanceVoucherService, FinanceOrderService, FinanceBudgetService, FinanceAssetService, FinanceSupplierService, FinanceContractService, FinanceAttachmentService, FinanceBudgetGuardService, FinanceExpenseService, FinanceCustodyService], exports: [FinanceService, FinanceVoucherService] })
+@Module({ imports: [PrismaModule, AccessControlModule], controllers: [FinanceController, FinanceProcurementController], providers: [FinanceService, FinanceAccountService, FinanceVoucherService, FinanceOrderService, FinanceBudgetService, FinanceAssetService, FinanceSupplierService, FinanceContractService, FinanceAttachmentService, FinanceBudgetGuardService, FinanceExpenseService, FinanceCustodyService, FinanceDashboardService], exports: [FinanceService, FinanceVoucherService] })
 export class FinanceModule {}
