@@ -139,6 +139,8 @@ export default function UsersPage() {
     const [staffName, setStaffName] = useState('');
     const [staffUsername, setStaffUsername] = useState('');
     const [staffPassword, setStaffPassword] = useState('');
+    const [staffJobRoleId, setStaffJobRoleId] = useState('');
+    const [jobRoleOptions, setJobRoleOptions] = useState<Array<{ id: string; nameAr: string }>>([]);
     const [staffRole, setStaffRole] = useState<Exclude<RoleCode, 'STUDENT'>>('ADVISOR');
     const [signupAttempts, setSignupAttempts] = useState<{ failedCount: number; attempts: Array<{ id: string; succeeded: boolean; createdAt: string }> } | null>(null);
     const [scopeDialogOpen, setScopeDialogOpen] = useState(false);
@@ -453,23 +455,34 @@ export default function UsersPage() {
         }
     }
 
+    useEffect(() => {
+        if (!createStaffDialogOpen) return;
+        accessApi.roles({ status: 'active' }).then((rows) => setJobRoleOptions(rows.filter((r) => r.isActive).map((r) => ({ id: r.id, nameAr: r.nameAr })))).catch(() => setJobRoleOptions([]));
+    }, [createStaffDialogOpen]);
+
     async function submitStaffAccount(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         try {
             setSaving(true);
             setError('');
             setSuccess('');
-            await createStaffUser({
+            const created = await createStaffUser({
                 displayName: staffName.trim(),
                 username: staffUsername.trim(),
                 password: staffPassword,
                 roleCode: staffRole,
             });
+            let jobRoleNote = '';
+            if (staffJobRoleId) {
+                try { await accessApi.assign({ userId: created.id, jobRoleId: staffJobRoleId, scopeType: 'UNIVERSITY' }); }
+                catch { jobRoleNote = ' تعذّر إسناد الدور الوظيفي، أسنده من «إدارة الأدوار».'; }
+            }
+            setStaffJobRoleId('');
             setCreateStaffDialogOpen(false);
             setStaffName('');
             setStaffUsername('');
             setStaffPassword('');
-            setSuccess(`تم إنشاء حساب ${roleLabel(staffRole)} بنجاح. سلّم الموظف اسم الدخول وكلمة المرور التي أدخلتها مباشرة.`);
+            setSuccess(`تم إنشاء حساب ${roleLabel(staffRole)} بنجاح. سلّم الموظف اسم الدخول وكلمة المرور التي أدخلتها مباشرة.${jobRoleNote}`);
             await loadData();
         } catch (requestError) {
             setError(getErrorMessage(requestError));
@@ -632,6 +645,16 @@ export default function UsersPage() {
                                 <MenuItem value="ACADEMIC_AFFAIRS">الشؤون العلمية والأكاديمية</MenuItem>
                             </Select>
                         </FormControl>
+                        {jobRoleOptions.length > 0 && (
+                            <FormControl fullWidth>
+                                <InputLabel>الدور الوظيفي (اختياري)</InputLabel>
+                                <Select label="الدور الوظيفي (اختياري)" value={staffJobRoleId} onChange={(event) => setStaffJobRoleId(event.target.value)}>
+                                    <MenuItem value="">بدون</MenuItem>
+                                    {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
+                                </Select>
+                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>يُسند على مستوى الجامعة، ويمكن تعديله لاحقًا من «إدارة الأدوار».</Typography>
+                            </FormControl>
+                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions>
