@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
@@ -100,12 +100,14 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const pageRows = rows.slice(page * 20, page * 20 + 20);
 
   const adopt = (p: Placement[], r: Report) => { setPlacements(p); setReport(r); };
-  const analyzeNow = (p: Placement[]) => schedulingApi.analyze(problem, p).then((r) => setReport(r));
+  // أحدث طلب تحليل فقط هو الذي يُعرض: الردود القديمة (بعد تعديلات سريعة متتالية) تُهمل كي لا تظهر تعارضات لحالة سابقة.
+  const analyzeSeq = useRef(0);
+  const analyzeNow = (p: Placement[]) => { analyzeSeq.current += 1; const my = analyzeSeq.current; return schedulingApi.analyze(problem, p).then((r) => { if (my === analyzeSeq.current) setReport(r); }); };
 
   const setRules = (patch: Partial<Rules>) => {
     const next = { ...problem, rules: { ...problem.rules, ...patch } };
     setProblem(next);
-    if (placements.length) void schedulingApi.analyze(next, placements).then(setReport).catch((e) => setMsg(accessError(e)));
+    if (placements.length) { analyzeSeq.current += 1; const my = analyzeSeq.current; void schedulingApi.analyze(next, placements).then((r) => { if (my === analyzeSeq.current) setReport(r); }).catch((e) => setMsg(accessError(e))); }
   };
   const setMode = (kind: RelaxableKind, mode: ConstraintMode) => setRules({ modes: { ...problem.rules?.modes, [kind]: mode } });
   const dayKeys = useMemo(() => [...new Set(problem.slots.map((s) => s.dayKey))], [problem.slots]);
