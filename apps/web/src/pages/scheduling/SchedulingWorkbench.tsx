@@ -117,7 +117,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
     for (const e of problem.events) for (const part of ((e.meta as { parts?: Array<{ teacherNames?: string[]; teacherKeys?: string[] }> } | undefined)?.parts ?? [])) (part.teacherKeys ?? []).forEach((k, i) => { if (part.teacherNames?.[i] && !m.has(k)) m.set(k, part.teacherNames[i]); });
     return m;
   }, [problem.events]);
-  const pretty = (text: string) => { let out = text; for (const [k, n] of nameOfKey) if (k.length > 3) out = out.split(k).join(n); return out; };
+  const pretty = (text: string) => { let out = text.replace(/(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})/g, '\u2066$1–$2\u2069'); for (const [k, n] of nameOfKey) if (k.length > 3) out = out.split(k).join(n); return out; };
   const [teacher, setTeacher] = useState('');
   const toggleDay = (field: 'preferredDays' | 'unavailable', day: string) => {
     if (!teacher) return;
@@ -289,7 +289,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                       <TableCell>
                         <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>
                           <MenuItem value="" disabled>غير موزّع</MenuItem>
-                          {problem.slots.map((s) => <MenuItem key={s.id} value={s.id}>{slotName(s.id)}{s.dayKey && !s.label?.includes(s.dayKey) ? ` · ${s.dayKey}` : ''}</MenuItem>)}
+                          {problem.slots.map((s) => <MenuItem key={s.id} value={s.id}>{s.dayKey && !s.label?.includes(s.dayKey) ? `${s.dayKey} · ` : ''}<bdi dir="ltr">{slotName(s.id)}</bdi></MenuItem>)}
                         </Select>
                       </TableCell>
                       <TableCell>
