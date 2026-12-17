@@ -6,6 +6,7 @@ import { TONES, universityColors } from '../../theme/theme';
 import { ACCESS_ACTION_LABELS, accessApi, accessError, type AuditRow } from '../../api/access';
 import { fmtDateTime } from './accessFormat';
 import { formatAuditDetails } from './auditFormat';
+import { useCodeNames } from '../../api/codeNames';
 
 // سجل كامل لعمليات إدارة الأدوار والصلاحيات: ترقيم، وتصفية بالنوع والتاريخ، وبحث بالاسم أو نص التفاصيل.
 export default function AccessAuditDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -18,6 +19,7 @@ export default function AccessAuditDialog({ open, onClose }: { open: boolean; on
   const [to, setTo] = useState('');
   const [data, setData] = useState<{ key: string; total: number; rows: AuditRow[] } | null>(null);
   const [error, setError] = useState('');
+  const names = useCodeNames(open);
   const key = `${page}|${pageSize}|${action}|${q}|${from}|${to}`;
 
   // البحث النصي يُطبَّق بعد توقف الكتابة (تأخير قصير) لتخفيف الطلبات.
@@ -63,7 +65,7 @@ export default function AccessAuditDialog({ open, onClose }: { open: boolean; on
             </TableHead>
             <TableBody>
               {rows.map((l) => {
-                const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: l.action, tone: 'navy' as const };
+                const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: 'عملية أخرى', tone: 'navy' as const };
                 const t = TONES[meta.tone];
                 return (
                   <TableRow key={l.id} hover>
@@ -71,7 +73,7 @@ export default function AccessAuditDialog({ open, onClose }: { open: boolean; on
                     <TableCell><Chip size="small" label={meta.label} sx={{ bgcolor: t.soft, color: t.main, fontWeight: 700 }} /></TableCell>
                     <TableCell>{l.actor}</TableCell>
                     <TableCell>{l.target ?? '—'}</TableCell>
-                    <TableCell sx={{ fontSize: 12.5, maxWidth: 360, overflowWrap: 'anywhere' }}>{formatAuditDetails(l.details)}</TableCell>
+                    <TableCell sx={{ fontSize: 12.5, maxWidth: 360, overflowWrap: 'anywhere' }}>{formatAuditDetails(l.details, names)}</TableCell>
                   </TableRow>
                 );
               })}

@@ -1,5 +1,8 @@
+import { ACCESS_ACTION_LABELS } from '../../api/access';
+import { humanizeCode, type CodeNames } from '../../api/codeNames';
 // تعريب سجل العمليات لقارئ غير تقني: اسم العملية، العنصر المتأثر، ووصف مختصر من التفاصيل.
 const EXACT: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(ACCESS_ACTION_LABELS).map(([k, v]) => [k, v.label])),
   CREATE_REGISTRATION: 'إنشاء تسجيل', ADD_COURSE: 'إضافة مقرر', DROP_COURSE: 'إسقاط مقرر', CONFIRM_REGISTRATION: 'تأكيد التسجيل', REOPEN_REGISTRATION: 'إعادة فتح التسجيل',
   ADVISOR_ADD_REGISTRATION_COURSE: 'إضافة مقرر من المرشد', ADVISOR_REMOVE_REGISTRATION_COURSE: 'إسقاط مقرر من المرشد', ADVISOR_CANCEL_REGISTRATION: 'إلغاء التسجيل من المرشد',
   ADVISOR_APPROVE_REGISTRATION: 'موافقة المرشد', ADVISOR_REJECT_REGISTRATION: 'رفض المرشد',
@@ -47,12 +50,13 @@ const ENTITY: Record<string, string> = {
   GradeScale: 'سلّم الدرجات', RegistrationPeriod: 'فترة التسجيل', Semester: 'فصل دراسي', StudyPlan: 'خطة دراسية', StudyPlanCourse: 'مقرر ضمن خطة', SiteMedia: 'ملف وسائط بالموقع',
   SiteContentItem: 'عنصر محتوى بالموقع', SiteEntry: 'مدخل بالموقع', SiteNews: 'خبر أو إعلان بالموقع', SiteTestimonial: 'شهادة بالموقع', SiteContactMessage: 'رسالة تواصل', SiteSetting: 'إعدادات الموقع',
 };
-export const entityLabel = (entity: string) => ENTITY[entity] ?? entity;
+export const entityLabel = (entity: string) => ENTITY[entity] ?? 'عنصر في النظام';
 
 const KEY: Record<string, string> = {
   from: 'الحالة السابقة', to: 'الحالة الجديدة', status: 'الحالة', title: 'العنوان', nameAr: 'الاسم', name: 'الاسم', number: 'الرقم', universityId: 'الرقم الجامعي', kind: 'النوع', note: 'ملاحظة', reason: 'السبب',
 };
-export const detailKey = (key: string) => KEY[key] ?? key;
+// مفتاح غير معروف لا يُعرض (يكون اسماً تقنياً إنجليزياً).
+export const detailKey = (key: string) => KEY[key] ?? (/[\u0600-\u06FF]/.test(key) ? key : '');
 
 export function parseDetails(details: string | null): Record<string, unknown> | string | null {
   if (!details) return null;
@@ -68,7 +72,17 @@ const VALUE: Record<string, string> = {
   PUBLISHED: 'منشور', DRAFT: 'مسودة', ARCHIVED: 'مؤرشف', ACTIVE: 'نشط', REVOKED: 'ملغاة', READ: 'مقروءة', REPLIED: 'تمت المعالجة',
   CONTINUING: 'مستمر', DEFERRED: 'مؤجل', WITHDRAWN: 'منسحب', DISMISSED: 'مفصول', GRADUATED: 'متخرج', DEREGISTERED: 'مشطوب', PENDING_REGISTRATION: 'بانتظار التسجيل',
 };
-export const detailValue = (value: unknown) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : (typeof value === 'string' && VALUE[value]) || String(value));
+export const detailValue = (value: unknown) => (value !== null && typeof value === 'object' ? '' : (typeof value === 'string' && VALUE[value]) || String(value));
+
+// قيمة مقروءة لعرضها: قوائم بأسمائها، منطقي نعم/لا، وتواريخ مهيّأة، ورموز داخلية بأسمائها أو تُخفى.
+export function readable(value: unknown, names: CodeNames): string {
+  if (value == null || value === '') return '';
+  if (Array.isArray(value)) return value.map((x) => readable(x, names)).filter(Boolean).join('، ');
+  if (typeof value === 'object') return '';
+  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+  const text = String(value);
+  return VALUE[text] ?? humanizeCode(text, names) ?? '';
+}
 
 // اسم العنصر المتأثر من التفاصيل إن وُجد (عنوان/اسم/رقم) بدل المعرّف الداخلي.
 export function subjectOf(details: string | null) {

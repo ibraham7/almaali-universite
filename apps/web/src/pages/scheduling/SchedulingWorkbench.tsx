@@ -6,9 +6,10 @@ import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
 import { Card as Panel } from '@mui/material';
 import { accessError } from '../../api/access';
 import { schedulingApi, type ConstraintMode, type Placement, type Problem, type RelaxableKind, type Report, type Rules, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
+import { safeLabel } from '../../api/safeLabel';
 
 const PEN_TEXT: Record<string, string> = { hard: 'تعارضات', unplaced: 'بلا توزيع', gaps: 'فراغات', balance: 'عدم توازن الأيام', roomWaste: 'هدر سعة', teacherLoad: 'تكدّس محاضر', spread: 'تقارب الامتحانات', preference: 'أيام غير مفضلة', relaxed: 'قيود مرنة مكسورة' };
-const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? k} −${v}`).join(' · ') || 'لا خصم';
+const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? safeLabel(k)} −${v}`).join(' · ') || 'لا خصم';
 const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', WORKDAY: 'خارج الدوام', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
 const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' | 'EXAMS' }> = [
   { kind: 'DAY_LIMIT', label: 'الحد الأقصى باليوم للطالب/الشعبة' },
@@ -94,7 +95,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
     for (const v of report?.hard ?? []) for (const id of v.eventIds) {
       const others = v.eventIds.filter((x) => x !== id).map((x) => `«${titleOf.get(x) ?? x}»`);
       const shared = v.shared?.length ? ` (${v.kind === 'AUDIENCE' && !v.shared.every((x) => x.includes('|')) ? `${v.shared.length} طالب مشترك` : v.shared.slice(0, 3).map((x) => { const [g, y] = x.split('|'); return v.kind === 'ROOM' ? problem.rooms.find((r) => r.id === x)?.name ?? x : v.kind === 'AUDIENCE' && y ? `${g} سنة ${y}` : g; }).join('، ')})` : '';
-      add(id, `${KIND_TEXT[v.kind] ?? v.kind}${others.length && ['AUDIENCE', 'TEACHER', 'ROOM', 'GAP'].includes(v.kind) ? ` مع ${others.join('، ')}` : ''}${shared}`);
+      add(id, `${KIND_TEXT[v.kind] ?? safeLabel(v.kind)}${others.length && ['AUDIENCE', 'TEACHER', 'ROOM', 'GAP'].includes(v.kind) ? ` مع ${others.join('، ')}` : ''}${shared}`);
     }
     for (const u of report?.unplaced ?? []) add(u.eventId, 'بلا توزيع');
     return m;
@@ -265,8 +266,8 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               <Tooltip title="مقياس لاستعمال قاعات أكبر من حاجة المحاضرة (0 = القاعات على قد الطلاب تماماً). لا يمنع النشر."><Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} /></Tooltip>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(report)}</Typography>
-            {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {pretty(v.message)}</Typography>)}
-            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? v.kind}): {pretty(v.message)}</Typography>)}
+            {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? safeLabel(v.kind)}: {pretty(v.message)}</Typography>)}
+            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? safeLabel(v.kind)}): {pretty(v.message)}</Typography>)}
             {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">و{report.hard.length - 8} غيرها…</Typography>}
           </Box>
         </Panel>

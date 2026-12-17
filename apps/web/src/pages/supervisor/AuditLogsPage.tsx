@@ -14,7 +14,8 @@ import {
   type AuditLogFilters,
   type AuditLogPage,
 } from '../../api/auditLogs';
-import { actionLabel, detailKey, detailValue, entityLabel, parseDetails, subjectOf, summaryOf } from './auditLabels';
+import { useCodeNames } from '../../api/codeNames';
+import { actionLabel, readable, detailKey, entityLabel, parseDetails, subjectOf, summaryOf } from './auditLabels';
 
 const dateFormatter = new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' });
 const EMPTY_FILTERS = { q: '', action: '', user: '', from: '', to: '' };
@@ -55,6 +56,7 @@ export default function AuditLogsPage() {
   const hasFilters = Object.values(applied).some(Boolean);
   const sortedActions = [...actions].sort((a, b) => actionLabel(a).localeCompare(actionLabel(b), 'ar'));
   const selectedDetails = selected ? parseDetails(selected.details) : null;
+  const codeNames = useCodeNames();
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto', pb: 4 }}>
@@ -153,16 +155,11 @@ export default function AuditLogsPage() {
                 <Field label="المستخدم الذي نفّذ العملية" value={selected.userName ?? (selected.userId ? 'مستخدم محذوف' : 'النظام')} />
                 <Field label="العنصر المتأثر" value={`${entityLabel(selected.entity)}${subjectOf(selected.details) ? ` · ${subjectOf(selected.details)}` : ''}`} />
                 <Field label="الوصف" value={summaryOf(selected.action, selected.details)} />
-                {selectedDetails && typeof selectedDetails === 'object' && Object.entries(selectedDetails).map(([key, value]) => (
-                  <Field key={key} label={detailKey(key)} value={detailValue(value)} />
-                ))}
-                {typeof selectedDetails === 'string' && <Field label="تفاصيل" value={selectedDetails} />}
-                <Typography variant="subtitle2" sx={{ pt: 1, color: 'text.secondary' }}>تفاصيل تقنية</Typography>
-                <Field label="رمز العملية" value={selected.action} technical />
-                <Field label="نوع السجل" value={selected.entity} technical />
-                {selected.entityId && <Field label="معرّف العنصر" value={selected.entityId} technical />}
-                {selected.userId && <Field label="معرّف المستخدم" value={selected.userId} technical />}
-                <Field label="معرّف السجل" value={selected.id} technical />
+                {selectedDetails && typeof selectedDetails === 'object' && Object.entries(selectedDetails).map(([key, value]) => {
+                  const label = detailKey(key); const text = readable(value, codeNames);
+                  return label && text ? <Field key={key} label={label} value={text} /> : null;
+                })}
+                {typeof selectedDetails === 'string' && readable(selectedDetails, codeNames) && <Field label="تفاصيل" value={readable(selectedDetails, codeNames)} />}
               </Stack>
             </DialogContent>
             <DialogActions><Button onClick={() => setSelected(null)}>إغلاق</Button></DialogActions>

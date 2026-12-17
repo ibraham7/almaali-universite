@@ -3,6 +3,7 @@ import { Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, Tabl
 import Alert from '../../components/FeedbackAlert';
 import { getAffairsOperations, type OperationItem } from '../../api/affairs';
 import { EVENT_LABEL, STATUS_LABEL, errorText, formatDate } from './affairsUi';
+import { safeLabel } from '../../api/safeLabel';
 
 export default function AffairsOperationsTab() {
   const [items, setItems] = useState<OperationItem[]>([]);
@@ -27,7 +28,7 @@ export default function AffairsOperationsTab() {
                 <TableCell>{formatDate(e.createdAt, true)}</TableCell>
                 <TableCell>{e.requestNumber} · {e.serviceName}</TableCell>
                 <TableCell>
-                  {EVENT_LABEL[e.type] ?? e.type}
+                  {EVENT_LABEL[e.type] ?? safeLabel(e.type)}
                   {e.type === 'STATUS_CHANGED' && e.fromStatus && e.toStatus ? `: ${STATUS_LABEL[e.fromStatus]} ← ${STATUS_LABEL[e.toStatus]}` : ''}
                 </TableCell>
                 <TableCell>{e.actor ?? '—'}</TableCell>

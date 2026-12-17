@@ -15,6 +15,7 @@ import {
 } from '../../api/academicSettings';
 import { errorText } from '../affairs/affairsUi';
 import { useLiveRefresh } from '../../api/liveNotifications';
+import { safeLabel } from '../../api/safeLabel';
 
 // جهات الاعتماد المتاحة للاختيار.
 const ROLE_LABEL: Record<string, string> = { SYSTEM_ADMIN: 'مدير النظام', ACADEMIC_AFFAIRS: 'الشؤون العلمية والأكاديمية' };
@@ -339,7 +340,7 @@ function ProposalsPanel({ role, proposals, defs, onChanged, onError }: { role: s
                     {p.status !== 'PENDING' && <Typography variant="caption" color="text.secondary" component="div">{p.decidedBy ?? ''}{p.decisionNote ? ` — ${p.decisionNote}` : ''}</Typography>}
                     {p.status === 'PENDING' && p.referral && <Typography variant="caption" color="text.secondary" component="div">أُحيل إلى {p.referral.toUser ?? ROLE_DISPLAY[p.referral.toRole ?? ''] ?? '—'} بواسطة {p.referral.by ?? '—'}{p.referral.note ? ` — ${p.referral.note}` : ''}</Typography>}
                   </TableCell>
-                  <TableCell>{ROLE_DISPLAY[p.approverRole] ?? p.approverRole}</TableCell>
+                  <TableCell>{ROLE_DISPLAY[p.approverRole] ?? safeLabel(p.approverRole)}</TableCell>
                   <TableCell>
                     {p.canRefer && <Button size="small" variant="outlined" onClick={() => void openRefer(p)}>إحالة للجهة المختصة</Button>}
                     {p.canDecide && (
@@ -360,10 +361,10 @@ function ProposalsPanel({ role, proposals, defs, onChanged, onError }: { role: s
           <DialogTitle>إحالة القرار للجهة المختصة</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
-              <Typography variant="body2">{defOf(referring.key)?.label}: {defOf(referring.key) ? show(defOf(referring.key)!, referring.value) : String(referring.value)}. هذا الاقتراح تعتمده «{ROLE_DISPLAY[referring.approverRole] ?? referring.approverRole}» حسب هيكل الاعتماد، فيمكنك إحالته إليها أو إلى جهة أخرى مخوّلة.</Typography>
+              <Typography variant="body2">{defOf(referring.key)?.label}: {defOf(referring.key) ? show(defOf(referring.key)!, referring.value) : String(referring.value)}. هذا الاقتراح تعتمده «{ROLE_DISPLAY[referring.approverRole] ?? safeLabel(referring.approverRole)}» حسب هيكل الاعتماد، فيمكنك إحالته إليها أو إلى جهة أخرى مخوّلة.</Typography>
               <TextField select label="الجهة المحال إليها" value={target} onChange={(e) => setTarget(e.target.value)}>
                 {Object.entries(ROLE_LABEL).filter(([code]) => code !== role).map(([code, label]) => <MenuItem key={code} value={`role:${code}`}>{label} (الدور)</MenuItem>)}
-                {targets.map((t) => <MenuItem key={t.id} value={`user:${t.id}`}>{t.name} — {ROLE_DISPLAY[t.role] ?? t.role}</MenuItem>)}
+                {targets.map((t) => <MenuItem key={t.id} value={`user:${t.id}`}>{t.name} — {ROLE_DISPLAY[t.role] ?? safeLabel(t.role)}</MenuItem>)}
               </TextField>
               <TextField label="سبب الإحالة" value={referNote} onChange={(e) => setReferNote(e.target.value)} multiline minRows={2} required />
             </Stack>

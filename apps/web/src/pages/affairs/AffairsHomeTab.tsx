@@ -16,6 +16,7 @@ import { ActivityRow, Panel, PanelEmpty, PanelGrid, StatTile } from '../../compo
 import type { Tone } from '../../theme/theme';
 import { getAffairsServices, getAffairsSummary, type AffairsServiceItem, type AffairsSummary } from '../../api/affairs';
 import { EVENT_LABEL, STATUS_LABEL, errorText, formatDate } from './affairsUi';
+import { safeLabel } from '../../api/safeLabel';
 
 // Each counter opens the list behind it (the requests tab with the same filters), so the number and the list always agree.
 const CARDS: { key: keyof AffairsSummary['counts']; label: string; tone: Tone; icon: ReactNode; params: Record<string, string> }[] = [
@@ -99,7 +100,7 @@ export default function AffairsHomeTab() {
               key={event.id}
               icon={<EventNoteRoundedIcon />}
               tone={event.type === 'STATUS_CHANGED' ? 'green' : 'blue'}
-              title={`${event.requestNumber} · ${event.serviceName} — ${EVENT_LABEL[event.type] ?? event.type}${event.type === 'STATUS_CHANGED' && event.toStatus ? ` (${STATUS_LABEL[event.toStatus]})` : ''}`}
+              title={`${event.requestNumber} · ${event.serviceName} — ${EVENT_LABEL[event.type] ?? safeLabel(event.type)}${event.type === 'STATUS_CHANGED' && event.toStatus ? ` (${STATUS_LABEL[event.toStatus]})` : ''}`}
               time={formatDate(event.createdAt, true)}
             />
           ))}

@@ -4,6 +4,7 @@ import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
 import { budgetApi, type AdvancesSheet, type PayrollRunRow, type PayrollSheet, type SalaryRow, type TaxStatement } from '../../api/finance';
 import { printTable } from './tablePrint';
+import { safeLabel } from '../../api/safeLabel';
 
 type View = 'RUNS' | 'SALARIES' | 'TAX' | 'ADVANCES';
 const VIEWS: Array<[View, string]> = [['RUNS', 'كشف الرواتب الشهري'], ['SALARIES', 'رواتب العاملين'], ['TAX', 'بيان الضرائب والأجور'], ['ADVANCES', 'كشف السلف والقروض']];
@@ -55,14 +56,14 @@ export default function PayrollTab() {
             <Typography sx={{ fontWeight: 800 }}>كشف رواتب {sheet.month}</Typography>
             <Chip size="small" label={sheet.status === 'APPROVED' ? 'معتمد' : 'مسودة'} color={sheet.status === 'APPROVED' ? 'success' : 'warning'} />
             <Box sx={{ flex: 1 }} />
-            <Button onClick={() => printTable(`كشف رواتب الموظفين والمدرسين — ${sheet.month}`, ['#', 'الاسم', 'الصفة', 'الأساسي', 'البدلات', 'الإجمالي', 'الضريبة', 'استقطاع سلف', 'استقطاعات أخرى', 'الصافي', 'التوقيع'], sheet.lines.map((l, i) => [i + 1, l.name, KIND[l.kind] ?? l.kind, l.basic, l.allowances, l.gross, l.tax, l.advanceRecovery, l.otherDeductions, l.net, '']), ['', 'المجموع', '', '', '', sheet.totals.gross, sheet.totals.tax, sheet.totals.advanceRecovery, sheet.totals.otherDeductions, sheet.totals.net, ''], ['المحاسب', 'المدير المالي', 'رئيس الجامعة'])}>طباعة الكشف</Button>
+            <Button onClick={() => printTable(`كشف رواتب الموظفين والمدرسين — ${sheet.month}`, ['#', 'الاسم', 'الصفة', 'الأساسي', 'البدلات', 'الإجمالي', 'الضريبة', 'استقطاع سلف', 'استقطاعات أخرى', 'الصافي', 'التوقيع'], sheet.lines.map((l, i) => [i + 1, l.name, KIND[l.kind] ?? safeLabel(l.kind), l.basic, l.allowances, l.gross, l.tax, l.advanceRecovery, l.otherDeductions, l.net, '']), ['', 'المجموع', '', '', '', sheet.totals.gross, sheet.totals.tax, sheet.totals.advanceRecovery, sheet.totals.otherDeductions, sheet.totals.net, ''], ['المحاسب', 'المدير المالي', 'رئيس الجامعة'])}>طباعة الكشف</Button>
             {sheet.status === 'DRAFT' && <><Button color="error" onClick={() => void delRun()}>حذف المسودة</Button><Button variant="contained" onClick={() => void approve()}>اعتماد الكشف</Button></>}
           </Box>
           <Box sx={{ overflowX: 'auto' }}><Box component="table" sx={TH}>
             <thead><tr><th>الاسم</th><th>الصفة</th><th>الإجمالي</th><th>الضريبة</th><th>سلفة متبقية</th><th>استقطاع سلفة</th><th>استقطاع آخر</th><th>الصافي</th><th /></tr></thead>
             <tbody>{sheet.lines.map((l) => {
               const d = ded[l.id] ?? { a: String(l.advanceRecovery), o: String(l.otherDeductions) };
-              return <tr key={l.id}><td>{l.name}</td><td>{KIND[l.kind] ?? l.kind}</td><td>{fmt(l.gross)}</td><td>{fmt(l.tax)}</td><td>{fmt(l.advanceBalance)}</td>
+              return <tr key={l.id}><td>{l.name}</td><td>{KIND[l.kind] ?? safeLabel(l.kind)}</td><td>{fmt(l.gross)}</td><td>{fmt(l.tax)}</td><td>{fmt(l.advanceBalance)}</td>
                 <td>{sheet.status === 'DRAFT' ? <TextField size="small" type="number" value={d.a} onChange={(e) => setDed({ ...ded, [l.id]: { ...d, a: e.target.value } })} sx={{ width: 100 }} /> : fmt(l.advanceRecovery)}</td>
                 <td>{sheet.status === 'DRAFT' ? <TextField size="small" type="number" value={d.o} onChange={(e) => setDed({ ...ded, [l.id]: { ...d, o: e.target.value } })} sx={{ width: 100 }} /> : fmt(l.otherDeductions)}</td>
                 <td><b>{fmt(l.net)}</b></td><td>{ded[l.id] && <Button size="small" onClick={() => void saveDed(l.id)}>حفظ</Button>}</td></tr>;
@@ -77,7 +78,7 @@ export default function PayrollTab() {
         <Card sx={{ p: 2 }}>
           <Typography color="text.secondary" sx={{ fontSize: 12, mb: 1 }}>تظهر هنا الأطراف المسجلة كموظف أو مدرس (من تبويب «كشف حساب طرف»). حدّد راتب كل منهم لتدخل في الكشف الشهري.</Typography>
           <Box component="table" sx={TH}><thead><tr><th>الاسم</th><th>الصفة</th><th>الأساسي</th><th>البدلات</th><th>الضريبة %</th><th /></tr></thead>
-            <tbody>{sal.map((s) => <tr key={s.partyId}><td>{s.name}</td><td>{KIND[s.kind] ?? s.kind}</td><td>{s.basic === null ? <Chip size="small" label="غير محدد" /> : fmt(s.basic)}</td><td>{s.allowances ?? '—'}</td><td>{s.taxRate ?? '—'}</td><td><Button size="small" onClick={() => setEdit({ row: s, basic: String(s.basic ?? ''), allowances: String(s.allowances ?? 0), taxRate: String(s.taxRate ?? 0) })}>تحديد/تعديل</Button></td></tr>)}{!sal.length && <tr><td colSpan={6}>لا يوجد موظفون أو مدرسون مسجلون كأطراف.</td></tr>}</tbody></Box>
+            <tbody>{sal.map((s) => <tr key={s.partyId}><td>{s.name}</td><td>{KIND[s.kind] ?? safeLabel(s.kind)}</td><td>{s.basic === null ? <Chip size="small" label="غير محدد" /> : fmt(s.basic)}</td><td>{s.allowances ?? '—'}</td><td>{s.taxRate ?? '—'}</td><td><Button size="small" onClick={() => setEdit({ row: s, basic: String(s.basic ?? ''), allowances: String(s.allowances ?? 0), taxRate: String(s.taxRate ?? 0) })}>تحديد/تعديل</Button></td></tr>)}{!sal.length && <tr><td colSpan={6}>لا يوجد موظفون أو مدرسون مسجلون كأطراف.</td></tr>}</tbody></Box>
         </Card>
       )}
 
@@ -85,11 +86,11 @@ export default function PayrollTab() {
         <Card sx={{ p: 2, display: 'grid', gap: 1.5 }}>
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
             <TextField size="small" type="number" label="السنة" value={year} onChange={(e) => setYear(Number(e.target.value))} sx={{ width: 110 }} />
-            {tax && <Button onClick={() => printTable(`بيان الرواتب والأجور لهيئة الضرائب والرسوم — ${tax.year}`, ['#', 'الاسم', 'الصفة', 'عدد الأشهر', 'إجمالي الأجور', 'الضريبة المقتطعة', 'الصافي'], tax.rows.map((r, i) => [i + 1, r.name, KIND[r.kind] ?? r.kind, r.months, r.gross, r.tax, r.net]), ['', 'المجموع', '', '', tax.totals.gross, tax.totals.tax, tax.totals.net], ['المحاسب', 'المدير المالي'])}>طباعة البيان</Button>}
+            {tax && <Button onClick={() => printTable(`بيان الرواتب والأجور لهيئة الضرائب والرسوم — ${tax.year}`, ['#', 'الاسم', 'الصفة', 'عدد الأشهر', 'إجمالي الأجور', 'الضريبة المقتطعة', 'الصافي'], tax.rows.map((r, i) => [i + 1, r.name, KIND[r.kind] ?? safeLabel(r.kind), r.months, r.gross, r.tax, r.net]), ['', 'المجموع', '', '', tax.totals.gross, tax.totals.tax, tax.totals.net], ['المحاسب', 'المدير المالي'])}>طباعة البيان</Button>}
           </Box>
           <Typography color="text.secondary" sx={{ fontSize: 12 }}>يُحسب من كشوف الرواتب المعتمدة فقط.</Typography>
           {tax && <Box component="table" sx={TH}><thead><tr><th>الاسم</th><th>الصفة</th><th>الأشهر</th><th>إجمالي الأجور</th><th>الضريبة</th><th>الصافي</th></tr></thead>
-            <tbody>{tax.rows.map((r) => <tr key={r.partyId}><td>{r.name}</td><td>{KIND[r.kind] ?? r.kind}</td><td>{r.months}</td><td>{fmt(r.gross)}</td><td>{fmt(r.tax)}</td><td>{fmt(r.net)}</td></tr>)}{!tax.rows.length && <tr><td colSpan={6}>لا توجد كشوف معتمدة في هذه السنة.</td></tr>}</tbody>
+            <tbody>{tax.rows.map((r) => <tr key={r.partyId}><td>{r.name}</td><td>{KIND[r.kind] ?? safeLabel(r.kind)}</td><td>{r.months}</td><td>{fmt(r.gross)}</td><td>{fmt(r.tax)}</td><td>{fmt(r.net)}</td></tr>)}{!tax.rows.length && <tr><td colSpan={6}>لا توجد كشوف معتمدة في هذه السنة.</td></tr>}</tbody>
             <tfoot><tr><td colSpan={3}><b>المجموع</b></td><td><b>{fmt(tax.totals.gross)}</b></td><td><b>{fmt(tax.totals.tax)}</b></td><td><b>{fmt(tax.totals.net)}</b></td></tr></tfoot></Box>}
         </Card>
       )}

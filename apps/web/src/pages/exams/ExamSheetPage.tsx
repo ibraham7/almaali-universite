@@ -11,6 +11,7 @@ import { accessError } from '../../api/access';
 import { ENTRY_STATUS_LABELS, EVENT_LABELS, SHEET_STATUS_LABELS, examsApi, type Component, type EntryStatus, type SheetDetail } from '../../api/exams';
 import { fmtDate, fmtDateTime } from '../access/accessFormat';
 import { StatusChip } from './examParts';
+import { safeLabel } from '../../api/safeLabel';
 
 interface Draft { status: EntryStatus; scores: Record<string, string> }
 
@@ -211,7 +212,7 @@ export default function ExamSheetPage() {
         <Stack spacing={0.75} sx={{ p: 2 }}>
           {data.events.map((ev) => (
             <Typography key={ev.id} sx={{ fontSize: 13 }}>
-              <b>{EVENT_LABELS[ev.action] ?? ev.action}</b>
+              <b>{EVENT_LABELS[ev.action] ?? safeLabel(ev.action)}</b>
               {ev.to ? ` ← ${SHEET_STATUS_LABELS[ev.to]}` : ''} · {ev.by} · <span style={{ color: universityColors.textSecondary }}>{fmtDateTime(ev.at)}</span>
               {ev.note ? ` — «${ev.note}»` : ''}
             </Typography>
