@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
-import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import WeekGrid from './WeekGrid';
 import Alert from '../../components/FeedbackAlert';
 import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
 import { Card as Panel } from '@mui/material';
@@ -31,6 +32,7 @@ interface Props {
   saved: SavedScenario[]; reloadSaved: () => void;
   scenarioId: string | null; setScenarioId: (id: string | null) => void;
   name: string; setName: (n: string) => void;
+  initialReport?: Report | null;
 }
 
 // مساحة العمل المشتركة: توليد سيناريوهات ومقارنتها، تثبيت، تعديل يدوي مع فحص فوري، إعادة جدولة المتأثر، تقرير جودة، حفظ ونشر.
@@ -65,8 +67,9 @@ function CriteriaTable({ results }: { results: ScenarioResult[] }) {
   );
 }
 
-export default function SchedulingWorkbench({ kind, problem, setProblem, placements, setPlacements, semesterId, saved, reloadSaved, scenarioId, setScenarioId, name, setName }: Props) {
-  const [report, setReport] = useState<Report | null>(null);
+export default function SchedulingWorkbench({ kind, problem, setProblem, placements, setPlacements, semesterId, saved, reloadSaved, scenarioId, setScenarioId, name, setName, initialReport }: Props) {
+  const [report, setReport] = useState<Report | null>(initialReport ?? null);
+  const [view, setView] = useState<'list' | 'week'>('list');
   const [results, setResults] = useState<ScenarioResult[]>([]);
   const [pinned, setPinned] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -90,13 +93,13 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
     const add = (id: string, t: string) => m.set(id, [...(m.get(id) ?? []), t]);
     for (const v of report?.hard ?? []) for (const id of v.eventIds) {
       const others = v.eventIds.filter((x) => x !== id).map((x) => `«${titleOf.get(x) ?? x}»`);
-      const shared = v.shared?.length ? ` (${v.shared.slice(0, 3).map((x) => x.split('|').slice(0, 2).join(' ')).join('، ')})` : '';
+      const shared = v.shared?.length ? ` (${v.kind === 'AUDIENCE' && !v.shared.every((x) => x.includes('|')) ? `${v.shared.length} طالب مشترك` : v.shared.slice(0, 3).map((x) => { const [g, y] = x.split('|'); return v.kind === 'ROOM' ? problem.rooms.find((r) => r.id === x)?.name ?? x : v.kind === 'AUDIENCE' && y ? `${g} سنة ${y}` : g; }).join('، ')})` : '';
       add(id, `${KIND_TEXT[v.kind] ?? v.kind}${others.length && ['AUDIENCE', 'TEACHER', 'ROOM', 'GAP'].includes(v.kind) ? ` مع ${others.join('، ')}` : ''}${shared}`);
     }
     for (const u of report?.unplaced ?? []) add(u.eventId, 'بلا توزيع');
     return m;
-  }, [report, titleOf]);
-  const rows = useMemo(() => problem.events.filter((e) => (!onlyBad || badIds.has(e.id)) && (!q.trim() || e.title.includes(q.trim()))), [problem.events, onlyBad, badIds, q]);
+  }, [report, titleOf, problem.rooms]);
+  const rows = useMemo(() => problem.events.filter((e) => (!onlyBad || badIds.has(e.id)) && (!q.trim() || `${e.title} ${teacherLabel(e)} ${e.audience.map((a) => a.split('|')[0]).join(' ')}`.includes(q.trim()))), [problem.events, onlyBad, badIds, q]);
   const pageRows = rows.slice(page * 20, page * 20 + 20);
 
   const adopt = (p: Placement[], r: Report) => { setPlacements(p); setReport(r); };
@@ -257,9 +260,9 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               <Chip color={scoreColor(report.score)} label={`${report.score}/100`} />
               <Chip variant="outlined" label={`تعارضات ${report.hard.length}`} color={report.hard.length ? 'error' : 'success'} />
               <Chip variant="outlined" label={`بلا توزيع ${report.unplaced.length}`} color={report.unplaced.length ? 'error' : 'success'} />
-              <Chip variant="outlined" label={`قيود مرنة مكسورة ${report.relaxed?.length ?? 0}`} color={report.relaxed?.length ? 'warning' : 'default'} />
-              <Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} />
-              <Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} />
+              <Tooltip title="قيود جعلتها «مرنة» وكسرها المحرك عمداً لصالح قيد أهم. ليست تعارضات ولا تمنع النشر."><Chip variant="outlined" label={`قيود مرنة مكسورة ${report.relaxed?.length ?? 0}`} color={report.relaxed?.length ? 'warning' : 'default'} /></Tooltip>
+              <Tooltip title="عدد الفترات الفارغة بين محاضرات الشعبة الواحدة في اليوم نفسه (كلما قلّ أفضل)."><Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} /></Tooltip>
+              <Tooltip title="مقياس لاستعمال قاعات أكبر من حاجة المحاضرة (0 = القاعات على قد الطلاب تماماً). لا يمنع النشر."><Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} /></Tooltip>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(report)}</Typography>
             {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? v.kind}: {pretty(v.message)}</Typography>)}
@@ -272,12 +275,20 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
       <Panel>
         <Box sx={{ p: 2 }}>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 1.5 }}>
-            <TextField size="small" label="بحث" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
-            <FormControlLabel control={<Checkbox checked={onlyBad} onChange={(e) => { setOnlyBad(e.target.checked); setPage(0); }} />} label="المتعارضة فقط" />
+            <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)}>
+              <ToggleButton value="list">قائمة وتعديل</ToggleButton>
+              <ToggleButton value="week">عرض أسبوعي</ToggleButton>
+            </ToggleButtonGroup>
+            {view === 'list' && <>
+              <TextField size="small" label="بحث (مقرر، محاضر، شعبة)" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} sx={{ minWidth: 220 }} />
+              <FormControlLabel control={<Checkbox checked={onlyBad} onChange={(e) => { setOnlyBad(e.target.checked); setPage(0); }} />} label={`المتعارضة فقط (${badIds.size})`} />
+            </>}
           </Box>
+          {view === 'week' && <WeekGrid problem={problem} placements={placements} badIds={badIds} reasons={reasons} teacherName={(k) => nameOfKey.get(k) ?? k} />}
+          {view === 'list' && <>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
-              <TableHead><TableRow><TableCell>{kind === 'LECTURES' ? 'المحاضرة' : 'الامتحان'}</TableCell><TableCell>الجمهور/العدد</TableCell><TableCell>الفترة</TableCell><TableCell>القاعة</TableCell><TableCell>تثبيت</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>{kind === 'LECTURES' ? 'المحاضرة' : 'الامتحان'}</TableCell><TableCell>{kind === 'LECTURES' ? 'الشعبة' : 'عدد الطلاب'}</TableCell><TableCell>الفترة</TableCell><TableCell>القاعة</TableCell><TableCell>تثبيت</TableCell></TableRow></TableHead>
               <TableBody>
                 {pageRows.map((e) => {
                   const p = placementOf.get(e.id);
@@ -294,7 +305,11 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                       </TableCell>
                       <TableCell>
                         {e.allowSplitRooms
-                          ? <Typography variant="body2">{p?.roomIds.map(roomName).join('، ') || '—'}</Typography>
+                          ? (
+                            <Select size="small" multiple displayEmpty disabled={!p} value={p?.roomIds ?? []} onChange={(ev) => { const v = ev.target.value; editEvent(e.id, { roomIds: typeof v === 'string' ? v.split(',') : v }); }} renderValue={(ids) => (ids.length ? ids.map(roomName).join('، ') : '—')} sx={{ minWidth: 140, maxWidth: 260 }}>
+                              {problem.rooms.map((r) => <MenuItem key={r.id} value={r.id}><Checkbox size="small" checked={!!p?.roomIds.includes(r.id)} sx={{ p: 0.3, ml: 0.5 }} />{r.name ?? r.id} ({r.capacity})</MenuItem>)}
+                            </Select>
+                          )
                           : (
                             <Select size="small" displayEmpty value={p?.roomIds[0] ?? ''} onChange={(ev) => editEvent(e.id, { roomIds: ev.target.value ? [ev.target.value] : [] })} sx={{ minWidth: 120 }}>
                               <MenuItem value="">—</MenuItem>
@@ -309,7 +324,8 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               </TableBody>
             </Table>
           </Box>
-          <TablePagination component="div" count={rows.length} page={page} onPageChange={(_, n) => setPage(n)} rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage="" />
+          <TablePagination component="div" count={rows.length} page={page} onPageChange={(_, n) => setPage(n)} rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage="" labelDisplayedRows={({ from, to, count }) => `${from}–${to} من ${count}`} />
+          </>}
         </Box>
       </Panel>
 
@@ -340,7 +356,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                 <Typography sx={{ flex: 1, fontWeight: 700 }}>{s.name}</Typography>
                 <Chip size="small" label={s.status === 'PUBLISHED' ? 'منشور' : 'مسودة'} color={s.status === 'PUBLISHED' ? 'success' : 'default'} />
                 <Chip size="small" variant="outlined" label={`${s.report?.score ?? 0}/100`} />
-                <Button size="small" onClick={() => void run(async () => { const r = await schedulingApi.get(s.id); setProblem(r.problem); setPlacements(r.placements); setReport(r.report); setScenarioId(s.status === 'PUBLISHED' ? null : r.id); setName(s.status === 'PUBLISHED' ? `${r.name} (نسخة)` : r.name); })}>فتح</Button>
+                <Button size="small" onClick={() => void run(async () => { const r = await schedulingApi.get(s.id); setProblem(r.problem); setPlacements(r.placements); setReport(r.report); setResults([]); setPinned(new Set()); setPage(0); setScenarioId(s.status === 'PUBLISHED' ? null : r.id); setName(s.status === 'PUBLISHED' ? `${r.name} (نسخة)` : r.name); })}>فتح</Button>
                 {s.status !== 'PUBLISHED' && <Button size="small" color="error" onClick={() => void run(async () => { await schedulingApi.remove(s.id); if (scenarioId === s.id) setScenarioId(null); reloadSaved(); })}>حذف</Button>}
               </Box>
             ))}
