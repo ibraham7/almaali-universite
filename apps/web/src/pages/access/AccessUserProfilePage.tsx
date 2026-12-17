@@ -13,39 +13,16 @@ import { PageHeader, Panel, PanelGrid, StatRow, StatTile } from '../../component
 import { TONES, universityColors } from '../../theme/theme';
 import { ACCESS_ACTION_LABELS, accessApi, accessError, type PermissionRow, type UserProfile } from '../../api/access';
 import { fmtDate, fmtDateTime, userName } from './accessFormat';
+import { formatAuditDetails } from './auditFormat';
+import { useCodeNames } from '../../api/codeNames';
 import { ScopePicker, type ScopeValue } from './accessParts';
+import { safeLabel } from '../../api/safeLabel';
 
 const SOURCE_LABELS: Record<string, string> = { BASE: 'دور الحساب', ROLE: 'دور وظيفي', DELEGATION: 'تفويض', GRANT: 'منح مباشر' };
 
-// تفاصيل سجل العمليات تُخزَّن JSON: نعرضها جملاً مقروءة (بلا معرّفات داخلية) وتلتفّ بدل أن تفيض خارج البطاقة.
-const DETAIL_LABELS: Record<string, string> = {
-  reason: 'السبب', startsAt: 'من', endsAt: 'إلى', permissionKey: 'الصلاحية', permissionKeys: 'الصلاحيات', scopeType: 'النطاق', effect: 'النوع',
-  role: 'الدور', roleCode: 'الدور', jobRole: 'الدور الوظيفي', name: 'الاسم', nameAr: 'الاسم', status: 'الحالة',
-};
-const SCOPE_LABELS: Record<string, string> = { UNIVERSITY: 'الجامعة', COLLEGE: 'كلية', DEPARTMENT: 'قسم', PROGRAM: 'برنامج' };
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function formatDetails(raw: string | null): string {
-  if (!raw) return '—';
-  let data: unknown;
-  try { data = JSON.parse(raw); } catch { return raw; }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return String(data);
-  const parts: string[] = [];
-  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
-    if (value == null || value === '' || (typeof value === 'string' && UUID.test(value))) continue;
-    const label = DETAIL_LABELS[key];
-    if (!label) continue;
-    let text: string;
-    if (key === 'startsAt' || key === 'endsAt') text = new Date(String(value)).toLocaleDateString('ar');
-    else if (key === 'scopeType') text = SCOPE_LABELS[String(value)] ?? String(value);
-    else if (Array.isArray(value)) text = value.join('، ');
-    else text = String(value);
-    parts.push(`${label}: ${text}`);
-  }
-  return parts.length ? parts.join(' · ') : '—';
-}
-
 export default function AccessUserProfilePage() {
   const { id = '' } = useParams();
+  const codeNames = useCodeNames();
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -172,7 +149,7 @@ export default function AccessUserProfilePage() {
                 {[...profile.delegationsReceived.map((d) => ({ ...d, dir: 'مستلم من' })), ...profile.delegationsGiven.map((d) => ({ ...d, dir: 'مفوَّض إلى' }))].map((d) => (
                   <Box key={d.id} sx={{ p: 1.25, border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
                     <Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>{d.what}</Typography>
-                    <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{d.dir} {d.other} · {d.scopeLabel} · {fmtDate(d.startsAt)} – {fmtDate(d.endsAt)} · {({ ACTIVE: 'سارية', PENDING: 'لم تبدأ', ENDED: 'منتهية', REVOKED: 'ملغاة' } as Record<string, string>)[d.state] ?? d.state}</Typography>
+                    <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{d.dir} {d.other} · {d.scopeLabel} · {fmtDate(d.startsAt)} – {fmtDate(d.endsAt)} · {({ ACTIVE: 'سارية', PENDING: 'لم تبدأ', ENDED: 'منتهية', REVOKED: 'ملغاة' } as Record<string, string>)[d.state] ?? safeLabel(d.state)}</Typography>
                   </Box>
                 ))}
                 {!profile.delegationsReceived.length && !profile.delegationsGiven.length && <Typography sx={{ fontSize: 13, color: universityColors.textSecondary }}>لا تفويضات.</Typography>}
@@ -189,11 +166,11 @@ export default function AccessUserProfilePage() {
             <Panel title="آخر العمليات" icon={<HistoryRoundedIcon />}>
               <Stack spacing={1.25}>
                 {profile.audit.map((l) => {
-                  const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: l.action, tone: 'navy' as const };
+                  const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: 'عملية أخرى', tone: 'navy' as const };
                   return (
                     <Box key={l.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
                       <Chip size="small" label={meta.label} sx={{ bgcolor: TONES[meta.tone].soft, color: TONES[meta.tone].main, fontWeight: 700, minWidth: 110 }} />
-                      <Box sx={{ minWidth: 0, flex: 1 }}><Typography sx={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{formatDetails(l.details)}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.actor} · {fmtDateTime(l.createdAt)}</Typography></Box>
+                      <Box sx={{ minWidth: 0, flex: 1 }}><Typography sx={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{formatAuditDetails(l.details, codeNames)}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{l.actor} · {fmtDateTime(l.createdAt)}</Typography></Box>
                     </Box>
                   );
                 })}

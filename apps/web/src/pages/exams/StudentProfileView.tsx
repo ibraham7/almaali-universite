@@ -11,6 +11,7 @@ import { Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { STUDENT_STATUS_LABEL } from '../../api/students';
 import type { StudentProfile } from '../../api/exams';
+import { safeLabel } from '../../api/safeLabel';
 
 const GENDER: Record<string, string> = { '1': 'ذكر', '2': 'أنثى', MALE: 'ذكر', FEMALE: 'أنثى', M: 'ذكر', F: 'أنثى' };
 const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('ar') : '');
@@ -41,7 +42,7 @@ function Secret({ value }: { value: string | null | undefined }) {
 export default function StudentProfileView({ p }: { p: StudentProfile }) {
   const { personal: a, academic: c, transcript: t } = p;
   const own = 'nationalId' in a;
-  const status = (STUDENT_STATUS_LABEL as Record<string, string>)[c.status] ?? c.status;
+  const status = (STUDENT_STATUS_LABEL as Record<string, string>)[c.status] ?? safeLabel(c.status);
   const [sem, setSem] = useState('all');
   const last = t.semesters[t.semesters.length - 1];
   const shown = sem === 'all' ? t.semesters : t.semesters.filter((s) => s.semesterId === sem);
@@ -68,7 +69,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
           <Row label="الاسم بالإنجليزية">{a.englishName || '—'}</Row>
           <Row label="اسم الأم">{a.motherName || '—'}</Row>
           <Row label="مكان الولادة">{a.birthPlace || '—'}</Row>
-          <Row label="الجنس">{a.gender ? (GENDER[a.gender] ?? a.gender) : '—'}</Row>
+          <Row label="الجنس">{a.gender ? (GENDER[a.gender] ?? safeLabel(a.gender)) : '—'}</Row>
           <Row label="الجنسية">{a.nationality || '—'}</Row>
           {own && <Row label="الرقم الوطني"><Secret value={a.nationalId} /></Row>}
           {own && <Row label="تاريخ الميلاد"><Secret value={day(a.dateOfBirth)} /></Row>}

@@ -1,5 +1,6 @@
 import type { PartyStatement, SupplyList, Voucher } from '../../api/finance';
 import { PARTY_KIND, VOUCHER_KIND } from '../../api/finance';
+import { safeLabel } from '../../api/safeLabel';
 
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 const d = (iso: string) => new Date(iso).toLocaleDateString('en-GB');
@@ -23,7 +24,7 @@ export function printVoucher(v: Voucher) {
 
 export function printPartyStatement(s: PartyStatement) {
   const eff = (n: number) => (n >= 0 ? `${n}` : `(${-n})`);
-  return open(`كشف حساب ${s.party.name}`, `<h2>كشف حساب</h2><p>الطرف: <b>${esc(s.party.name)}</b> (${PARTY_KIND[s.party.kind] ?? s.party.kind}) — تاريخ الإصدار: ${d(s.generatedAt)}</p>
+  return open(`كشف حساب ${s.party.name}`, `<h2>كشف حساب</h2><p>الطرف: <b>${esc(s.party.name)}</b> (${PARTY_KIND[s.party.kind] ?? safeLabel(s.party.kind)}) — تاريخ الإصدار: ${d(s.generatedAt)}</p>
 <table><tr><th>التاريخ</th><th>رقم السند</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th></tr>
 <tr><td colspan="5">رصيد افتتاحي</td><td>${eff(s.opening)}</td></tr>
 ${s.lines.map((l) => `<tr><td>${d(l.date)}</td><td>${esc(l.number)}</td><td>${VOUCHER_KIND[l.kind]}${l.kind === 'DUE' ? (l.owedBy === 'UNIVERSITY' ? ' (على الجامعة)' : ' (على الطرف)') : ''}</td><td>${esc(l.category)} — ${esc(l.description)}</td><td>${l.amount}</td><td>${eff(l.balance)}</td></tr>`).join('')}

@@ -5,6 +5,7 @@ import { accessError } from '../../api/access';
 import { procApi, type ContractAlerts, type ContractDetail, type ContractRow, type SupplierRow } from '../../api/finance';
 import FilesPanel from './FilesPanel';
 import { printTable } from './tablePrint';
+import { safeLabel } from '../../api/safeLabel';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const STATE: Record<string, [string, 'default' | 'success' | 'warning' | 'error' | 'info']> = { DRAFT: ['مسودة', 'info'], ACTIVE: ['ساري', 'success'], EXPIRING: ['ينتهي قريباً', 'warning'], EXPIRED: ['منتهٍ', 'error'], TERMINATED: ['مفسوخ', 'default'] };
@@ -58,7 +59,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
       </Card>
       <Card sx={{ p: 2, display: 'grid', gap: 1 }}>
         <Typography sx={{ fontWeight: 800 }}>سجل التجديدات والتعديلات</Typography>
-        {d.events.map((e) => <Typography key={e.id} sx={{ fontSize: 13 }}>{e.at} — <b>{EVENT[e.kind] ?? e.kind}</b>{e.newEndDate ? ` — نهاية جديدة ${e.newEndDate}` : ''}{e.newValue !== null ? ` — قيمة جديدة ${fmt(e.newValue)}` : ''}{e.note ? ` — ${e.note}` : ''} ({e.byName ?? ''})</Typography>)}
+        {d.events.map((e) => <Typography key={e.id} sx={{ fontSize: 13 }}>{e.at} — <b>{EVENT[e.kind] ?? safeLabel(e.kind)}</b>{e.newEndDate ? ` — نهاية جديدة ${e.newEndDate}` : ''}{e.newValue !== null ? ` — قيمة جديدة ${fmt(e.newValue)}` : ''}{e.note ? ` — ${e.note}` : ''} ({e.byName ?? ''})</Typography>)}
       </Card>
       <Card sx={{ p: 2, display: 'grid', gap: 1 }}><Typography sx={{ fontWeight: 800 }}>العقد والملاحق والوثائق</Typography><FilesPanel kind="contracts" id={id} canEdit={d.status !== 'TERMINATED'} /></Card>
 

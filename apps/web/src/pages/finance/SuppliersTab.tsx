@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { safeLabel } from '../../api/safeLabel';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Rating, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
@@ -69,10 +70,10 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
       )}
       {sub === 'STATEMENT' && (
         <Card sx={{ p: 2, display: 'grid', gap: 1 }}>
-          <Box><Button onClick={() => printTable(`كشف حساب مورّد — ${s.name} (${s.code})`, ['التاريخ', 'السند', 'النوع', 'التصنيف', 'البيان', 'المبلغ', 'الرصيد'], d.statement.lines.map((l) => [l.date, l.number, VOUCHER_KIND[l.kind as keyof typeof VOUCHER_KIND] ?? l.kind, l.category, l.description, l.amount, l.balance]), ['', '', '', '', 'المستحق للمورّد', '', fmt(d.owed)], ['المحاسب', 'المورّد'])}>طباعة الكشف</Button></Box>
+          <Box><Button onClick={() => printTable(`كشف حساب مورّد — ${s.name} (${s.code})`, ['التاريخ', 'السند', 'النوع', 'التصنيف', 'البيان', 'المبلغ', 'الرصيد'], d.statement.lines.map((l) => [l.date, l.number, VOUCHER_KIND[l.kind as keyof typeof VOUCHER_KIND] ?? safeLabel(l.kind), l.category, l.description, l.amount, l.balance]), ['', '', '', '', 'المستحق للمورّد', '', fmt(d.owed)], ['المحاسب', 'المورّد'])}>طباعة الكشف</Button></Box>
           <Typography color="text.secondary" sx={{ fontSize: 12 }}>الرصيد السالب = مستحق للمورّد على الجامعة.</Typography>
           <Box component="table" sx={TH}><thead><tr><th>التاريخ</th><th>السند</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th></tr></thead>
-            <tbody>{d.statement.lines.map((l) => <tr key={l.number}><td>{l.date}</td><td>{l.number}</td><td>{VOUCHER_KIND[l.kind as keyof typeof VOUCHER_KIND] ?? l.kind}</td><td>{l.description}</td><td>{fmt(l.amount)}</td><td>{fmt(l.balance)}</td></tr>)}{!d.statement.lines.length && <tr><td colSpan={6}>لا توجد حركات.</td></tr>}</tbody></Box>
+            <tbody>{d.statement.lines.map((l) => <tr key={l.number}><td>{l.date}</td><td>{l.number}</td><td>{VOUCHER_KIND[l.kind as keyof typeof VOUCHER_KIND] ?? safeLabel(l.kind)}</td><td>{l.description}</td><td>{fmt(l.amount)}</td><td>{fmt(l.balance)}</td></tr>)}{!d.statement.lines.length && <tr><td colSpan={6}>لا توجد حركات.</td></tr>}</tbody></Box>
         </Card>
       )}
       {sub === 'RATING' && (

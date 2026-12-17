@@ -122,7 +122,7 @@ export default function AccessRolesPage() {
   const confirmPermissions = async () => { if (!detail) return; const ok = await run(() => accessApi.setPermissions(detail.id, [...draft]), 'تم اعتماد تعديل الصلاحيات وانعكس على المستخدمين المرتبطين.'); if (ok) setPreview(null); };
 
   const createRole = async () => {
-    const ok = await run(async () => { const { id } = await accessApi.createRole({ ...newRole, permissionKeys: [] }); setSelected(id); }, 'تم إنشاء الدور. اختر صلاحياته ثم احفظ.');
+    const ok = await run(async () => { const { id } = await accessApi.createRole({ ...newRole, code: `ROLE_${Date.now().toString(36).toUpperCase()}`, permissionKeys: [] }); setSelected(id); }, 'تم إنشاء الدور. اختر صلاحياته ثم احفظ.');
     if (ok) { setCreateOpen(false); setNewRole({ code: '', nameAr: '', description: '' }); }
   };
   const doAssign = async () => {
@@ -189,7 +189,6 @@ export default function AccessRolesPage() {
               {!detail ? <Typography sx={{ color: universityColors.textSecondary }}>اختر دوراً من القائمة.</Typography> : (
                 <Stack spacing={1.5}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Chip size="small" label={`الرمز: ${detail.code}`} variant="outlined" />
                     {detail.isSystem && <Chip size="small" label="دور نظامي (لا يُحذف)" sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />}
                     <Box sx={{ flex: 1 }} />
                     {!locked && <FormControlLabel control={<Switch size="small" checked={detail.isActive} disabled={busy} onChange={(_, v) => void run(() => accessApi.updateRole(detail.id, { isActive: v }), v ? 'تم تفعيل الدور.' : 'تم تعطيل الدور (دون حذف).')} />} label={<Typography sx={{ fontSize: 13 }}>{detail.isActive ? 'مفعّل' : 'معطّل'}</Typography>} />}
@@ -288,7 +287,7 @@ export default function AccessRolesPage() {
             <Panel title="سجل العمليات" icon={<HistoryRoundedIcon />}>
               <Stack spacing={1.25}>
                 {audit.map((l) => {
-                  const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: l.action, tone: 'navy' as const };
+                  const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: 'عملية أخرى', tone: 'navy' as const };
                   const t = TONES[meta.tone];
                   return (
                     <Box key={l.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
@@ -321,11 +320,10 @@ export default function AccessRolesPage() {
         <DialogTitle>إنشاء دور وظيفي جديد</DialogTitle>
         <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
           <TextField label="اسم الدور" value={newRole.nameAr} onChange={(e) => setNewRole({ ...newRole, nameAr: e.target.value })} fullWidth autoFocus />
-          <TextField label="الرمز التقني (إنجليزي)" value={newRole.code} onChange={(e) => setNewRole({ ...newRole, code: e.target.value })} helperText="مثال: COLLEGE_SECRETARY — لا يتغير بعد الإنشاء" fullWidth slotProps={{ htmlInput: { dir: 'ltr' } }} />
           <TextField label="وصف مختصر" value={newRole.description} onChange={(e) => setNewRole({ ...newRole, description: e.target.value })} multiline minRows={2} fullWidth />
           <Alert severity="info" sx={{ fontSize: 12.5 }}>الدور يُعرَّف مرة واحدة دون ربطه بكلية أو قسم؛ النطاق يُحدَّد عند إسناده لكل مستخدم.</Alert>
         </Stack></DialogContent>
-        <DialogActions><Button onClick={() => setCreateOpen(false)}>إلغاء</Button><Button variant="contained" disabled={busy || newRole.nameAr.trim().length < 3 || newRole.code.trim().length < 3} onClick={() => void createRole()}>إنشاء</Button></DialogActions>
+        <DialogActions><Button onClick={() => setCreateOpen(false)}>إلغاء</Button><Button variant="contained" disabled={busy || newRole.nameAr.trim().length < 3} onClick={() => void createRole()}>إنشاء</Button></DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} fullWidth maxWidth="sm">

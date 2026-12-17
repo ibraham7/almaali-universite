@@ -4,6 +4,7 @@ import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
 import { assetApi, type AssetDetail, type AssetList, type AssetOptions, type AssetRow } from '../../api/finance';
 import { printTable } from './tablePrint';
+import { safeLabel } from '../../api/safeLabel';
 
 const STATUS: Record<string, [string, 'success' | 'warning' | 'error' | 'default']> = { IN_USE: ['قيد الاستخدام', 'success'], MAINTENANCE: ['في الصيانة', 'warning'], OUT_OF_SERVICE: ['خارج الخدمة', 'error'], DISPOSED: ['مستبعَد', 'default'] };
 const EVENT: Record<string, string> = { CREATED: 'تسجيل', TRANSFER: 'نقل', STATUS: 'تغيير حالة', MAINTENANCE_OPEN: 'بدء صيانة/إصلاح', MAINTENANCE_DONE: 'إنهاء صيانة/إصلاح', DISPOSE: 'استبعاد' };
@@ -53,8 +54,8 @@ function Detail({ id, opts, onBack }: { id: string; opts: AssetOptions | null; o
       </Card>
       <Card sx={{ p: 2, display: 'grid', gap: 0.7 }}>
         <Typography sx={{ fontWeight: 800 }}>سجل الأصل (نقل، حالات، صيانة)</Typography>
-        {d.events.map((e) => <Typography key={e.id} sx={{ fontSize: 13 }}>{e.at} — <b>{EVENT[e.kind] ?? e.kind}</b>{e.fromLabel && e.kind === 'TRANSFER' ? ` — من: ${e.fromLabel}` : ''}{e.toLabel && e.kind === 'TRANSFER' ? ` ← إلى: ${e.toLabel}` : ''}{e.note ? ` — ${e.note}` : ''} ({e.byName ?? ''})</Typography>)}
-        <Box><Button size="small" onClick={() => printTable(`سجل الأصل ${d.code} — ${d.name}`, ['التاريخ', 'الحدث', 'من', 'إلى', 'ملاحظة', 'بواسطة'], d.events.map((e) => [e.at, EVENT[e.kind] ?? e.kind, e.kind === 'TRANSFER' ? e.fromLabel ?? '' : '', e.kind === 'TRANSFER' ? e.toLabel ?? '' : '', e.note ?? '', e.byName ?? '']), undefined, ['أمين المستودع', 'المحاسب'])}>طباعة السجل</Button></Box>
+        {d.events.map((e) => <Typography key={e.id} sx={{ fontSize: 13 }}>{e.at} — <b>{EVENT[e.kind] ?? safeLabel(e.kind)}</b>{e.fromLabel && e.kind === 'TRANSFER' ? ` — من: ${e.fromLabel}` : ''}{e.toLabel && e.kind === 'TRANSFER' ? ` ← إلى: ${e.toLabel}` : ''}{e.note ? ` — ${e.note}` : ''} ({e.byName ?? ''})</Typography>)}
+        <Box><Button size="small" onClick={() => printTable(`سجل الأصل ${d.code} — ${d.name}`, ['التاريخ', 'الحدث', 'من', 'إلى', 'ملاحظة', 'بواسطة'], d.events.map((e) => [e.at, EVENT[e.kind] ?? safeLabel(e.kind), e.kind === 'TRANSFER' ? e.fromLabel ?? '' : '', e.kind === 'TRANSFER' ? e.toLabel ?? '' : '', e.note ?? '', e.byName ?? '']), undefined, ['أمين المستودع', 'المحاسب'])}>طباعة السجل</Button></Box>
       </Card>
       <Dialog open={!!act} onClose={() => setAct(null)} fullWidth maxWidth="sm">
         <DialogTitle>{act?.kind === 'TRANSFER' ? 'نقل الأصل' : act?.kind === 'STATUS' ? 'تغيير الحالة' : act?.kind === 'MAINT' ? 'بدء صيانة/إصلاح' : act?.kind === 'CLOSE' ? 'إنهاء الصيانة' : 'استبعاد الأصل'}</DialogTitle>

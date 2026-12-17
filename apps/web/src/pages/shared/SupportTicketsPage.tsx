@@ -6,6 +6,7 @@ import Alert from '../../components/FeedbackAlert';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { useLiveRefresh } from '../../api/liveNotifications';
+import { safeLabel } from '../../api/safeLabel';
 
 type Ticket = { id: string; authorId: string; author?: { name: string; universityId?: string | null; programName?: string | null; departmentName?: string | null; collegeName?: string | null } | null; category: string; title: string; description: string; imageData?: string | null; status: string; createdAt: string; messages?: { id: string; body: string; authorId: string; createdAt: string }[] };
 const statuses: Record<string, string> = { NEW: 'بانتظار المراجعة', IN_REVIEW: 'قيد المراجعة', ANSWERED: 'تم الرد عليها', ACKNOWLEDGED: 'قيد المراجعة', IN_PROGRESS: 'قيد المراجعة', RESOLVED: 'تم الرد عليها' };
@@ -164,8 +165,8 @@ export default function SupportTicketsPage() {
         <thead><tr>{isStaff && <th>مقدم التذكرة</th>}<th>العنوان</th><th>النوع</th><th>الحالة</th><th>التاريخ</th></tr></thead>
         <tbody>{tickets.map((ticket) => <tr key={ticket.id} role="button" tabIndex={0} aria-expanded={selected?.id === ticket.id} onClick={() => toggle(ticket.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(ticket.id); } }} style={{ cursor: 'pointer', background: selected?.id === ticket.id ? 'rgba(25, 118, 210, 0.08)' : undefined }}>
           {isStaff && <td><strong>{ticket.author?.name ?? 'طالب'}</strong><br /><small>{ticket.author?.universityId ?? '—'}{ticket.author?.programName ? ` · ${ticket.author.programName}` : ''}</small></td>}
-          <td><strong>{ticket.title}</strong></td><td>{categories[ticket.category] ?? ticket.category}</td>
-          <td><Chip size="small" color={['ANSWERED', 'RESOLVED'].includes(ticket.status) ? 'success' : ticket.status === 'NEW' ? 'default' : 'info'} label={statuses[ticket.status] ?? ticket.status} /></td>
+          <td><strong>{ticket.title}</strong></td><td>{categories[ticket.category] ?? safeLabel(ticket.category)}</td>
+          <td><Chip size="small" color={['ANSWERED', 'RESOLVED'].includes(ticket.status) ? 'success' : ticket.status === 'NEW' ? 'default' : 'info'} label={statuses[ticket.status] ?? safeLabel(ticket.status)} /></td>
           <td>{new Date(ticket.createdAt).toLocaleDateString('ar')}</td>
         </tr>)}</tbody>
       </Box>
@@ -178,7 +179,7 @@ export default function SupportTicketsPage() {
       {selected && <>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Box><Typography variant="h6">{selected.title}</Typography><Typography variant="caption" color="text.secondary">{categories[selected.category]} · {new Date(selected.createdAt).toLocaleString('ar')}</Typography></Box>
-        <Chip size="small" color={['ANSWERED', 'RESOLVED'].includes(selected.status) ? 'success' : 'info'} label={statuses[selected.status] ?? selected.status} />
+        <Chip size="small" color={['ANSWERED', 'RESOLVED'].includes(selected.status) ? 'success' : 'info'} label={statuses[selected.status] ?? safeLabel(selected.status)} />
       </Stack>
       {isStaff && selected.author && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
         <strong>مقدم التذكرة:</strong> {selected.author.name} · الرقم الجامعي: {selected.author.universityId ?? '—'} · {selected.author.collegeName ?? '—'} / {selected.author.departmentName ?? '—'} / {selected.author.programName ?? '—'}
