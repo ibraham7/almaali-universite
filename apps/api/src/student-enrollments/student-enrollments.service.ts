@@ -1,3 +1,5 @@
+import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
+import { assertSemesterWritable, semesterLock } from '../academic-calendar/term-lock.js';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { LINKS, notifyAfter, studentLabel } from '../notifications/notify.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -99,9 +101,10 @@ export class StudentEnrollmentsService {
     // معلومات تُستخدم لتنبيه المشرف فور اختيار المقرر (الحد الأقصى للساعات والمتطلبات السابقة)
     const semesterIds = [...new Set(courses.map((item) => item.semesterId))];
     const now = new Date();
+    const group = await studentGroupOf(this.prisma, student.id, semesterIds[0]);
     const [periods, enrollments] = await Promise.all([
       this.prisma.registrationPeriod.findMany({
-        where: { semesterId: { in: semesterIds }, startDateTime: { lte: now }, endDateTime: { gte: now } },
+        where: { semesterId: { in: semesterIds }, startDateTime: { lte: now }, endDateTime: { gte: now }, ...periodGroupWhere(group) },
         orderBy: { startDateTime: 'desc' },
         select: { semesterId: true, maxCredits: true },
       }),
@@ -147,8 +150,10 @@ export class StudentEnrollmentsService {
     const semesterIds = new Set(sections.map((section) => section!.semesterId));
     if (semesterIds.size !== 1) return { success: false, errors: ['سجّل مواد فصل دراسي واحد في كل عملية.'] };
     const semesterId = sections[0]!.semesterId;
+    const lockedTerm = await semesterLock(this.prisma, semesterId);
+    if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن التسجيل فيه.`] };
     const period = await this.prisma.registrationPeriod.findFirst({
-      where: { semesterId, startDateTime: { lte: new Date() }, endDateTime: { gte: new Date() } },
+      where: { semesterId, startDateTime: { lte: new Date() }, endDateTime: { gte: new Date() }, ...periodGroupWhere(await studentGroupOf(this.prisma, student.id, semesterId)) },
       orderBy: { startDateTime: 'desc' },
       select: { id: true },
     });
@@ -247,12 +252,13 @@ export class StudentEnrollmentsService {
         },
       }),
 
-      this.prisma.registrationPeriod
+      studentGroupOf(this.prisma, student.id, student.semesterId).then((group) => this.prisma.registrationPeriod
         .findFirst({
           where: {
-            semesterId: student.semesterId,
+            semesterId: student.semesterId!,
             startDateTime: { lte: new Date() },
             endDateTime: { gte: new Date() },
+            ...periodGroupWhere(group),
           },
           orderBy: {
             startDateTime: 'desc',
@@ -264,12 +270,13 @@ export class StudentEnrollmentsService {
             this.prisma.registrationPeriod.findFirst({
               where: {
                 semesterId: student.semesterId!,
+                ...periodGroupWhere(group),
               },
               orderBy: {
                 startDateTime: 'desc',
               },
             }),
-        ),
+        )),
 
       this.prisma.studentEnrollment.findUnique({
         where: {
@@ -514,6 +521,7 @@ export class StudentEnrollmentsService {
           endDateTime: {
             gte: now,
           },
+          ...periodGroupWhere(await studentGroupOf(this.prisma, student.id, student.semesterId)),
         },
         orderBy: {
           startDateTime: 'desc',
@@ -607,6 +615,7 @@ export class StudentEnrollmentsService {
             endDateTime: {
               gte: now,
             },
+            ...periodGroupWhere(await studentGroupOf(this.prisma, student.id, student.semesterId)),
           },
           orderBy: {
             startDateTime: 'desc',
@@ -722,6 +731,7 @@ export class StudentEnrollmentsService {
   }
 
   async create(dto: CreateStudentEnrollmentDto, actorUserId?: string) {
+    await assertSemesterWritable(this.prisma, dto.semesterId);
     const enrollment = await this.prisma.studentEnrollment.create({
       data: {
         studentId: dto.studentId,

@@ -252,6 +252,7 @@ model Semester {
   academicYear AcademicYear      @relation(fields: [academicYearId], references: [id])
   planCourses  StudyPlanCourse[]
   results      CourseResult[]
+  termLinks    UniversityTermSemester[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -447,9 +448,18 @@ model RegistrationPeriod {
   dropAllowed             Boolean   @default(true)
   addDropDeadline         DateTime?
   reason                  String?
+  // الطلاب المعنيون بالفترة: الجميع، أو المستجدون، أو القدامى (لكل فئة موعدها).
+  studentGroup            RegistrationStudentGroup @default(ALL)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// المستجد: لا تسجيل له في فصل سابق ولا نتائج سابقة. القديم: غير ذلك.
+enum RegistrationStudentGroup {
+  ALL
+  NEW
+  CONTINUING
 }
 
 model Course {
@@ -2710,4 +2720,171 @@ model Custody {
 
   @@index([status, dueDate])
   @@index([partyId])
+}
+
+// ============================================================
+// التقويم الجامعي: فصل أكاديمي على مستوى الجامعة (مثل «الفصل الأول 2026/2027») بدورة حياة مستقلة عن التواريخ،
+// ومواعيد مركزية بنطاقات، وقواعد إشعار، وإغلاق أكاديمي بشروط، ثم أرشفة بلقطة ثابتة لبياناته.
+// ============================================================
+
+enum UniversityTermStatus {
+  DRAFT
+  PREPARING
+  READY
+  OPEN
+  EXAMS
+  GRADING
+  CLOSED
+  ARCHIVED
+}
+
+model UniversityTerm {
+  id           String               @id @default(uuid())
+  nameAr       String
+  // «2026/2027»
+  yearLabel    String
+  term         AcademicTerm
+  startDate    DateTime             @db.Date
+  endDate      DateTime             @db.Date
+  status       UniversityTermStatus @default(DRAFT)
+  note         String?
+  closedAt     DateTime?
+  closedById   String?
+  closeNote    String?
+  archivedAt   DateTime?
+  archivedById String?
+  // لقطة ثابتة لبيانات الفصل لحظة الأرشفة (التسجيل والشعب والعلامات والنتائج).
+  archive      Json?
+  createdById  String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  semesters UniversityTermSemester[]
+  events    CalendarEvent[]
+
+  @@unique([yearLabel, term])
+  @@index([status])
+}
+
+// فصول الخطط الدراسية التي يشملها الفصل الأكاديمي.
+model UniversityTermSemester {
+  termId     String
+  semesterId String
+
+  term     UniversityTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  semester Semester       @relation(fields: [semesterId], references: [id])
+
+  @@id([termId, semesterId])
+  @@index([semesterId])
+}
+
+enum CalendarEventType {
+  REGISTRATION
+  ADD_DROP
+  TEACHING
+  MIDTERM_EXAMS
+  FINAL_EXAMS
+  GRADE_ENTRY
+  RESULTS
+  HOLIDAY
+  ACTIVITY
+  OTHER
+}
+
+model CalendarEvent {
+  id            String               @id @default(uuid())
+  termId        String
+  type          CalendarEventType
+  title         String
+  description   String?
+  startAt       DateTime
+  endAt         DateTime
+  // النطاق: الجامعة كلها، أو تصنيف كلية، أو كلية، أو برنامج. مواعيد التسجيل موحّدة على مستوى الجامعة دائمًا.
+  scope         AcademicSettingScope @default(UNIVERSITY)
+  scopeId       String               @default("")
+  // الطلاب المعنيون (مهم لمواعيد التسجيل: المستجدون غالبًا بعد القدامى)
+  studentGroup  RegistrationStudentGroup @default(ALL)
+  isCancelled   Boolean              @default(false)
+  cancelReason  String?
+  originalEndAt DateTime?
+  extendedCount Int                  @default(0)
+  createdById   String?
+  updatedById   String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  term UniversityTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@index([termId])
+  @@index([startAt])
+  @@index([endAt])
+}
+
+// من يحق له إنشاء/تعديل وتمديد/إلغاء كل نوع من المواعيد (أدوار وظيفية). القائمة الفارغة = كل من يملك صلاحية الإجراء.
+model CalendarEventPolicy {
+  type          CalendarEventType @id
+  createRoleIds String[]          @default([])
+  updateRoleIds String[]          @default([])
+  cancelRoleIds String[]          @default([])
+  updatedById   String?
+  updatedAt     DateTime          @updatedAt
+}
+
+enum CalendarNotifyTiming {
+  BEFORE_START
+  AT_START
+  BEFORE_END
+  AT_END
+}
+
+// قاعدة إشعار مرتبطة بنوع موعد (أو كل الأنواع): المحتوى والفئات المستهدفة وتوقيت الإرسال.
+model CalendarNotificationRule {
+  id          String               @id @default(uuid())
+  name        String
+  // فارغ = كل أنواع المواعيد
+  eventType   CalendarEventType?
+  title       String
+  body        String?
+  // STUDENTS, ADVISORS, TEACHERS, STAFF
+  audiences   String[]
+  timing      CalendarNotifyTiming
+  offsetDays  Int                  @default(0)
+  isActive    Boolean              @default(true)
+  createdById String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+}
+
+// سجل إشعارات التقويم: سطر لكل مستلم لكل إرسال. لا يُحذف ولا يُستبدل عند تمديد الموعد (يُضاف سطر جديد بموعد الإرسال الجديد).
+model CalendarNotificationLog {
+  id             String                @id @default(uuid())
+  termId         String
+  eventId        String
+  ruleId         String?
+  ruleName       String?
+  eventType      CalendarEventType
+  eventTitle     String
+  timing         CalendarNotifyTiming?
+  // البداية أو النهاية التي بُني عليها الإرسال (تتغيّر بالتمديد)
+  anchorAt       DateTime?
+  title          String
+  body           String?
+  // STUDENTS, ADVISORS, TEACHERS, STAFF
+  audience       String
+  userId         String?
+  // مفتاح المستلم: رقم المستخدم، أو student:/teacher: لمن لا حساب له
+  recipientKey   String
+  recipientName  String
+  recipientRef   String?
+  // SENT | FAILED
+  status         String
+  failReason     String?
+  notificationId String?
+  dedupeKey      String?
+  isTest         Boolean               @default(false)
+  sentAt         DateTime              @default(now())
+
+  @@unique([dedupeKey, recipientKey])
+  @@index([termId, sentAt])
+  @@index([eventId])
 }

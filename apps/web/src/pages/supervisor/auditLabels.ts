@@ -1,8 +1,10 @@
 import { ACCESS_ACTION_LABELS } from '../../api/access';
+import { CALENDAR_ACTIONS } from '../../api/calendar';
 import { humanizeCode, type CodeNames } from '../../api/codeNames';
 // تعريب سجل العمليات لقارئ غير تقني: اسم العملية، العنصر المتأثر، ووصف مختصر من التفاصيل.
 const EXACT: Record<string, string> = {
   ...Object.fromEntries(Object.entries(ACCESS_ACTION_LABELS).map(([k, v]) => [k, v.label])),
+  ...CALENDAR_ACTIONS,
   CREATE_REGISTRATION: 'إنشاء تسجيل', ADD_COURSE: 'إضافة مقرر', DROP_COURSE: 'إسقاط مقرر', CONFIRM_REGISTRATION: 'تأكيد التسجيل', REOPEN_REGISTRATION: 'إعادة فتح التسجيل',
   ADVISOR_ADD_REGISTRATION_COURSE: 'إضافة مقرر من المرشد', ADVISOR_REMOVE_REGISTRATION_COURSE: 'إسقاط مقرر من المرشد', ADVISOR_CANCEL_REGISTRATION: 'إلغاء التسجيل من المرشد',
   ADVISOR_APPROVE_REGISTRATION: 'موافقة المرشد', ADVISOR_REJECT_REGISTRATION: 'رفض المرشد',
@@ -47,7 +49,7 @@ export function actionLabel(action: string) {
 const ENTITY: Record<string, string> = {
   StudentEnrollment: 'تسجيل طالب', EnrollmentItem: 'مقرر مسجل', AdvisorApproval: 'موافقة مرشد', Student: 'طالب', College: 'كلية', Department: 'قسم', Program: 'برنامج', Course: 'مقرر',
   User: 'مستخدم', StudentRequest: 'طلب خدمة طلابية', DocumentType: 'نوع وثيقة', IssuedDocument: 'وثيقة', AffairsStaff: 'موظف شؤون', AffairsSetting: 'إعدادات شؤون الطلاب', AffairsService: 'خدمة طلابية',
-  GradeScale: 'سلّم الدرجات', RegistrationPeriod: 'فترة التسجيل', Semester: 'فصل دراسي', StudyPlan: 'خطة دراسية', StudyPlanCourse: 'مقرر ضمن خطة', SiteMedia: 'ملف وسائط بالموقع',
+  GradeScale: 'سلّم الدرجات', RegistrationPeriod: 'فترة التسجيل', UniversityTerm: 'فصل أكاديمي', CalendarEvent: 'موعد في التقويم', CalendarEventPolicy: 'صلاحيات المواعيد', CalendarNotificationRule: 'قاعدة إشعار', Semester: 'فصل دراسي', StudyPlan: 'خطة دراسية', StudyPlanCourse: 'مقرر ضمن خطة', SiteMedia: 'ملف وسائط بالموقع',
   SiteContentItem: 'عنصر محتوى بالموقع', SiteEntry: 'مدخل بالموقع', SiteNews: 'خبر أو إعلان بالموقع', SiteTestimonial: 'شهادة بالموقع', SiteContactMessage: 'رسالة تواصل', SiteSetting: 'إعدادات الموقع',
 };
 export const entityLabel = (entity: string) => ENTITY[entity] ?? 'عنصر في النظام';

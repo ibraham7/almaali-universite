@@ -39,7 +39,7 @@ export interface SheetList { rows: SheetRow[]; programName: string | null; canMa
 export interface SheetEntry { id: string; universityId: string; name: string; status: EntryStatus; scores: Record<string, number | null>; total: number | null; complete: boolean; eligible: boolean; eligibilityReasons: string[] }
 export interface SheetCaps {
   anyAccess: boolean; canEnter: boolean; canSubmit: boolean; canManage: boolean; canEditStructure: boolean; canApprove: boolean; approveLabel: string | null;
-  canReturn: boolean; canPublish: boolean; canUnpublish: boolean; canResolveSpecial: boolean; deadlinePassed: boolean; isTeacher: boolean;
+  canReturn: boolean; canPublish: boolean; canUnpublish: boolean; canResolveSpecial: boolean; deadlinePassed: boolean; isTeacher: boolean; lockedTerm?: string | null;
 }
 export interface SheetEvent { id: string; action: string; from: SheetStatus | null; to: SheetStatus | null; note: string | null; by: string; at: string }
 export interface SheetDetail {

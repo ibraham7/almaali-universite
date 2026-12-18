@@ -23,7 +23,9 @@ describe('StudentEnrollmentsController', () => {
   it('keeps a submitted registration unchanged after the add/drop deadline', async () => {
     const prisma = {
       student: { findFirst: vi.fn().mockResolvedValue({ id: 'student', semesterId: 'semester' }) },
-      studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ id: 'enrollment', status: 'PENDING', revisionCount: 0 }) },
+      studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ id: 'enrollment', status: 'PENDING', revisionCount: 0 }), count: vi.fn().mockResolvedValue(1) },
+      courseResult: { count: vi.fn().mockResolvedValue(0) },
+      universityTermSemester: { findMany: vi.fn().mockResolvedValue([]) },
       registrationPeriod: { findFirst: vi.fn().mockResolvedValue({ addDropDeadline: new Date('2020-01-01') }) },
       $transaction: vi.fn(),
     } as unknown as PrismaService;

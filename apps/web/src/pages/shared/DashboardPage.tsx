@@ -199,7 +199,7 @@ function AcademicAffairsDashboard() {
         <ModuleCard
           title="المتابعة الأكاديمية" icon={<BarChartRoundedIcon />} tone="green" allTo="/academic-affairs/registrations"
           links={[
-            { label: 'التقويم الأكاديمي', to: '/supervisor/registration-periods', icon: <CalendarMonthRoundedIcon /> },
+            { label: 'التقويم الجامعي', to: '/academic-calendar', icon: <CalendarMonthRoundedIcon /> },
             { label: 'متابعة التسجيل الأكاديمي', to: '/academic-affairs/registrations', icon: <GroupsRoundedIcon /> },
           ]}
         />

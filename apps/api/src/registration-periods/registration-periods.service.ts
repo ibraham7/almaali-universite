@@ -1,3 +1,4 @@
+import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -102,6 +103,7 @@ export class RegistrationPeriodsService {
 
   async create(dto: CreateRegistrationPeriodDto, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {
     await this.ensureSemesterExists(dto.semesterId, actor);
+    await assertSemesterWritable(this.prisma, dto.semesterId);
 
     const startDateTime = this.parseDate(
       dto.startDateTime,
@@ -146,6 +148,7 @@ export class RegistrationPeriodsService {
         dropAllowed: dto.dropAllowed,
         addDropDeadline,
         reason: dto.reason ?? null,
+        studentGroup: dto.studentGroup ?? 'ALL',
       },
     });
   }
@@ -208,6 +211,7 @@ export class RegistrationPeriodsService {
       dto.semesterId ?? current.semesterId;
 
     await this.ensureSemesterExists(semesterId, actor);
+    await assertSemesterWritable(this.prisma, semesterId, current.createdAt);
 
     const startDateTime = dto.startDateTime
       ? this.parseDate(
@@ -271,6 +275,7 @@ export class RegistrationPeriodsService {
           dto.dropAllowed ?? current.dropAllowed,
         addDropDeadline,
         reason,
+        studentGroup: dto.studentGroup ?? current.studentGroup,
       },
     });
 

@@ -1,3 +1,4 @@
+import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import { EligibilityService } from './eligibility.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -68,6 +69,7 @@ export class AppealsService {
     if (reason.length > 1000) throw new BadRequestException('سبب التظلّم طويل (الحد 1000 حرف).');
     const result = await this.prisma.courseResult.findFirst({ where: { id: body.courseResultId ?? '', studentId: st.id } });
     if (!result || !result.sourceSheetId) throw new NotFoundException('النتيجة غير موجودة.');
+    await assertSemesterWritable(this.prisma, result.semesterId, result.createdAt);
     const sheet = await this.prisma.gradeSheet.findUnique({ where: { id: result.sourceSheetId }, select: { publishedAt: true } });
     if (!sheet?.publishedAt || Date.now() > sheet.publishedAt.getTime() + APPEAL_WINDOW_DAYS * 86400000) throw new ConflictException(`انتهت مدة التظلّم (${APPEAL_WINDOW_DAYS} أيام من نشر النتيجة).`);
     const prior = await this.prisma.gradeAppeal.findFirst({ where: { courseResultId: result.id, status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'ACCEPTED', 'REJECTED'] } } });
