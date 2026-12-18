@@ -20,4 +20,9 @@ describe('permission registry integrity', () => {
     expect(new Set(SYSTEM_ROLES.map((r) => r.legacy)).size).toBe(SYSTEM_ROLES.length);
     expect(SYSTEM_ROLES.find((r) => r.legacy === 'SYSTEM_ADMIN')?.keys).toBe('ALL');
   });
+  it('finance staff role starts with no permissions', () => {
+    const r = SYSTEM_ROLES.find((x) => x.legacy === 'FINANCE_STAFF');
+    expect(r?.nameAr).toBe('موظف مالية');
+    expect(r?.keys).toEqual([]);
+  });
 });

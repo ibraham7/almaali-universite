@@ -16,7 +16,8 @@ export type RoleCode =
     | 'SYSTEM_ADMIN'
     | 'SITE_EDITOR'
     | 'AFFAIRS_STAFF'
-    | 'ACADEMIC_AFFAIRS';
+    | 'ACADEMIC_AFFAIRS'
+    | 'FINANCE_STAFF';
 
 export interface Role {
     id: string;

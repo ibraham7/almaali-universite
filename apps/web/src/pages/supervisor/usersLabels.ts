@@ -9,6 +9,7 @@ export function roleLabel(role: RoleCode): string {
     case 'SITE_EDITOR': return 'محرر الموقع';
     case 'AFFAIRS_STAFF': return 'موظف شؤون الطلاب';
     case 'ACADEMIC_AFFAIRS': return 'الشؤون العلمية والأكاديمية';
+    case 'FINANCE_STAFF': return 'موظف مالية';
   }
 }
 

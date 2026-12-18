@@ -643,6 +643,7 @@ export default function UsersPage() {
                                 <MenuItem value="SITE_EDITOR">محرر الموقع</MenuItem>
                                 <MenuItem value="AFFAIRS_STAFF">موظف شؤون الطلاب</MenuItem>
                                 <MenuItem value="ACADEMIC_AFFAIRS">الشؤون العلمية والأكاديمية</MenuItem>
+                                <MenuItem value="FINANCE_STAFF">موظف مالية</MenuItem>
                             </Select>
                         </FormControl>
                         {jobRoleOptions.length > 0 && (

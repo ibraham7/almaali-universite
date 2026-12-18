@@ -46,7 +46,7 @@ describe('student affairs: roles and access', () => {
   it('the advisor workspace is for advisors only: nobody else (not even registrar, staff, admin, student, site editor) enters it', () => {
     for (const route of advisorRoutes) {
       expect(allowed(route, 'ADVISOR'), route.name).toBe(true);
-      for (const role of ['REGISTRAR', 'AFFAIRS_STAFF', 'SYSTEM_ADMIN', 'STUDENT', 'SITE_EDITOR']) expect(allowed(route, role), `${role} on advisor route ${route.name}`).toBe(false);
+      for (const role of ['REGISTRAR', 'AFFAIRS_STAFF', 'SYSTEM_ADMIN', 'STUDENT', 'SITE_EDITOR', 'FINANCE_STAFF']) expect(allowed(route, role), `${role} on advisor route ${route.name}`).toBe(false);
     }
   });
 

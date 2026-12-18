@@ -62,6 +62,7 @@ const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
   REGISTRAR: { title: 'لوحة مسجّل الجامعة', description: 'أدر المقررات والشعب والفترات وبيانات الطلاب، وتابع التسجيل الأكاديمي.' },
   SYSTEM_ADMIN: { title: 'لوحة إدارة النظام', description: 'تابع النظام الأكاديمي والمستخدمين والإعدادات والعمليات الإدارية.' },
   ACADEMIC_AFFAIRS: { title: 'لوحة الشؤون العلمية والأكاديمية', description: 'يمكنك من خلالها متابعة الخطط الدراسية والمقررات والتقويم الأكاديمي والتسجيل والقرارات الأكاديمية.' },
+  FINANCE_STAFF: { title: 'لوحة موظف المالية', description: 'مرحبًا بك. تظهر لك الصفحات المالية بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
 };
 
 function enrollmentStatusLabel(status?: string) {

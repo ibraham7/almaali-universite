@@ -183,6 +183,7 @@ const navigationItems: NavigationItem[] = [
       'REGISTRAR',
       'SYSTEM_ADMIN',
       'ACADEMIC_AFFAIRS',
+      'FINANCE_STAFF',
     ],
   },
 
@@ -512,7 +513,7 @@ const navigationItems: NavigationItem[] = [
     label: 'حسابي',
     path: '/account',
     icon: <LockOutlinedIcon />,
-    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS'],
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF'],
   },
 ];
 
@@ -541,6 +542,9 @@ function getRoleLabel(
     case 'ACADEMIC_AFFAIRS':
       return 'الشؤون العلمية والأكاديمية';
 
+    case 'FINANCE_STAFF':
+      return 'موظف مالية';
+
     default:
       return 'مستخدم';
   }
@@ -553,6 +557,7 @@ const DASHBOARD_TITLES: Record<string, string> = {
   REGISTRAR: 'لوحة مسجّل الجامعة',
   SYSTEM_ADMIN: 'لوحة إدارة النظام',
   ACADEMIC_AFFAIRS: 'لوحة الشؤون العلمية والأكاديمية',
+  FINANCE_STAFF: 'لوحة موظف المالية',
 };
 
 // صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).
