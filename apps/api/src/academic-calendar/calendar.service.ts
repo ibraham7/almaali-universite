@@ -4,10 +4,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
 import { AcademicSettingsService, COLLEGE_TYPE_LABEL } from '../academic-settings/academic-settings.service.js';
 import {
-  AUDIENCES, AUDIENCE_LABEL, EVENT_LABEL, EVENT_TYPES, LOCKED, STATUS_LABEL, STATUS_ORDER, TIMING_LABEL, UNIVERSITY_ONLY,
-  closingChecklist, manualTargets, readinessFor, renderTemplate,
-  type Audience, type EventType, type NotifyTiming, type PolicyAction, type TermStatus,
+  AUDIENCES, AUDIENCE_LABEL, EVENT_LABEL, EVENT_TYPES, LOCKED, STAGE_ACTIONS, STAGE_ACTION_LABEL, STAGE_APPROVE_PERMISSION, STAGE_PERMISSION, STAGE_REQUEST_LABEL,
+  STATUS_LABEL, STATUS_ORDER, TIMING_LABEL, UNIVERSITY_ONLY,
+  closingChecklist, forwardAction, manualTargets, readinessFor, renderTemplate, roleAllowed,
+  type Audience, type EventType, type NotifyTiming, type PolicyAction, type StageAction, type StageRequestStatus, type TermStatus,
 } from './calendar.defs.js';
+import { PERMISSIONS } from '../access-control/permissions.defs.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { STUDENT_GROUPS, STUDENT_GROUP_LABEL, type StudentGroup } from '../registration-periods/student-group.js';
 
@@ -221,19 +223,35 @@ export class CalendarService {
 
   async detail(actor: Actor, id: string) {
     const t = await this.term(id);
-    const [labels, scopeLabel, canCreate, canUpdate, canCancel, perms] = await Promise.all([
+    const stageKeys = ['calendar.stages.update', 'calendar.terms.approve', 'calendar.reopening.approve', 'calendar.archiving.approve', STAGE_APPROVE_PERMISSION];
+    const [labels, scopeLabel, canCreate, canUpdate, canCancel, perms, stagePerms, policy, roles, pendingRow] = await Promise.all([
       this.semesterLabels(t.semesters.map((s) => s.semesterId)),
       this.scopeLabeler(),
       this.allowedTypes(actor, 'create'),
       this.allowedTypes(actor, 'update'),
       this.allowedTypes(actor, 'cancel'),
-      Promise.all(['calendar.terms.manage', 'calendar.terms.approve', 'calendar.events.create', 'calendar.events.update', 'calendar.events.delete'].map((k) => this.access.has(actor, k === 'calendar.terms.manage' ? [k, 'academic.calendar.manage'] : [k]))),
+      Promise.all(['calendar.terms.manage', 'calendar.events.create', 'calendar.events.update', 'calendar.events.delete'].map((k) => this.access.has(actor, k === 'calendar.terms.manage' ? [k, 'academic.calendar.manage'] : [k]))),
+      Promise.all(stageKeys.map((k) => this.access.has(actor, [k]))),
+      this.stagePolicies(),
+      this.jobRoleIds(actor),
+      this.prisma.calendarStageRequest.findFirst({ where: { termId: id, status: 'PENDING' } }),
     ]);
-    const [manage, approve, evCreate, evUpdate, evCancel] = perms;
+    const [manage, evCreate, evUpdate, evCancel] = perms;
+    const hasPerm = new Map(stageKeys.map((k, i) => [k, stagePerms[i]]));
+    const admin = actor.role === 'SYSTEM_ADMIN';
+    // يستطيع تنفيذ الإجراء (أو طلبه): الصلاحية العامة + الدور المخوّل في صلاحيات المراحل + لا طلب معلّق.
+    const mayDo = (a: StageAction) => !pendingRow && Boolean(hasPerm.get(STAGE_PERMISSION[a])) && (admin || roleAllowed(policy(a).performRoleIds, roles));
     const status = t.status as TermStatus;
     const locked = LOCKED.includes(status);
     const { next, prev } = manualTargets(status);
-    const readiness = { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled, startAt: e.startAt, endAt: e.endAt })) };
+    const readiness = this.readiness(t);
+    const pending = pendingRow ? {
+      id: pendingRow.id, action: pendingRow.action, actionLabel: STAGE_ACTION_LABEL[pendingRow.action as StageAction], toLabel: STATUS_LABEL[pendingRow.toStatus as TermStatus],
+      reason: pendingRow.reason, requestedByName: pendingRow.requestedByName, requestedAt: pendingRow.requestedAt,
+      mine: pendingRow.requestedById === actor.id,
+      canDecide: pendingRow.requestedById !== actor.id && Boolean(hasPerm.get(STAGE_APPROVE_PERMISSION)) && (admin || roleAllowed(policy(pendingRow.action as StageAction).approveRoleIds, roles)),
+      canCancel: pendingRow.requestedById === actor.id || admin,
+    } : null;
     return {
       id: t.id, nameAr: t.nameAr, yearLabel: t.yearLabel, term: t.term, termLabel: TERM_LABEL[t.term] ?? '',
       startDate: iso(t.startDate), endDate: iso(t.endDate), note: t.note, status, statusLabel: STATUS_LABEL[status],
@@ -253,28 +271,22 @@ export class CalendarService {
       can: {
         manage: manage && !locked,
         createTypes: !locked && evCreate ? EVENT_TYPES.filter((x) => canCreate.has(x)) : [],
-        close: approve && status === 'GRADING',
-        reopen: approve && status === 'CLOSED',
-        archive: approve && status === 'CLOSED',
+        next: next ? mayDo(next as StageAction) : false,
+        prev: prev ? mayDo('BACK') : false,
+        close: status === 'GRADING' && mayDo('CLOSE'),
+        reopen: status === 'CLOSED' && mayDo('REOPEN'),
+        archive: status === 'CLOSED' && mayDo('ARCHIVE'),
       },
+      // هل يحتاج الإجراء اعتمادًا؟ (فيصبح الزر «طلب ...»)
+      approval: {
+        next: next ? policy(next as StageAction).requiresApproval : false,
+        prev: policy('BACK').requiresApproval,
+        close: policy('CLOSE').requiresApproval,
+        reopen: policy('REOPEN').requiresApproval,
+        archive: policy('ARCHIVE').requiresApproval,
+      },
+      pending,
     };
-  }
-
-  async move(actor: Actor, id: string, body: { to?: string; reason?: string }) {
-    const t = await this.term(id);
-    this.assertEditable(t);
-    const { next, prev } = manualTargets(t.status as TermStatus);
-    const to = body.to as TermStatus;
-    if (to !== next && to !== prev) throw new BadRequestException('هذا الانتقال غير متاح من الحالة الحالية.');
-    const reason = text(body.reason);
-    if (to === prev && !reason) throw new BadRequestException('اذكر سبب إرجاع الفصل لحالة سابقة.');
-    if (to === next) {
-      const failed = readinessFor(to, { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled, startAt: e.startAt, endAt: e.endAt })) }).filter((c) => !c.ok);
-      if (failed.length) throw new BadRequestException(`لا يمكن الانتقال إلى «${STATUS_LABEL[to]}» قبل: ${failed.map((c) => c.label).join('، ')}.`);
-    }
-    await this.prisma.universityTerm.update({ where: { id }, data: { status: to } });
-    await this.audit(actor, 'CALENDAR_TERM_STATUS', 'UniversityTerm', id, { name: t.nameAr, from: STATUS_LABEL[t.status as TermStatus], to: STATUS_LABEL[to], reason: reason || undefined });
-    return { status: to };
   }
 
   /* ---------- الإغلاق الأكاديمي (T030) ---------- */
@@ -326,39 +338,203 @@ export class CalendarService {
     return { checks, ready: checks.every((c) => c.ok) };
   }
 
-  async close(actor: Actor, id: string, body: { note?: string }) {
-    const t = await this.term(id);
-    if (t.status !== 'GRADING') throw new ConflictException('الإغلاق متاح فقط في مرحلة رصد العلامات واعتمادها.');
-    const failed = closingChecklist(await this.closingInput(t)).filter((c) => !c.ok);
-    if (failed.length) throw new BadRequestException(`لا يمكن إغلاق الفصل قبل: ${failed.map((c) => c.label + (c.detail ? ` (${c.detail})` : '')).join('، ')}.`);
-    const note = text(body.note);
-    await this.prisma.universityTerm.update({ where: { id }, data: { status: 'CLOSED', closedAt: new Date(), closedById: actor.id || null, closeNote: note || null } });
-    await this.audit(actor, 'CALENDAR_TERM_CLOSED', 'UniversityTerm', id, { name: t.nameAr, note: note || undefined });
-    return { status: 'CLOSED' };
+  /* ---------- مراحل الفصل: صلاحية مستقلة لكل إجراء، واعتماد اختياري حسب المرحلة، وسجل لكل انتقال ---------- */
+
+  private async stagePolicies() {
+    const rows = await this.prisma.calendarStagePolicy.findMany();
+    const map = new Map(rows.map((r) => [r.action as StageAction, r]));
+    return (a: StageAction) => ({ performRoleIds: map.get(a)?.performRoleIds ?? [], requiresApproval: map.get(a)?.requiresApproval ?? false, approveRoleIds: map.get(a)?.approveRoleIds ?? [] });
   }
 
-  async reopen(actor: Actor, id: string, body: { reason?: string }) {
+  private readiness(t: Awaited<ReturnType<CalendarService['term']>>) {
+    return { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled, startAt: e.startAt, endAt: e.endAt })) };
+  }
+
+  private async actorName(actor: Actor) {
+    if (!actor.id) return 'النظام';
+    const u = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, username: true } });
+    return u?.displayName || u?.username || '—';
+  }
+
+  // هل الإجراء ممكن الآن؟ يعيد الحالة الهدف. يُفحص عند الطلب وعند الاعتماد معًا.
+  private async validateStage(t: Awaited<ReturnType<CalendarService['term']>>, action: StageAction, reason: string): Promise<TermStatus> {
+    const status = t.status as TermStatus;
+    const { next, prev } = manualTargets(status);
+    if (forwardAction(action as TermStatus)) {
+      if (next !== action) throw new BadRequestException('هذا الانتقال غير متاح من الحالة الحالية.');
+      const failed = readinessFor(next, this.readiness(t)).filter((c) => !c.ok);
+      if (failed.length) throw new BadRequestException(`لا يمكن الانتقال إلى «${STATUS_LABEL[next]}» قبل: ${failed.map((c) => c.label).join('، ')}.`);
+      return next;
+    }
+    if (action === 'BACK') {
+      if (!prev) throw new BadRequestException('لا توجد مرحلة سابقة يمكن الإرجاع إليها من الحالة الحالية.');
+      if (!reason) throw new BadRequestException('اذكر سبب إرجاع الفصل لحالة سابقة.');
+      return prev;
+    }
+    if (action === 'CLOSE') {
+      if (status !== 'GRADING') throw new ConflictException('الإغلاق متاح فقط في مرحلة رصد العلامات واعتمادها.');
+      const failed = closingChecklist(await this.closingInput(t)).filter((c) => !c.ok);
+      if (failed.length) throw new BadRequestException(`لا يمكن إغلاق الفصل قبل: ${failed.map((c) => c.label + (c.detail ? ` (${c.detail})` : '')).join('، ')}.`);
+      return 'CLOSED';
+    }
+    if (action === 'REOPEN') {
+      if (status !== 'CLOSED') throw new ConflictException('إعادة الفتح متاحة فقط لفصل مغلق لم يُؤرشف بعد.');
+      if (!reason) throw new BadRequestException('اذكر سبب إعادة فتح الفصل.');
+      const clash = await this.prisma.universityTermSemester.findFirst({ where: { semesterId: { in: t.semesters.map((s) => s.semesterId) }, termId: { not: t.id }, term: { status: { notIn: ['CLOSED', 'ARCHIVED'] } } }, select: { term: { select: { nameAr: true } } } });
+      if (clash) throw new ConflictException(`لا يمكن إعادة الفتح: فصول هذا الفصل مرتبطة الآن بـ«${clash.term.nameAr}».`);
+      return 'GRADING';
+    }
+    if (status !== 'CLOSED') throw new ConflictException('الأرشفة متاحة بعد اعتماد الإغلاق الأكاديمي فقط.');
+    return 'ARCHIVED';
+  }
+
+  private async executeStage(actor: Actor, t: Awaited<ReturnType<CalendarService['term']>>, action: StageAction, to: TermStatus, reason: string, requestedBy?: string) {
+    const id = t.id;
+    const by = requestedBy ? { requestedBy } : {};
+    if (action === 'CLOSE') {
+      await this.prisma.universityTerm.update({ where: { id }, data: { status: 'CLOSED', closedAt: new Date(), closedById: actor.id || null, closeNote: reason || null } });
+      await this.audit(actor, 'CALENDAR_TERM_CLOSED', 'UniversityTerm', id, { name: t.nameAr, note: reason || undefined, ...by });
+    } else if (action === 'REOPEN') {
+      await this.prisma.universityTerm.update({ where: { id }, data: { status: 'GRADING', closedAt: null, closedById: null } });
+      await this.audit(actor, 'CALENDAR_TERM_REOPENED', 'UniversityTerm', id, { name: t.nameAr, reason, ...by });
+    } else if (action === 'ARCHIVE') {
+      const snapshot = await this.snapshot(t);
+      await this.prisma.universityTerm.update({ where: { id }, data: { status: 'ARCHIVED', archivedAt: new Date(), archivedById: actor.id || null, archive: snapshot as unknown as Prisma.InputJsonValue } });
+      await this.audit(actor, 'CALENDAR_TERM_ARCHIVED', 'UniversityTerm', id, { name: t.nameAr, results: snapshot.summary.results, sections: snapshot.summary.sections, ...by });
+    } else {
+      await this.prisma.universityTerm.update({ where: { id }, data: { status: to } });
+      await this.audit(actor, 'CALENDAR_TERM_STATUS', 'UniversityTerm', id, { name: t.nameAr, from: STATUS_LABEL[t.status as TermStatus], to: STATUS_LABEL[to], reason: reason || undefined, ...by });
+    }
+  }
+
+  // تنفيذ الإجراء مباشرة، أو تقديمه طلبًا بانتظار الاعتماد إن كانت المرحلة تشترط ذلك.
+  async stage(actor: Actor, id: string, action: StageAction, body: { reason?: string; note?: string }) {
+    if (!STAGE_ACTIONS.includes(action)) throw new BadRequestException('إجراء غير صالح.');
     const t = await this.term(id);
-    if (t.status !== 'CLOSED') throw new ConflictException('إعادة الفتح متاحة فقط لفصل مغلق لم يُؤرشف بعد.');
-    const reason = text(body.reason);
-    if (!reason) throw new BadRequestException('اذكر سبب إعادة فتح الفصل.');
-    const clash = await this.prisma.universityTermSemester.findFirst({ where: { semesterId: { in: t.semesters.map((s) => s.semesterId) }, termId: { not: id }, term: { status: { notIn: ['CLOSED', 'ARCHIVED'] } } }, select: { term: { select: { nameAr: true } } } });
-    if (clash) throw new ConflictException(`لا يمكن إعادة الفتح: فصول هذا الفصل مرتبطة الآن بـ«${clash.term.nameAr}».`);
-    await this.prisma.universityTerm.update({ where: { id }, data: { status: 'GRADING', closedAt: null, closedById: null } });
-    await this.audit(actor, 'CALENDAR_TERM_REOPENED', 'UniversityTerm', id, { name: t.nameAr, reason });
-    return { status: 'GRADING' };
+    const reason = text(body.reason ?? body.note);
+    const [policy, roles] = await Promise.all([this.stagePolicies(), this.jobRoleIds(actor)]);
+    const p = policy(action);
+    if (actor.role !== 'SYSTEM_ADMIN' && !roleAllowed(p.performRoleIds, roles)) throw new ForbiddenException(`دورك الوظيفي غير مخوّل بإجراء «${STAGE_ACTION_LABEL[action]}».`);
+    const pending = await this.prisma.calendarStageRequest.findFirst({ where: { termId: id, status: 'PENDING' }, select: { action: true } });
+    if (pending) throw new ConflictException(`يوجد طلب «${STAGE_ACTION_LABEL[pending.action as StageAction]}» بانتظار الاعتماد لهذا الفصل. يُبتّ فيه أو يُسحب أولًا.`);
+    const to = await this.validateStage(t, action, reason);
+    const name = await this.actorName(actor);
+    const base = { termId: id, action, fromStatus: t.status, toStatus: to, reason: reason || null, requestedById: actor.id || null, requestedByName: name };
+    if (!p.requiresApproval) {
+      await this.executeStage(actor, t, action, to, reason);
+      await this.prisma.calendarStageRequest.create({ data: { ...base, status: 'EXECUTED', decidedById: actor.id || null, decidedByName: name, decidedAt: new Date() } });
+      return { status: to, executed: true };
+    }
+    let requestId: string;
+    try {
+      requestId = (await this.prisma.calendarStageRequest.create({ data: { ...base, requiresApproval: true, status: 'PENDING' }, select: { id: true } })).id;
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('يوجد طلب آخر بانتظار الاعتماد لهذا الفصل.');
+      throw e;
+    }
+    await this.audit(actor, 'CALENDAR_STAGE_REQUESTED', 'UniversityTerm', id, { name: t.nameAr, type: STAGE_ACTION_LABEL[action], reason: reason || undefined });
+    void this.notifyApprovers(t, action, name, reason, p.approveRoleIds, actor.id).catch(() => undefined);
+    return { status: t.status, requested: true, requestId };
+  }
+
+  private async notifyApprovers(t: { id: string; nameAr: string }, action: StageAction, requester: string, reason: string, approveRoleIds: string[], requesterId: string) {
+    const users = await this.prisma.user.findMany({ where: { status: 'ACTIVE', id: { not: requesterId }, role: { code: { not: 'STUDENT' } } }, select: { id: true, role: { select: { code: true } } } });
+    const ids: string[] = [];
+    for (const u of users) {
+      const a: Actor = { id: u.id, role: u.role.code };
+      if (!(await this.access.has(a, [STAGE_APPROVE_PERMISSION]))) continue;
+      if (a.role !== 'SYSTEM_ADMIN' && !roleAllowed(approveRoleIds, await this.jobRoleIds(a))) continue;
+      ids.push(u.id);
+    }
+    await notifyUsers(this.prisma, ids, { kind: 'CALENDAR', title: `بانتظار اعتمادك: ${STAGE_ACTION_LABEL[action]} — ${t.nameAr}`, body: `قدّم الطلب ${requester}${reason ? `. السبب: ${reason}` : ''}`, link: `/academic-calendar/${t.id}` });
+  }
+
+  private async pendingRequest(id: string) {
+    const r = await this.prisma.calendarStageRequest.findUnique({ where: { id } });
+    if (!r) throw new NotFoundException('الطلب غير موجود.');
+    if (r.status !== 'PENDING') throw new ConflictException('هذا الطلب لم يعد بانتظار الاعتماد.');
+    return r;
+  }
+
+  async decideStage(actor: Actor, requestId: string, decision: 'approve' | 'reject', body: { note?: string }) {
+    const r = await this.pendingRequest(requestId);
+    if (r.requestedById && r.requestedById === actor.id) throw new ForbiddenException('لا يمكنك البتّ في طلب قدّمته بنفسك؛ يقرّر فيه شخص آخر من الجهة المختصة. يمكنك سحبه.');
+    const action = r.action as StageAction;
+    const [policy, roles] = await Promise.all([this.stagePolicies(), this.jobRoleIds(actor)]);
+    if (actor.role !== 'SYSTEM_ADMIN' && !roleAllowed(policy(action).approveRoleIds, roles)) throw new ForbiddenException(`دورك الوظيفي غير مخوّل باعتماد «${STAGE_ACTION_LABEL[action]}».`);
+    const note = text(body.note);
+    const t = await this.term(r.termId);
+    const name = await this.actorName(actor);
+    const decided = { decidedById: actor.id || null, decidedByName: name, decidedAt: new Date(), decisionNote: note || null };
+    if (t.status !== r.fromStatus) {
+      await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { ...decided, status: 'CANCELLED', decisionNote: 'تغيّرت حالة الفصل قبل البتّ في الطلب.' } });
+      throw new ConflictException('تغيّرت حالة الفصل منذ تقديم الطلب، فأُلغي الطلب. يمكن تقديم طلب جديد.');
+    }
+    const label = STAGE_ACTION_LABEL[action];
+    const link = `/academic-calendar/${t.id}`;
+    if (decision === 'reject') {
+      if (!note) throw new BadRequestException('اذكر سبب الرفض.');
+      const done = await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { ...decided, status: 'REJECTED' } });
+      if (!done.count) throw new ConflictException('هذا الطلب لم يعد بانتظار الاعتماد.');
+      await this.audit(actor, 'CALENDAR_STAGE_REJECTED', 'UniversityTerm', t.id, { name: t.nameAr, type: label, reason: note, requestedBy: r.requestedByName });
+      await notifyUsers(this.prisma, [r.requestedById], { kind: 'CALENDAR', title: `رُفض طلب «${label}» — ${t.nameAr}`, body: `رفضه ${name}. السبب: ${note}`, link });
+      return { status: 'REJECTED' };
+    }
+    const to = await this.validateStage(t, action, r.reason ?? '');
+    const claimed = await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { ...decided, status: 'APPROVED' } });
+    if (!claimed.count) throw new ConflictException('هذا الطلب لم يعد بانتظار الاعتماد.');
+    try {
+      await this.executeStage(actor, t, action, to, r.reason ?? '', r.requestedByName);
+    } catch (e) {
+      await this.prisma.calendarStageRequest.update({ where: { id: r.id }, data: { status: 'PENDING', decidedById: null, decidedByName: null, decidedAt: null, decisionNote: null } });
+      throw e;
+    }
+    await this.audit(actor, 'CALENDAR_STAGE_APPROVED', 'UniversityTerm', t.id, { name: t.nameAr, type: label, note: note || undefined, requestedBy: r.requestedByName });
+    await notifyUsers(this.prisma, [r.requestedById], { kind: 'CALENDAR', title: `اعتُمد طلب «${label}» — ${t.nameAr}`, body: `اعتمده ${name}${note ? `. ملاحظة: ${note}` : ''}`, link });
+    return { status: to, approved: true };
+  }
+
+  async cancelStage(actor: Actor, requestId: string) {
+    const r = await this.pendingRequest(requestId);
+    if (r.requestedById !== actor.id && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('يسحب الطلبَ مقدّمُه فقط.');
+    const name = await this.actorName(actor);
+    await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { status: 'CANCELLED', decidedById: actor.id || null, decidedByName: name, decidedAt: new Date(), decisionNote: r.requestedById === actor.id ? 'سحبه مقدّمه.' : 'سحبه مدير النظام.' } });
+    const t = await this.prisma.universityTerm.findUnique({ where: { id: r.termId }, select: { nameAr: true } });
+    await this.audit(actor, 'CALENDAR_STAGE_CANCELLED', 'UniversityTerm', r.termId, { name: t?.nameAr, type: STAGE_ACTION_LABEL[r.action as StageAction] });
+    return { status: 'CANCELLED' };
+  }
+
+  async stageLog(id: string) {
+    const rows = await this.prisma.calendarStageRequest.findMany({ where: { termId: id }, orderBy: { requestedAt: 'desc' }, take: 300 });
+    return rows.map((r) => ({
+      id: r.id, action: r.action, actionLabel: STAGE_ACTION_LABEL[r.action as StageAction],
+      fromLabel: STATUS_LABEL[r.fromStatus as TermStatus], toLabel: STATUS_LABEL[r.toStatus as TermStatus], reason: r.reason,
+      requiresApproval: r.requiresApproval, status: r.status, statusLabel: STAGE_REQUEST_LABEL[r.status as StageRequestStatus],
+      requestedByName: r.requestedByName, requestedAt: r.requestedAt, decidedByName: r.decidedByName, decidedAt: r.decidedAt, decisionNote: r.decisionNote,
+    }));
+  }
+
+  async stagePolicyRows() {
+    const policy = await this.stagePolicies();
+    const permName = new Map(PERMISSIONS.map((p) => [p.key, p.nameAr]));
+    return STAGE_ACTIONS.map((action) => ({ action, label: STAGE_ACTION_LABEL[action], permission: permName.get(STAGE_PERMISSION[action]) ?? '', ...policy(action) }));
+  }
+
+  async saveStagePolicies(actor: Actor, rows: unknown) {
+    if (!Array.isArray(rows)) throw new BadRequestException('بيانات غير صالحة.');
+    const roleIds = new Set((await this.prisma.jobRole.findMany({ select: { id: true } })).map((r) => r.id));
+    const clean = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && roleIds.has(x)))] : []);
+    for (const row of rows as Array<Record<string, unknown>>) {
+      const action = row.action as StageAction;
+      if (!STAGE_ACTIONS.includes(action)) continue;
+      const data = { performRoleIds: clean(row.performRoleIds), requiresApproval: row.requiresApproval === true, approveRoleIds: clean(row.approveRoleIds), updatedById: actor.id || null };
+      await this.prisma.calendarStagePolicy.upsert({ where: { action }, update: data, create: { action, ...data } });
+    }
+    await this.audit(actor, 'CALENDAR_STAGE_POLICIES_UPDATED', 'CalendarStagePolicy', '', { count: rows.length });
+    return this.stagePolicyRows();
   }
 
   /* ---------- الأرشفة (T031) ---------- */
-
-  async archive(actor: Actor, id: string) {
-    const t = await this.term(id);
-    if (t.status !== 'CLOSED') throw new ConflictException('الأرشفة متاحة بعد اعتماد الإغلاق الأكاديمي فقط.');
-    const snapshot = await this.snapshot(t);
-    await this.prisma.universityTerm.update({ where: { id }, data: { status: 'ARCHIVED', archivedAt: new Date(), archivedById: actor.id || null, archive: snapshot as unknown as Prisma.InputJsonValue } });
-    await this.audit(actor, 'CALENDAR_TERM_ARCHIVED', 'UniversityTerm', id, { name: t.nameAr, results: snapshot.summary.results, sections: snapshot.summary.sections });
-    return { status: 'ARCHIVED', summary: snapshot.summary };
-  }
 
   private async snapshot(t: Awaited<ReturnType<CalendarService['term']>>) {
     const ids = t.semesters.map((s) => s.semesterId);

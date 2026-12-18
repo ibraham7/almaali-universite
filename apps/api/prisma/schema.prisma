@@ -249,7 +249,7 @@ model Semester {
   requireMandatoryCourses Boolean @default(false)
   isActive                Boolean @default(true)
 
-  academicYear AcademicYear      @relation(fields: [academicYearId], references: [id])
+  academicYear AcademicYear             @relation(fields: [academicYearId], references: [id])
   planCourses  StudyPlanCourse[]
   results      CourseResult[]
   termLinks    UniversityTermSemester[]
@@ -438,14 +438,14 @@ model Teacher {
 }
 
 model RegistrationPeriod {
-  id                      String    @id @default(uuid())
+  id                      String                   @id @default(uuid())
   semesterId              String
   startDateTime           DateTime
   endDateTime             DateTime
   minCredits              Int?
   maxCredits              Int?
-  advisorApprovalRequired Boolean   @default(false)
-  dropAllowed             Boolean   @default(true)
+  advisorApprovalRequired Boolean                  @default(false)
+  dropAllowed             Boolean                  @default(true)
   addDropDeadline         DateTime?
   reason                  String?
   // الطلاب المعنيون بالفترة: الجميع، أو المستجدون، أو القدامى (لكل فئة موعدها).
@@ -2759,8 +2759,9 @@ model UniversityTerm {
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
 
-  semesters UniversityTermSemester[]
-  events    CalendarEvent[]
+  semesters     UniversityTermSemester[]
+  events        CalendarEvent[]
+  stageRequests CalendarStageRequest[]
 
   @@unique([yearLabel, term])
   @@index([status])
@@ -2792,7 +2793,7 @@ enum CalendarEventType {
 }
 
 model CalendarEvent {
-  id            String               @id @default(uuid())
+  id            String                   @id @default(uuid())
   termId        String
   type          CalendarEventType
   title         String
@@ -2800,18 +2801,18 @@ model CalendarEvent {
   startAt       DateTime
   endAt         DateTime
   // النطاق: الجامعة كلها، أو تصنيف كلية، أو كلية، أو برنامج. مواعيد التسجيل موحّدة على مستوى الجامعة دائمًا.
-  scope         AcademicSettingScope @default(UNIVERSITY)
-  scopeId       String               @default("")
+  scope         AcademicSettingScope     @default(UNIVERSITY)
+  scopeId       String                   @default("")
   // الطلاب المعنيون (مهم لمواعيد التسجيل: المستجدون غالبًا بعد القدامى)
   studentGroup  RegistrationStudentGroup @default(ALL)
-  isCancelled   Boolean              @default(false)
+  isCancelled   Boolean                  @default(false)
   cancelReason  String?
   originalEndAt DateTime?
-  extendedCount Int                  @default(0)
+  extendedCount Int                      @default(0)
   createdById   String?
   updatedById   String?
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
 
   term UniversityTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
 
@@ -2828,6 +2829,66 @@ model CalendarEventPolicy {
   cancelRoleIds String[]          @default([])
   updatedById   String?
   updatedAt     DateTime          @updatedAt
+}
+
+// إجراءات مراحل الفصل: الانتقال للأمام إلى كل مرحلة، الإرجاع، الإغلاق، إعادة الفتح، الأرشفة.
+enum CalendarStageAction {
+  PREPARING
+  READY
+  OPEN
+  EXAMS
+  GRADING
+  BACK
+  CLOSE
+  REOPEN
+  ARCHIVE
+}
+
+enum CalendarStageRequestStatus {
+  // بانتظار اعتماد الجهة المختصة
+  PENDING
+  // اعتُمد ونُفّذ
+  APPROVED
+  REJECTED
+  // سحبه مقدّمه أو تجاوزه تغيّر حالة الفصل
+  CANCELLED
+  // نُفّذ مباشرة دون حاجة لاعتماد
+  EXECUTED
+}
+
+// لكل إجراء: الأدوار المخوّلة بتنفيذه أو طلبه، وهل يحتاج اعتمادًا، والأدوار المخوّلة بالاعتماد.
+// القائمة الفارغة = كل من يملك الصلاحية العامة للإجراء.
+model CalendarStagePolicy {
+  action           CalendarStageAction @id
+  performRoleIds   String[]            @default([])
+  requiresApproval Boolean             @default(false)
+  approveRoleIds   String[]            @default([])
+  updatedById      String?
+  updatedAt        DateTime            @updatedAt
+}
+
+// سجل مراحل الفصل: كل انتقال أو إغلاق أو إعادة فتح أو أرشفة، مباشرًا كان أو بطلب واعتماد.
+model CalendarStageRequest {
+  id               String                     @id @default(uuid())
+  termId           String
+  action           CalendarStageAction
+  fromStatus       UniversityTermStatus
+  toStatus         UniversityTermStatus
+  reason           String?
+  requiresApproval Boolean                    @default(false)
+  status           CalendarStageRequestStatus
+  requestedById    String?
+  requestedByName  String
+  requestedAt      DateTime                   @default(now())
+  decidedById      String?
+  decidedByName    String?
+  decidedAt        DateTime?
+  decisionNote     String?
+
+  term UniversityTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@index([termId, requestedAt])
+  @@index([status])
 }
 
 enum CalendarNotifyTiming {

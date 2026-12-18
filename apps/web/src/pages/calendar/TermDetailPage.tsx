@@ -17,8 +17,9 @@ import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import SyncRoundedIcon from '@mui/icons-material/SyncRounded';
+import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded';
 import { PageHeader, PanelEmpty, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
-import { CALENDAR_ACTIONS, calendarApi, type ArchiveSnapshot, type CalEvent, type CalendarOptions, type Check, type EventBody, type HistoryRow, type Scope, type StudentGroup, type TermDetail } from '../../api/calendar';
+import { CALENDAR_ACTIONS, calendarApi, type ArchiveSnapshot, type CalEvent, type CalendarOptions, type Check, type EventBody, type HistoryRow, type PendingStage, type Scope, type StageLogRow, type StageResult, type StudentGroup, type TermDetail } from '../../api/calendar';
 import { accessError } from '../../api/access';
 import { universityColors } from '../../theme/theme';
 import { CalPanel, StatusChip } from './calendarUi';
@@ -58,6 +59,35 @@ function TextDialog({ open, title, label, required, confirm, onClose, onSubmit, 
         <Button variant="contained" disabled={busy || (required && !value.trim())} onClick={async () => { setBusy(true); setError(''); try { await onSubmit(value.trim()); } catch (e) { setError(accessError(e)); } finally { setBusy(false); } }}>{confirm}</Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+// رسالة نتيجة إجراء المرحلة: نُفّذ مباشرة أو أُرسل طلبًا للاعتماد.
+const stageMsg = (r: StageResult, done: string) => (r.requested ? 'أُرسل الطلب للاعتماد، ويُنفّذ بعد موافقة الجهة المختصة.' : done);
+
+function PendingBox({ pending, reload, notify }: { pending: PendingStage; reload: () => void; notify: (ok: boolean, text: string) => void }) {
+  const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cancel = async () => {
+    setBusy(true);
+    try { await calendarApi.cancelStage(pending.id); notify(true, 'سُحب الطلب.'); reload(); } catch (e) { notify(false, accessError(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Alert severity="warning" icon={<HourglassTopRoundedIcon />} sx={{ mt: 2 }}>
+      <Typography sx={{ fontWeight: 700 }}>طلب بانتظار الاعتماد: {pending.actionLabel} (إلى «{pending.toLabel}»)</Typography>
+      <Typography variant="body2">قدّمه {pending.mine ? 'أنت' : pending.requestedByName} — {fmtDateTime(pending.requestedAt)}{pending.reason ? ` — السبب: ${pending.reason}` : ''}</Typography>
+      {!pending.canDecide && !pending.canCancel && <Typography variant="body2" color="text.secondary">ينتظر قرار الجهة المختصة بالاعتماد.</Typography>}
+      {pending.mine && <Typography variant="body2" color="text.secondary">يعتمده شخص آخر من الجهة المختصة، ولا يمكن تنفيذ أي إجراء آخر على مراحل الفصل حتى يُبتّ فيه.</Typography>}
+      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mt: 1 }}>
+        {pending.canDecide && <Button size="small" variant="contained" color="success" onClick={() => setDialog('approve')}>اعتماد وتنفيذ</Button>}
+        {pending.canDecide && <Button size="small" variant="outlined" color="error" onClick={() => setDialog('reject')}>رفض</Button>}
+        {pending.canCancel && <Button size="small" variant="text" disabled={busy} onClick={cancel}>سحب الطلب</Button>}
+      </Stack>
+      <TextDialog key={`a${String(dialog === 'approve')}`} open={dialog === 'approve'} title={`اعتماد: ${pending.actionLabel}`} label="ملاحظة (اختياري)" confirm="اعتماد وتنفيذ" onClose={() => setDialog(null)} onSubmit={async (note) => { await calendarApi.approveStage(pending.id, note); setDialog(null); notify(true, `اعتُمد الطلب ونُفّذ: ${pending.actionLabel}.`); reload(); }}>
+        <Typography variant="body2" color="text.secondary">تُفحص متطلبات الإجراء مجددًا الآن، ويُنفّذ فورًا إن كانت مستوفاة.</Typography>
+      </TextDialog>
+      <TextDialog key={`j${String(dialog === 'reject')}`} open={dialog === 'reject'} title={`رفض: ${pending.actionLabel}`} label="سبب الرفض" required confirm="رفض الطلب" onClose={() => setDialog(null)} onSubmit={async (note) => { await calendarApi.rejectStage(pending.id, note); setDialog(null); notify(true, 'رُفض الطلب وأُبلغ مقدّمه.'); reload(); }} />
+    </Alert>
   );
 }
 
@@ -310,20 +340,21 @@ function ClosingTab({ term, reload, notify }: { term: TermDetail; reload: () => 
         </Alert>
       ) : !data ? <CircularProgress size={24} /> : <Checks items={data.checks} />}
       <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mt: 2 }}>
-        {term.can.close && <Button variant="contained" startIcon={<LockRoundedIcon />} disabled={!data?.ready} onClick={() => setDialog('close')}>اعتماد الإغلاق الأكاديمي</Button>}
-        {term.can.archive && <Button variant="contained" color="secondary" startIcon={<Inventory2RoundedIcon />} onClick={() => setDialog('archive')}>أرشفة الفصل</Button>}
-        {term.can.reopen && <Button variant="outlined" color="warning" onClick={() => setDialog('reopen')}>إعادة فتح الفصل</Button>}
+        {term.can.close && <Button variant="contained" startIcon={<LockRoundedIcon />} disabled={!data?.ready} onClick={() => setDialog('close')}>{term.approval.close ? 'طلب الإغلاق الأكاديمي' : 'اعتماد الإغلاق الأكاديمي'}</Button>}
+        {term.can.archive && <Button variant="contained" color="secondary" startIcon={<Inventory2RoundedIcon />} onClick={() => setDialog('archive')}>{term.approval.archive ? 'طلب أرشفة الفصل' : 'أرشفة الفصل'}</Button>}
+        {term.can.reopen && <Button variant="outlined" color="warning" onClick={() => setDialog('reopen')}>{term.approval.reopen ? 'طلب إعادة فتح الفصل' : 'إعادة فتح الفصل'}</Button>}
       </Stack>
-      <TextDialog key={`c${String(dialog === 'close')}`} open={dialog === 'close'} title="اعتماد الإغلاق الأكاديمي" label="ملاحظة الإغلاق (اختياري)" confirm="إغلاق الفصل" onClose={() => setDialog(null)} onSubmit={async (note) => { await calendarApi.close(term.id, note); setDialog(null); notify(true, 'أُغلق الفصل أكاديميًا. بياناته الآن للعرض فقط.'); reload(); }}>
-        <Alert severity="warning" sx={{ mb: 1 }}>بعد الإغلاق لا يمكن تعديل تسجيلات هذا الفصل ولا علاماته ولا نتائجه.</Alert>
+      {term.pending && ['CLOSE', 'REOPEN', 'ARCHIVE'].includes(term.pending.action) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>يوجد طلب «{term.pending.actionLabel}» بانتظار الاعتماد (أعلى الصفحة).</Typography>}
+      <TextDialog key={`c${String(dialog === 'close')}`} open={dialog === 'close'} title={term.approval.close ? 'طلب الإغلاق الأكاديمي' : 'اعتماد الإغلاق الأكاديمي'} label="ملاحظة الإغلاق (اختياري)" confirm={term.approval.close ? 'إرسال الطلب' : 'إغلاق الفصل'} onClose={() => setDialog(null)} onSubmit={async (note) => { const r = await calendarApi.close(term.id, note); setDialog(null); notify(true, stageMsg(r, 'أُغلق الفصل أكاديميًا. بياناته الآن للعرض فقط.')); reload(); }}>
+        <Alert severity="warning" sx={{ mb: 1 }}>بعد الإغلاق لا يمكن تعديل تسجيلات هذا الفصل ولا علاماته ولا نتائجه.{term.approval.close ? ' يُغلق الفصل بعد اعتماد الطلب من الجهة المختصة.' : ''}</Alert>
       </TextDialog>
-      <TextDialog key={`r${String(dialog === 'reopen')}`} open={dialog === 'reopen'} title="إعادة فتح الفصل" label="سبب إعادة الفتح" required confirm="إعادة الفتح" onClose={() => setDialog(null)} onSubmit={async (reason) => { await calendarApi.reopen(term.id, reason); setDialog(null); notify(true, 'أُعيد فتح الفصل إلى مرحلة رصد العلامات.'); reload(); }} />
+      <TextDialog key={`r${String(dialog === 'reopen')}`} open={dialog === 'reopen'} title={term.approval.reopen ? 'طلب إعادة فتح الفصل' : 'إعادة فتح الفصل'} label="سبب إعادة الفتح" required confirm={term.approval.reopen ? 'إرسال الطلب' : 'إعادة الفتح'} onClose={() => setDialog(null)} onSubmit={async (reason) => { const r = await calendarApi.reopen(term.id, reason); setDialog(null); notify(true, stageMsg(r, 'أُعيد فتح الفصل إلى مرحلة رصد العلامات.')); reload(); }} />
       <Dialog open={dialog === 'archive'} onClose={() => setDialog(null)}>
-        <DialogTitle>أرشفة الفصل</DialogTitle>
-        <DialogContent><Typography>ستُحفظ لقطة ثابتة من بيانات الفصل (التسجيل والشعب والعلامات والنتائج)، ولا يمكن إعادة فتح الفصل بعد الأرشفة. متابعة؟</Typography></DialogContent>
+        <DialogTitle>{term.approval.archive ? 'طلب أرشفة الفصل' : 'أرشفة الفصل'}</DialogTitle>
+        <DialogContent><Typography>ستُحفظ لقطة ثابتة من بيانات الفصل (التسجيل والشعب والعلامات والنتائج)، ولا يمكن إعادة فتح الفصل بعد الأرشفة.{term.approval.archive ? ' تتم الأرشفة بعد اعتماد الطلب.' : ''} متابعة؟</Typography></DialogContent>
         <DialogActions>
           <Button onClick={() => setDialog(null)}>إلغاء</Button>
-          <Button variant="contained" onClick={async () => { try { await calendarApi.archive(term.id); setDialog(null); notify(true, 'أُرشف الفصل.'); reload(); } catch (e) { setDialog(null); notify(false, accessError(e)); } }}>أرشفة</Button>
+          <Button variant="contained" onClick={async () => { try { const r = await calendarApi.archive(term.id); setDialog(null); notify(true, stageMsg(r, 'أُرشف الفصل.')); reload(); } catch (e) { setDialog(null); notify(false, accessError(e)); } }}>{term.approval.archive ? 'إرسال الطلب' : 'أرشفة'}</Button>
         </DialogActions>
       </Dialog>
     </CalPanel>
@@ -405,6 +436,64 @@ function ArchiveTab({ term }: { term: TermDetail }) {
   );
 }
 
+/* ---------- سجل المراحل ---------- */
+
+const STAGE_COLOR: Record<StageLogRow['status'], 'warning' | 'success' | 'error' | 'default' | 'info'> = { PENDING: 'warning', APPROVED: 'success', EXECUTED: 'info', REJECTED: 'error', CANCELLED: 'default' };
+
+function StageLogTab({ termId, version }: { termId: string; version: string }) {
+  const [rows, setRows] = useState<StageLogRow[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => { calendarApi.stageLog(termId).then(setRows).catch((e) => setError(accessError(e))); }, [termId, version]);
+  if (error) return <Alert severity="error">{error}</Alert>;
+  if (!rows) return <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
+  const exportCsv = () => downloadCsv('سجل-مراحل-الفصل', ['الإجراء', 'من', 'إلى', 'مقدّم الطلب', 'تاريخ الطلب', 'السبب', 'يحتاج اعتمادًا', 'الحالة', 'صاحب القرار', 'تاريخ القرار', 'ملاحظة القرار'],
+    rows.map((r) => [r.actionLabel, r.fromLabel, r.toLabel, r.requestedByName, fmtDateTime(r.requestedAt), r.reason ?? '', r.requiresApproval ? 'نعم' : 'لا', r.statusLabel, r.decidedByName ?? '', r.decidedAt ? fmtDateTime(r.decidedAt) : '', r.decisionNote ?? '']));
+  return (
+    <CalPanel title="سجل مراحل الفصل" icon={<EventNoteRoundedIcon />} action={rows.length ? <Button size="small" startIcon={<DownloadRoundedIcon />} onClick={exportCsv}>تصدير</Button> : undefined}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>كل انتقال بين المراحل وكل إغلاق وإعادة فتح وأرشفة: من طلبه، ومتى، وسببه، ومن اعتمده أو رفضه.</Typography>
+      {rows.length === 0 ? <PanelEmpty text="لم يُنقل الفصل بين المراحل بعد." /> : (
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>الإجراء</TableCell>
+                <TableCell>الطلب</TableCell>
+                <TableCell>الحالة</TableCell>
+                <TableCell>القرار</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell sx={{ minWidth: 180 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{r.actionLabel}</Typography>
+                    <Typography variant="caption" color="text.secondary">{r.fromLabel} ← {r.toLabel}</Typography>
+                  </TableCell>
+                  <TableCell sx={{ minWidth: 200 }}>
+                    <Typography variant="body2">{r.requestedByName}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{fmtDateTime(r.requestedAt)}</Typography>
+                    {r.reason && <Typography variant="caption" sx={{ display: 'block' }}>السبب: {r.reason}</Typography>}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}><Chip size="small" color={STAGE_COLOR[r.status]} variant={r.status === 'PENDING' ? 'filled' : 'outlined'} label={r.statusLabel} /></TableCell>
+                  <TableCell sx={{ minWidth: 180 }}>
+                    {r.status === 'EXECUTED' ? <Typography variant="caption" color="text.secondary">بلا اعتماد</Typography> : r.decidedByName ? (
+                      <>
+                        <Typography variant="body2">{r.decidedByName}</Typography>
+                        {r.decidedAt && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{fmtDateTime(r.decidedAt)}</Typography>}
+                        {r.decisionNote && <Typography variant="caption" sx={{ display: 'block' }}>{r.decisionNote}</Typography>}
+                      </>
+                    ) : <Typography variant="caption" color="text.secondary">—</Typography>}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </CalPanel>
+  );
+}
+
 /* ---------- السجل ---------- */
 
 function HistoryTab({ termId }: { termId: string }) {
@@ -413,7 +502,7 @@ function HistoryTab({ termId }: { termId: string }) {
   useEffect(() => { calendarApi.history(termId).then(setRows).catch((e) => setError(accessError(e))); }, [termId]);
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!rows) return <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
-  const detail = (d: Record<string, unknown>) => [d.title, d.type, d.from && d.to ? `${typeof d.from === 'string' && d.from.includes('T') ? fmtDateTime(d.from) : d.from} ← ${typeof d.to === 'string' && d.to.includes('T') ? fmtDateTime(d.to) : d.to}` : null, d.reason ? `السبب: ${d.reason}` : null, d.note ? `ملاحظة: ${d.note}` : null].filter((x) => typeof x === 'string' && x).join(' — ');
+  const detail = (d: Record<string, unknown>) => [d.title, d.type, d.from && d.to ? `${typeof d.from === 'string' && d.from.includes('T') ? fmtDateTime(d.from) : d.from} ← ${typeof d.to === 'string' && d.to.includes('T') ? fmtDateTime(d.to) : d.to}` : null, d.reason ? `السبب: ${d.reason}` : null, d.note ? `ملاحظة: ${d.note}` : null, d.requestedBy ? `بطلب من: ${d.requestedBy}` : null].filter((x) => typeof x === 'string' && x).join(' — ');
   return (
     <CalPanel title="سجل الفصل" icon={<EventNoteRoundedIcon />}>
       {rows.length === 0 ? <PanelEmpty text="لا توجد عمليات بعد." /> : (
@@ -481,9 +570,9 @@ export default function TermDetailPage() {
   const goNext = async () => {
     if (!term.next) return;
     setMoving(true);
-    try { await calendarApi.move(term.id, term.next.id); notify(true, `انتقل الفصل إلى «${term.next.label}».`); load(); } catch (e) { notify(false, accessError(e)); } finally { setMoving(false); }
+    try { const r = await calendarApi.move(term.id, term.next.id); notify(true, stageMsg(r, `انتقل الفصل إلى «${term.next.label}».`)); load(); } catch (e) { notify(false, accessError(e)); } finally { setMoving(false); }
   };
-  const tabs = ['المواعيد', 'فصول الخطط المشمولة', 'الإغلاق الأكاديمي', ...(term.hasArchive ? ['الأرشيف'] : []), 'سجل الإشعارات', 'السجل'];
+  const tabs = ['المواعيد', 'فصول الخطط المشمولة', 'الإغلاق الأكاديمي', 'سجل المراحل', ...(term.hasArchive ? ['الأرشيف'] : []), 'سجل الإشعارات', 'السجل'];
   const tabName = tabs[tab] ?? tabs[0];
 
   return (
@@ -506,7 +595,8 @@ export default function TermDetailPage() {
             {term.steps.map((s) => <Step key={s.id} completed={term.steps.findIndex((x) => x.id === s.id) < active}><StepLabel>{s.label}</StepLabel></Step>)}
           </Stepper>
         </Box>
-        {term.can.manage && (term.next || term.prev) && (
+        {term.pending && <PendingBox pending={term.pending} reload={load} notify={notify} />}
+        {(term.can.next || term.can.prev) && (
           <Box sx={{ mt: 2 }}>
             {term.next && (
               <>
@@ -515,9 +605,10 @@ export default function TermDetailPage() {
               </>
             )}
             <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mt: 1 }}>
-              {term.next && <Button variant="contained" disabled={nextBlocked || moving} onClick={goNext}>الانتقال إلى «{term.next.label}»</Button>}
-              {term.prev && <Button variant="outlined" onClick={() => setBack(true)}>إرجاع إلى «{term.prev.label}»</Button>}
+              {term.next && term.can.next && <Button variant="contained" disabled={nextBlocked || moving} onClick={goNext}>{term.approval.next ? 'طلب الانتقال' : 'الانتقال'} إلى «{term.next.label}»</Button>}
+              {term.prev && term.can.prev && <Button variant="outlined" onClick={() => setBack(true)}>{term.approval.prev ? 'طلب الإرجاع' : 'إرجاع'} إلى «{term.prev.label}»</Button>}
             </Stack>
+            {(term.approval.next || term.approval.prev) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{term.approval.next && term.approval.prev ? 'الانتقال والإرجاع يحتاجان' : term.approval.next ? 'هذا الانتقال يحتاج' : 'الإرجاع يحتاج'} اعتماد الجهة المختصة، فيُرسل طلبًا ولا يُنفّذ إلا بعد موافقتها.</Typography>}
             {term.status === 'GRADING' && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>المرحلة التالية هي الإغلاق الأكاديمي من تبويب «الإغلاق الأكاديمي».</Typography>}
           </Box>
         )}
@@ -530,11 +621,12 @@ export default function TermDetailPage() {
       {tabName === 'المواعيد' && <EventsTab term={term} options={options} reload={load} notify={notify} />}
       {tabName === 'فصول الخطط المشمولة' && <SemestersTab term={term} options={options} reload={load} notify={notify} />}
       {tabName === 'الإغلاق الأكاديمي' && <ClosingTab term={term} reload={load} notify={notify} />}
+      {tabName === 'سجل المراحل' && <StageLogTab termId={term.id} version={`${term.status}:${term.pending?.id ?? ''}`} />}
       {tabName === 'الأرشيف' && <ArchiveTab term={term} />}
       {tabName === 'سجل الإشعارات' && <NotificationLogTab termId={term.id} />}
       {tabName === 'السجل' && <HistoryTab termId={term.id} />}
 
-      <TextDialog key={`b${String(back)}`} open={back} title={`إرجاع الفصل إلى «${term.prev?.label ?? ''}»`} label="السبب" required confirm="إرجاع" onClose={() => setBack(false)} onSubmit={async (reason) => { await calendarApi.move(term.id, term.prev!.id, reason); setBack(false); notify(true, `أُرجع الفصل إلى «${term.prev!.label}».`); load(); }} />
+      <TextDialog key={`b${String(back)}`} open={back} title={`${term.approval.prev ? 'طلب إرجاع' : 'إرجاع'} الفصل إلى «${term.prev?.label ?? ''}»`} label="السبب" required onClose={() => setBack(false)} confirm={term.approval.prev ? 'إرسال الطلب' : 'إرجاع'} onSubmit={async (reason) => { const r = await calendarApi.moveBack(term.id, reason); setBack(false); notify(true, stageMsg(r, `أُرجع الفصل إلى «${term.prev!.label}».`)); load(); }} />
       {editing && <EditTermDialog term={term} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); notify(true, 'حُفظت بيانات الفصل.'); load(); }} />}
     </Box>
   );

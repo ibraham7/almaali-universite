@@ -3,10 +3,12 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { CalendarService } from './calendar.service.js';
+import type { StageAction } from './calendar.defs.js';
 
 interface AuthRequest { user: { id: string; role: string } }
 
-const VIEW = ['calendar.terms.view', 'calendar.terms.manage', 'academic.calendar.manage'];
+const STAGE_KEYS = ['calendar.stages.update', 'calendar.terms.approve', 'calendar.reopening.approve', 'calendar.archiving.approve', 'calendar.stage_requests.approve'];
+const VIEW = ['calendar.terms.view', 'calendar.terms.manage', 'academic.calendar.manage', ...STAGE_KEYS];
 const MANAGE = ['calendar.terms.manage', 'academic.calendar.manage'];
 
 // التقويم الجامعي: الفصول الأكاديمية وحالاتها، المواعيد المركزية، صلاحيات الأنواع، الإشعارات، الإغلاق والأرشفة.
@@ -33,8 +35,9 @@ export class CalendarController {
   @Put('terms/:id/semesters') @RequirePermission(...MANAGE)
   setSemesters(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { semesterIds?: unknown }) { return this.calendar.setSemesters(req.user, id, b.semesterIds); }
 
-  @Post('terms/:id/status') @RequirePermission(...MANAGE)
-  move(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { to?: string; reason?: string }) { return this.calendar.move(req.user, id, b); }
+  // الانتقال للأمام (to = المرحلة التالية) أو الإرجاع (to = المرحلة السابقة مع السبب).
+  @Post('terms/:id/status') @RequirePermission('calendar.stages.update')
+  move(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { to?: string; reason?: string; back?: boolean }) { return this.calendar.stage(req.user, id, (b.back ? 'BACK' : b.to) as StageAction, b); }
 
   @Post('terms/:id/apply-registration') @RequirePermission(...MANAGE)
   applyRegistration(@Req() req: AuthRequest, @Param('id') id: string) { return this.calendar.applyRegistration(req.user, id); }
@@ -43,13 +46,31 @@ export class CalendarController {
   closing(@Param('id') id: string) { return this.calendar.closing(id); }
 
   @Post('terms/:id/close') @RequirePermission('calendar.terms.approve')
-  close(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { note?: string }) { return this.calendar.close(req.user, id, b); }
+  close(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { note?: string }) { return this.calendar.stage(req.user, id, 'CLOSE', b); }
 
-  @Post('terms/:id/reopen') @RequirePermission('calendar.terms.approve')
-  reopen(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { reason?: string }) { return this.calendar.reopen(req.user, id, b); }
+  @Post('terms/:id/reopen') @RequirePermission('calendar.reopening.approve')
+  reopen(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { reason?: string }) { return this.calendar.stage(req.user, id, 'REOPEN', b); }
 
-  @Post('terms/:id/archive') @RequirePermission('calendar.terms.approve')
-  archive(@Req() req: AuthRequest, @Param('id') id: string) { return this.calendar.archive(req.user, id); }
+  @Post('terms/:id/archive') @RequirePermission('calendar.archiving.approve')
+  archive(@Req() req: AuthRequest, @Param('id') id: string) { return this.calendar.stage(req.user, id, 'ARCHIVE', {}); }
+
+  @Get('terms/:id/stages') @RequirePermission(...VIEW)
+  stageLog(@Param('id') id: string) { return this.calendar.stageLog(id); }
+
+  @Post('stage-requests/:id/approve') @RequirePermission('calendar.stage_requests.approve')
+  approveStage(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { note?: string }) { return this.calendar.decideStage(req.user, id, 'approve', b); }
+
+  @Post('stage-requests/:id/reject') @RequirePermission('calendar.stage_requests.approve')
+  rejectStage(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: { note?: string }) { return this.calendar.decideStage(req.user, id, 'reject', b); }
+
+  @Post('stage-requests/:id/cancel') @RequirePermission(...STAGE_KEYS)
+  cancelStage(@Req() req: AuthRequest, @Param('id') id: string) { return this.calendar.cancelStage(req.user, id); }
+
+  @Get('stage-policies') @RequirePermission(...VIEW)
+  stagePolicies() { return this.calendar.stagePolicyRows(); }
+
+  @Put('stage-policies') @RequirePermission('calendar.policies.manage')
+  saveStagePolicies(@Req() req: AuthRequest, @Body() b: { rows?: unknown }) { return this.calendar.saveStagePolicies(req.user, b.rows); }
 
   @Get('terms/:id/archive') @RequirePermission(...VIEW)
   archiveData(@Param('id') id: string) { return this.calendar.archiveData(id); }

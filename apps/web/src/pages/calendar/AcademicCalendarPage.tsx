@@ -11,13 +11,13 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import { PageHeader, PanelEmpty } from '../../components/dashboard/DashboardKit';
-import { calendarApi, type CalendarOptions, type Policy, type Rule, type RuleBody, type TermRow } from '../../api/calendar';
+import { calendarApi, type CalendarOptions, type Policy, type Rule, type RuleBody, type StagePolicy, type TermRow } from '../../api/calendar';
 import { accessApi, accessError } from '../../api/access';
 import { universityColors } from '../../theme/theme';
 import { CalPanel, StatusChip } from './calendarUi';
 import { fmtDate } from './calendarFormat';
 
-const VIEW_KEYS = ['calendar.terms.view', 'calendar.terms.manage', 'academic.calendar.manage'];
+const VIEW_KEYS = ['calendar.terms.view', 'calendar.terms.manage', 'academic.calendar.manage', 'calendar.stages.update', 'calendar.terms.approve', 'calendar.reopening.approve', 'calendar.archiving.approve', 'calendar.stage_requests.approve'];
 
 function useMyPerms() {
   const [perms, setPerms] = useState<Set<string> | null>(null);
@@ -290,6 +290,86 @@ function PoliciesTab({ canManage, options }: { canManage: boolean; options: Cale
   );
 }
 
+/* ---------- صلاحيات المراحل والاعتماد ---------- */
+
+function RolesSelect({ value, roles, onChange, disabled, emptyText }: { value: string[]; roles: Array<{ id: string; nameAr: string }>; onChange: (ids: string[]) => void; disabled?: boolean; emptyText: string }) {
+  const roleName = new Map(roles.map((r) => [r.id, r.nameAr]));
+  return (
+    <TextField
+      select size="small" fullWidth disabled={disabled}
+      slotProps={{ select: { multiple: true, displayEmpty: true, renderValue: (v) => ((v as string[]).length ? (v as string[]).map((id) => roleName.get(id) ?? '').filter(Boolean).join('، ') : emptyText) } }}
+      value={value}
+      onChange={(e) => onChange(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}
+    >
+      {roles.map((role) => <MenuItem key={role.id} value={role.id}><Checkbox size="small" checked={value.includes(role.id)} />{role.nameAr}</MenuItem>)}
+    </TextField>
+  );
+}
+
+function StagePoliciesTab({ canManage, options }: { canManage: boolean; options: CalendarOptions | null }) {
+  const [rows, setRows] = useState<StagePolicy[] | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { calendarApi.stagePolicies().then(setRows).catch((e) => setMsg({ ok: false, text: accessError(e) })); }, []);
+  const roles = useMemo(() => options?.jobRoles ?? [], [options]);
+  const names = (ids: string[], empty: string) => (ids.length ? ids.map((id) => roles.find((r) => r.id === id)?.nameAr ?? '').filter(Boolean).join('، ') : empty);
+  const setRow = (action: string, patch: Partial<StagePolicy>) => setRows((rs) => rs?.map((r) => (r.action === action ? { ...r, ...patch } : r)) ?? null);
+  const save = async () => {
+    if (!rows) return;
+    setBusy(true);
+    try { setRows(await calendarApi.saveStagePolicies(rows)); setMsg({ ok: true, text: 'حُفظت صلاحيات المراحل.' }); } catch (e) { setMsg({ ok: false, text: accessError(e) }); } finally { setBusy(false); }
+  };
+  return (
+    <CalPanel title="مراحل الفصل والإغلاق: من ينفّذ ومن يعتمد" icon={<EventNoteRoundedIcon />} action={canManage ? <Button size="small" variant="contained" onClick={save} disabled={busy || !rows}>حفظ</Button> : undefined}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        لكل إجراء صلاحية مستقلة من شاشة الأدوار والصلاحيات (مذكورة تحت اسمه)، فإدارة الفصل وتجهيزه لا تعني امتلاك صلاحية نقله أو إغلاقه أو إعادة فتحه.
+        هنا تحدّد الأدوار المخوّلة بكل إجراء، وإن فعّلت «يحتاج اعتمادًا» يصبح الإجراء طلبًا لا يُنفّذ إلا بعد موافقة أحد أدوار الاعتماد.
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        الخانة الفارغة تعني: كل من يملك الصلاحية. الاعتماد يحتاج أيضًا صلاحية «اعتماد طلبات المراحل والإغلاق»، ولا يعتمد أحد طلبًا قدّمه بنفسه. كل الطلبات والقرارات تظهر في «سجل المراحل» داخل كل فصل.
+      </Typography>
+      {msg && <Alert severity={msg.ok ? 'success' : 'error'} sx={{ mb: 2 }} onClose={() => setMsg(null)}>{msg.text}</Alert>}
+      {!rows ? <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box> : (
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>الإجراء</TableCell>
+                <TableCell>من ينفّذه أو يطلبه</TableCell>
+                <TableCell align="center">يحتاج اعتمادًا</TableCell>
+                <TableCell>من يعتمده</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.action}>
+                  <TableCell sx={{ minWidth: 190 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{r.label}</Typography>
+                    <Typography variant="caption" color="text.secondary">الصلاحية: {r.permission}</Typography>
+                  </TableCell>
+                  <TableCell sx={{ minWidth: 200 }}>
+                    {canManage ? <RolesSelect value={r.performRoleIds} roles={roles} emptyText="كل من يملك الصلاحية" onChange={(ids) => setRow(r.action, { performRoleIds: ids })} />
+                      : <Typography variant="body2">{names(r.performRoleIds, 'كل من يملك الصلاحية')}</Typography>}
+                  </TableCell>
+                  <TableCell align="center">
+                    {canManage ? <Switch checked={r.requiresApproval} onChange={(e) => setRow(r.action, { requiresApproval: e.target.checked })} slotProps={{ input: { 'aria-label': `اعتماد ${r.label}` } }} />
+                      : <Typography variant="body2">{r.requiresApproval ? 'نعم' : 'لا'}</Typography>}
+                  </TableCell>
+                  <TableCell sx={{ minWidth: 200 }}>
+                    {!r.requiresApproval ? <Typography variant="body2" color="text.secondary">يُنفّذ مباشرة</Typography>
+                      : canManage ? <RolesSelect value={r.approveRoleIds} roles={roles} emptyText="كل من يملك صلاحية الاعتماد" onChange={(ids) => setRow(r.action, { approveRoleIds: ids })} />
+                        : <Typography variant="body2">{names(r.approveRoleIds, 'كل من يملك صلاحية الاعتماد')}</Typography>}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </CalPanel>
+  );
+}
+
 /* ---------- الصفحة ---------- */
 
 export default function AcademicCalendarPage() {
@@ -317,10 +397,12 @@ export default function AcademicCalendarPage() {
         <Tab label="الفصول الأكاديمية" />
         <Tab label="إشعارات التقويم" />
         <Tab label="صلاحيات المواعيد" />
+        <Tab label="صلاحيات المراحل والاعتماد" />
       </Tabs>
       {tab === 0 && <TermsTab canManage={has('calendar.terms.manage', 'academic.calendar.manage')} options={options} />}
       {tab === 1 && <RulesTab canManage={has('calendar.notifications.manage')} options={options} />}
       {tab === 2 && <PoliciesTab canManage={has('calendar.policies.manage')} options={options} />}
+      {tab === 3 && <StagePoliciesTab canManage={has('calendar.policies.manage')} options={options} />}
     </Box>
   );
 }

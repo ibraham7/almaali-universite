@@ -37,8 +37,19 @@ export interface TermDetail {
   events: CalEvent[];
   next: { id: TermStatus; label: string; checks: Check[] } | null;
   prev: { id: TermStatus; label: string } | null;
-  can: { manage: boolean; createTypes: string[]; close: boolean; reopen: boolean; archive: boolean };
+  can: { manage: boolean; createTypes: string[]; next: boolean; prev: boolean; close: boolean; reopen: boolean; archive: boolean };
+  approval: { next: boolean; prev: boolean; close: boolean; reopen: boolean; archive: boolean };
+  pending: PendingStage | null;
 }
+
+export interface PendingStage { id: string; action: string; actionLabel: string; toLabel: string; reason: string | null; requestedByName: string; requestedAt: string; mine: boolean; canDecide: boolean; canCancel: boolean }
+export interface StageResult { status: TermStatus; executed?: boolean; requested?: boolean; approved?: boolean }
+export interface StageLogRow {
+  id: string; action: string; actionLabel: string; fromLabel: string; toLabel: string; reason: string | null; requiresApproval: boolean;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'EXECUTED'; statusLabel: string;
+  requestedByName: string; requestedAt: string; decidedByName: string | null; decidedAt: string | null; decisionNote: string | null;
+}
+export interface StagePolicy { action: string; label: string; permission: string; performRoleIds: string[]; requiresApproval: boolean; approveRoleIds: string[] }
 
 export interface Policy { type: string; label: string; createRoleIds: string[]; updateRoleIds: string[]; cancelRoleIds: string[] }
 export interface Rule { id: string; name: string; eventType: string | null; eventTypeLabel: string; title: string; body: string | null; audiences: string[]; audienceLabels: string[]; timing: string; timingLabel: string; offsetDays: number; isActive: boolean }
@@ -89,6 +100,11 @@ export const CALENDAR_ACTIONS: Record<string, string> = {
   CALENDAR_RULE_CREATED: 'إضافة قاعدة إشعار للتقويم',
   CALENDAR_RULE_UPDATED: 'تعديل قاعدة إشعار للتقويم',
   CALENDAR_RULE_DELETED: 'حذف قاعدة إشعار للتقويم',
+  CALENDAR_STAGE_REQUESTED: 'طلب إجراء على مراحل الفصل',
+  CALENDAR_STAGE_APPROVED: 'اعتماد طلب على مراحل الفصل',
+  CALENDAR_STAGE_REJECTED: 'رفض طلب على مراحل الفصل',
+  CALENDAR_STAGE_CANCELLED: 'سحب طلب على مراحل الفصل',
+  CALENDAR_STAGE_POLICIES_UPDATED: 'تعديل صلاحيات المراحل والاعتماد',
 };
 
 export const calendarApi = {
@@ -98,12 +114,19 @@ export const calendarApi = {
   term: async (id: string) => (await apiClient.get<TermDetail>(`/calendar/terms/${id}`)).data,
   updateTerm: async (id: string, body: { nameAr?: string; startDate?: string; endDate?: string; note?: string }) => (await apiClient.patch(`/calendar/terms/${id}`, body)).data,
   setSemesters: async (id: string, semesterIds: string[]) => (await apiClient.put<{ count: number }>(`/calendar/terms/${id}/semesters`, { semesterIds })).data,
-  move: async (id: string, to: string, reason?: string) => (await apiClient.post(`/calendar/terms/${id}/status`, { to, reason })).data,
+  move: async (id: string, to: string, reason?: string) => (await apiClient.post<StageResult>(`/calendar/terms/${id}/status`, { to, reason })).data,
+  moveBack: async (id: string, reason: string) => (await apiClient.post<StageResult>(`/calendar/terms/${id}/status`, { back: true, reason })).data,
   applyRegistration: async (id: string) => (await apiClient.post<{ updated: number; created: number; skipped: string[] }>(`/calendar/terms/${id}/apply-registration`)).data,
   closing: async (id: string) => (await apiClient.get<{ checks: Check[]; ready: boolean }>(`/calendar/terms/${id}/closing`)).data,
-  close: async (id: string, note: string) => (await apiClient.post(`/calendar/terms/${id}/close`, { note })).data,
-  reopen: async (id: string, reason: string) => (await apiClient.post(`/calendar/terms/${id}/reopen`, { reason })).data,
-  archive: async (id: string) => (await apiClient.post(`/calendar/terms/${id}/archive`)).data,
+  close: async (id: string, note: string) => (await apiClient.post<StageResult>(`/calendar/terms/${id}/close`, { note })).data,
+  reopen: async (id: string, reason: string) => (await apiClient.post<StageResult>(`/calendar/terms/${id}/reopen`, { reason })).data,
+  archive: async (id: string) => (await apiClient.post<StageResult>(`/calendar/terms/${id}/archive`)).data,
+  stageLog: async (id: string) => (await apiClient.get<StageLogRow[]>(`/calendar/terms/${id}/stages`)).data,
+  approveStage: async (requestId: string, note: string) => (await apiClient.post<StageResult>(`/calendar/stage-requests/${requestId}/approve`, { note })).data,
+  rejectStage: async (requestId: string, note: string) => (await apiClient.post(`/calendar/stage-requests/${requestId}/reject`, { note })).data,
+  cancelStage: async (requestId: string) => (await apiClient.post(`/calendar/stage-requests/${requestId}/cancel`)).data,
+  stagePolicies: async () => (await apiClient.get<StagePolicy[]>('/calendar/stage-policies')).data,
+  saveStagePolicies: async (rows: StagePolicy[]) => (await apiClient.put<StagePolicy[]>('/calendar/stage-policies', { rows })).data,
   archiveData: async (id: string) => (await apiClient.get<ArchiveSnapshot>(`/calendar/terms/${id}/archive`)).data,
   notificationLog: async (id: string, q: LogQuery) => (await apiClient.get<NotificationLog>(`/calendar/terms/${id}/notification-log`, { params: Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '' && v !== undefined)) })).data,
   history: async (id: string) => (await apiClient.get<HistoryRow[]>(`/calendar/terms/${id}/history`)).data,
