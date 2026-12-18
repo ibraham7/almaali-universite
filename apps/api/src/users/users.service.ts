@@ -22,7 +22,13 @@ type RoleCodeValue =
   | 'SYSTEM_ADMIN'
   | 'SITE_EDITOR'
   | 'AFFAIRS_STAFF'
-  | 'ACADEMIC_AFFAIRS';
+  | 'ACADEMIC_AFFAIRS'
+  | 'FINANCE_STAFF'
+  | 'HR_STAFF'
+  | 'LIBRARY_STAFF'
+  | 'QUALITY_OFFICE'
+  | 'SECRETARIAT'
+  | 'FACULTY_STAFF';
 
 interface FindUsersOptions {
   search?: string;
@@ -505,6 +511,12 @@ export class UsersService {
       'SITE_EDITOR',
       'AFFAIRS_STAFF',
       'ACADEMIC_AFFAIRS',
+      'FINANCE_STAFF',
+      'HR_STAFF',
+      'LIBRARY_STAFF',
+      'QUALITY_OFFICE',
+      'SECRETARIAT',
+      'FACULTY_STAFF',
     ];
 
     if (

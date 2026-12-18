@@ -160,7 +160,13 @@ export class UsersController {
       | 'SYSTEM_ADMIN'
       | 'SITE_EDITOR'
       | 'AFFAIRS_STAFF'
-      | 'ACADEMIC_AFFAIRS';
+      | 'ACADEMIC_AFFAIRS'
+      | 'FINANCE_STAFF'
+      | 'HR_STAFF'
+      | 'LIBRARY_STAFF'
+      | 'QUALITY_OFFICE'
+      | 'SECRETARIAT'
+      | 'FACULTY_STAFF';
     },
   ) {
     await this.access.assertCanTouchUser(request.user, id, body.roleCode);
