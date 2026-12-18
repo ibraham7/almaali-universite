@@ -66,8 +66,12 @@ export const PERMISSIONS: PermissionDef[] = [
 
   // --- التقويم الجامعي: الفصول وحالاتها والمواعيد المركزية وإشعاراتها والإغلاق والأرشفة ---
   d('calendar', 'terms', 'VIEW', 'عرض التقويم الجامعي', 'استعراض الفصول الأكاديمية ومواعيدها وأرشيفها.', { enforced: true }),
-  d('calendar', 'terms', 'MANAGE', 'إدارة الفصول الأكاديمية', 'إنشاء الفصول وتعديلها وربط فصول الخطط ونقل الفصل بين حالاته.', { enforced: true }),
-  d('calendar', 'terms', 'APPROVE', 'الإغلاق الأكاديمي والأرشفة', 'إغلاق الفصل بعد استكمال متطلباته وأرشفته.', { sensitive: true, enforced: true }),
+  d('calendar', 'terms', 'MANAGE', 'إدارة الفصول الأكاديمية', 'إنشاء الفصول وتعديل بياناتها وربط فصول الخطط بها (تجهيز الفصل). لا تشمل نقله بين المراحل ولا إغلاقه.', { enforced: true }),
+  d('calendar', 'stages', 'UPDATE', 'نقل الفصل بين مراحله', 'نقل الفصل للمرحلة التالية أو إرجاعه لمرحلة سابقة، أو طلب ذلك إن كانت المرحلة تحتاج اعتمادًا.', { enforced: true }),
+  d('calendar', 'terms', 'APPROVE', 'الإغلاق الأكاديمي', 'إغلاق الفصل أكاديميًا بعد استكمال متطلباته، أو طلب إغلاقه إن كان الإغلاق يحتاج اعتمادًا.', { sensitive: true, enforced: true }),
+  d('calendar', 'reopening', 'APPROVE', 'إعادة فتح فصل مغلق', 'إعادة فتح فصل مغلق أكاديميًا مع ذكر السبب، أو طلب ذلك إن احتاج اعتمادًا.', { sensitive: true, enforced: true }),
+  d('calendar', 'archiving', 'APPROVE', 'أرشفة الفصل', 'أرشفة فصل مغلق وحفظ لقطة ثابتة من بياناته، أو طلب ذلك إن احتاج اعتمادًا.', { sensitive: true, enforced: true }),
+  d('calendar', 'stage_requests', 'APPROVE', 'اعتماد طلبات المراحل والإغلاق', 'اعتماد طلبات نقل الفصل وإغلاقه وإعادة فتحه وأرشفته أو رفضها، حسب ما تحدده صلاحيات المراحل.', { sensitive: true, enforced: true }),
   d('calendar', 'events', 'CREATE', 'إنشاء المواعيد', 'إضافة مواعيد للتقويم الجامعي ضمن الأنواع المسموحة.', { enforced: true }),
   d('calendar', 'events', 'UPDATE', 'تعديل المواعيد وتمديدها', 'تعديل مواعيد التقويم أو تمديدها ضمن الأنواع المسموحة.', { enforced: true }),
   d('calendar', 'events', 'DELETE', 'إلغاء المواعيد', 'إلغاء موعد من التقويم مع ذكر السبب.', { enforced: true }),
@@ -228,6 +232,7 @@ export const CONFLICT_RULES: Array<{ id: string; label: string; keys: [string, s
   { id: 'grades-enter-dean', label: 'الجمع بين إدخال الدرجات واعتماد العميد', keys: ['results.grades.create', 'results.dean_approval.approve'] },
   { id: 'grades-enter-final', label: 'الجمع بين إدخال الدرجات والاعتماد النهائي', keys: ['results.grades.create', 'results.final_approval.approve'] },
   { id: 'settings-propose-approve', label: 'الجمع بين اقتراح الإعدادات الأكاديمية واعتمادها', keys: ['settings.academic.create', 'settings.academic.approve'] },
+  { id: 'calendar-request-approve', label: 'الجمع بين نقل الفصل بين مراحله واعتماد طلبات المراحل', keys: ['calendar.stages.update', 'calendar.stage_requests.approve'] },
   { id: 'roles-edit-assign', label: 'الجمع بين تعديل صلاحيات الأدوار وإسنادها للمستخدمين', keys: ['access.role_permissions.update', 'access.assignments.manage'] },
   { id: 'users-create-audit', label: 'الجمع بين إنشاء الحسابات وعرض سجل التدقيق', keys: ['users.accounts.create', 'oversight.audit.view'] },
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closingChecklist, dedupeKey, isDue, manualTargets, readinessFor, renderTemplate } from './calendar.defs.js';
+import { STAGE_ACTIONS, STAGE_PERMISSION, closingChecklist, dedupeKey, forwardAction, isDue, manualTargets, readinessFor, renderTemplate, roleAllowed } from './calendar.defs.js';
 import { semesterLock } from './term-lock.js';
 
 const D = (s: string) => new Date(s);
@@ -84,5 +84,22 @@ describe('قفل بيانات الفصل المغلق', () => {
     expect(await semesterLock(prisma([{ status: 'CLOSED', closedAt: D('2027-07-01T00:00:00Z') }]), 's')).toBe('الفصل الأول 2026/2027');
     expect(await semesterLock(prisma([]), 's')).toBeNull();
     expect(await semesterLock({}, 's')).toBeNull();
+  });
+});
+
+describe('صلاحيات المراحل', () => {
+  it('القائمة الفارغة تعني كل من يملك الصلاحية، وإلا يلزم دور مطابق', () => {
+    expect(roleAllowed([], new Set())).toBe(true);
+    expect(roleAllowed(['r1'], new Set(['r2']))).toBe(false);
+    expect(roleAllowed(['r1', 'r2'], new Set(['r2']))).toBe(true);
+  });
+  it('الانتقال للأمام فقط له إجراء مرحلة؛ الإغلاق والأرشفة لهما مسار خاص', () => {
+    expect(forwardAction('OPEN')).toBe('OPEN');
+    expect(forwardAction('CLOSED')).toBeNull();
+    expect(forwardAction('DRAFT')).toBeNull();
+  });
+  it('لكل إجراء صلاحية عامة، والإغلاق وإعادة الفتح والأرشفة منفصلة', () => {
+    expect(new Set(STAGE_ACTIONS.map((a) => STAGE_PERMISSION[a])).size).toBe(4);
+    expect(STAGE_PERMISSION.CLOSE).not.toBe(STAGE_PERMISSION.REOPEN);
   });
 });

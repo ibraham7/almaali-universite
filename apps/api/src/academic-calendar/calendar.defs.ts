@@ -64,6 +64,41 @@ export function manualTargets(current: TermStatus): { next: TermStatus | null; p
   };
 }
 
+/* ---------- إجراءات المراحل: صلاحية مستقلة لكل إجراء، واعتماد اختياري حسب المرحلة ---------- */
+
+export type StageAction = 'PREPARING' | 'READY' | 'OPEN' | 'EXAMS' | 'GRADING' | 'BACK' | 'CLOSE' | 'REOPEN' | 'ARCHIVE';
+export const STAGE_ACTIONS: StageAction[] = ['PREPARING', 'READY', 'OPEN', 'EXAMS', 'GRADING', 'BACK', 'CLOSE', 'REOPEN', 'ARCHIVE'];
+
+export const STAGE_ACTION_LABEL: Record<StageAction, string> = {
+  PREPARING: 'بدء تحضير الفصل',
+  READY: 'اعتماد جاهزية الفصل للافتتاح',
+  OPEN: 'افتتاح الفصل (بدء التدريس)',
+  EXAMS: 'بدء فترة الامتحانات',
+  GRADING: 'بدء رصد العلامات واعتمادها',
+  BACK: 'إرجاع الفصل لمرحلة سابقة',
+  CLOSE: 'الإغلاق الأكاديمي',
+  REOPEN: 'إعادة فتح فصل مغلق',
+  ARCHIVE: 'أرشفة الفصل',
+};
+
+// الصلاحية العامة لكل إجراء (من شاشة الأدوار والصلاحيات). الاعتماد له صلاحية منفصلة.
+export const STAGE_PERMISSION: Record<StageAction, string> = {
+  PREPARING: 'calendar.stages.update', READY: 'calendar.stages.update', OPEN: 'calendar.stages.update', EXAMS: 'calendar.stages.update', GRADING: 'calendar.stages.update', BACK: 'calendar.stages.update',
+  CLOSE: 'calendar.terms.approve', REOPEN: 'calendar.reopening.approve', ARCHIVE: 'calendar.archiving.approve',
+};
+export const STAGE_APPROVE_PERMISSION = 'calendar.stage_requests.approve';
+
+export type StageRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'EXECUTED';
+export const STAGE_REQUEST_LABEL: Record<StageRequestStatus, string> = {
+  PENDING: 'بانتظار الاعتماد', APPROVED: 'اعتُمد ونُفّذ', REJECTED: 'مرفوض', CANCELLED: 'مسحوب', EXECUTED: 'نُفّذ مباشرة',
+};
+
+// قائمة أدوار فارغة = كل من يملك الصلاحية العامة.
+export const roleAllowed = (list: string[], roles: Set<string>) => list.length === 0 || list.some((r) => roles.has(r));
+
+// الإجراء المقابل للانتقال للأمام إلى حالة.
+export const forwardAction = (to: TermStatus): StageAction | null => (['PREPARING', 'READY', 'OPEN', 'EXAMS', 'GRADING'] as TermStatus[]).includes(to) ? (to as StageAction) : null;
+
 export interface ReadinessInput { semesters: number; validDates: boolean; events: Array<{ type: EventType; isCancelled: boolean; startAt?: Date; endAt?: Date }>; now?: Date }
 export interface Check { key: string; label: string; ok: boolean; detail?: string }
 
