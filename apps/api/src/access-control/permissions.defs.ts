@@ -190,7 +190,11 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
   { legacy: 'STUDENT', code: 'STUDENT', nameAr: 'طالب', description: 'التسجيل لمقرراته وعرض نتائجه وطلب خدمات الشؤون.', keys: ['registration.enrollments.create'] },
   { legacy: 'AFFAIRS_STAFF', code: 'AFFAIRS_STAFF', nameAr: 'موظف شؤون طلاب', description: 'معالجة طلبات الطلاب ضمن الخدمات المسندة إليه.', keys: ['students.requests.view', 'students.requests.update', 'students.records.view'] },
   { legacy: 'SITE_EDITOR', code: 'SITE_EDITOR', nameAr: 'محرر الموقع', description: 'تحرير محتوى الموقع الإلكتروني ووسائطه.', keys: ['site.content.manage', 'site.media.manage'] },
-  { legacy: 'FINANCE_STAFF', code: 'FINANCE_STAFF', nameAr: 'موظف مالية', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات المالية التفصيلية عبر الأدوار الوظيفية.', keys: [] },
+  { legacy: 'FINANCE_STAFF', code: 'FINANCE_STAFF', nameAr: 'موظف مالية', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
+  { legacy: 'HR_STAFF', code: 'HR_STAFF', nameAr: 'موارد بشرية', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
+  { legacy: 'LIBRARY_STAFF', code: 'LIBRARY_STAFF', nameAr: 'المكتبة', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
+  { legacy: 'QUALITY_OFFICE', code: 'QUALITY_OFFICE', nameAr: 'مكتب الجودة', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
+  { legacy: 'SECRETARIAT', code: 'SECRETARIAT', nameAr: 'السكرتاريا', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
 ];
 
 // دور وظيفي غير نظامي جاهز للتعديل: لمديري الوحدات الذين يديرون صلاحيات موظفيهم ضمن نطاقهم.

@@ -180,7 +180,7 @@ export class AuthService {
 
   // الأدوار التي تُفرض عليها المصادقة الثنائية (قابلة للتغيير بالمتغير MFA_REQUIRED_ROLES).
   mfaEnforcedFor(roleCode: string) {
-    const roles = (process.env.MFA_REQUIRED_ROLES || 'SYSTEM_ADMIN,REGISTRAR,SITE_EDITOR,AFFAIRS_STAFF,ACADEMIC_AFFAIRS,FINANCE_STAFF').split(',').map((r) => r.trim()).filter(Boolean);
+    const roles = (process.env.MFA_REQUIRED_ROLES || 'SYSTEM_ADMIN,REGISTRAR,SITE_EDITOR,AFFAIRS_STAFF,ACADEMIC_AFFAIRS,FINANCE_STAFF,HR_STAFF,LIBRARY_STAFF,QUALITY_OFFICE,SECRETARIAT').split(',').map((r) => r.trim()).filter(Boolean);
     return roles.includes(roleCode);
   }
 

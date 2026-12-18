@@ -10,6 +10,10 @@ export function roleLabel(role: RoleCode): string {
     case 'AFFAIRS_STAFF': return 'موظف شؤون الطلاب';
     case 'ACADEMIC_AFFAIRS': return 'الشؤون العلمية والأكاديمية';
     case 'FINANCE_STAFF': return 'موظف مالية';
+    case 'HR_STAFF': return 'موارد بشرية';
+    case 'LIBRARY_STAFF': return 'المكتبة';
+    case 'QUALITY_OFFICE': return 'مكتب الجودة';
+    case 'SECRETARIAT': return 'السكرتاريا';
   }
 }
 

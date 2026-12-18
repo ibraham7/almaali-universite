@@ -184,6 +184,10 @@ const navigationItems: NavigationItem[] = [
       'SYSTEM_ADMIN',
       'ACADEMIC_AFFAIRS',
       'FINANCE_STAFF',
+      'HR_STAFF',
+      'LIBRARY_STAFF',
+      'QUALITY_OFFICE',
+      'SECRETARIAT',
     ],
   },
 
@@ -513,7 +517,7 @@ const navigationItems: NavigationItem[] = [
     label: 'حسابي',
     path: '/account',
     icon: <LockOutlinedIcon />,
-    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF'],
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT'],
   },
 ];
 
@@ -545,6 +549,18 @@ function getRoleLabel(
     case 'FINANCE_STAFF':
       return 'موظف مالية';
 
+    case 'HR_STAFF':
+      return 'موارد بشرية';
+
+    case 'LIBRARY_STAFF':
+      return 'المكتبة';
+
+    case 'QUALITY_OFFICE':
+      return 'مكتب الجودة';
+
+    case 'SECRETARIAT':
+      return 'السكرتاريا';
+
     default:
       return 'مستخدم';
   }
@@ -557,7 +573,11 @@ const DASHBOARD_TITLES: Record<string, string> = {
   REGISTRAR: 'لوحة مسجّل الجامعة',
   SYSTEM_ADMIN: 'لوحة إدارة النظام',
   ACADEMIC_AFFAIRS: 'لوحة الشؤون العلمية والأكاديمية',
-  FINANCE_STAFF: 'لوحة موظف المالية',
+  FINANCE_STAFF: 'لوحة موظف مالية',
+  HR_STAFF: 'لوحة موارد بشرية',
+  LIBRARY_STAFF: 'لوحة المكتبة',
+  QUALITY_OFFICE: 'لوحة مكتب الجودة',
+  SECRETARIAT: 'لوحة السكرتاريا',
 };
 
 // صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).

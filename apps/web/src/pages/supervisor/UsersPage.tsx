@@ -644,6 +644,10 @@ export default function UsersPage() {
                                 <MenuItem value="AFFAIRS_STAFF">موظف شؤون الطلاب</MenuItem>
                                 <MenuItem value="ACADEMIC_AFFAIRS">الشؤون العلمية والأكاديمية</MenuItem>
                                 <MenuItem value="FINANCE_STAFF">موظف مالية</MenuItem>
+                                <MenuItem value="HR_STAFF">موارد بشرية</MenuItem>
+                                <MenuItem value="LIBRARY_STAFF">المكتبة</MenuItem>
+                                <MenuItem value="QUALITY_OFFICE">مكتب الجودة</MenuItem>
+                                <MenuItem value="SECRETARIAT">السكرتاريا</MenuItem>
                             </Select>
                         </FormControl>
                         {jobRoleOptions.length > 0 && (

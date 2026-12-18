@@ -20,9 +20,16 @@ describe('permission registry integrity', () => {
     expect(new Set(SYSTEM_ROLES.map((r) => r.legacy)).size).toBe(SYSTEM_ROLES.length);
     expect(SYSTEM_ROLES.find((r) => r.legacy === 'SYSTEM_ADMIN')?.keys).toBe('ALL');
   });
-  it('finance staff role starts with no permissions', () => {
-    const r = SYSTEM_ROLES.find((x) => x.legacy === 'FINANCE_STAFF');
-    expect(r?.nameAr).toBe('موظف مالية');
-    expect(r?.keys).toEqual([]);
+  it('new base staff roles start with no permissions and have Arabic labels', () => {
+    const expected: Record<string, string> = { FINANCE_STAFF: 'موظف مالية', HR_STAFF: 'موارد بشرية', LIBRARY_STAFF: 'المكتبة', QUALITY_OFFICE: 'مكتب الجودة', SECRETARIAT: 'السكرتاريا' };
+    for (const [code, nameAr] of Object.entries(expected)) {
+      const r = SYSTEM_ROLES.find((x) => x.legacy === code);
+      expect(r?.nameAr, code).toBe(nameAr);
+      expect(r?.keys, code).toEqual([]);
+    }
+  });
+  it('system role codes never collide with seeded job role codes', () => {
+    const seeded = new Set(SEEDED_ROLES.map((r) => r.code));
+    for (const r of SYSTEM_ROLES) expect(seeded.has(r.code), r.code).toBe(false);
   });
 });

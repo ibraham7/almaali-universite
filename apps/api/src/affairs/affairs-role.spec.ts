@@ -16,7 +16,7 @@ describe('affairs staff role (AFFAIRS_STAFF)', () => {
       await expect(loadRequestForAction(tx, 'r1', { id: 'u-staff', role })).resolves.toBe(request);
       await expect(loadRequestForAction(tx, 'r1', { id: 'someone-else', role })).rejects.toBeInstanceOf(ForbiddenException);
     }
-    for (const role of ['STUDENT', 'SITE_EDITOR', 'ADVISOR', 'FINANCE_STAFF']) {
+    for (const role of ['STUDENT', 'SITE_EDITOR', 'ADVISOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT']) {
       expect(isAffairsStaffRole(role)).toBe(false);
       await expect(loadRequestForAction(tx, 'r1', { id: 'u-staff', role })).rejects.toBeInstanceOf(ForbiddenException);
     }
