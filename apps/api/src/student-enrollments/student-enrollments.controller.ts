@@ -1,3 +1,4 @@
+import { semesterLock } from '../academic-calendar/term-lock.js';
 import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import {
   Body,
@@ -133,6 +134,9 @@ export class StudentEnrollmentsController {
         errors: ['انتهى موعد الإضافة والحذف.'],
       };
     }
+
+    const lockedTerm = await semesterLock(this.prisma, enrollment.semesterId, enrollment.createdAt);
+    if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن إعادة فتح التسجيل فيه.`] };
 
     const updatedEnrollment = await this.prisma.$transaction(async (tx) => {
       const reopened = await tx.studentEnrollment.updateMany({

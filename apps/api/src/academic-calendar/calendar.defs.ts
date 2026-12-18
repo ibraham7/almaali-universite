@@ -64,7 +64,7 @@ export function manualTargets(current: TermStatus): { next: TermStatus | null; p
   };
 }
 
-export interface ReadinessInput { semesters: number; validDates: boolean; events: Array<{ type: EventType; isCancelled: boolean }> }
+export interface ReadinessInput { semesters: number; validDates: boolean; events: Array<{ type: EventType; isCancelled: boolean; startAt?: Date; endAt?: Date }>; now?: Date }
 export interface Check { key: string; label: string; ok: boolean; detail?: string }
 
 // شروط الانتقال للأمام: ما لم تتحقق كلها يبقى الفصل في حالته.
@@ -78,6 +78,20 @@ export function readinessFor(target: TermStatus, input: ReadinessInput): Check[]
   if (idx(target) >= idx('READY')) {
     checks.push({ key: 'registration', label: 'تحديد موعد التسجيل', ok: has('REGISTRATION') });
     checks.push({ key: 'teaching', label: 'تحديد فترة التدريس', ok: has('TEACHING') });
+  }
+  const now = (input.now ?? new Date()).getTime();
+  const live = (t: EventType) => input.events.filter((e) => e.type === t && !e.isCancelled);
+  const started = (t: EventType) => live(t).some((e) => e.startAt && e.startAt.getTime() <= now);
+  if (target === 'OPEN') {
+    checks.push({ key: 'registrationStarted', label: 'بدء موعد التسجيل', ok: started('REGISTRATION') });
+  }
+  if (target === 'EXAMS') {
+    checks.push({ key: 'finals', label: 'تحديد موعد الامتحانات النهائية', ok: has('FINAL_EXAMS') });
+    checks.push({ key: 'examsStarted', label: 'بدء فترة الامتحانات (النصفية أو النهائية)', ok: started('MIDTERM_EXAMS') || started('FINAL_EXAMS') });
+  }
+  if (target === 'GRADING') {
+    checks.push({ key: 'gradeEntry', label: 'تحديد موعد رصد العلامات', ok: has('GRADE_ENTRY') });
+    checks.push({ key: 'finalsStarted', label: 'بدء الامتحانات النهائية', ok: started('FINAL_EXAMS') });
   }
   return checks;
 }
@@ -129,6 +143,7 @@ export interface ClosingInput {
   sheetsInReview: number;
   sheetsPublished: number;
   openAppeals: number;
+  pendingEnrollments: number;
 }
 
 // شروط الإغلاق الأكاديمي (T030): انتهاء الفصل بالتاريخ وحده لا يكفي.
@@ -142,6 +157,7 @@ export function closingChecklist(c: ClosingInput): Check[] {
   return [
     { key: 'status', label: 'الفصل في مرحلة رصد العلامات واعتمادها', ok: c.status === 'GRADING', detail: STATUS_LABEL[c.status] },
     { key: 'teaching', label: 'انتهاء فترة التدريس', ok: teaching },
+    { key: 'registrations', label: 'البتّ في كل طلبات التسجيل (لا تسجيل بانتظار المرشد)', ok: c.pendingEnrollments === 0, detail: c.pendingEnrollments ? `${c.pendingEnrollments} تسجيل بانتظار الموافقة` : undefined },
     { key: 'exams', label: 'انتهاء فترة الامتحانات', ok: exams, detail: c.upcomingExamSessions ? `${c.upcomingExamSessions} امتحان منشور لم يُعقد بعد` : undefined },
     { key: 'grades', label: 'استكمال إدخال العلامات لكل الشعب', ok: entered, detail: entered ? `${c.sectionsWithStudents} شعبة` : `${c.sheetsMissing} شعبة بلا كشف، ${c.sheetsInEntry} كشف قيد الإدخال` },
     { key: 'results', label: 'اعتماد العلامات والنتائج النهائية ونشرها', ok: approved, detail: approved ? undefined : [c.sheetsInReview ? `${c.sheetsInReview} كشف قيد الاعتماد` : '', c.openAppeals ? `${c.openAppeals} تظلّم مفتوح` : '', c.sheetsPublished < c.sectionsWithStudents ? `${c.sheetsPublished} من ${c.sectionsWithStudents} منشور` : ''].filter(Boolean).join('، ') },

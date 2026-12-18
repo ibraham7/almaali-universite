@@ -123,7 +123,7 @@ function EventDialog({ term, options, event, onClose, onSaved }: { term: TermDet
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>إلغاء</Button>
-        <Button variant="contained" onClick={submit} disabled={busy || !form.type}>{isNew ? 'إضافة' : 'حفظ'}</Button>
+        <Button variant="contained" onClick={submit} disabled={busy || !form.type || Boolean(extending && !form.reason.trim())}>{isNew ? 'إضافة' : 'حفظ'}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -336,7 +336,7 @@ function ArchiveTab({ term }: { term: TermDetail }) {
   const [data, setData] = useState<ArchiveSnapshot | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
-  const [view, setView] = useState<'results' | 'sections'>('results');
+  const [view, setView] = useState<'results' | 'sections' | 'enrollments'>('results');
   useEffect(() => { calendarApi.archiveData(term.id).then(setData).catch((e) => setError(accessError(e))); }, [term.id]);
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
@@ -344,6 +344,12 @@ function ArchiveTab({ term }: { term: TermDetail }) {
   const term_ = q.trim();
   const results = data.results.filter((r) => !term_ || r.universityId.includes(term_) || r.studentName.includes(term_) || r.courseCode.includes(term_) || r.courseName.includes(term_));
   const sections = data.sections.filter((r) => !term_ || r.courseCode.includes(term_) || r.courseName.includes(term_) || r.teacher.includes(term_));
+  const enrollments = (data.enrollments ?? []).filter((r) => !term_ || r.universityId.includes(term_) || r.studentName.includes(term_) || r.courses.includes(term_));
+  const exportView = () => {
+    if (view === 'results') downloadCsv(`نتائج ${data.term.nameAr}`, ['الفصل', 'الرقم الجامعي', 'الطالب', 'رمز المقرر', 'المقرر', 'الساعات', 'العلامة', 'التقدير', 'النقاط', 'النتيجة'], results.map((r) => [r.semester, r.universityId, r.studentName, r.courseCode, r.courseName, r.credits, r.score, r.gradeLabel, r.gradePoint, r.passed ? 'ناجح' : 'راسب']));
+    else if (view === 'sections') downloadCsv(`شعب ${data.term.nameAr}`, ['الفصل', 'رمز المقرر', 'المقرر', 'الشعبة', 'المدرّس', 'الطلاب', 'السعة', 'كشف العلامات'], sections.map((r) => [r.semester, r.courseCode, r.courseName, r.section, r.teacher, r.students, r.capacity, SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? '']));
+    else downloadCsv(`تسجيل ${data.term.nameAr}`, ['الفصل', 'الرقم الجامعي', 'الطالب', 'حالة التسجيل', 'المقررات', 'الساعات'], enrollments.map((r) => [r.semester, r.universityId, r.studentName, ENROLL_LABEL[r.status] ?? '', r.courses, r.credits]));
+  };
   return (
     <CalPanel title="أرشيف الفصل" icon={<Inventory2RoundedIcon />}>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>لقطة ثابتة حُفظت عند الأرشفة ({fmtDateTime(data.generatedAt)}). لا تتأثر بأي تعديل لاحق أو بإنشاء فصول جديدة.</Typography>
@@ -356,13 +362,10 @@ function ArchiveTab({ term }: { term: TermDetail }) {
       <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', my: 2 }}>
         {Object.entries(s.enrollmentsByStatus).map(([k, v]) => <Chip key={k} size="small" label={`${ENROLL_LABEL[k] ?? 'أخرى'}: ${v}`} />)}
       </Stack>
-      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { sm: 'center' , mb: 2 }}}>
-        <Tabs value={view} onChange={(_, v) => setView(v)}><Tab value="results" label="النتائج" /><Tab value="sections" label="الشعب" /></Tabs>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { sm: 'center' }, mb: 2 }}>
+        <Tabs value={view} onChange={(_, v) => setView(v)} variant="scrollable" allowScrollButtonsMobile><Tab value="results" label="النتائج" /><Tab value="enrollments" label="التسجيل" /><Tab value="sections" label="الشعب" /></Tabs>
         <TextField value={q} onChange={(e) => setQ(e.target.value)} size="small" placeholder="بحث" sx={{ flex: 1 }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }} />
-        <Button startIcon={<DownloadRoundedIcon />} variant="outlined" onClick={() => view === 'results'
-          ? downloadCsv(`نتائج ${data.term.nameAr}`, ['الفصل', 'الرقم الجامعي', 'الطالب', 'رمز المقرر', 'المقرر', 'الساعات', 'العلامة', 'التقدير', 'النقاط', 'النتيجة'], results.map((r) => [r.semester, r.universityId, r.studentName, r.courseCode, r.courseName, r.credits, r.score, r.gradeLabel, r.gradePoint, r.passed ? 'ناجح' : 'راسب']))
-          : downloadCsv(`شعب ${data.term.nameAr}`, ['الفصل', 'رمز المقرر', 'المقرر', 'الشعبة', 'المدرّس', 'الطلاب', 'السعة', 'كشف العلامات'], sections.map((r) => [r.semester, r.courseCode, r.courseName, r.section, r.teacher, r.students, r.capacity, SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? '']))}
-        >تصدير</Button>
+        <Button startIcon={<DownloadRoundedIcon />} variant="outlined" onClick={exportView}>تصدير</Button>
       </Stack>
       <TableContainer sx={{ maxHeight: 520 }}>
         {view === 'results' ? (
@@ -373,6 +376,16 @@ function ArchiveTab({ term }: { term: TermDetail }) {
                 <TableRow key={i}><TableCell><bdi dir="ltr">{r.universityId}</bdi></TableCell><TableCell>{r.studentName}</TableCell><TableCell>{r.courseCode} — {r.courseName}</TableCell><TableCell align="center">{r.score}</TableCell><TableCell align="center">{r.gradeLabel}</TableCell><TableCell align="center">{r.passed ? 'ناجح' : 'راسب'}</TableCell></TableRow>
               ))}
               {results.length === 0 && <TableRow><TableCell colSpan={6}><PanelEmpty text="لا توجد نتائج." /></TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        ) : view === 'enrollments' ? (
+          <Table size="small" stickyHeader>
+            <TableHead><TableRow><TableCell>الرقم الجامعي</TableCell><TableCell>الطالب</TableCell><TableCell>حالة التسجيل</TableCell><TableCell>المقررات</TableCell><TableCell align="center">الساعات</TableCell></TableRow></TableHead>
+            <TableBody>
+              {enrollments.slice(0, 500).map((r, i) => (
+                <TableRow key={i}><TableCell><bdi dir="ltr">{r.universityId}</bdi></TableCell><TableCell>{r.studentName}</TableCell><TableCell>{ENROLL_LABEL[r.status] ?? ''}</TableCell><TableCell>{r.courses || '—'}</TableCell><TableCell align="center">{r.credits}</TableCell></TableRow>
+              ))}
+              {enrollments.length === 0 && <TableRow><TableCell colSpan={5}><PanelEmpty text={data.enrollments ? 'لا توجد تسجيلات.' : 'هذا الأرشيف حُفظ قبل إضافة تفاصيل التسجيل، وفيه الأعداد فقط.'} /></TableCell></TableRow>}
             </TableBody>
           </Table>
         ) : (
@@ -387,7 +400,7 @@ function ArchiveTab({ term }: { term: TermDetail }) {
           </Table>
         )}
       </TableContainer>
-      {view === 'results' && results.length > 500 && <Typography variant="caption" color="text.secondary">يُعرض أول 500 سطر؛ استخدم البحث أو التصدير للبقية.</Typography>}
+      {((view === 'results' && results.length > 500) || (view === 'enrollments' && enrollments.length > 500)) && <Typography variant="caption" color="text.secondary">يُعرض أول 500 سطر؛ استخدم البحث أو التصدير للبقية.</Typography>}
     </CalPanel>
   );
 }

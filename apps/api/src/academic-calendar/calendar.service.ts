@@ -233,7 +233,7 @@ export class CalendarService {
     const status = t.status as TermStatus;
     const locked = LOCKED.includes(status);
     const { next, prev } = manualTargets(status);
-    const readiness = { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled })) };
+    const readiness = { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled, startAt: e.startAt, endAt: e.endAt })) };
     return {
       id: t.id, nameAr: t.nameAr, yearLabel: t.yearLabel, term: t.term, termLabel: TERM_LABEL[t.term] ?? '',
       startDate: iso(t.startDate), endDate: iso(t.endDate), note: t.note, status, statusLabel: STATUS_LABEL[status],
@@ -269,7 +269,7 @@ export class CalendarService {
     const reason = text(body.reason);
     if (to === prev && !reason) throw new BadRequestException('اذكر سبب إرجاع الفصل لحالة سابقة.');
     if (to === next) {
-      const failed = readinessFor(to, { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled })) }).filter((c) => !c.ok);
+      const failed = readinessFor(to, { semesters: t.semesters.length, validDates: t.endDate > t.startDate, events: t.events.map((e) => ({ type: e.type as EventType, isCancelled: e.isCancelled, startAt: e.startAt, endAt: e.endAt })) }).filter((c) => !c.ok);
       if (failed.length) throw new BadRequestException(`لا يمكن الانتقال إلى «${STATUS_LABEL[to]}» قبل: ${failed.map((c) => c.label).join('، ')}.`);
     }
     await this.prisma.universityTerm.update({ where: { id }, data: { status: to } });
@@ -297,12 +297,13 @@ export class CalendarService {
       ? await this.prisma.courseSection.findMany({ where: { OR: where, enrollmentItems: { some: { status: 'ACTIVE' } } }, select: { id: true, gradeSheet: { select: { status: true } } } })
       : [];
     const today = day(iso(new Date()));
-    const [upcomingExamSessions, openAppeals] = ids.length
+    const [upcomingExamSessions, openAppeals, pendingEnrollments] = ids.length
       ? await Promise.all([
           this.prisma.examSession.count({ where: { semesterId: { in: ids }, status: 'PUBLISHED', date: { gte: today } } }),
           this.prisma.gradeAppeal.count({ where: { semesterId: { in: ids }, status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } } }),
+          this.prisma.studentEnrollment.count({ where: { OR: where, status: 'PENDING' } }),
         ])
-      : [0, 0];
+      : [0, 0, 0];
     return {
       status: t.status as TermStatus,
       now: new Date(),
@@ -315,6 +316,7 @@ export class CalendarService {
       sheetsInReview: sections.filter((s) => s.gradeSheet && REVIEW_STATUSES.includes(s.gradeSheet.status)).length,
       sheetsPublished: sections.filter((s) => s.gradeSheet?.status === 'PUBLISHED').length,
       openAppeals,
+      pendingEnrollments,
     };
   }
 
@@ -364,7 +366,11 @@ export class CalendarService {
     const [labels, scopeLabel] = await Promise.all([this.semesterLabels(ids), this.scopeLabeler()]);
     const none = { id: '__none__' };
     const [enrollments, sections, results] = await Promise.all([
-      this.prisma.studentEnrollment.findMany({ where: where.length ? { OR: where } : none, select: { status: true, studentId: true } }),
+      this.prisma.studentEnrollment.findMany({
+        where: where.length ? { OR: where } : none,
+        select: { status: true, studentId: true, semesterId: true, student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } }, items: { where: { status: 'ACTIVE' }, select: { course: { select: { code: true, credits: true } } } } },
+        orderBy: { student: { universityId: 'asc' } },
+      }),
       this.prisma.courseSection.findMany({
         where: where.length ? { OR: where } : none,
         select: { sectionNumber: true, semesterId: true, maxCapacity: true, status: true, course: { select: { code: true, nameAr: true, credits: true } }, teacher: { select: { name: true } }, gradeSheet: { select: { status: true, publishedAt: true } }, _count: { select: { enrollmentItems: { where: { status: 'ACTIVE' } } } } },
@@ -396,6 +402,11 @@ export class CalendarService {
         passed: results.filter((r) => r.passed).length,
         failed: results.filter((r) => !r.passed).length,
       },
+      enrollments: enrollments.map((e) => ({
+        semester: semName.get(e.semesterId) ?? '', universityId: e.student.universityId,
+        studentName: e.student.fullName || [e.student.firstName, e.student.middleName, e.student.familyName].filter(Boolean).join(' '),
+        status: e.status, courses: e.items.map((i) => i.course.code).join('، '), credits: e.items.reduce((n, i) => n + i.course.credits, 0),
+      })),
       sections: sections.map((s) => ({ semester: semName.get(s.semesterId) ?? '', courseCode: s.course.code, courseName: s.course.nameAr, credits: s.course.credits, section: s.sectionNumber, teacher: s.teacher?.name ?? '', students: s._count.enrollmentItems, capacity: s.maxCapacity, sheetStatus: s.gradeSheet?.status ?? null })),
       results: results.map((r) => ({ semester: semName.get(r.semesterId) ?? '', universityId: r.student.universityId, studentName: r.student.fullName ?? '', courseCode: r.course.code, courseName: r.course.nameAr, credits: r.course.credits, score: Number(r.score), gradeLabel: r.gradeLabel, gradePoint: Number(r.gradePoint), passed: r.passed })),
     };
@@ -421,8 +432,23 @@ export class CalendarService {
   async applyRegistration(actor: Actor, id: string) {
     const t = await this.term(id);
     this.assertEditable(t);
+    if (!t.events.some((e) => e.type === 'REGISTRATION' && !e.isCancelled)) throw new BadRequestException('أضف موعد التسجيل أولًا.');
+    const r = await this.syncRegistration(t);
+    await this.audit(actor, 'CALENDAR_REGISTRATION_APPLIED', 'UniversityTerm', id, { name: t.nameAr, updated: r.updated, created: r.created, skipped: r.skipped.length, groups: r.groups });
+    return { updated: r.updated, created: r.created, skipped: r.skipped };
+  }
+
+  // تُستدعى تلقائيًا بعد أي تغيير على مواعيد التسجيل أو الإضافة والحذف، فتبقى فترات التسجيل مطابقة للتقويم دائمًا.
+  private async autoSyncRegistration(termId: string, type: string) {
+    if (type !== 'REGISTRATION' && type !== 'ADD_DROP') return null;
+    const t = await this.term(termId);
+    if (LOCKED.includes(t.status as TermStatus) || !t.events.some((e) => e.type === 'REGISTRATION' && !e.isCancelled)) return null;
+    const r = await this.syncRegistration(t);
+    return { updated: r.updated, created: r.created, skipped: r.skipped.length };
+  }
+
+  private async syncRegistration(t: Awaited<ReturnType<CalendarService['term']>>) {
     const reg = t.events.filter((e) => e.type === 'REGISTRATION' && !e.isCancelled);
-    if (!reg.length) throw new BadRequestException('أضف موعد التسجيل أولًا.');
     const addDrop = t.events.filter((e) => e.type === 'ADD_DROP' && !e.isCancelled);
     const groups = STUDENT_GROUPS.filter((g) => reg.some((e) => e.studentGroup === g));
     const windows = groups.map((g) => {
@@ -466,9 +492,15 @@ export class CalendarService {
         used.add(p.id);
         created += 1;
       }
+      // فترة أنشأها التقويم لفئة لم يعد لها موعد تسجيل (أُلغي موعدها) تُغلق فورًا.
+      const now = new Date();
+      for (const p of periods) {
+        if (used.has(p.id) || groups.includes(p.studentGroup as StudentGroup) || !p.reason?.startsWith('موحّد من التقويم الجامعي') || p.endDateTime <= now) continue;
+        await this.prisma.registrationPeriod.update({ where: { id: p.id }, data: { endDateTime: now < p.startDateTime ? p.startDateTime : now, reason: `${reason} (أُلغي موعد هذه الفئة)` } });
+        updated += 1;
+      }
     }
-    await this.audit(actor, 'CALENDAR_REGISTRATION_APPLIED', 'UniversityTerm', id, { name: t.nameAr, updated, created, skipped: skipped.length, groups: groups.map((g) => STUDENT_GROUP_LABEL[g]).join('، ') });
-    return { updated, created, skipped };
+    return { updated, created, skipped, groups: groups.map((g) => STUDENT_GROUP_LABEL[g]).join('، ') };
   }
 
   /* ---------- المواعيد (T027) ---------- */
@@ -505,7 +537,7 @@ export class CalendarService {
     const title = text(body.title, 150) || (studentGroup === 'ALL' ? EVENT_LABEL[type] : `${EVENT_LABEL[type]} — ${STUDENT_GROUP_LABEL[studentGroup]}`);
     const e = await this.prisma.calendarEvent.create({ data: { termId, type: type as CalendarEventType, title, description: text(body.description, 1000) || null, startAt, endAt, ...scope, studentGroup, createdById: actor.id || null } });
     await this.audit(actor, 'CALENDAR_EVENT_CREATED', 'CalendarEvent', e.id, { termId, term: t.nameAr, type: EVENT_LABEL[type], title });
-    return { id: e.id };
+    return { id: e.id, registrationSync: await this.autoSyncRegistration(termId, type) };
   }
 
   private async event(id: string) {
@@ -524,6 +556,7 @@ export class CalendarService {
     if (endAt <= startAt) throw new BadRequestException('نهاية الموعد يجب أن تكون بعد بدايته.');
     const scope = body.scope !== undefined ? await this.validScope(body.scope, body.scopeId, e.type as EventType) : { scope: e.scope, scopeId: e.scopeId };
     const extended = endAt.getTime() > e.endAt.getTime();
+    if (extended && !text(body.reason)) throw new BadRequestException('اذكر سبب تمديد الموعد.');
     const data = {
       title: body.title !== undefined ? text(body.title, 150) || e.title : e.title,
       description: body.description !== undefined ? text(body.description, 1000) || null : e.description,
@@ -532,7 +565,7 @@ export class CalendarService {
     };
     await this.prisma.calendarEvent.update({ where: { id }, data });
     await this.audit(actor, extended ? 'CALENDAR_EVENT_EXTENDED' : 'CALENDAR_EVENT_UPDATED', 'CalendarEvent', id, { termId: e.term.id, term: e.term.nameAr, title: data.title, ...(extended ? { from: e.endAt.toISOString(), to: endAt.toISOString() } : {}), reason: text(body.reason) || undefined });
-    return { ok: true, extended };
+    return { ok: true, extended, registrationSync: await this.autoSyncRegistration(e.term.id, e.type) };
   }
 
   async cancelEvent(actor: Actor, id: string, body: { reason?: string }) {
@@ -542,7 +575,7 @@ export class CalendarService {
     if (!reason) throw new BadRequestException('اذكر سبب الإلغاء.');
     await this.prisma.calendarEvent.update({ where: { id }, data: { isCancelled: true, cancelReason: reason, updatedById: actor.id || null } });
     await this.audit(actor, 'CALENDAR_EVENT_CANCELLED', 'CalendarEvent', id, { termId: e.term.id, term: e.term.nameAr, title: e.title, reason });
-    return { ok: true };
+    return { ok: true, registrationSync: await this.autoSyncRegistration(e.term.id, e.type) };
   }
 
   /* ---------- صلاحيات أنواع المواعيد ---------- */

@@ -1,4 +1,4 @@
-import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
+import { assertSemesterWritable, calendarManagedTerm } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -104,6 +104,8 @@ export class RegistrationPeriodsService {
   async create(dto: CreateRegistrationPeriodDto, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {
     await this.ensureSemesterExists(dto.semesterId, actor);
     await assertSemesterWritable(this.prisma, dto.semesterId);
+    const managed = await calendarManagedTerm(this.prisma, dto.semesterId);
+    if (managed) throw new BadRequestException(`مواعيد التسجيل لهذا الفصل تُدار من التقويم الجامعي («${managed}»). أضف الموعد أو عدّله من هناك.`);
 
     const startDateTime = this.parseDate(
       dto.startDateTime,
@@ -259,6 +261,13 @@ export class RegistrationPeriodsService {
 
     const reason =
       dto.reason === undefined ? current.reason : dto.reason;
+
+    // التواريخ والفئة تُدار من التقويم الجامعي إن كان للفصل موعد تسجيل فيه؛ تبقى الساعات والإعدادات الأخرى قابلة للتعديل هنا.
+    const managed = await calendarManagedTerm(this.prisma, semesterId);
+    const same = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+    if (managed && (semesterId !== current.semesterId || !same(startDateTime, current.startDateTime) || !same(endDateTime, current.endDateTime) || !same(addDropDeadline, current.addDropDeadline) || (dto.studentGroup && dto.studentGroup !== current.studentGroup))) {
+      throw new BadRequestException(`مواعيد التسجيل لهذا الفصل تُدار من التقويم الجامعي («${managed}»). عدّلها من هناك، ويمكنك هنا تعديل الساعات والإعدادات فقط.`);
+    }
 
     const updated = await this.prisma.registrationPeriod.update({
       where: { id },
