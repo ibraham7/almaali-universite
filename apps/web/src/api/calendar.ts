@@ -51,6 +51,7 @@ export interface ArchiveSnapshot {
   semesters: string[];
   events: Array<{ type: string; title: string; startAt: string; endAt: string; scope: string; students?: string; cancelled: boolean }>;
   summary: { students: number; enrollments: number; enrollmentsByStatus: Record<string, number>; sections: number; sheetsByStatus: Record<string, number>; results: number; passed: number; failed: number };
+  enrollments?: Array<{ semester: string; universityId: string; studentName: string; status: string; courses: string; credits: number }>;
   sections: Array<{ semester: string; courseCode: string; courseName: string; credits: number; section: string; teacher: string; students: number; capacity: number; sheetStatus: string | null }>;
   results: Array<{ semester: string; universityId: string; studentName: string; courseCode: string; courseName: string; credits: number; score: number; gradeLabel: string; gradePoint: number; passed: boolean }>;
 }

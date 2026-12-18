@@ -20,6 +20,17 @@ describe('دورة حياة الفصل', () => {
     expect(readinessFor('READY', { ...base, events: [...base.events, { type: 'TEACHING', isCancelled: true }] }).find((c) => c.key === 'teaching')?.ok).toBe(false);
     expect(readinessFor('PREPARING', { ...base, semesters: 0 }).find((c) => c.key === 'semesters')?.ok).toBe(false);
   });
+
+  it('مراحل التشغيل: الافتتاح بعد بدء التسجيل، والامتحانات والرصد بمواعيدها', () => {
+    const now = new Date('2027-03-01T00:00:00Z');
+    const ev = (type: 'REGISTRATION' | 'FINAL_EXAMS' | 'GRADE_ENTRY', start: string) => ({ type, isCancelled: false, startAt: new Date(start), endAt: new Date('2027-07-01T00:00:00Z') });
+    const input = (events: ReturnType<typeof ev>[]) => ({ semesters: 1, validDates: true, now, events: [...events, { type: 'TEACHING' as const, isCancelled: false }] });
+    expect(readinessFor('OPEN', input([ev('REGISTRATION', '2027-04-01')])).find((c) => c.key === 'registrationStarted')?.ok).toBe(false);
+    expect(readinessFor('OPEN', input([ev('REGISTRATION', '2027-02-01')])).every((c) => c.ok)).toBe(true);
+    expect(readinessFor('EXAMS', input([ev('REGISTRATION', '2027-02-01')])).find((c) => c.key === 'finals')?.ok).toBe(false);
+    expect(readinessFor('GRADING', input([ev('REGISTRATION', '2027-02-01'), ev('FINAL_EXAMS', '2027-02-20')])).find((c) => c.key === 'gradeEntry')?.ok).toBe(false);
+    expect(readinessFor('GRADING', input([ev('REGISTRATION', '2027-02-01'), ev('FINAL_EXAMS', '2027-02-20'), ev('GRADE_ENTRY', '2027-02-25')])).every((c) => c.ok)).toBe(true);
+  });
 });
 
 describe('إشعارات التقويم', () => {
@@ -47,7 +58,7 @@ describe('إشعارات التقويم', () => {
 
 describe('الإغلاق الأكاديمي', () => {
   const now = D('2027-07-01T00:00:00Z');
-  const ok = { status: 'GRADING' as const, now, termEnd: D('2027-06-20T00:00:00Z'), events: [{ type: 'TEACHING' as const, endAt: D('2027-06-01T00:00:00Z'), isCancelled: false }, { type: 'FINAL_EXAMS' as const, endAt: D('2027-06-15T00:00:00Z'), isCancelled: false }], upcomingExamSessions: 0, sectionsWithStudents: 4, sheetsMissing: 0, sheetsInEntry: 0, sheetsInReview: 0, sheetsPublished: 4, openAppeals: 0 };
+  const ok = { status: 'GRADING' as const, now, termEnd: D('2027-06-20T00:00:00Z'), events: [{ type: 'TEACHING' as const, endAt: D('2027-06-01T00:00:00Z'), isCancelled: false }, { type: 'FINAL_EXAMS' as const, endAt: D('2027-06-15T00:00:00Z'), isCancelled: false }], upcomingExamSessions: 0, sectionsWithStudents: 4, sheetsMissing: 0, sheetsInEntry: 0, sheetsInReview: 0, sheetsPublished: 4, openAppeals: 0, pendingEnrollments: 0 };
   it('يُسمح بالإغلاق عند تحقق كل الشروط', () => {
     expect(closingChecklist(ok).every((c) => c.ok)).toBe(true);
   });
@@ -55,6 +66,7 @@ describe('الإغلاق الأكاديمي', () => {
     expect(closingChecklist({ ...ok, sheetsInReview: 1, sheetsPublished: 3 }).find((c) => c.key === 'results')?.ok).toBe(false);
     expect(closingChecklist({ ...ok, openAppeals: 1 }).find((c) => c.key === 'results')?.ok).toBe(false);
     expect(closingChecklist({ ...ok, sheetsMissing: 1 }).find((c) => c.key === 'grades')?.ok).toBe(false);
+    expect(closingChecklist({ ...ok, pendingEnrollments: 2 }).find((c) => c.key === 'registrations')?.ok).toBe(false);
     expect(closingChecklist({ ...ok, status: 'EXAMS' }).find((c) => c.key === 'status')?.ok).toBe(false);
     expect(closingChecklist({ ...ok, events: [{ type: 'FINAL_EXAMS', endAt: D('2027-07-05T00:00:00Z'), isCancelled: false }] }).find((c) => c.key === 'exams')?.ok).toBe(false);
   });

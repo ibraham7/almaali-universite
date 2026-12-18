@@ -1,3 +1,4 @@
+import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -155,6 +156,9 @@ export class AdvisorApprovalsService {
         'يمكن تعديل الطلب فقط أثناء انتظاره لموافقة المرشد',
       );
     }
+
+    // الفصل المغلق أكاديميًا: تسجيلاته للعرض فقط.
+    await assertSemesterWritable(this.prisma, approval.enrollment.semesterId, approval.enrollment.createdAt);
 
     return approval;
   }
@@ -606,6 +610,8 @@ export class AdvisorApprovalsService {
         'حالة تسجيل الطالب لم تعد بانتظار موافقة المرشد',
       );
     }
+
+    await assertSemesterWritable(this.prisma, approval.enrollment.semesterId, approval.enrollment.createdAt);
 
     const note = dto.note?.trim() || null;
 

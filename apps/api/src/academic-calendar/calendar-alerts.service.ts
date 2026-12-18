@@ -51,7 +51,11 @@ export class CalendarAlertsService implements OnModuleInit, OnModuleDestroy {
       }));
     }
     if (audience === 'TEACHERS') {
-      const rows = await db.teacher.findMany({ select: { id: true, name: true, userId: true, user: { select: { status: true, username: true } } } });
+      // موعد خاص بكلية/برنامج/تصنيف: المدرّسون الذين لهم شعب في فصول هذا الفصل الأكاديمي ضمن النطاق.
+      const program = t.scope === 'PROGRAM' ? { id: t.scopeId } : t.scope === 'COLLEGE' ? { collegeId: t.scopeId } : t.scope === 'COLLEGE_TYPE' ? { college: { type: t.scopeId } } : null;
+      const scoped = program ? (await db.semester.findMany({ where: { ...(t.semesterIds?.length ? { id: { in: t.semesterIds } } : {}), academicYear: { studyPlan: { program: program as never } } }, select: { id: true } })).map((x) => x.id) : null;
+      const where = scoped ? { sections: { some: { semesterId: { in: scoped } } } } : {};
+      const rows = await db.teacher.findMany({ where: where as never, select: { id: true, name: true, userId: true, user: { select: { status: true, username: true } } } });
       return rows.map((r) => ({
         key: r.userId ?? `teacher:${r.id}`, userId: r.userId, name: r.name, ref: r.user?.username ?? null, audience,
         fail: !r.userId ? 'لا يوجد حساب دخول للمدرّس على النظام' : r.user?.status !== 'ACTIVE' ? 'حساب المدرّس غير مفعّل' : undefined,

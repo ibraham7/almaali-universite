@@ -535,6 +535,9 @@ export class StudentEnrollmentsService {
       };
     }
 
+    const lockedTerm = await semesterLock(this.prisma, student.semesterId);
+    if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن التسجيل فيه.`] };
+
     const enrollment =
       await this.prisma.studentEnrollment.create({
         data: {
@@ -628,6 +631,9 @@ export class StudentEnrollmentsService {
           errors: ['فترة التسجيل مغلقة حاليًا.'],
         };
       }
+
+      const lockedTerm = await semesterLock(this.prisma, student.semesterId);
+      if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن التسجيل فيه.`] };
 
       enrollment =
         await this.prisma.studentEnrollment.create({

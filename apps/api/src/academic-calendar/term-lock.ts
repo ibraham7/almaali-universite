@@ -26,3 +26,13 @@ export async function assertSemesterWritable(prisma: any, semesterId: string, re
   const term = await semesterLock(prisma, semesterId, recordCreatedAt);
   if (term) throw new ConflictException(`«${term}» مغلق أكاديميًا، وبياناته للعرض فقط ولا يمكن تعديلها.`);
 }
+
+// فصل خطة مرتبط بفصل أكاديمي مفتوح فيه موعد تسجيل: مواعيد فترات تسجيله تُدار من التقويم الجامعي فقط.
+export async function calendarManagedTerm(prisma: any, semesterId: string): Promise<string | null> {
+  if (!semesterId || !prisma?.universityTermSemester?.findFirst) return null;
+  const link = await prisma.universityTermSemester.findFirst({
+    where: { semesterId, term: { status: { notIn: LOCKED }, events: { some: { type: 'REGISTRATION', isCancelled: false } } } },
+    select: { term: { select: { nameAr: true } } },
+  });
+  return link?.term.nameAr ?? null;
+}

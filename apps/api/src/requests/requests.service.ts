@@ -1,3 +1,4 @@
+import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -140,6 +141,11 @@ export class RequestsService {
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { fullName: true, email: true } }).catch(() => null);
     const name = me?.fullName || me?.email || actor.id;
     let applied: string | null = null;
+    // تنزيل مواد من فصل مغلق أكاديميًا غير مسموح.
+    if (r.type === 'COURSE_DROP' && body.approve !== false) {
+      const affected = await this.prisma.studentEnrollment.findMany({ where: { studentId: r.studentId, status: { in: ['APPROVED', 'CONFIRMED'] }, items: { some: { status: 'ACTIVE', courseId: { in: (r.data as ReqData).courseIds ?? [] } } } }, select: { semesterId: true, createdAt: true } });
+      for (const e of affected) await assertSemesterWritable(this.prisma, e.semesterId, e.createdAt);
+    }
     const finalStatus = await this.prisma.$transaction(async (tx) => {
       await tx.studentFormStep.update({ where: { id: step.id }, data: { status: body.approve === false ? 'REJECTED' : 'APPROVED', decidedById: actor.id, decidedByName: name, decidedAt: new Date(), note } });
       const steps = await tx.studentFormStep.findMany({ where: { requestId: id } });

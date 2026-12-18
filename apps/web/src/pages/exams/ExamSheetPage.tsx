@@ -128,9 +128,9 @@ export default function ExamSheetPage() {
       {caps.lockedTerm && <Alert severity="info" sx={{ mb: 2 }}>«{caps.lockedTerm}» مغلق أكاديميًا، وهذا الكشف للعرض فقط.</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMsg('')}>{msg}</Alert>}
       {data.status === 'RETURNED' && data.returnNote && <Alert severity="warning" sx={{ mb: 2 }}><b>أُعيد الكشف للتعديل:</b> {data.returnNote}</Alert>}
-      {data.entryDeadline && (
+      {(data.entryDeadline || caps.calendarDeadline) && (
         <Alert severity={caps.deadlinePassed ? 'warning' : 'info'} sx={{ mb: 2 }}>
-          آخر موعد لإدخال العلامات: {fmtDate(data.entryDeadline)}{caps.deadlinePassed && !caps.canManage ? ' — انتهى الموعد، تواصل مع قسم الامتحانات.' : ''}
+          آخر موعد لإدخال العلامات: {fmtDate((data.entryDeadline || caps.calendarDeadline)!)}{!data.entryDeadline ? ' (حسب موعد «رصد العلامات» في التقويم الجامعي)' : ''}{caps.deadlinePassed && !caps.canManage ? ' — انتهى الموعد، تواصل مع قسم الامتحانات.' : ''}
         </Alert>
       )}
 
