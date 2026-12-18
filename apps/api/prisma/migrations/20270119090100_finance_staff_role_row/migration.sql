@@ -1,5 +1,5 @@
 INSERT INTO "Role" ("id", "code", "name", "description", "isActive", "createdAt", "updatedAt")
-SELECT gen_random_uuid()::text, v.code, v.name, v.description, true, now(), now()
+SELECT gen_random_uuid()::text, v.code::"RoleCode", v.name, v.description, true, now(), now()
 FROM (
   SELECT 'FINANCE_STAFF', 'Finance Staff', 'Finance employee; detailed permissions are granted through job roles'
   UNION ALL SELECT 'HR_STAFF', 'HR Staff', 'Human resources employee; detailed permissions are granted through job roles'
@@ -8,4 +8,4 @@ FROM (
   UNION ALL SELECT 'SECRETARIAT', 'Secretariat', 'Secretariat employee; detailed permissions are granted through job roles'
   UNION ALL SELECT 'FACULTY_STAFF', 'Faculty Staff', 'Faculty member; detailed permissions are granted through job roles'
 ) AS v(code, name, description)
-WHERE NOT EXISTS (SELECT 1 FROM "Role" r WHERE r."code" = v.code);
+WHERE NOT EXISTS (SELECT 1 FROM "Role" r WHERE r."code" = v.code::"RoleCode");
