@@ -67,6 +67,7 @@ const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
   LIBRARY_STAFF: { title: 'لوحة المكتبة', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
   QUALITY_OFFICE: { title: 'لوحة مكتب الجودة', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
   SECRETARIAT: { title: 'لوحة السكرتاريا', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
+  FACULTY_STAFF: { title: 'لوحة عضو هيئة تدريسية', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
 };
 
 function enrollmentStatusLabel(status?: string) {

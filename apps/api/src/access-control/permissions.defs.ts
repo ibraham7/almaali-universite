@@ -194,6 +194,7 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
   { legacy: 'HR_STAFF', code: 'HR_STAFF', nameAr: 'موارد بشرية', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
   { legacy: 'LIBRARY_STAFF', code: 'LIBRARY_STAFF', nameAr: 'المكتبة', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
   { legacy: 'QUALITY_OFFICE', code: 'QUALITY_OFFICE', nameAr: 'مكتب الجودة', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
+  { legacy: 'FACULTY_STAFF', code: 'FACULTY_STAFF', nameAr: 'عضو هيئة تدريسية', description: 'مسؤول عن تدريس المقررات والشعب المسندة إليه ومتابعة طلابه. دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
   { legacy: 'SECRETARIAT', code: 'SECRETARIAT', nameAr: 'السكرتاريا', description: 'دخول النظام والصفحة الرئيسية فقط؛ تُمنح الصلاحيات التفصيلية عبر الأدوار الوظيفية.', keys: [] },
 ];
 

@@ -14,6 +14,7 @@ export function roleLabel(role: RoleCode): string {
     case 'LIBRARY_STAFF': return 'المكتبة';
     case 'QUALITY_OFFICE': return 'مكتب الجودة';
     case 'SECRETARIAT': return 'السكرتاريا';
+    case 'FACULTY_STAFF': return 'عضو هيئة تدريسية';
   }
 }
 

@@ -188,6 +188,7 @@ const navigationItems: NavigationItem[] = [
       'LIBRARY_STAFF',
       'QUALITY_OFFICE',
       'SECRETARIAT',
+      'FACULTY_STAFF',
     ],
   },
 
@@ -517,7 +518,7 @@ const navigationItems: NavigationItem[] = [
     label: 'حسابي',
     path: '/account',
     icon: <LockOutlinedIcon />,
-    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT'],
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT', 'FACULTY_STAFF'],
   },
 ];
 
@@ -561,6 +562,9 @@ function getRoleLabel(
     case 'SECRETARIAT':
       return 'السكرتاريا';
 
+    case 'FACULTY_STAFF':
+      return 'عضو هيئة تدريسية';
+
     default:
       return 'مستخدم';
   }
@@ -578,6 +582,7 @@ const DASHBOARD_TITLES: Record<string, string> = {
   LIBRARY_STAFF: 'لوحة المكتبة',
   QUALITY_OFFICE: 'لوحة مكتب الجودة',
   SECRETARIAT: 'لوحة السكرتاريا',
+  FACULTY_STAFF: 'لوحة عضو هيئة تدريسية',
 };
 
 // صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).

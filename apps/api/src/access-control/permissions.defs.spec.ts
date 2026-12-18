@@ -21,7 +21,7 @@ describe('permission registry integrity', () => {
     expect(SYSTEM_ROLES.find((r) => r.legacy === 'SYSTEM_ADMIN')?.keys).toBe('ALL');
   });
   it('new base staff roles start with no permissions and have Arabic labels', () => {
-    const expected: Record<string, string> = { FINANCE_STAFF: 'موظف مالية', HR_STAFF: 'موارد بشرية', LIBRARY_STAFF: 'المكتبة', QUALITY_OFFICE: 'مكتب الجودة', SECRETARIAT: 'السكرتاريا' };
+    const expected: Record<string, string> = { FINANCE_STAFF: 'موظف مالية', HR_STAFF: 'موارد بشرية', LIBRARY_STAFF: 'المكتبة', QUALITY_OFFICE: 'مكتب الجودة', SECRETARIAT: 'السكرتاريا', FACULTY_STAFF: 'عضو هيئة تدريسية' };
     for (const [code, nameAr] of Object.entries(expected)) {
       const r = SYSTEM_ROLES.find((x) => x.legacy === code);
       expect(r?.nameAr, code).toBe(nameAr);

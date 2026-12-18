@@ -165,7 +165,8 @@ export class UsersController {
       | 'HR_STAFF'
       | 'LIBRARY_STAFF'
       | 'QUALITY_OFFICE'
-      | 'SECRETARIAT';
+      | 'SECRETARIAT'
+      | 'FACULTY_STAFF';
     },
   ) {
     await this.access.assertCanTouchUser(request.user, id, body.roleCode);

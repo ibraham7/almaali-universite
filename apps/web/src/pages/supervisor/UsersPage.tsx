@@ -648,6 +648,7 @@ export default function UsersPage() {
                                 <MenuItem value="LIBRARY_STAFF">المكتبة</MenuItem>
                                 <MenuItem value="QUALITY_OFFICE">مكتب الجودة</MenuItem>
                                 <MenuItem value="SECRETARIAT">السكرتاريا</MenuItem>
+                                <MenuItem value="FACULTY_STAFF">عضو هيئة تدريسية</MenuItem>
                             </Select>
                         </FormControl>
                         {jobRoleOptions.length > 0 && (

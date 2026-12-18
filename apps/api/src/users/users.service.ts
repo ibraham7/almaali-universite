@@ -27,7 +27,8 @@ type RoleCodeValue =
   | 'HR_STAFF'
   | 'LIBRARY_STAFF'
   | 'QUALITY_OFFICE'
-  | 'SECRETARIAT';
+  | 'SECRETARIAT'
+  | 'FACULTY_STAFF';
 
 interface FindUsersOptions {
   search?: string;
@@ -515,6 +516,7 @@ export class UsersService {
       'LIBRARY_STAFF',
       'QUALITY_OFFICE',
       'SECRETARIAT',
+      'FACULTY_STAFF',
     ];
 
     if (

@@ -255,7 +255,7 @@ describe('AuthService', () => {
     };
     try {
       for (const role of ['AFFAIRS_STAFF', 'SYSTEM_ADMIN', 'REGISTRAR']) expect((await login(role)).user.affairsAccess, role).toBe(true);
-      for (const role of ['ADVISOR', 'SITE_EDITOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT']) expect((await login(role)).user.affairsAccess, role).toBe(false);
+      for (const role of ['ADVISOR', 'SITE_EDITOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT', 'FACULTY_STAFF']) expect((await login(role)).user.affairsAccess, role).toBe(false);
     } finally {
       delete process.env.MFA_DISABLED;
     }

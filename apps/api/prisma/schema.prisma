@@ -28,6 +28,7 @@ enum RoleCode {
   LIBRARY_STAFF
   QUALITY_OFFICE
   SECRETARIAT
+  FACULTY_STAFF
 }
 
 enum ProgramLevel {
