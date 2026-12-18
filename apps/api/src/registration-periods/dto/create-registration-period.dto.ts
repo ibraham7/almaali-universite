@@ -1,6 +1,7 @@
 import {
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -41,4 +42,8 @@ export class CreateRegistrationPeriodDto {
   @IsOptional()
   @IsString()
   reason?: string;
+
+  @IsOptional()
+  @IsIn(['ALL', 'NEW', 'CONTINUING'])
+  studentGroup?: 'ALL' | 'NEW' | 'CONTINUING';
 }

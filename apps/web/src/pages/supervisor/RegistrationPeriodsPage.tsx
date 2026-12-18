@@ -34,6 +34,9 @@ import {
   type StudyPlan,
 } from '../../api/studyPlan';
 
+
+const GROUP_LABEL: Record<'ALL' | 'NEW' | 'CONTINUING', string> = { ALL: 'جميع الطلاب', NEW: 'الطلاب المستجدون', CONTINUING: 'الطلاب القدامى' };
+
 type PeriodForm = {
   startDateTime: string;
   endDateTime: string;
@@ -43,6 +46,7 @@ type PeriodForm = {
   dropAllowed: boolean;
   addDropDeadline: string;
   reason: string;
+  studentGroup: 'ALL' | 'NEW' | 'CONTINUING';
 };
 
 const emptyForm: PeriodForm = {
@@ -54,6 +58,7 @@ const emptyForm: PeriodForm = {
   dropAllowed: true,
   addDropDeadline: '',
   reason: '',
+  studentGroup: 'ALL',
 };
 
 function getErrorMessage(error: unknown) {
@@ -297,6 +302,7 @@ export default function RegistrationPeriodsPage() {
         period.addDropDeadline,
       ),
       reason: period.reason ?? '',
+      studentGroup: period.studentGroup ?? 'ALL',
     });
     setError('');
     setSuccess('');
@@ -366,6 +372,7 @@ export default function RegistrationPeriodsPage() {
             ).toISOString()
           : null,
         reason: form.reason.trim() || null,
+        studentGroup: form.studentGroup,
       };
 
       if (editingPeriod) {
@@ -652,6 +659,12 @@ export default function RegistrationPeriodsPage() {
                       >
                         <Chip
                           size="small"
+                          color={period.studentGroup && period.studentGroup !== 'ALL' ? 'primary' : 'default'}
+                          label={GROUP_LABEL[period.studentGroup ?? 'ALL']}
+                        />
+
+                        <Chip
+                          size="small"
                           label={`الساعات ${period.minCredits} - ${period.maxCredits}`}
                         />
 
@@ -811,6 +824,21 @@ export default function RegistrationPeriodsPage() {
                 }
               />
             </Box>
+
+            <TextField
+              select
+              label="الطلاب المعنيون بهذه الفترة"
+              value={form.studentGroup}
+              helperText="المستجد: طالب ليس له تسجيل في فصل سابق ولا نتائج سابقة."
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  studentGroup: event.target.value as PeriodForm['studentGroup'],
+                }))
+              }
+            >
+              {Object.entries(GROUP_LABEL).map(([id, label]) => <MenuItem key={id} value={id}>{label}</MenuItem>)}
+            </TextField>
 
             <TextField
               type="datetime-local"

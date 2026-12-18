@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "RegistrationStudentGroup" AS ENUM ('ALL', 'NEW', 'CONTINUING');
+
+-- CreateEnum
 CREATE TYPE "UniversityTermStatus" AS ENUM ('DRAFT', 'PREPARING', 'READY', 'OPEN', 'EXAMS', 'GRADING', 'CLOSED', 'ARCHIVED');
 
 -- CreateEnum
@@ -6,6 +9,9 @@ CREATE TYPE "CalendarEventType" AS ENUM ('REGISTRATION', 'ADD_DROP', 'TEACHING',
 
 -- CreateEnum
 CREATE TYPE "CalendarNotifyTiming" AS ENUM ('BEFORE_START', 'AT_START', 'BEFORE_END', 'AT_END');
+
+-- AlterTable
+ALTER TABLE "RegistrationPeriod" ADD COLUMN     "studentGroup" "RegistrationStudentGroup" NOT NULL DEFAULT 'ALL';
 
 -- CreateTable
 CREATE TABLE "UniversityTerm" (
@@ -49,6 +55,7 @@ CREATE TABLE "CalendarEvent" (
     "endAt" TIMESTAMP(3) NOT NULL,
     "scope" "AcademicSettingScope" NOT NULL DEFAULT 'UNIVERSITY',
     "scopeId" TEXT NOT NULL DEFAULT '',
+    "studentGroup" "RegistrationStudentGroup" NOT NULL DEFAULT 'ALL',
     "isCancelled" BOOLEAN NOT NULL DEFAULT false,
     "cancelReason" TEXT,
     "originalEndAt" TIMESTAMP(3),
@@ -91,6 +98,34 @@ CREATE TABLE "CalendarNotificationRule" (
     CONSTRAINT "CalendarNotificationRule_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "CalendarNotificationLog" (
+    "id" TEXT NOT NULL,
+    "termId" TEXT NOT NULL,
+    "eventId" TEXT NOT NULL,
+    "ruleId" TEXT,
+    "ruleName" TEXT,
+    "eventType" "CalendarEventType" NOT NULL,
+    "eventTitle" TEXT NOT NULL,
+    "timing" "CalendarNotifyTiming",
+    "anchorAt" TIMESTAMP(3),
+    "title" TEXT NOT NULL,
+    "body" TEXT,
+    "audience" TEXT NOT NULL,
+    "userId" TEXT,
+    "recipientKey" TEXT NOT NULL,
+    "recipientName" TEXT NOT NULL,
+    "recipientRef" TEXT,
+    "status" TEXT NOT NULL,
+    "failReason" TEXT,
+    "notificationId" TEXT,
+    "dedupeKey" TEXT,
+    "isTest" BOOLEAN NOT NULL DEFAULT false,
+    "sentAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "CalendarNotificationLog_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE INDEX "UniversityTerm_status_idx" ON "UniversityTerm"("status");
 
@@ -108,6 +143,15 @@ CREATE INDEX "CalendarEvent_startAt_idx" ON "CalendarEvent"("startAt");
 
 -- CreateIndex
 CREATE INDEX "CalendarEvent_endAt_idx" ON "CalendarEvent"("endAt");
+
+-- CreateIndex
+CREATE INDEX "CalendarNotificationLog_termId_sentAt_idx" ON "CalendarNotificationLog"("termId", "sentAt");
+
+-- CreateIndex
+CREATE INDEX "CalendarNotificationLog_eventId_idx" ON "CalendarNotificationLog"("eventId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CalendarNotificationLog_dedupeKey_recipientKey_key" ON "CalendarNotificationLog"("dedupeKey", "recipientKey");
 
 -- AddForeignKey
 ALTER TABLE "UniversityTermSemester" ADD CONSTRAINT "UniversityTermSemester_termId_fkey" FOREIGN KEY ("termId") REFERENCES "UniversityTerm"("id") ON DELETE CASCADE ON UPDATE CASCADE;

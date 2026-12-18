@@ -448,9 +448,18 @@ model RegistrationPeriod {
   dropAllowed             Boolean   @default(true)
   addDropDeadline         DateTime?
   reason                  String?
+  // الطلاب المعنيون بالفترة: الجميع، أو المستجدون، أو القدامى (لكل فئة موعدها).
+  studentGroup            RegistrationStudentGroup @default(ALL)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// المستجد: لا تسجيل له في فصل سابق ولا نتائج سابقة. القديم: غير ذلك.
+enum RegistrationStudentGroup {
+  ALL
+  NEW
+  CONTINUING
 }
 
 model Course {
@@ -2793,6 +2802,8 @@ model CalendarEvent {
   // النطاق: الجامعة كلها، أو تصنيف كلية، أو كلية، أو برنامج. مواعيد التسجيل موحّدة على مستوى الجامعة دائمًا.
   scope         AcademicSettingScope @default(UNIVERSITY)
   scopeId       String               @default("")
+  // الطلاب المعنيون (مهم لمواعيد التسجيل: المستجدون غالبًا بعد القدامى)
+  studentGroup  RegistrationStudentGroup @default(ALL)
   isCancelled   Boolean              @default(false)
   cancelReason  String?
   originalEndAt DateTime?
@@ -2842,4 +2853,38 @@ model CalendarNotificationRule {
   createdById String?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
+}
+
+// سجل إشعارات التقويم: سطر لكل مستلم لكل إرسال. لا يُحذف ولا يُستبدل عند تمديد الموعد (يُضاف سطر جديد بموعد الإرسال الجديد).
+model CalendarNotificationLog {
+  id             String                @id @default(uuid())
+  termId         String
+  eventId        String
+  ruleId         String?
+  ruleName       String?
+  eventType      CalendarEventType
+  eventTitle     String
+  timing         CalendarNotifyTiming?
+  // البداية أو النهاية التي بُني عليها الإرسال (تتغيّر بالتمديد)
+  anchorAt       DateTime?
+  title          String
+  body           String?
+  // STUDENTS, ADVISORS, TEACHERS, STAFF
+  audience       String
+  userId         String?
+  // مفتاح المستلم: رقم المستخدم، أو student:/teacher: لمن لا حساب له
+  recipientKey   String
+  recipientName  String
+  recipientRef   String?
+  // SENT | FAILED
+  status         String
+  failReason     String?
+  notificationId String?
+  dedupeKey      String?
+  isTest         Boolean               @default(false)
+  sentAt         DateTime              @default(now())
+
+  @@unique([dedupeKey, recipientKey])
+  @@index([termId, sentAt])
+  @@index([eventId])
 }

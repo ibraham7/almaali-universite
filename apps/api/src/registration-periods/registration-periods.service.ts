@@ -148,6 +148,7 @@ export class RegistrationPeriodsService {
         dropAllowed: dto.dropAllowed,
         addDropDeadline,
         reason: dto.reason ?? null,
+        studentGroup: dto.studentGroup ?? 'ALL',
       },
     });
   }
@@ -274,6 +275,7 @@ export class RegistrationPeriodsService {
           dto.dropAllowed ?? current.dropAllowed,
         addDropDeadline,
         reason,
+        studentGroup: dto.studentGroup ?? current.studentGroup,
       },
     });
 

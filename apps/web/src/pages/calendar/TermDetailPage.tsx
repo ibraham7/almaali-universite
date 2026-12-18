@@ -18,10 +18,11 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import SyncRoundedIcon from '@mui/icons-material/SyncRounded';
 import { PageHeader, PanelEmpty, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
-import { CALENDAR_ACTIONS, calendarApi, type ArchiveSnapshot, type CalEvent, type CalendarOptions, type Check, type EventBody, type HistoryRow, type Scope, type TermDetail } from '../../api/calendar';
+import { CALENDAR_ACTIONS, calendarApi, type ArchiveSnapshot, type CalEvent, type CalendarOptions, type Check, type EventBody, type HistoryRow, type Scope, type StudentGroup, type TermDetail } from '../../api/calendar';
 import { accessError } from '../../api/access';
 import { universityColors } from '../../theme/theme';
 import { CalPanel, StatusChip } from './calendarUi';
+import NotificationLogTab from './NotificationLogTab';
 import { EVENT_COLOR, downloadCsv, fmtDate, fmtDateTime, toLocalInput } from './calendarFormat';
 
 const SHEET_LABEL: Record<string, string> = { NONE: 'بلا كشف', DRAFT: 'قيد الإدخال', RETURNED: 'معاد للتعديل', SUBMITTED: 'مرفوع', DEPT_APPROVED: 'معتمد من القسم', DEAN_APPROVED: 'معتمد من العمادة', FINAL_APPROVED: 'معتمد نهائيًا', PUBLISHED: 'منشور' };
@@ -66,8 +67,8 @@ function EventDialog({ term, options, event, onClose, onSaved }: { term: TermDet
   const isNew = event === 'new';
   const types = options.eventTypes.filter((t) => (isNew ? term.can.createTypes.includes(t.id) : t.id === event.type));
   const [form, setForm] = useState<Required<Omit<EventBody, 'reason'>> & { reason: string }>(isNew
-    ? { type: types[0]?.id ?? '', title: '', description: '', startAt: `${term.startDate}T08:00`, endAt: `${term.startDate}T23:59`, scope: 'UNIVERSITY', scopeId: '', reason: '' }
-    : { type: event.type, title: event.title, description: event.description ?? '', startAt: toLocalInput(event.startAt), endAt: toLocalInput(event.endAt), scope: event.scope, scopeId: event.scopeId, reason: '' });
+    ? { type: types[0]?.id ?? '', title: '', description: '', startAt: `${term.startDate}T08:00`, endAt: `${term.startDate}T23:59`, scope: 'UNIVERSITY', scopeId: '', studentGroup: 'ALL', reason: '' }
+    : { type: event.type, title: event.title, description: event.description ?? '', startAt: toLocalInput(event.startAt), endAt: toLocalInput(event.endAt), scope: event.scope, scopeId: event.scopeId, studentGroup: event.studentGroup, reason: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const universityOnly = options.eventTypes.find((t) => t.id === form.type)?.universityOnly;
@@ -75,7 +76,7 @@ function EventDialog({ term, options, event, onClose, onSaved }: { term: TermDet
   const scopeChoices = form.scope === 'COLLEGE' ? options.colleges : form.scope === 'PROGRAM' ? options.programs : form.scope === 'COLLEGE_TYPE' ? options.collegeTypes : [];
   const submit = async () => {
     setBusy(true); setError('');
-    const body: EventBody = { title: form.title, description: form.description, startAt: new Date(form.startAt).toISOString(), endAt: new Date(form.endAt).toISOString(), scope: universityOnly ? 'UNIVERSITY' : form.scope, scopeId: form.scopeId, reason: form.reason };
+    const body: EventBody = { title: form.title, description: form.description, startAt: new Date(form.startAt).toISOString(), endAt: new Date(form.endAt).toISOString(), scope: universityOnly ? 'UNIVERSITY' : form.scope, scopeId: form.scopeId, studentGroup: form.studentGroup, reason: form.reason };
     try {
       if (isNew) { await calendarApi.createEvent(term.id, { ...body, type: form.type }); onSaved(false); } else { const r = await calendarApi.updateEvent(event.id, body); onSaved(r.extended); }
     } catch (e) { setError(accessError(e)); } finally { setBusy(false); }
@@ -111,6 +112,10 @@ function EventDialog({ term, options, event, onClose, onSaved }: { term: TermDet
               )}
             </Stack>
           )}
+          <TextField select label="الطلاب المعنيون" value={form.studentGroup} onChange={(e) => setForm({ ...form, studentGroup: e.target.value as StudentGroup })} fullWidth
+            helperText={form.type === 'REGISTRATION' || form.type === 'ADD_DROP' ? 'إذا كان للمستجدين موعد مختلف عن القدامى، أضف موعدًا لكل فئة.' : 'تحدد من تصله إشعارات هذا الموعد من الطلاب.'}>
+            {options.studentGroups.map((g) => <MenuItem key={g.id} value={g.id}>{g.label}</MenuItem>)}
+          </TextField>
           <TextField label="وصف (اختياري)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} multiline minRows={2} fullWidth />
           {!isNew && <TextField label={extending ? 'سبب التمديد' : 'سبب التعديل (اختياري)'} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} fullWidth />}
           {extending && <Alert severity="warning" icon={false}>سيُسجَّل هذا التعديل تمديدًا للموعد، ويُعاد تذكير «قبل الانتهاء» حسب قواعد الإشعار.</Alert>}
@@ -173,7 +178,7 @@ function EventsTab({ term, options, reload, notify }: { term: TermDetail; option
       action={
         <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
           {term.can.manage && term.events.some((e) => e.type === 'REGISTRATION' && !e.isCancelled) && (
-            <Tooltip title="يطبّق موعد التسجيل وموعد انتهاء الإضافة والحذف على فترات التسجيل لكل فصول الخطط المشمولة.">
+            <Tooltip title="يطبّق مواعيد التسجيل وانتهاء الإضافة والحذف على فترات التسجيل لكل فصول الخطط المشمولة، مع فترة مستقلة للمستجدين وأخرى للقدامى إن اختلفت مواعيدهم.">
               <Button size="small" variant="outlined" startIcon={<SyncRoundedIcon />} onClick={sync} disabled={syncing}>توحيد فترات التسجيل</Button>
             </Tooltip>
           )}
@@ -209,7 +214,10 @@ function EventsTab({ term, options, reload, notify }: { term: TermDetail; option
                   </TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmtDateTime(e.startAt)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmtDateTime(e.endAt)}</TableCell>
-                  <TableCell>{e.scopeLabel}</TableCell>
+                  <TableCell>
+                    {e.scopeLabel}
+                    {e.studentGroup !== 'ALL' && <Typography variant="caption" color="text.secondary" component="div">{e.studentGroupLabel}</Typography>}
+                  </TableCell>
                   <TableCell>
                     {e.isCancelled && <Chip size="small" color="error" variant="outlined" label={`ملغى: ${e.cancelReason ?? ''}`} />}
                     {!e.isCancelled && e.extendedCount > 0 && <Tooltip title={e.originalEndAt ? `النهاية الأصلية: ${fmtDateTime(e.originalEndAt)}` : ''}><Chip size="small" color="warning" variant="outlined" label={`مُمدّد ${e.extendedCount === 1 ? 'مرة' : `${e.extendedCount} مرات`}`} /></Tooltip>}
@@ -462,7 +470,7 @@ export default function TermDetailPage() {
     setMoving(true);
     try { await calendarApi.move(term.id, term.next.id); notify(true, `انتقل الفصل إلى «${term.next.label}».`); load(); } catch (e) { notify(false, accessError(e)); } finally { setMoving(false); }
   };
-  const tabs = ['المواعيد', 'فصول الخطط المشمولة', 'الإغلاق الأكاديمي', ...(term.hasArchive ? ['الأرشيف'] : []), 'السجل'];
+  const tabs = ['المواعيد', 'فصول الخطط المشمولة', 'الإغلاق الأكاديمي', ...(term.hasArchive ? ['الأرشيف'] : []), 'سجل الإشعارات', 'السجل'];
   const tabName = tabs[tab] ?? tabs[0];
 
   return (
@@ -510,6 +518,7 @@ export default function TermDetailPage() {
       {tabName === 'فصول الخطط المشمولة' && <SemestersTab term={term} options={options} reload={load} notify={notify} />}
       {tabName === 'الإغلاق الأكاديمي' && <ClosingTab term={term} reload={load} notify={notify} />}
       {tabName === 'الأرشيف' && <ArchiveTab term={term} />}
+      {tabName === 'سجل الإشعارات' && <NotificationLogTab termId={term.id} />}
       {tabName === 'السجل' && <HistoryTab termId={term.id} />}
 
       <TextDialog key={`b${String(back)}`} open={back} title={`إرجاع الفصل إلى «${term.prev?.label ?? ''}»`} label="السبب" required confirm="إرجاع" onClose={() => setBack(false)} onSubmit={async (reason) => { await calendarApi.move(term.id, term.prev!.id, reason); setBack(false); notify(true, `أُرجع الفصل إلى «${term.prev!.label}».`); load(); }} />

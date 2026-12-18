@@ -1,3 +1,4 @@
+import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import {
   Body,
   BadRequestException,
@@ -112,6 +113,7 @@ export class StudentEnrollmentsController {
         semesterId: student.semesterId,
         startDateTime: { lte: now },
         endDateTime: { gte: now },
+        ...periodGroupWhere(await studentGroupOf(this.prisma, student.id, student.semesterId)),
       },
       orderBy: {
         startDateTime: 'desc',

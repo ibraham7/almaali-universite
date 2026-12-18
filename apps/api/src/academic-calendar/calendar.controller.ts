@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
@@ -56,6 +56,9 @@ export class CalendarController {
 
   @Get('terms/:id/history') @RequirePermission(...VIEW)
   history(@Param('id') id: string) { return this.calendar.history(id); }
+
+  @Get('terms/:id/notification-log') @RequirePermission(...VIEW, 'calendar.notifications.manage')
+  notificationLog(@Param('id') id: string, @Query() q: Record<string, string>) { return this.calendar.notificationLog(id, q); }
 
   @Post('terms/:id/events') @RequirePermission('calendar.events.create')
   createEvent(@Req() req: AuthRequest, @Param('id') id: string, @Body() b: Record<string, never>) { return this.calendar.createEvent(req.user, id, b); }

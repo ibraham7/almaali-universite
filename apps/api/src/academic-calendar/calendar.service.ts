@@ -9,6 +9,7 @@ import {
   type Audience, type EventType, type NotifyTiming, type PolicyAction, type TermStatus,
 } from './calendar.defs.js';
 import { notifyUsers } from '../notifications/notify.js';
+import { STUDENT_GROUPS, STUDENT_GROUP_LABEL, type StudentGroup } from '../registration-periods/student-group.js';
 
 export const TERM_LABEL: Record<string, string> = { FIRST: 'الفصل الأول', SECOND: 'الفصل الثاني', SUMMER: 'الفصل الصيفي' };
 const TERM_NUMBER: Record<string, number> = { FIRST: 1, SECOND: 2, SUMMER: 3 };
@@ -147,6 +148,7 @@ export class CalendarService {
       audiences: AUDIENCES.map((id) => ({ id, label: AUDIENCE_LABEL[id] })),
       timings: TIMINGS.map((id) => ({ id, label: TIMING_LABEL[id] })),
       terms: Object.entries(TERM_LABEL).map(([id, label]) => ({ id, label })),
+      studentGroups: STUDENT_GROUPS.map((id) => ({ id, label: STUDENT_GROUP_LABEL[id] })),
     };
   }
 
@@ -241,6 +243,7 @@ export class CalendarService {
       events: t.events.map((e) => ({
         id: e.id, type: e.type, typeLabel: EVENT_LABEL[e.type as EventType], title: e.title, description: e.description,
         startAt: e.startAt, endAt: e.endAt, scope: e.scope, scopeId: e.scopeId, scopeLabel: scopeLabel(e.scope, e.scopeId),
+        studentGroup: e.studentGroup, studentGroupLabel: STUDENT_GROUP_LABEL[e.studentGroup as StudentGroup],
         isCancelled: e.isCancelled, cancelReason: e.cancelReason, originalEndAt: e.originalEndAt, extendedCount: e.extendedCount,
         canUpdate: !locked && !e.isCancelled && evUpdate && canUpdate.has(e.type as EventType),
         canCancel: !locked && !e.isCancelled && evCancel && canCancel.has(e.type as EventType),
@@ -382,7 +385,7 @@ export class CalendarService {
       generatedAt: new Date().toISOString(),
       term: { nameAr: t.nameAr, yearLabel: t.yearLabel, termLabel: TERM_LABEL[t.term] ?? '', startDate: iso(t.startDate), endDate: iso(t.endDate), closedAt: t.closedAt, closeNote: t.closeNote },
       semesters: labels.map((l) => l.label),
-      events: t.events.map((e) => ({ type: EVENT_LABEL[e.type as EventType], title: e.title, startAt: e.startAt, endAt: e.endAt, scope: scopeLabel(e.scope, e.scopeId), cancelled: e.isCancelled })),
+      events: t.events.map((e) => ({ type: EVENT_LABEL[e.type as EventType], title: e.title, startAt: e.startAt, endAt: e.endAt, scope: scopeLabel(e.scope, e.scopeId), students: STUDENT_GROUP_LABEL[e.studentGroup as StudentGroup], cancelled: e.isCancelled })),
       summary: {
         students: new Set(enrollments.map((e) => e.studentId)).size,
         enrollments: enrollments.length,
@@ -414,31 +417,57 @@ export class CalendarService {
 
   /* ---------- مزامنة فترات التسجيل مع الموعد المركزي ---------- */
 
+  // لكل فئة طلاب (الجميع/المستجدون/القدامى) فترة تسجيل خاصة بها في كل فصل خطة مرتبط.
   async applyRegistration(actor: Actor, id: string) {
     const t = await this.term(id);
     this.assertEditable(t);
     const reg = t.events.filter((e) => e.type === 'REGISTRATION' && !e.isCancelled);
     if (!reg.length) throw new BadRequestException('أضف موعد التسجيل أولًا.');
-    const start = new Date(Math.min(...reg.map((e) => e.startAt.getTime())));
-    const end = new Date(Math.max(...reg.map((e) => e.endAt.getTime())));
     const addDrop = t.events.filter((e) => e.type === 'ADD_DROP' && !e.isCancelled);
-    const deadline = addDrop.length ? new Date(Math.max(...addDrop.map((e) => e.endAt.getTime()))) : null;
+    const groups = STUDENT_GROUPS.filter((g) => reg.some((e) => e.studentGroup === g));
+    const windows = groups.map((g) => {
+      const own = reg.filter((e) => e.studentGroup === g);
+      const ad = addDrop.filter((e) => g === 'ALL' || e.studentGroup === g || e.studentGroup === 'ALL');
+      return {
+        group: g,
+        start: new Date(Math.min(...own.map((e) => e.startAt.getTime()))),
+        end: new Date(Math.max(...own.map((e) => e.endAt.getTime()))),
+        deadline: ad.length ? new Date(Math.max(...ad.map((e) => e.endAt.getTime()))) : null,
+      };
+    });
+    const reason = `موحّد من التقويم الجامعي: ${t.nameAr}`;
     const labels = await this.semesterLabels(t.semesters.map((s) => s.semesterId));
     let updated = 0; let created = 0; const skipped: string[] = [];
     for (const s of labels) {
-      const latest = await this.prisma.registrationPeriod.findFirst({ where: { semesterId: s.id }, orderBy: { createdAt: 'desc' } });
-      if (latest) {
-        await this.prisma.registrationPeriod.update({ where: { id: latest.id }, data: { startDateTime: start, endDateTime: end, ...(deadline ? { addDropDeadline: deadline } : {}), reason: `موحّد من التقويم الجامعي: ${t.nameAr}` } });
-        updated += 1;
-        continue;
+      const periods = await this.prisma.registrationPeriod.findMany({ where: { semesterId: s.id }, orderBy: { createdAt: 'desc' } });
+      const used = new Set<string>();
+      for (const w of windows) {
+        // فترة الفئة نفسها، وإن لم توجد وكان التقويم يفصل الفئات تُحوَّل فترة «الجميع» السابقة لهذه الفئة كي لا تبقى مفتوحة للجميع.
+        const current = periods.find((p) => p.studentGroup === w.group && !used.has(p.id))
+          ?? (!groups.includes('ALL') ? periods.find((p) => p.studentGroup === 'ALL' && !used.has(p.id)) : undefined);
+        const data = { startDateTime: w.start, endDateTime: w.end, studentGroup: w.group, reason, ...(w.deadline ? { addDropDeadline: w.deadline } : {}) };
+        if (current) {
+          used.add(current.id);
+          await this.prisma.registrationPeriod.update({ where: { id: current.id }, data });
+          updated += 1;
+          continue;
+        }
+        const template = periods[0];
+        let min = template?.minCredits ?? null;
+        let max = template?.maxCredits ?? null;
+        if (min == null || max == null) {
+          const ctx = { programId: s.programId, collegeId: s.collegeId, term: t.term };
+          const [a, b] = await Promise.all([this.settings.resolve<number>('minCreditsPerSemester', ctx), this.settings.resolve<number>(t.term === 'SUMMER' ? 'maxCreditsSummer' : 'maxCreditsPerSemester', ctx)]);
+          min = typeof a === 'number' ? a : null;
+          max = typeof b === 'number' ? b : null;
+        }
+        if (min == null || max == null || min > max) { skipped.push(`${s.label}${w.group === 'ALL' ? '' : ` (${STUDENT_GROUP_LABEL[w.group]})`}`); continue; }
+        const p = await this.prisma.registrationPeriod.create({ data: { semesterId: s.id, ...data, addDropDeadline: w.deadline, minCredits: min, maxCredits: max, advisorApprovalRequired: template?.advisorApprovalRequired ?? false, dropAllowed: template?.dropAllowed ?? true } });
+        used.add(p.id);
+        created += 1;
       }
-      const ctx = { programId: s.programId, collegeId: s.collegeId, term: t.term };
-      const [min, max] = await Promise.all([this.settings.resolve<number>('minCreditsPerSemester', ctx), this.settings.resolve<number>(t.term === 'SUMMER' ? 'maxCreditsSummer' : 'maxCreditsPerSemester', ctx)]);
-      if (typeof min !== 'number' || typeof max !== 'number' || min > max) { skipped.push(s.label); continue; }
-      await this.prisma.registrationPeriod.create({ data: { semesterId: s.id, startDateTime: start, endDateTime: end, minCredits: min, maxCredits: max, addDropDeadline: deadline, reason: `موحّد من التقويم الجامعي: ${t.nameAr}` } });
-      created += 1;
     }
-    await this.audit(actor, 'CALENDAR_REGISTRATION_APPLIED', 'UniversityTerm', id, { name: t.nameAr, updated, created, skipped: skipped.length });
+    await this.audit(actor, 'CALENDAR_REGISTRATION_APPLIED', 'UniversityTerm', id, { name: t.nameAr, updated, created, skipped: skipped.length, groups: groups.map((g) => STUDENT_GROUP_LABEL[g]).join('، ') });
     return { updated, created, skipped };
   }
 
@@ -456,7 +485,13 @@ export class CalendarService {
     return { scope: s, scopeId: id };
   }
 
-  async createEvent(actor: Actor, termId: string, body: { type?: string; title?: string; description?: string; startAt?: string; endAt?: string; scope?: string; scopeId?: string }) {
+  private group(v: unknown, fallback: StudentGroup = 'ALL'): StudentGroup {
+    if (v === undefined || v === null || v === '') return fallback;
+    if (!STUDENT_GROUPS.includes(v as StudentGroup)) throw new BadRequestException('فئة الطلاب غير صالحة.');
+    return v as StudentGroup;
+  }
+
+  async createEvent(actor: Actor, termId: string, body: { type?: string; title?: string; description?: string; startAt?: string; endAt?: string; scope?: string; scopeId?: string; studentGroup?: string }) {
     const t = await this.term(termId);
     this.assertEditable(t);
     const type = body.type as EventType;
@@ -466,8 +501,9 @@ export class CalendarService {
     const endAt = when(body.endAt, 'وقت النهاية');
     if (endAt <= startAt) throw new BadRequestException('نهاية الموعد يجب أن تكون بعد بدايته.');
     const scope = await this.validScope(body.scope, body.scopeId, type);
-    const title = text(body.title, 150) || EVENT_LABEL[type];
-    const e = await this.prisma.calendarEvent.create({ data: { termId, type: type as CalendarEventType, title, description: text(body.description, 1000) || null, startAt, endAt, ...scope, createdById: actor.id || null } });
+    const studentGroup = this.group(body.studentGroup);
+    const title = text(body.title, 150) || (studentGroup === 'ALL' ? EVENT_LABEL[type] : `${EVENT_LABEL[type]} — ${STUDENT_GROUP_LABEL[studentGroup]}`);
+    const e = await this.prisma.calendarEvent.create({ data: { termId, type: type as CalendarEventType, title, description: text(body.description, 1000) || null, startAt, endAt, ...scope, studentGroup, createdById: actor.id || null } });
     await this.audit(actor, 'CALENDAR_EVENT_CREATED', 'CalendarEvent', e.id, { termId, term: t.nameAr, type: EVENT_LABEL[type], title });
     return { id: e.id };
   }
@@ -480,7 +516,7 @@ export class CalendarService {
     return e;
   }
 
-  async updateEvent(actor: Actor, id: string, body: { title?: string; description?: string; startAt?: string; endAt?: string; scope?: string; scopeId?: string; reason?: string }) {
+  async updateEvent(actor: Actor, id: string, body: { title?: string; description?: string; startAt?: string; endAt?: string; scope?: string; scopeId?: string; studentGroup?: string; reason?: string }) {
     const e = await this.event(id);
     await this.assertTypeAllowed(actor, e.type as EventType, 'update');
     const startAt = body.startAt !== undefined ? when(body.startAt, 'وقت البداية') : e.startAt;
@@ -491,7 +527,7 @@ export class CalendarService {
     const data = {
       title: body.title !== undefined ? text(body.title, 150) || e.title : e.title,
       description: body.description !== undefined ? text(body.description, 1000) || null : e.description,
-      startAt, endAt, ...scope, updatedById: actor.id || null,
+      startAt, endAt, ...scope, studentGroup: this.group(body.studentGroup, e.studentGroup as StudentGroup), updatedById: actor.id || null,
       ...(extended ? { originalEndAt: e.originalEndAt ?? e.endAt, extendedCount: e.extendedCount + 1 } : {}),
     };
     await this.prisma.calendarEvent.update({ where: { id }, data });
@@ -590,6 +626,65 @@ export class CalendarService {
     const title = `تجربة: ${renderTemplate(r.title, v)}`;
     const body = r.body ? renderTemplate(r.body, v) : null;
     await notifyUsers(this.prisma, [actor.id], { kind: 'CALENDAR', title, body, link: '/academic-calendar' });
+    if (e) {
+      const [n, me] = await Promise.all([
+        this.prisma.affairsNotification.findFirst({ where: { userId: actor.id, kind: 'CALENDAR', title }, orderBy: { createdAt: 'desc' }, select: { id: true } }),
+        this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, username: true } }),
+      ]);
+      await this.prisma.calendarNotificationLog.create({ data: {
+        termId: e.termId, eventId: e.id, ruleId: r.id, ruleName: r.name, eventType: e.type, eventTitle: e.title, timing: r.timing, title, body,
+        audience: 'TEST', userId: actor.id, recipientKey: actor.id, recipientName: me?.displayName || me?.username || '', recipientRef: me?.username ?? null,
+        status: 'SENT', notificationId: n?.id ?? null, isTest: true,
+      } });
+    }
     return { title, body };
+  }
+
+  /* ---------- سجل إشعارات التقويم ---------- */
+
+  async notificationLog(termId: string, q: { eventId?: string; status?: string; read?: string; audience?: string; search?: string; page?: string }) {
+    const t = await this.term(termId);
+    const where: string[] = ['l."termId" = $1'];
+    const params: unknown[] = [termId];
+    const add = (sql: string, v: unknown) => { params.push(v); where.push(sql.replace('?', `$${params.length}`)); };
+    if (q.eventId) add('l."eventId" = ?', q.eventId);
+    if (q.status === 'SENT' || q.status === 'FAILED') add('l."status" = ?', q.status);
+    if (q.audience && [...AUDIENCES, 'TEST'].includes(q.audience as Audience)) add('l."audience" = ?', q.audience);
+    if (q.search?.trim()) add('(l."recipientName" ILIKE ? OR coalesce(l."recipientRef", \'\') ILIKE $' + (params.length + 1) + ')', `%${q.search.trim()}%`);
+    if (q.read === 'read') where.push('n."isRead" = true');
+    if (q.read === 'unread') where.push('l."status" = \'SENT\' AND coalesce(n."isRead", false) = false');
+    const from = `FROM "CalendarNotificationLog" l LEFT JOIN "AffairsNotification" n ON n."id" = l."notificationId" WHERE ${where.join(' AND ')}`;
+    const pageSize = 100;
+    const page = Math.max(1, Number(q.page) || 1);
+    const [[sum], rows] = await Promise.all([
+      this.prisma.$queryRawUnsafe<Array<{ total: bigint; sent: bigint; failed: bigint; read: bigint }>>(
+        `SELECT count(*) AS total, count(*) FILTER (WHERE l."status" = 'SENT') AS sent, count(*) FILTER (WHERE l."status" = 'FAILED') AS failed, count(*) FILTER (WHERE n."isRead") AS read ${from}`, ...params),
+      this.prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(
+        `SELECT l.*, n."isRead" AS "isRead", n."readAt" AS "readAt" ${from} ORDER BY l."sentAt" DESC, l."recipientName" ASC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, ...params),
+    ]);
+    const events = new Map(t.events.map((e) => [e.id, e]));
+    const audienceLabel = (a: string) => (a === 'TEST' ? 'إرسال تجريبي' : AUDIENCE_LABEL[a as Audience] ?? '');
+    return {
+      summary: { total: Number(sum.total), sent: Number(sum.sent), failed: Number(sum.failed), read: Number(sum.read), unread: Number(sum.sent) - Number(sum.read) },
+      page, pageSize,
+      events: t.events.map((e) => ({ id: e.id, title: e.title, typeLabel: EVENT_LABEL[e.type as EventType], extendedCount: e.extendedCount })),
+      audiences: [...AUDIENCES.map((id) => ({ id, label: AUDIENCE_LABEL[id] })), { id: 'TEST', label: 'إرسال تجريبي' }],
+      rows: rows.map((r) => {
+        const e = events.get(r.eventId as string);
+        const timing = r.timing as NotifyTiming | null;
+        const anchor = r.anchorAt as Date | null;
+        const current = e && timing ? (timing === 'BEFORE_END' || timing === 'AT_END' ? e.endAt : e.startAt) : null;
+        return {
+          id: r.id, sentAt: r.sentAt, eventId: r.eventId, eventTitle: r.eventTitle, eventTypeLabel: EVENT_LABEL[r.eventType as EventType] ?? '',
+          ruleName: r.ruleName, timingLabel: timing ? TIMING_LABEL[timing] : '', anchorAt: anchor,
+          // أُرسل على موعد سابق ثم مُدّد أو عُدّل الموعد بعده
+          beforeChange: Boolean(anchor && current && anchor.getTime() !== current.getTime()),
+          title: r.title, body: r.body, audience: r.audience, audienceLabel: audienceLabel(r.audience as string),
+          recipientName: r.recipientName, recipientRef: r.recipientRef,
+          status: r.status, statusLabel: r.status === 'SENT' ? 'ناجح' : 'فاشل', failReason: r.failReason,
+          isRead: r.status === 'SENT' ? Boolean(r.isRead) : null, readAt: r.readAt ?? null, isTest: r.isTest,
+        };
+      }),
+    };
   }
 }

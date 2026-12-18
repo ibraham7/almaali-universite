@@ -2,6 +2,7 @@ import { apiClient } from './client';
 
 export type TermStatus = 'DRAFT' | 'PREPARING' | 'READY' | 'OPEN' | 'EXAMS' | 'GRADING' | 'CLOSED' | 'ARCHIVED';
 export type Scope = 'UNIVERSITY' | 'COLLEGE_TYPE' | 'COLLEGE' | 'PROGRAM';
+export type StudentGroup = 'ALL' | 'NEW' | 'CONTINUING';
 export interface Option { id: string; label: string }
 export interface Named { id: string; nameAr: string }
 export interface Check { key: string; label: string; ok: boolean; detail?: string }
@@ -17,13 +18,14 @@ export interface CalendarOptions {
   audiences: Option[];
   timings: Option[];
   terms: Option[];
+  studentGroups: Option[];
 }
 
 export interface TermRow { id: string; nameAr: string; yearLabel: string; term: string; termLabel: string; startDate: string; endDate: string; status: TermStatus; statusLabel: string; semesters: number; events: number; closedAt: string | null; archivedAt: string | null }
 
 export interface CalEvent {
   id: string; type: string; typeLabel: string; title: string; description: string | null; startAt: string; endAt: string;
-  scope: Scope; scopeId: string; scopeLabel: string; isCancelled: boolean; cancelReason: string | null; originalEndAt: string | null; extendedCount: number;
+  scope: Scope; scopeId: string; scopeLabel: string; studentGroup: StudentGroup; studentGroupLabel: string; isCancelled: boolean; cancelReason: string | null; originalEndAt: string | null; extendedCount: number;
   canUpdate: boolean; canCancel: boolean;
 }
 
@@ -41,17 +43,31 @@ export interface TermDetail {
 export interface Policy { type: string; label: string; createRoleIds: string[]; updateRoleIds: string[]; cancelRoleIds: string[] }
 export interface Rule { id: string; name: string; eventType: string | null; eventTypeLabel: string; title: string; body: string | null; audiences: string[]; audienceLabels: string[]; timing: string; timingLabel: string; offsetDays: number; isActive: boolean }
 export type RuleBody = Pick<Rule, 'name' | 'eventType' | 'title' | 'body' | 'audiences' | 'timing' | 'offsetDays' | 'isActive'>;
-export interface EventBody { type?: string; title?: string; description?: string; startAt?: string; endAt?: string; scope?: Scope; scopeId?: string; reason?: string }
+export interface EventBody { type?: string; title?: string; description?: string; startAt?: string; endAt?: string; scope?: Scope; scopeId?: string; studentGroup?: StudentGroup; reason?: string }
 
 export interface ArchiveSnapshot {
   generatedAt: string;
   term: { nameAr: string; yearLabel: string; termLabel: string; startDate: string; endDate: string; closedAt: string | null; closeNote: string | null };
   semesters: string[];
-  events: Array<{ type: string; title: string; startAt: string; endAt: string; scope: string; cancelled: boolean }>;
+  events: Array<{ type: string; title: string; startAt: string; endAt: string; scope: string; students?: string; cancelled: boolean }>;
   summary: { students: number; enrollments: number; enrollmentsByStatus: Record<string, number>; sections: number; sheetsByStatus: Record<string, number>; results: number; passed: number; failed: number };
   sections: Array<{ semester: string; courseCode: string; courseName: string; credits: number; section: string; teacher: string; students: number; capacity: number; sheetStatus: string | null }>;
   results: Array<{ semester: string; universityId: string; studentName: string; courseCode: string; courseName: string; credits: number; score: number; gradeLabel: string; gradePoint: number; passed: boolean }>;
 }
+
+export interface LogRow {
+  id: string; sentAt: string; eventId: string; eventTitle: string; eventTypeLabel: string; ruleName: string | null; timingLabel: string; anchorAt: string | null; beforeChange: boolean;
+  title: string; body: string | null; audience: string; audienceLabel: string; recipientName: string; recipientRef: string | null;
+  status: 'SENT' | 'FAILED'; statusLabel: string; failReason: string | null; isRead: boolean | null; readAt: string | null; isTest: boolean;
+}
+export interface NotificationLog {
+  summary: { total: number; sent: number; failed: number; read: number; unread: number };
+  page: number; pageSize: number;
+  events: Array<{ id: string; title: string; typeLabel: string; extendedCount: number }>;
+  audiences: Option[];
+  rows: LogRow[];
+}
+export interface LogQuery { eventId?: string; status?: string; read?: string; audience?: string; search?: string; page?: number }
 
 export interface HistoryRow { id: string; action: string; at: string; by: string; details: Record<string, unknown> }
 
@@ -88,6 +104,7 @@ export const calendarApi = {
   reopen: async (id: string, reason: string) => (await apiClient.post(`/calendar/terms/${id}/reopen`, { reason })).data,
   archive: async (id: string) => (await apiClient.post(`/calendar/terms/${id}/archive`)).data,
   archiveData: async (id: string) => (await apiClient.get<ArchiveSnapshot>(`/calendar/terms/${id}/archive`)).data,
+  notificationLog: async (id: string, q: LogQuery) => (await apiClient.get<NotificationLog>(`/calendar/terms/${id}/notification-log`, { params: Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '' && v !== undefined)) })).data,
   history: async (id: string) => (await apiClient.get<HistoryRow[]>(`/calendar/terms/${id}/history`)).data,
   createEvent: async (termId: string, body: EventBody) => (await apiClient.post(`/calendar/terms/${termId}/events`, body)).data,
   updateEvent: async (id: string, body: EventBody) => (await apiClient.patch<{ ok: boolean; extended: boolean }>(`/calendar/events/${id}`, body)).data,

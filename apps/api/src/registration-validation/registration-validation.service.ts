@@ -1,3 +1,4 @@
+import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import { semesterLock } from '../academic-calendar/term-lock.js';
 import { Injectable } from '@nestjs/common';
 import { REGISTER_BLOCKED_MESSAGE, canRegisterCourses } from '../students/student-status.js';
@@ -782,6 +783,7 @@ export class RegistrationValidationService {
         select: {
           id: true,
           semesterId: true,
+          studentId: true,
         },
       });
 
@@ -797,6 +799,7 @@ export class RegistrationValidationService {
     const registrationPeriod =
       await this.prisma.registrationPeriod.findFirst({
         where: {
+          ...periodGroupWhere(await studentGroupOf(this.prisma, enrollment.studentId, enrollment.semesterId)),
           semesterId: enrollment.semesterId,
           startDateTime: {
             lte: now,

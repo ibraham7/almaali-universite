@@ -11,6 +11,8 @@ export interface RegistrationPeriod {
   dropAllowed: boolean;
   addDropDeadline?: string | null;
   reason?: string | null;
+  // الطلاب المعنيون: الجميع، المستجدون، القدامى
+  studentGroup?: 'ALL' | 'NEW' | 'CONTINUING';
 }
 
 export interface RegistrationPeriodInput {
@@ -23,6 +25,8 @@ export interface RegistrationPeriodInput {
   dropAllowed: boolean;
   addDropDeadline?: string | null;
   reason?: string | null;
+  // الطلاب المعنيون: الجميع، المستجدون، القدامى
+  studentGroup?: 'ALL' | 'NEW' | 'CONTINUING';
 }
 
 export async function getRegistrationPeriodsBySemester(
