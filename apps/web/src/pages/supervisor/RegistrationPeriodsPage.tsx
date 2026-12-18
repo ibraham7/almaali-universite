@@ -1,3 +1,4 @@
+import { Link as RouterLink } from 'react-router-dom';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useAuth } from '../../auth/AuthContext';
@@ -432,6 +433,9 @@ export default function RegistrationPeriodsPage() {
           </Typography>
         </Box>
 
+        <Button variant="outlined" component={RouterLink} to="/academic-calendar" sx={{ mx: 1 }}>
+          التقويم الجامعي
+        </Button>
         {!readOnly && <Button
           variant="contained"
           startIcon={<AddRoundedIcon />}

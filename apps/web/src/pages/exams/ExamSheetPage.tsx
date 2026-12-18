@@ -125,6 +125,7 @@ export default function ExamSheetPage() {
       </PageHeader>
 
       {err && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErr('')}>{err}</Alert>}
+      {caps.lockedTerm && <Alert severity="info" sx={{ mb: 2 }}>«{caps.lockedTerm}» مغلق أكاديميًا، وهذا الكشف للعرض فقط.</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMsg('')}>{msg}</Alert>}
       {data.status === 'RETURNED' && data.returnNote && <Alert severity="warning" sx={{ mb: 2 }}><b>أُعيد الكشف للتعديل:</b> {data.returnNote}</Alert>}
       {data.entryDeadline && (

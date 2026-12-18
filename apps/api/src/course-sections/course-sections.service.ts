@@ -1,3 +1,4 @@
+import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
   ConflictException,
@@ -231,6 +232,7 @@ export class CourseSectionsService {
   }
 
   async create(input: CreateCourseSectionInput) {
+    await assertSemesterWritable(this.prisma, input.semesterId);
     const sectionNumber =
       this.normalizeSectionNumber(input.sectionNumber);
 
@@ -298,6 +300,7 @@ export class CourseSectionsService {
   ) {
     const number = this.normalizeSectionNumber(sectionNumber);
     this.validateCapacity(maxCapacity);
+    await assertSemesterWritable(this.prisma, semesterId);
 
     const semester = await this.prisma.semester.findUnique({
       where: { id: semesterId },
@@ -414,6 +417,7 @@ export class CourseSectionsService {
     if (!existing) {
       throw new NotFoundException('الشعبة غير موجودة.');
     }
+    await assertSemesterWritable(this.prisma, existing.semesterId, existing.createdAt);
 
     const sectionNumber =
       input.sectionNumber !== undefined

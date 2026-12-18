@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { GradeEntryStatus, Prisma } from '../generated/prisma/client.js';
+import { assertSemesterWritable, semesterLock } from '../academic-calendar/term-lock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
 import { EligibilityService } from './eligibility.service.js';
@@ -55,7 +56,15 @@ export class GradeSheetsService {
   }
 
   // الصلاحيات الفعلية للمنفّذ على كشف بعينه (تُفرض في الخادم وتُعرض للواجهة).
+  // بعد الإغلاق الأكاديمي للفصل يصبح الكشف للعرض فقط مهما كانت صلاحيات المنفّذ.
   private async capabilities(actor: Actor, ctx: Ctx) {
+    const caps = await this.baseCapabilities(actor, ctx);
+    const lockedTerm = await semesterLock(this.prisma, ctx.section.semesterId, ctx.sheet.createdAt);
+    if (!lockedTerm) return { ...caps, lockedTerm: null as string | null };
+    return { ...caps, canEnter: false, canSubmit: false, canEditStructure: false, canApprove: false, canReturn: false, canPublish: false, canUnpublish: false, canResolveSpecial: false, lockedTerm };
+  }
+
+  private async baseCapabilities(actor: Actor, ctx: Ctx) {
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: ctx.programId });
     const [view, grades, manage, dept, dean, fin, publish, special] = await Promise.all(
       ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage', 'results.special_status.update'].map(has),
@@ -180,6 +189,7 @@ export class GradeSheetsService {
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: base.programId });
     if (!(await has('results.sheets.update'))) throw new ForbiddenException('لا تملك صلاحية إنشاء كشوف العلامات لهذا البرنامج.');
     if (section.gradeSheet) throw new ConflictException('للشعبة كشف علامات موجود.');
+    await assertSemesterWritable(this.prisma, section.semesterId);
     let components: Component[];
     if (body.components) { const r = normalizeComponents(body.components); if (r.error) throw new BadRequestException(r.error); components = r.components; } else components = await this.defaultComponents();
     const items = await this.rosterItems(section.id);
@@ -191,6 +201,7 @@ export class GradeSheetsService {
 
   async createBulk(actor: Actor, semesterId: string | undefined) {
     if (!semesterId) throw new BadRequestException('اختر الفصل.');
+    await assertSemesterWritable(this.prisma, semesterId);
     const sections = await this.prisma.courseSection.findMany({ where: { semesterId, gradeSheet: null }, select: { id: true } });
     let created = 0; const skipped: string[] = [];
     for (const s of sections) {
@@ -246,7 +257,9 @@ export class GradeSheetsService {
 
   private async requireCtx(actor: Actor, sheetId: string) {
     const ctx = await this.loadCtx(sheetId);
-    return { ctx, caps: await this.capabilities(actor, ctx) };
+    const caps = await this.capabilities(actor, ctx);
+    if (caps.lockedTerm) throw new ConflictException(`«${caps.lockedTerm}» مغلق أكاديميًا، وكشوف علاماته للعرض فقط.`);
+    return { ctx, caps };
   }
 
   async saveEntries(actor: Actor, sheetId: string, body: { entries?: Array<{ id?: string; status?: string; scores?: unknown }> }) {
@@ -411,6 +424,7 @@ export class GradeSheetsService {
     const ctx = await this.loadCtx(sheetId);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: ctx.programId });
     if (!(await has('results.special_status.update'))) throw new ForbiddenException('لا تملك صلاحية استكمال الحالات الخاصة.');
+    await assertSemesterWritable(this.prisma, ctx.section.semesterId, ctx.sheet.createdAt);
     if (ctx.sheet.status !== 'PUBLISHED') throw new ConflictException('الاستكمال يكون بعد نشر الكشف فقط؛ قبل ذلك عدّل الحالة من الكشف مباشرة.');
     const note = (body.note ?? '').trim();
     if (note.length < 3) throw new BadRequestException('اكتب سبب الاستكمال (مثلاً: امتحان تكميلي بتاريخ ...).');

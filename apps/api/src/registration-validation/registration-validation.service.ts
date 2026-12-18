@@ -1,3 +1,4 @@
+import { semesterLock } from '../academic-calendar/term-lock.js';
 import { Injectable } from '@nestjs/common';
 import { REGISTER_BLOCKED_MESSAGE, canRegisterCourses } from '../students/student-status.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -18,6 +19,7 @@ export class RegistrationValidationService {
           status: true,
           studentId: true,
           semesterId: true,
+          createdAt: true,
           student: { select: { status: true } },
         },
       });
@@ -27,6 +29,12 @@ export class RegistrationValidationService {
         valid: false,
         errors: ['Enrollment not found'],
       };
+    }
+
+    // فصل مغلق أكاديميًا: التسجيل فيه للعرض فقط.
+    const lockedTerm = await semesterLock(this.prisma, enrollment.semesterId, enrollment.createdAt);
+    if (lockedTerm) {
+      return { valid: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن تعديل التسجيل فيه.`] };
     }
 
     // التسجيل لمن حالته «مستمر» فقط (المؤجل والمنسحب والمفصول والمرقّن قيده والمتخرج وقيد الاستكمال لا يسجّلون).

@@ -1,3 +1,4 @@
+import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
   Injectable,
@@ -360,6 +361,7 @@ export class CourseResultsService {
       await this.getSemesterContext(
         semesterId,
       );
+    await assertSemesterWritable(this.prisma, semesterId);
 
     const program = semester.academicYear.studyPlan.program;
     const university = program.college?.university ?? program.department?.college.university;

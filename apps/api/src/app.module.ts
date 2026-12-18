@@ -15,6 +15,7 @@ import { SemestersModule } from './semesters/semesters.module.js';
 import { TimetableModule } from './timetable/timetable.module.js';
 import { SchedulingModule } from './scheduling/scheduling.module.js';
 import { FinanceModule } from './finance/finance.module.js';
+import { AcademicCalendarModule } from './academic-calendar/calendar.module.js';
 import { RequestsModule } from './requests/requests.module.js';
 import { HrRequestsModule } from './hr-requests/hr-requests.module.js';
 import { CoursesModule } from './courses/courses.module.js';
@@ -61,6 +62,7 @@ import { AccountModule } from './account/account.module.js';
     TimetableModule,
     SchedulingModule,
     FinanceModule,
+    AcademicCalendarModule,
     RequestsModule,
     HrRequestsModule,
     TeachersModule,

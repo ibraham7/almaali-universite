@@ -20,6 +20,7 @@ export const MODULE_LABELS: Record<string, string> = {
   access: 'الأدوار والصلاحيات',
   users: 'المستخدمون',
   academic: 'الهيكل الأكاديمي',
+  calendar: 'التقويم الجامعي',
   registration: 'القبول والتسجيل',
   students: 'شؤون الطلاب',
   results: 'النتائج والدرجات',
@@ -62,6 +63,16 @@ export const PERMISSIONS: PermissionDef[] = [
   d('academic', 'study_plans', 'MANAGE', 'إدارة الخطط الدراسية', 'إنشاء الخطط الدراسية وتعديلها ونشرها.'),
   d('academic', 'calendar', 'MANAGE', 'إدارة التقويم الأكاديمي', 'إدارة السنوات والفصول الدراسية.'),
   d('academic', 'facilities', 'MANAGE', 'إدارة القاعات والمدرّسين', 'إدارة القاعات الدراسية وبيانات المدرّسين.'),
+
+  // --- التقويم الجامعي: الفصول وحالاتها والمواعيد المركزية وإشعاراتها والإغلاق والأرشفة ---
+  d('calendar', 'terms', 'VIEW', 'عرض التقويم الجامعي', 'استعراض الفصول الأكاديمية ومواعيدها وأرشيفها.', { enforced: true }),
+  d('calendar', 'terms', 'MANAGE', 'إدارة الفصول الأكاديمية', 'إنشاء الفصول وتعديلها وربط فصول الخطط ونقل الفصل بين حالاته.', { enforced: true }),
+  d('calendar', 'terms', 'APPROVE', 'الإغلاق الأكاديمي والأرشفة', 'إغلاق الفصل بعد استكمال متطلباته وأرشفته.', { sensitive: true, enforced: true }),
+  d('calendar', 'events', 'CREATE', 'إنشاء المواعيد', 'إضافة مواعيد للتقويم الجامعي ضمن الأنواع المسموحة.', { enforced: true }),
+  d('calendar', 'events', 'UPDATE', 'تعديل المواعيد وتمديدها', 'تعديل مواعيد التقويم أو تمديدها ضمن الأنواع المسموحة.', { enforced: true }),
+  d('calendar', 'events', 'DELETE', 'إلغاء المواعيد', 'إلغاء موعد من التقويم مع ذكر السبب.', { enforced: true }),
+  d('calendar', 'notifications', 'MANAGE', 'إدارة إشعارات التقويم', 'ضبط الإشعارات المرتبطة بالمواعيد: المحتوى والفئات والتوقيت.', { enforced: true }),
+  d('calendar', 'policies', 'MANAGE', 'صلاحيات أنواع المواعيد', 'تحديد الأدوار المخوّلة بإنشاء كل نوع من المواعيد وتعديله وإلغائه.', { sensitive: true, enforced: true }),
 
   // --- القبول والتسجيل ---
   d('registration', 'periods', 'VIEW', 'عرض فترات التسجيل', 'استعراض فترات التسجيل.'),
@@ -181,10 +192,10 @@ const keysOf = (...prefixes: string[]) => PERMISSIONS.filter((p) => prefixes.som
 export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: string; description: string; keys: string[] | 'ALL' }> = [
   { legacy: 'SYSTEM_ADMIN', code: 'SYSTEM_ADMIN', nameAr: 'مدير النظام', description: 'يملك كل الصلاحيات المسجّلة في النظام، وأي صلاحية جديدة تصله تلقائياً.', keys: 'ALL' },
   { legacy: 'REGISTRAR', code: 'REGISTRAR', nameAr: 'مسجّل', description: 'متابعة التسجيل والطلاب والهيكل الأكاديمي، واطلاع على الإدارة الأكاديمية.', keys: [
-    ...keysOf('registration.periods.view', 'registration.enrollments.view', 'registration.monitor', 'students', 'academic.structure.view', 'academic.courses.view', 'academic.study_plans.view', 'settings.academic.view', 'settings.university.view', 'oversight.reports'), 'results.grades.view',
+    ...keysOf('registration.periods.view', 'registration.enrollments.view', 'registration.monitor', 'students', 'academic.structure.view', 'academic.courses.view', 'academic.study_plans.view', 'settings.academic.view', 'settings.university.view', 'oversight.reports'), 'results.grades.view', 'calendar.terms.view',
   ] },
   { legacy: 'ACADEMIC_AFFAIRS', code: 'ACADEMIC_AFFAIRS', nameAr: 'الشؤون العلمية والأكاديمية', description: 'اقتراح الإعدادات الأكاديمية واعتمادها ومتابعة التسجيل الأكاديمي.', keys: [
-    ...keysOf('academic', 'registration.periods', 'registration.enrollments.view', 'registration.monitor', 'settings.academic', 'settings.university.view', 'oversight.reports', 'oversight.audit'),
+    ...keysOf('academic', 'calendar', 'registration.periods', 'registration.enrollments.view', 'registration.monitor', 'settings.academic', 'settings.university.view', 'oversight.reports', 'oversight.audit'),
   ] },
   { legacy: 'ADVISOR', code: 'ADVISOR', nameAr: 'مرشد أكاديمي', description: 'اعتماد تسجيلات الطلاب المرشَدين ومتابعتهم.', keys: ['registration.enrollments.approve', 'registration.enrollments.view', 'students.records.view'] },
   { legacy: 'STUDENT', code: 'STUDENT', nameAr: 'طالب', description: 'التسجيل لمقرراته وعرض نتائجه وطلب خدمات الشؤون.', keys: ['registration.enrollments.create'] },
