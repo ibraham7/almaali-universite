@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { IMPORT_FIELDS, IMPORT_LIMITS, IMPORT_RULES_AR } from './student-import-fields.js';
 import { digitVariants, isDigitsOnly, isPersonName, isPlaceName, isSyrianMobile, isSyrianNationalId, normalizeDigits, normalizeGender, normalizeText } from './student-data-validation.js';
+import { withRoles } from '../access-control/account-types.js';
 
 export const STUDENT_IMPORT_HEADERS = [
   'الرقم الجامعي', 'الاسم الأول', 'اسم الأب', 'اسم العائلة', 'الاسم بالإنجليزية',
@@ -258,7 +259,7 @@ export class StudentImportsService {
       this.prisma.college.findMany(), this.prisma.department.findMany(),
       this.prisma.program.findMany(), this.prisma.studyPlan.findMany({ where: { status: 'APPROVED' } }),
       this.prisma.academicYear.findMany(), this.prisma.semester.findMany(),
-      this.prisma.user.findMany({ where: { role: { code: 'ADVISOR' }, status: 'ACTIVE' }, select: { id: true, email: true } }),
+      this.prisma.user.findMany({ where: { ...withRoles(['ADVISOR']), status: 'ACTIVE' }, select: { id: true, email: true } }),
       this.prisma.student.findMany({ where: { OR: [
         { universityId: { in: parsed.map((row) => row.cells[0]).filter(Boolean) } },
         { nationalId: { in: parsed.flatMap((row) => row.cells[21] ? digitVariants(row.cells[21]) : []) } },

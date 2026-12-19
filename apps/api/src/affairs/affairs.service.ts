@@ -13,6 +13,7 @@ import {
 import {
   OPEN_STATUSES, RequestStatus, TERMINAL_STATUSES, TRANSITIONS, canTransition, isTerminal, pickLeastLoaded, reasonRequired, requestNumber, serviceMissing,
 } from './affairs.rules.js';
+import { withRoles, userHasRole } from '../access-control/account-types.js';
 
 // عتبات «التعثر»: بقاء المعاملة عند جهة، أو بانتظار استكمال الطالب، أو جديدة بلا مالك، أكثر من هذه الأيام.
 const STUCK_REFERRAL_DAYS = 3;
@@ -164,7 +165,7 @@ export class AffairsService {
 
   staffCandidates() {
     return this.prisma.user.findMany({
-      where: { role: { code: { in: ['REGISTRAR', 'AFFAIRS_STAFF'] } }, status: 'ACTIVE', affairsStaff: null },
+      where: { ...withRoles(['REGISTRAR', 'AFFAIRS_STAFF']), status: 'ACTIVE', affairsStaff: null },
       select: { id: true, email: true, displayName: true, username: true },
       orderBy: { email: 'asc' },
     });
@@ -178,7 +179,7 @@ export class AffairsService {
 
   async createStaff(dto: CreateStaffDto, user: AffairsUser) {
     const target = await this.prisma.user.findUnique({ where: { id: dto.userId }, include: { role: true, affairsStaff: true } });
-    if (!target || !isAffairsStaffRole(target.role.code)) throw new BadRequestException('المستخدم يجب أن يكون مسجّلاً أو موظف شؤون طلاب.');
+    if (!target || !(await userHasRole(this.prisma, target.id, ['REGISTRAR', 'AFFAIRS_STAFF']))) throw new BadRequestException('المستخدم يجب أن يكون مسجّلاً أو موظف شؤون طلاب.');
     if (target.affairsStaff) throw new ConflictException('هذا المستخدم مضاف كموظف مسبقاً.');
     const serviceIds = [...new Set(dto.serviceIds ?? [])];
     await this.assertServicesExist(serviceIds);

@@ -6,6 +6,7 @@ import {
 import * as argon2 from 'argon2';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ACCOUNT_TYPES, isAccountType } from '../access-control/account-types.js';
 import { CreateStaffUserDto } from './dto/create-staff-user.dto.js';
 
 type UserStatusValue =
@@ -16,6 +17,9 @@ type UserStatusValue =
   | 'DISABLED';
 
 type RoleCodeValue =
+  | 'SUPER_ADMIN'
+  | 'SYSTEM_SUPERVISOR'
+  | 'EMPLOYEE'
   | 'STUDENT'
   | 'ADVISOR'
   | 'REGISTRAR'
@@ -102,8 +106,6 @@ export class UsersService {
           passwordHash: await argon2.hash(input.password),
           status: 'ACTIVE',
           roleId: role.id,
-          // موظف شؤون الطلاب يُنشأ له ملف الموظف تلقائيًا ليظهر في «الموظفون وتوزيع المهام» (تُسند له الخدمات من هناك).
-          ...(role.code === 'AFFAIRS_STAFF' ? { affairsStaff: { create: {} } } : {}),
         },
         select: {
           id: true,
@@ -341,10 +343,12 @@ export class UsersService {
     return user;
   }
 
+  // أنواع الحسابات الأساسية فقط (لا الأدوار الوظيفية القديمة).
   async findRoles() {
     return this.prisma.role.findMany({
       where: {
         isActive: true,
+        code: { in: [...ACCOUNT_TYPES] },
       },
 
       orderBy: {
@@ -502,31 +506,9 @@ export class UsersService {
     roleCode: RoleCodeValue,
     actingUserId: string,
   ) {
-    const allowedRoles:
-      RoleCodeValue[] = [
-      'STUDENT',
-      'ADVISOR',
-      'REGISTRAR',
-      'SYSTEM_ADMIN',
-      'SITE_EDITOR',
-      'AFFAIRS_STAFF',
-      'ACADEMIC_AFFAIRS',
-      'FINANCE_STAFF',
-      'HR_STAFF',
-      'LIBRARY_STAFF',
-      'QUALITY_OFFICE',
-      'SECRETARIAT',
-      'FACULTY_STAFF',
-    ];
-
-    if (
-      !allowedRoles.includes(
-        roleCode,
-      )
-    ) {
-      throw new BadRequestException(
-        'Invalid role code',
-      );
+    // نوع الحساب الأساسي فقط (الأدوار الوظيفية تُسند من «إدارة الأدوار»).
+    if (!isAccountType(roleCode)) {
+      throw new BadRequestException('اختر نوع حساب صحيحاً.');
     }
 
     const user =
@@ -569,11 +551,10 @@ export class UsersService {
 
     if (
       id === actingUserId &&
-      roleCode !==
-        'SYSTEM_ADMIN'
+      roleCode !== user.role.code
     ) {
       throw new BadRequestException(
-        'You cannot remove your own system administrator role',
+        'لا يمكنك تغيير نوع حسابك بنفسك.',
       );
     }
 

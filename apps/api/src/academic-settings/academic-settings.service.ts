@@ -3,6 +3,7 @@ import type { AcademicSettingScope, AcademicTerm, CollegeType } from '../generat
 import { PrismaService } from '../prisma/prisma.service.js';
 import { activeUsersWithRoles, LINKS, notifyAfter, notifyUsers } from '../notifications/notify.js';
 import { ACADEMIC_GROUPS, ACADEMIC_SETTING_DEFS, AcademicSettingValueType, crossCheck, defOf, validateAcademicValue } from './academic-settings.defs.js';
+import { withRoles, resolveRoles } from '../access-control/account-types.js';
 
 export interface SettingContext { collegeId?: string | null; collegeType?: CollegeType | null; programId?: string | null; date?: Date; term?: AcademicTerm | null }
 export const COLLEGE_TYPES: readonly CollegeType[] = ['THEORETICAL', 'APPLIED'];
@@ -193,8 +194,10 @@ export class AcademicSettingsService {
 
   // المستخدمون الذين يصحّ الإحالة إليهم (أدوار الاعتماد).
   async referralTargets(actor: Actor) {
-    const users = await this.prisma.user.findMany({ where: { status: 'ACTIVE', role: { code: { in: [...APPROVER_ROLES] } } }, select: { id: true, displayName: true, username: true, email: true, role: { select: { code: true } } }, orderBy: { createdAt: 'asc' }, take: 200 });
-    return users.filter((u) => u.id !== actor.id).map((u) => ({ id: u.id, name: u.displayName || u.username || u.email, role: u.role.code }));
+    const users = await this.prisma.user.findMany({ where: { status: 'ACTIVE', ...withRoles([...APPROVER_ROLES]) }, select: { id: true, displayName: true, username: true, email: true, role: { select: { code: true } } }, orderBy: { createdAt: 'asc' }, take: 200 });
+    const out = [];
+    for (const u of users.filter((x) => x.id !== actor.id)) out.push({ id: u.id, name: u.displayName || u.username || u.email, role: (await resolveRoles(this.prisma, u.id, u.role.code)).role });
+    return out;
   }
 
   // إحالة اقتراح لا تملك الجهة اعتماده إلى الجهة المختصة (دور أو مستخدم) مع سبب. لا تغيّر الاقتراح نفسه.
@@ -210,10 +213,10 @@ export class AcademicSettingsService {
     let toRole = target.toRole || approverRole;
     let toUserId: string | null = null;
     if (target.toUserId) {
-      const user = await this.prisma.user.findFirst({ where: { id: target.toUserId, status: 'ACTIVE', role: { code: { in: [...APPROVER_ROLES] } } }, select: { id: true, role: { select: { code: true } } } });
+      const user = await this.prisma.user.findFirst({ where: { id: target.toUserId, status: 'ACTIVE', ...withRoles([...APPROVER_ROLES]) }, select: { id: true, role: { select: { code: true } } } });
       if (!user) throw new BadRequestException('المستخدم المحال إليه غير صالح للاعتماد.');
       if (user.id === actor.id) throw new BadRequestException('لا يمكن الإحالة لنفسك.');
-      toUserId = user.id; toRole = user.role.code;
+      toUserId = user.id; toRole = (await resolveRoles(this.prisma, user.id, user.role.code)).role;
     }
     if (!(APPROVER_ROLES as readonly string[]).includes(toRole)) throw new BadRequestException('جهة الإحالة غير مسموحة.');
     if (toRole === actor.role && !toUserId) throw new BadRequestException('اختر جهة غير دورك الحالي.');

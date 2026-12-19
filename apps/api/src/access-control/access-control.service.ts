@@ -2,8 +2,13 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AccessScopeType, DelegationKind, OverrideEffect } from '../generated/prisma/client.js';
 import { CONFLICT_RULES, MODULE_LABELS, PERMISSIONS, SEEDED_ROLES, SYSTEM_ROLES } from './permissions.defs.js';
+import { isAccountType, isAdminAccount } from './account-types.js';
 
-export interface Actor { id: string; role: string }
+export interface Actor { id: string; role: string; roles?: string[]; accountType?: string }
+// مدير النظام أو مدير النظام الأعلى: يملكان كل الصلاحيات.
+const isAdmin = (actor: Actor) => isAdminAccount(actor.role) || isAdminAccount(actor.accountType);
+// مدير النظام الأعلى وحده: تعريف الأدوار وصلاحياتها وإدارة حسابات المدير الأعلى.
+export const isSuperAdmin = (actor: Actor) => actor.accountType === 'SUPER_ADMIN' || actor.role === 'SUPER_ADMIN' || Boolean(actor.roles?.includes('SUPER_ADMIN'));
 export interface Scope { scopeType: AccessScopeType; scopeId: string | null }
 export interface PermissionSource extends Scope { type: 'BASE' | 'ROLE' | 'DELEGATION' | 'GRANT'; label: string; scopeLabel: string; until: Date | null }
 export interface EffectivePermission {
@@ -86,7 +91,7 @@ export class AccessControlService implements OnModuleInit {
     // 1) الدور الأساسي (نظامي مقابل دور الدخول). مدير النظام: كل الصلاحيات.
     const base = await this.prisma.jobRole.findUnique({ where: { legacyRole: user.role.code }, include: { permissions: { include: { permission: true } } } });
     if (base?.isActive) {
-      const keys = user.role.code === 'SYSTEM_ADMIN' ? perms.map((p) => p.key) : base.permissions.map((rp) => rp.permission.key);
+      const keys = isAdminAccount(user.role.code) ? perms.map((p) => p.key) : base.permissions.map((rp) => rp.permission.key);
       keys.forEach((key) => raws.push({ key, type: 'BASE', label: `الدور الأساسي: ${base.nameAr}`, ...uni, until: null }));
     }
     // 2) الأدوار المسندة
@@ -117,14 +122,14 @@ export class AccessControlService implements OnModuleInit {
   }
 
   async has(actor: Actor, keys: string[]) {
-    if (actor.role === 'SYSTEM_ADMIN') return true;
+    if (isAdmin(actor)) return true;
     const grants = await this.grants(actor.id);
     return keys.some((k) => grants.has(k));
   }
 
   // هل يملك المنفّذ أيّاً من الصلاحيات ضمن نطاق الهدف؟ (للمسارات التي تتحقق من النطاق: كشوف العلامات...)
   async hasWithin(actor: Actor, keys: string[], target: Scope) {
-    if (actor.role === 'SYSTEM_ADMIN') return true;
+    if (isAdmin(actor)) return true;
     const grants = await this.grants(actor.id);
     for (const key of keys) {
       const scopes = grants.get(key);
@@ -135,7 +140,7 @@ export class AccessControlService implements OnModuleInit {
 
   // يحسب صلاحيات المنفّذ مرة واحدة ويعيد دالة تفحص أي مفتاح ضمن نطاق الهدف (تجنباً لتكرار الاستعلامات).
   async scopeChecker(actor: Actor, target: Scope): Promise<(key: string) => Promise<boolean>> {
-    if (actor.role === 'SYSTEM_ADMIN') return async () => true;
+    if (isAdmin(actor)) return async () => true;
     const grants = await this.grants(actor.id);
     return async (key: string) => {
       const scopes = grants.get(key);
@@ -186,11 +191,17 @@ export class AccessControlService implements OnModuleInit {
 
   // قيود غير المدير (مدير وحدة مثلاً): داخل نطاقه، بما يملكه هو فقط، لا صلاحيات حساسة، ولا على نفسه ولا على مدير نظام.
   private async assertDelegable(actor: Actor, manageKey: string, targetUserId: string, scope: Scope, permissionKeys: string[]) {
-    if (actor.role === 'SYSTEM_ADMIN') return;
+    if (isAdmin(actor)) {
+      if (!isSuperAdmin(actor)) {
+        const t = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: { select: { code: true } } } });
+        if (t?.role.code === 'SUPER_ADMIN') throw new ForbiddenException('حساب مدير النظام الأعلى يعدّله مدير النظام الأعلى فقط.');
+      }
+      return;
+    }
     if (targetUserId === actor.id) throw new ForbiddenException('لا يمكنك تعديل صلاحيات نفسك.');
     const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: { select: { code: true } } } });
     if (!target) throw new NotFoundException('المستخدم غير موجود.');
-    if (target.role.code === 'SYSTEM_ADMIN') throw new ForbiddenException('لا يمكن تعديل صلاحيات مدير النظام.');
+    if (isAdminAccount(target.role.code)) throw new ForbiddenException('لا يمكن تعديل صلاحيات مدير النظام.');
     const grants = await this.grants(actor.id);
     if (!(await this.within(grants.get(manageKey) ?? [], scope))) throw new ForbiddenException('هذا النطاق خارج وحدتك.');
     const defs = new Map((await this.prisma.permission.findMany({ where: { key: { in: permissionKeys } } })).map((p) => [p.key, p]));
@@ -207,11 +218,11 @@ export class AccessControlService implements OnModuleInit {
 
   // منع تصعيد الامتيازات عبر صفحة المستخدمين: من يملك صلاحية «تعديل الحسابات» بالتفويض لا يلمس مديري النظام ولا يمنح دورهم.
   async assertCanTouchUser(actor: Actor, targetUserId?: string, newRole?: string) {
-    if (actor.role === 'SYSTEM_ADMIN') return;
-    if (newRole === 'SYSTEM_ADMIN') throw new ForbiddenException('منح دور مدير النظام لمدير النظام فقط.');
-    if (!targetUserId) return;
-    const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: { select: { code: true } } } });
-    if (target?.role.code === 'SYSTEM_ADMIN') throw new ForbiddenException('لا يمكن تعديل حساب مدير النظام.');
+    const target = targetUserId ? await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: { select: { code: true } } } }) : null;
+    if (!isSuperAdmin(actor) && (newRole === 'SUPER_ADMIN' || target?.role.code === 'SUPER_ADMIN')) throw new ForbiddenException('حسابات مدير النظام الأعلى يديرها مدير النظام الأعلى فقط.');
+    if (isAdmin(actor)) return;
+    if (isAdminAccount(newRole)) throw new ForbiddenException('منح نوع حساب مدير النظام لمدير النظام فقط.');
+    if (isAdminAccount(target?.role.code)) throw new ForbiddenException('لا يمكن تعديل حساب مدير النظام.');
   }
 
   /* ---------- السجل المركزي ---------- */
@@ -238,7 +249,7 @@ export class AccessControlService implements OnModuleInit {
     const rows = await this.prisma.jobRole.findMany({ where: { ...(filters.status === 'active' ? { isActive: true } : filters.status === 'inactive' ? { isActive: false } : {}) }, include: { _count: { select: { permissions: true } } }, orderBy: [{ isSystem: 'desc' }, { nameAr: 'asc' }] });
     const total = await this.prisma.permission.count({ where: { isActive: true } });
     const list = rows.filter((r) => !q || `${r.nameAr} ${r.code} ${r.description ?? ''}`.toLowerCase().includes(q));
-    return Promise.all(list.map(async (r) => ({ id: r.id, code: r.code, nameAr: r.nameAr, description: r.description, isActive: r.isActive, isSystem: r.isSystem, permissionsCount: r.legacyRole === 'SYSTEM_ADMIN' ? total : r._count.permissions, usersCount: await this.roleUsersCount(r) })));
+    return Promise.all(list.map(async (r) => ({ id: r.id, code: r.code, nameAr: r.nameAr, description: r.description, isActive: r.isActive, isSystem: r.isSystem, permissionsCount: isAdminAccount(r.legacyRole) ? total : r._count.permissions, usersCount: await this.roleUsersCount(r) })));
   }
 
   async roleDetails(id: string) {
@@ -248,9 +259,9 @@ export class AccessControlService implements OnModuleInit {
     const assignments = await this.prisma.roleAssignment.findMany({ where: { jobRoleId: id, isActive: true, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] }, include: { user: { select: { id: true, username: true, displayName: true } } }, orderBy: { createdAt: 'desc' }, take: 200 });
     const labeler = await this.scopeLabels(assignments);
     const baseUsers = role.legacyRole ? await this.prisma.user.findMany({ where: { role: { code: role.legacyRole }, status: 'ACTIVE' }, select: { id: true, username: true, displayName: true }, take: 100, orderBy: { username: 'asc' } }) : [];
-    const all = role.legacyRole === 'SYSTEM_ADMIN' ? await this.prisma.permission.findMany({ where: { isActive: true } }) : role.permissions.map((rp) => rp.permission).filter((p) => p.isActive);
+    const all = isAdminAccount(role.legacyRole) ? await this.prisma.permission.findMany({ where: { isActive: true } }) : role.permissions.map((rp) => rp.permission).filter((p) => p.isActive);
     return {
-      id: role.id, code: role.code, nameAr: role.nameAr, description: role.description, isActive: role.isActive, isSystem: role.isSystem, locked: role.legacyRole === 'SYSTEM_ADMIN',
+      id: role.id, code: role.code, nameAr: role.nameAr, description: role.description, isActive: role.isActive, isSystem: role.isSystem, locked: isAdminAccount(role.legacyRole),
       permissionKeys: all.map((p) => p.key),
       users: [
         ...baseUsers.map((u) => ({ id: u.id, username: u.username, displayName: u.displayName, via: 'الدور الأساسي', scopeLabel: 'الجامعة', assignmentId: null as string | null })),
@@ -272,7 +283,13 @@ export class AccessControlService implements OnModuleInit {
     return found;
   }
 
+  // تعريف الأدوار وصلاحياتها من مسؤوليات مدير النظام الأعلى (إدارة الصلاحيات والأمان).
+  private assertSuper(actor: Actor) {
+    if (!isSuperAdmin(actor)) throw new ForbiddenException('تعديل الأدوار وصلاحياتها لمدير النظام الأعلى فقط.');
+  }
+
   async createRole(body: { code?: string; nameAr?: string; description?: string; permissionKeys?: string[] }, actor: Actor) {
+    this.assertSuper(actor);
     const nameAr = body.nameAr?.trim();
     if (!nameAr || nameAr.length < 3) throw new BadRequestException('اسم الدور مطلوب (3 أحرف على الأقل).');
     const code = this.cleanCode(body.code);
@@ -286,7 +303,8 @@ export class AccessControlService implements OnModuleInit {
   async updateRole(id: string, body: { nameAr?: string; description?: string; isActive?: boolean }, actor: Actor) {
     const role = await this.prisma.jobRole.findUnique({ where: { id } });
     if (!role) throw new NotFoundException('الدور غير موجود.');
-    if (role.legacyRole === 'SYSTEM_ADMIN' && body.isActive === false) throw new BadRequestException('لا يمكن تعطيل دور مدير النظام.');
+    this.assertSuper(actor);
+    if (isAdminAccount(role.legacyRole) && body.isActive === false) throw new BadRequestException('لا يمكن تعطيل دور مدير النظام.');
     const data: { nameAr?: string; description?: string | null; isActive?: boolean } = {};
     if (typeof body.nameAr === 'string') { if (body.nameAr.trim().length < 3) throw new BadRequestException('اسم الدور مطلوب (3 أحرف على الأقل).'); data.nameAr = body.nameAr.trim(); }
     if (typeof body.description === 'string') data.description = body.description.trim() || null;
@@ -300,7 +318,7 @@ export class AccessControlService implements OnModuleInit {
   async previewRolePermissions(id: string, permissionKeys: unknown) {
     const role = await this.prisma.jobRole.findUnique({ where: { id }, include: { permissions: { include: { permission: true } } } });
     if (!role) throw new NotFoundException('الدور غير موجود.');
-    if (role.legacyRole === 'SYSTEM_ADMIN') throw new BadRequestException('صلاحيات مدير النظام كاملة دائماً ولا تُعدَّل.');
+    if (isAdminAccount(role.legacyRole)) throw new BadRequestException('صلاحيات مدير النظام كاملة دائماً ولا تُعدَّل.');
     const next = await this.resolveKeys(permissionKeys);
     const current = new Set(role.permissions.map((rp) => rp.permission.key));
     const nextKeys = new Set(next.map((p) => p.key));
@@ -312,6 +330,7 @@ export class AccessControlService implements OnModuleInit {
   }
 
   async setRolePermissions(id: string, permissionKeys: unknown, actor: Actor) {
+    this.assertSuper(actor);
     const preview = await this.previewRolePermissions(id, permissionKeys);
     const next = await this.resolveKeys(permissionKeys);
     await this.prisma.$transaction([
@@ -327,14 +346,16 @@ export class AccessControlService implements OnModuleInit {
   async assign(body: { userId?: string; jobRoleId?: string; scopeType?: string; scopeId?: string; startsAt?: string; endsAt?: string }, actor: Actor) {
     if (!body.userId || !body.jobRoleId) throw new BadRequestException('المستخدم والدور مطلوبان.');
     const [user, role] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: body.userId }, select: { id: true } }),
+      this.prisma.user.findUnique({ where: { id: body.userId }, select: { id: true, role: { select: { code: true } } } }),
       this.prisma.jobRole.findUnique({ where: { id: body.jobRoleId }, include: { permissions: { include: { permission: true } } } }),
     ]);
     if (!user) throw new NotFoundException('المستخدم غير موجود.');
     if (!role) throw new NotFoundException('الدور غير موجود.');
     if (!role.isActive) throw new BadRequestException('الدور معطّل.');
-    if (role.legacyRole) throw new BadRequestException('الأدوار النظامية تُمنح بدور حساب المستخدم، لا بالإسناد.');
-    const scope = this.normalizeScope(body.scopeType, body.scopeId);
+    if (role.legacyRole && isAccountType(role.legacyRole)) throw new BadRequestException('هذا نوع حساب وليس دوراً وظيفياً؛ يُغيَّر من «تغيير نوع الحساب».');
+    // الأدوار الوظيفية النظامية (مسجّل، مرشد...) تفتح صفحات كاملة، فهي على مستوى الجامعة ولموظفي الجامعة لا للطلاب.
+    if (role.legacyRole && user.role.code === 'STUDENT') throw new BadRequestException('لا يُسند هذا الدور لحساب طالب.');
+    const scope = role.legacyRole ? this.normalizeScope('UNIVERSITY', undefined) : this.normalizeScope(body.scopeType, body.scopeId);
     await this.assertScopeExists(scope);
     const startsAt = body.startsAt ? new Date(body.startsAt) : this.now();
     const endsAt = body.endsAt ? new Date(body.endsAt) : null;
@@ -344,6 +365,8 @@ export class AccessControlService implements OnModuleInit {
     const dup = await this.prisma.roleAssignment.findFirst({ where: { userId: user.id, jobRoleId: role.id, scopeType: scope.scopeType, scopeId: scope.scopeId, isActive: true } });
     if (dup) throw new BadRequestException('هذا الدور مُسند للمستخدم بنفس النطاق مسبقاً.');
     const created = await this.prisma.roleAssignment.create({ data: { userId: user.id, jobRoleId: role.id, scopeType: scope.scopeType, scopeId: scope.scopeId, startsAt, endsAt, grantedById: actor.id } });
+    // موظف شؤون الطلاب يحتاج سجل الموظف الخاص بالخدمات المسندة إليه.
+    if (role.legacyRole === 'AFFAIRS_STAFF') await this.prisma.affairsStaff.upsert({ where: { userId: user.id }, update: {}, create: { userId: user.id } });
     await this.audit('ACCESS_ROLE_ASSIGNED', 'User', user.id, actor.id, { role: role.code, ...scope, endsAt });
     return { id: created.id };
   }
@@ -368,7 +391,7 @@ export class AccessControlService implements OnModuleInit {
     ]);
     if (!user) throw new NotFoundException('المستخدم غير موجود.');
     if (!perm || !perm.isActive) throw new NotFoundException('الصلاحية غير موجودة في السجل.');
-    if (user.role.code === 'SYSTEM_ADMIN') throw new BadRequestException('لا يمكن تعديل صلاحيات مدير النظام.');
+    if (isAdminAccount(user.role.code)) throw new BadRequestException('لا يمكن تعديل صلاحيات مدير النظام.');
     const reason = body.reason?.trim();
     if (!reason || reason.length < 3) throw new BadRequestException('اكتب سبباً لهذا الإجراء (3 أحرف على الأقل).');
     const scope = effect === 'DENY' ? { scopeType: 'UNIVERSITY' as AccessScopeType, scopeId: null } : this.normalizeScope(body.scopeType, body.scopeId);
@@ -407,7 +430,7 @@ export class AccessControlService implements OnModuleInit {
   async delegate(body: { fromUserId?: string; toUserId?: string; kind?: string; permissionKey?: string; jobRoleId?: string; scopeType?: string; scopeId?: string; startsAt?: string; endsAt?: string; reason?: string }, actor: Actor) {
     const kind: DelegationKind | null = body.kind === 'PERMISSION' || body.kind === 'ROLE' ? body.kind : null;
     if (!kind || !body.toUserId) throw new BadRequestException('نوع التفويض والمفوَّض إليه مطلوبان.');
-    const fromUserId = actor.role === 'SYSTEM_ADMIN' && body.fromUserId ? body.fromUserId : actor.id;
+    const fromUserId = isAdmin(actor) && body.fromUserId ? body.fromUserId : actor.id;
     if (fromUserId === body.toUserId) throw new BadRequestException('لا يمكن التفويض لنفس الشخص.');
     const startsAt = body.startsAt ? new Date(body.startsAt) : this.now();
     const endsAt = body.endsAt ? new Date(body.endsAt) : null;
@@ -421,7 +444,7 @@ export class AccessControlService implements OnModuleInit {
       this.prisma.user.findUnique({ where: { id: fromUserId }, select: { id: true } }),
     ]);
     if (!to || !from) throw new NotFoundException('المستخدم غير موجود.');
-    if (to.role.code === 'SYSTEM_ADMIN') throw new BadRequestException('لا حاجة لتفويض مدير النظام.');
+    if (isAdminAccount(to.role.code)) throw new BadRequestException('لا حاجة لتفويض مدير النظام.');
     const scope = this.normalizeScope(body.scopeType, body.scopeId);
     await this.assertScopeExists(scope);
     let permissionId: string | null = null; let jobRoleId: string | null = null; let keys: string[] = []; let what = '';
@@ -432,9 +455,10 @@ export class AccessControlService implements OnModuleInit {
     } else {
       const role = body.jobRoleId ? await this.prisma.jobRole.findUnique({ where: { id: body.jobRoleId }, include: { permissions: { include: { permission: true } } } }) : null;
       if (!role || !role.isActive) throw new BadRequestException('اختر دوراً فعّالاً.');
+      if (role.legacyRole && isAccountType(role.legacyRole)) throw new BadRequestException('لا يُفوَّض نوع حساب؛ اختر دوراً وظيفياً.');
       jobRoleId = role.id; keys = role.permissions.map((rp) => rp.permission.key); what = role.code;
     }
-    if (actor.role !== 'SYSTEM_ADMIN') {
+    if (!isAdmin(actor)) {
       if (fromUserId !== actor.id) throw new ForbiddenException('لا يمكنك التفويض نيابة عن غيرك.');
       await this.assertDelegable(actor, 'access.delegations.manage', to.id, scope, keys);
     } else if (fromUserId !== actor.id) {
@@ -449,7 +473,7 @@ export class AccessControlService implements OnModuleInit {
   async revokeDelegation(id: string, actor: Actor) {
     const g = await this.prisma.delegation.findUnique({ where: { id } });
     if (!g || g.status !== 'ACTIVE') throw new NotFoundException('التفويض غير موجود.');
-    if (actor.role !== 'SYSTEM_ADMIN' && g.fromUserId !== actor.id && g.createdById !== actor.id) throw new ForbiddenException('لا يمكنك إلغاء هذا التفويض.');
+    if (!isAdmin(actor) && g.fromUserId !== actor.id && g.createdById !== actor.id) throw new ForbiddenException('لا يمكنك إلغاء هذا التفويض.');
     await this.prisma.delegation.update({ where: { id }, data: { status: 'REVOKED' } });
     await this.audit('ACCESS_DELEGATION_REVOKED', 'User', g.toUserId, actor.id, { delegationId: id });
     return { ok: true };
@@ -496,7 +520,7 @@ export class AccessControlService implements OnModuleInit {
 
   // التعارضات: أدوار تحوي صلاحيتين متعارضتين، ومستخدمون لهم إسنادات/منح/تفويضات تجمعهما (مدير النظام مستثنى لأنه يملك الكل).
   async conflicts() {
-    const roles = await this.prisma.jobRole.findMany({ where: { isActive: true, OR: [{ legacyRole: null }, { legacyRole: { not: 'SYSTEM_ADMIN' } }] }, include: { permissions: { include: { permission: { select: { key: true } } } } } });
+    const roles = await this.prisma.jobRole.findMany({ where: { isActive: true, OR: [{ legacyRole: null }, { legacyRole: { notIn: ['SYSTEM_ADMIN', 'SUPER_ADMIN'] } }] }, include: { permissions: { include: { permission: { select: { key: true } } } } } });
     const roleConflicts = [];
     for (const r of roles) {
       for (const c of this.conflictsOf(r.permissions.map((rp) => rp.permission.key))) roleConflicts.push({ ...c, roleId: r.id, roleName: r.nameAr, usersCount: await this.roleUsersCount(r) });
@@ -511,7 +535,7 @@ export class AccessControlService implements OnModuleInit {
     const userConflicts = [];
     for (const id of ids) {
       const eff = await this.effective(id);
-      if (eff.user.legacyRole === 'SYSTEM_ADMIN') continue;
+      if (isAdminAccount(eff.user.legacyRole)) continue;
       for (const c of this.conflictsOf(eff.items.filter((i) => !i.denied && i.sources.length).map((i) => i.key))) userConflicts.push({ ...c, userId: id, userName: eff.user.displayName ?? eff.user.username ?? eff.user.email });
     }
     return { roleConflicts, userConflicts, total: roleConflicts.length + userConflicts.length };

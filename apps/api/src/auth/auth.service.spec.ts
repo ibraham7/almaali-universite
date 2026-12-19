@@ -22,6 +22,8 @@ describe('AuthService', () => {
     signupAttempt: { deleteMany: vi.fn(), count: vi.fn().mockResolvedValue(0), create: vi.fn() },
     $transaction: vi.fn(),
     auditLog: { create: vi.fn() },
+    roleAssignment: { findMany: vi.fn().mockResolvedValue([]) },
+    delegation: { findMany: vi.fn().mockResolvedValue([]) },
   };
 
   beforeEach(async () => {

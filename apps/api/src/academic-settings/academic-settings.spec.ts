@@ -118,6 +118,8 @@ function approvalHarness(opts: { approverRole?: string; proposal?: Partial<Recor
     academicApprovalRule: { findUnique: vi.fn(async () => (opts.approverRole ? { approverRole: opts.approverRole } : null)) },
     academicSettingValue: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
     auditLog: { create: vi.fn(async () => ({})) },
+    roleAssignment: { findMany: vi.fn(async () => []) },
+    delegation: { findMany: vi.fn(async () => []) },
     $transaction: vi.fn(async (fn: ((t: typeof tx) => unknown) | Promise<unknown>[]) => (Array.isArray(fn) ? Promise.all(fn) : fn(tx))),
   };
   return { svc: new AcademicSettingsService(prisma as never), prisma, tx, created, future };

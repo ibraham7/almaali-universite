@@ -12,6 +12,7 @@ import {
 import { PERMISSIONS } from '../access-control/permissions.defs.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { STUDENT_GROUPS, STUDENT_GROUP_LABEL, type StudentGroup } from '../registration-periods/student-group.js';
+import { resolveRoles } from '../access-control/account-types.js';
 
 export const TERM_LABEL: Record<string, string> = { FIRST: 'الفصل الأول', SECOND: 'الفصل الثاني', SUMMER: 'الفصل الصيفي' };
 const TERM_NUMBER: Record<string, number> = { FIRST: 1, SECOND: 2, SUMMER: 3 };
@@ -441,7 +442,7 @@ export class CalendarService {
     const users = await this.prisma.user.findMany({ where: { status: 'ACTIVE', id: { not: requesterId }, role: { code: { not: 'STUDENT' } } }, select: { id: true, role: { select: { code: true } } } });
     const ids: string[] = [];
     for (const u of users) {
-      const a: Actor = { id: u.id, role: u.role.code };
+      const a: Actor = { id: u.id, role: (await resolveRoles(this.prisma, u.id, u.role.code)).role };
       if (!(await this.access.has(a, [STAGE_APPROVE_PERMISSION]))) continue;
       if (a.role !== 'SYSTEM_ADMIN' && !roleAllowed(approveRoleIds, await this.jobRoleIds(a))) continue;
       ids.push(u.id);

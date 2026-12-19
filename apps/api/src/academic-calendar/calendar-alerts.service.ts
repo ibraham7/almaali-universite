@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { publishLive } from '../notifications/live-notifications.js';
 import { studentGroupWhere } from '../registration-periods/student-group.js';
 import { NOTIFYING, dedupeKey, fireWindow, isDue, renderTemplate, type Audience, type NotifyTiming } from './calendar.defs.js';
+import { withRoles } from '../access-control/account-types.js';
 
 const SWEEP_MS = Number(process.env.CALENDAR_SWEEP_MS) || 10 * 60 * 1000;
 const STAFF_ROLES = ['REGISTRAR', 'ACADEMIC_AFFAIRS', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF'];
@@ -63,12 +64,12 @@ export class CalendarAlertsService implements OnModuleInit, OnModuleDestroy {
     }
     const where: Record<string, unknown> = { status: 'ACTIVE' };
     if (audience === 'ADVISORS') {
-      where.role = { code: 'ADVISOR' };
+      Object.assign(where, withRoles(['ADVISOR']));
       if (t.scope === 'COLLEGE') where.OR = [{ advisorCollegeAssignments: { some: { collegeId: t.scopeId } } }, { advisorProgramAssignments: { some: { program: { collegeId: t.scopeId } } } }];
       if (t.scope === 'PROGRAM') where.OR = [{ advisorProgramAssignments: { some: { programId: t.scopeId } } }, { advisorCollegeAssignments: { some: { college: { programs: { some: { id: t.scopeId } } } } } }];
       if (t.scope === 'COLLEGE_TYPE') where.OR = [{ advisorCollegeAssignments: { some: { college: { type: t.scopeId } } } }, { advisorProgramAssignments: { some: { program: { college: { type: t.scopeId } } } } }];
     } else {
-      where.role = { code: { in: STAFF_ROLES } };
+      Object.assign(where, withRoles(STAFF_ROLES));
     }
     const rows = await db.user.findMany({ where: where as never, select: { id: true, displayName: true, username: true } });
     return rows.map((u) => ({ key: u.id, userId: u.id, name: u.displayName || u.username || '', ref: u.username, audience }));
