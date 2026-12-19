@@ -782,6 +782,7 @@ export default function DashboardLayout() {
         <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate('/finance')} sx={subRowSx(dashActive)}>
           <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
           <ListItemText primary="لوحة التحكم المالية" sx={subTextSx(dashActive)} />
+          <Box sx={{ width: 18, flexShrink: 0 }} />
         </ListItemButton>
         {renderFinanceSections(onPath)}
       </>
@@ -833,7 +834,7 @@ export default function DashboardLayout() {
               >
                 <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{cfg.icons[section.id]}</Box>
                 <ListItemText primary={section.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, color: active ? accent : '#FFFFFF' } }} />
-                {!single && <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
+                {single ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
             </Box>
@@ -847,7 +848,7 @@ export default function DashboardLayout() {
               >
                 <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{cfg.icons[section.id]}</ListItemIcon>
                 <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, lineHeight: 1.5 } }} />
-                {!single && <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
+                {single ? <Box sx={{ width: 18, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
             </>
@@ -973,7 +974,7 @@ export default function DashboardLayout() {
                 }}
               >
                 <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{NAV_GROUP_ICON[group.key]}</Box>
-                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
+                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
