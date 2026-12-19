@@ -38,3 +38,7 @@ WHERE r."id" = u."roleId"
 -- 3) مدراء النظام الحاليون يصبحون «مدير النظام الأعلى» فلا يفقدون إدارة الصلاحيات.
 UPDATE "User" SET "roleId" = (SELECT "id" FROM "Role" WHERE "code" = 'SUPER_ADMIN')
 WHERE "roleId" = (SELECT "id" FROM "Role" WHERE "code" = 'SYSTEM_ADMIN');
+
+-- الدور الوظيفي الجاهز «عضو هيئة تدريسية» (إدخال العلامات) كان يحمل اسم نوع الحساب نفسه؛ يُميَّز إن بقي باسمه الافتراضي.
+UPDATE "JobRole" SET "nameAr" = 'مدرّس مقررات (إدخال العلامات)', "updatedAt" = CURRENT_TIMESTAMP
+WHERE "code" = 'FACULTY_MEMBER' AND "nameAr" = 'عضو هيئة تدريسية';

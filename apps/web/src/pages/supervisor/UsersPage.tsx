@@ -539,7 +539,7 @@ export default function UsersPage() {
                 <StatTile label="إجمالي المستخدمين" value={users.length} icon={<GroupsRoundedIcon />} tone="blue" />
                 <StatTile label="مستخدمون نشطون" value={users.filter((u) => u.status === 'ACTIVE').length} icon={<HowToRegRoundedIcon />} tone="green" />
                 <StatTile label="مستخدمون غير نشطين" value={users.filter((u) => u.status !== 'ACTIVE').length} icon={<PersonOffRoundedIcon />} tone="red" />
-                <StatTile label="أدوار الدخول" value={roles.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
+                <StatTile label="أنواع الحسابات" value={accountTypeChoices.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
             </StatRow>
 
             {error && (
