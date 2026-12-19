@@ -2,8 +2,11 @@ import type { RoleCode, SystemUser, UserStatus } from '../../api/users';
 
 export function roleLabel(role: RoleCode): string {
   switch (role) {
+    case 'SUPER_ADMIN': return 'مدير النظام الأعلى';
+    case 'SYSTEM_SUPERVISOR': return 'مشرف النظام';
+    case 'EMPLOYEE': return 'موظف';
     case 'STUDENT': return 'طالب';
-    case 'ADVISOR': return 'مشرف أكاديمي';
+    case 'ADVISOR': return 'مرشد أكاديمي';
     case 'REGISTRAR': return 'مسجل';
     case 'SYSTEM_ADMIN': return 'مدير النظام';
     case 'SITE_EDITOR': return 'محرر الموقع';
@@ -17,6 +20,14 @@ export function roleLabel(role: RoleCode): string {
     case 'FACULTY_STAFF': return 'عضو هيئة تدريسية';
   }
 }
+
+// نوع الحساب مع أدواره الوظيفية: «موظف · مسجّل».
+export function accountLabel(user: SystemUser): string {
+  const jobs = (user.jobRoles ?? []).map((j) => j.nameAr);
+  return [roleLabel(user.role.code), ...jobs].join(' · ');
+}
+
+export const isAdvisorUser = (user: SystemUser) => user.role.code === 'ADVISOR' || Boolean(user.jobRoles?.some((j) => j.legacyRole === 'ADVISOR'));
 
 export function statusLabel(status: UserStatus): string {
   switch (status) {

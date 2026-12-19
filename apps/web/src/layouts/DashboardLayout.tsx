@@ -189,6 +189,8 @@ const navigationItems: NavigationItem[] = [
       'QUALITY_OFFICE',
       'SECRETARIAT',
       'FACULTY_STAFF',
+      'SYSTEM_SUPERVISOR',
+      'EMPLOYEE',
     ],
   },
 
@@ -518,7 +520,7 @@ const navigationItems: NavigationItem[] = [
     label: 'حسابي',
     path: '/account',
     icon: <LockOutlinedIcon />,
-    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT', 'FACULTY_STAFF'],
+    roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT', 'FACULTY_STAFF', 'SYSTEM_SUPERVISOR', 'EMPLOYEE'],
   },
 ];
 
@@ -526,11 +528,20 @@ function getRoleLabel(
   role?: string,
 ) {
   switch (role) {
+    case 'SUPER_ADMIN':
+      return 'مدير النظام الأعلى';
+
+    case 'SYSTEM_SUPERVISOR':
+      return 'مشرف النظام';
+
+    case 'EMPLOYEE':
+      return 'موظف';
+
     case 'STUDENT':
       return 'طالب';
 
     case 'ADVISOR':
-      return 'المشرف الأكاديمي';
+      return 'المرشد الأكاديمي';
 
     case 'REGISTRAR':
       return 'مسجل الجامعة';
@@ -583,6 +594,8 @@ const DASHBOARD_TITLES: Record<string, string> = {
   QUALITY_OFFICE: 'لوحة مكتب الجودة',
   SECRETARIAT: 'لوحة السكرتاريا',
   FACULTY_STAFF: 'لوحة عضو هيئة تدريسية',
+  SYSTEM_SUPERVISOR: 'لوحة مشرف النظام',
+  EMPLOYEE: 'لوحة الموظف',
 };
 
 // صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).
@@ -646,6 +659,10 @@ export default function DashboardLayout() {
 
   const userRole =
     user?.role ?? '';
+  // كل أدوار المستخدم (نوع الحساب + الأدوار الوظيفية): يرى صفحات أيٍّ منها.
+  const userRoles = useMemo(() => (user?.roles?.length ? user.roles : [userRole]), [user, userRole]);
+  // مدير النظام الأعلى يظهر باسمه، وبقية الحسابات بدورها الأساسي.
+  const roleTitle = getRoleLabel(user?.accountType === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : user?.role);
 
   // موظف شؤون الطلاب: قائمته بنود الشؤون فقط (بلا بنود المسجّل أو الأكاديمية أو إدارة النظام)، بلا مجموعات.
   const staffOnly = isAffairsOnly(user);
@@ -663,11 +680,9 @@ export default function DashboardLayout() {
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.includes(
-              userRole,
-            ) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)),
+            item.roles.some((r) => userRoles.includes(r)) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)),
         ),
-      [userRole, staffOnly, user, myPerms],
+      [userRole, userRoles, staffOnly, user, myPerms],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
@@ -1274,7 +1289,7 @@ export default function DashboardLayout() {
               </Avatar>
               <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                 <Typography noWrap sx={{ maxWidth: 180, fontSize: 12.5, fontWeight: 600, color: universityColors.text }}>{user?.email ?? 'المستخدم'}</Typography>
-                <Typography sx={{ fontSize: 10.5, color: universityColors.textSecondary }}>{getRoleLabel(user?.role)}</Typography>
+                <Typography sx={{ fontSize: 10.5, color: universityColors.textSecondary }}>{roleTitle}</Typography>
               </Box>
             </ButtonBase>
             <Popover
@@ -1308,7 +1323,7 @@ export default function DashboardLayout() {
                     />
                   </Box>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{getRoleLabel(user?.role)}</Typography>
+                    <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{roleTitle}</Typography>
                     <Typography noWrap dir="ltr" sx={{ fontSize: 13, color: universityColors.textSecondary, textAlign: 'right' }}>{user?.email}</Typography>
                   </Box>
                 </Box>

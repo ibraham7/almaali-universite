@@ -6,7 +6,7 @@ import {
 import * as argon2 from 'argon2';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import { ACCOUNT_TYPES, isAccountType } from '../access-control/account-types.js';
+import { ACCOUNT_TYPES, isAccountType, withRoles } from '../access-control/account-types.js';
 import { CreateStaffUserDto } from './dto/create-staff-user.dto.js';
 
 type UserStatusValue =
@@ -157,14 +157,8 @@ export class UsersService {
             }
           : {}),
 
-        ...(role
-          ? {
-              role: {
-                code:
-                  role as RoleCodeValue,
-              },
-            }
-          : {}),
+        // نوع حساب أو دور وظيفي مسند (مثلاً «مرشد أكاديمي»).
+        ...(role ? withRoles([role]) : {}),
 
         ...(search
           ? {
@@ -279,6 +273,12 @@ export class UsersService {
           },
         },
 
+        // الأدوار الوظيفية السارية المسندة (تظهر بجانب نوع الحساب).
+        roleAssignments: {
+          where: { isActive: true, startsAt: { lte: new Date() }, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }], jobRole: { isActive: true } },
+          select: { jobRole: { select: { nameAr: true, legacyRole: true } } },
+        },
+
         createdAt: true,
         updatedAt: true,
       },
@@ -288,7 +288,11 @@ export class UsersService {
       },
     });
 
-    return rows.map(({ avatarMime, ...row }) => ({ ...row, hasAvatar: Boolean(avatarMime) }));
+    return rows.map(({ avatarMime, roleAssignments, ...row }) => ({
+      ...row,
+      hasAvatar: Boolean(avatarMime),
+      jobRoles: [...new Map(roleAssignments.map((a) => [a.jobRole.nameAr, { nameAr: a.jobRole.nameAr, legacyRole: a.jobRole.legacyRole }])).values()],
+    }));
   }
 
   async avatarOf(id: string) {

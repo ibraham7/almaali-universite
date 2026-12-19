@@ -7,7 +7,7 @@ import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded';
 import { TONES, universityColors } from '../../theme/theme';
 import type { SystemUser, UserStatus } from '../../api/users';
 import { apiClient } from '../../api/client';
-import { initialsOf, roleLabel, statusLabel, timeAgo, userDisplayName } from './usersLabels';
+import { accountLabel, initialsOf, isAdvisorUser, statusLabel, timeAgo, userDisplayName } from './usersLabels';
 
 const STATUS_TONE: Record<UserStatus, { bg: string; fg: string }> = {
   ACTIVE: { bg: TONES.green.soft, fg: TONES.green.main },
@@ -61,7 +61,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
   const safePage = Math.min(page, maxPage);
   const slice = users.slice(safePage * pageSize, safePage * pageSize + pageSize);
   const [now] = useState(() => Date.now());
-  const moreItems = menu?.user.role.code === 'ADVISOR';
+  const moreItems = Boolean(menu && isAdvisorUser(menu.user));
 
   return (
     <Box>
@@ -79,7 +79,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
                     </Box>
                     <StatusChip status={user.status} />
                   </Box>
-                  <Chip size="small" icon={<VerifiedUserRoundedIcon />} label={`المسؤولية: ${roleLabel(user.role.code)}`} sx={{ mt: 1.25, fontWeight: 700, bgcolor: TONES.gold.soft, color: TONES.gold.main, '& .MuiChip-icon': { color: 'inherit' } }} />
+                  <Chip size="small" icon={<VerifiedUserRoundedIcon />} label={`المسؤولية: ${accountLabel(user)}`} sx={{ mt: 1.25, fontWeight: 700, bgcolor: TONES.gold.soft, color: TONES.gold.main, '& .MuiChip-icon': { color: 'inherit' } }} />
                 </Box>
               </Box>
               <Box sx={{ mt: 1.75, pt: 1.5, borderTop: `1px solid ${universityColors.border}`, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
@@ -110,7 +110,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
                       <Box><Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>{userDisplayName(user)}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{user.email}</Typography></Box>
                     </Box>
                   </TableCell>
-                  <TableCell>{roleLabel(user.role.code)}</TableCell>
+                  <TableCell>{accountLabel(user)}</TableCell>
                   <TableCell><StatusChip status={user.status} /></TableCell>
                   <TableCell sx={{ fontSize: 12.5 }}>{fmt(user.lastLoginAt)}<Typography component="div" sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{timeAgo(user.lastLoginAt, now)}</Typography></TableCell>
                   <TableCell sx={{ fontSize: 12.5 }}>{fmt(user.createdAt)}</TableCell>

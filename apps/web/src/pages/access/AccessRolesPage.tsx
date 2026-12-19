@@ -21,6 +21,11 @@ import {
 import { fmtDate, fmtDateTime, userName } from './accessFormat';
 import { ScopePicker, UserPicker, type ScopeValue } from './accessParts';
 import AccessAuditDialog from './AccessAuditDialog';
+import { useAuth } from '../../auth/AuthContext';
+import { ACCOUNT_TYPES, type RoleCode } from '../../api/users';
+
+// الأدوار النظامية المقابلة لأنواع الحسابات (مدير، موظف، طالب...) لا تُسند؛ تتحدد من نوع الحساب.
+const isAccountTypeRole = (r: { isSystem: boolean; code: string }) => r.isSystem && ACCOUNT_TYPES.includes(r.code as RoleCode);
 
 const UNI: ScopeValue = { scopeType: 'UNIVERSITY', scopeId: '' };
 
@@ -100,10 +105,12 @@ export default function AccessRolesPage() {
     for (const p of perms) { if (permQ.trim() && !`${p.nameAr} ${p.key} ${p.description}`.includes(permQ.trim())) continue; map.set(p.moduleLabel, [...(map.get(p.moduleLabel) ?? []), p]); }
     return [...map.entries()];
   }, [perms, permQ]);
-  const assignable = roles.filter((r) => r.isActive && !r.isSystem);
+  const assignable = roles.filter((r) => r.isActive && !isAccountTypeRole(r));
   const changed = detail ? draft.size !== detail.permissionKeys.length || detail.permissionKeys.some((k) => !draft.has(k)) : false;
   const metaChanged = detail ? name.trim() !== detail.nameAr || desc.trim() !== (detail.description ?? '') : false;
-  const locked = Boolean(detail?.locked);
+  // تعريف الأدوار وصلاحياتها لمدير النظام الأعلى فقط (الخادم يفرض ذلك أيضاً).
+  const isSuper = useAuth().user?.accountType === 'SUPER_ADMIN';
+  const locked = Boolean(detail?.locked) || !isSuper;
 
   const run = async (action: () => Promise<unknown>, message: string) => {
     setBusy(true); setError(''); setSuccess('');
@@ -142,7 +149,7 @@ export default function AccessRolesPage() {
           <Typography variant="h4" component="h1">إدارة الأدوار والصلاحيات</Typography>
           <Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>إدارة الأدوار الوظيفية، وتوزيع الصلاحيات، وتتبع التفويضات والتعارضات.</Typography>
         </Box>
-        <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={{ borderRadius: '10px', px: 3 }}>إنشاء دور جديد</Button>
+        {isSuper && <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={{ borderRadius: '10px', px: 3 }}>إنشاء دور جديد</Button>}
       </PageHeader>
 
       {error && <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>{error}</Alert>}
@@ -172,7 +179,7 @@ export default function AccessRolesPage() {
                   <TableBody>
                     {visibleRoles.map((r) => (
                       <TableRow key={r.id} hover selected={r.id === selected} onClick={() => setSelected(r.id)} sx={{ cursor: 'pointer' }}>
-                        <TableCell sx={{ fontWeight: 700, color: universityColors.navyDark }}>{r.nameAr}{r.isSystem && <Chip size="small" label="نظامي" sx={{ ms: 0.75, height: 18, fontSize: 10.5 }} />}</TableCell>
+                        <TableCell sx={{ fontWeight: 700, color: universityColors.navyDark }}>{r.nameAr}{r.isSystem && <Chip size="small" label={isAccountTypeRole(r) ? 'نوع حساب' : 'نظامي'} sx={{ ms: 0.75, height: 18, fontSize: 10.5 }} />}</TableCell>
                         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.permissionsCount}</TableCell>
                         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.usersCount}</TableCell>
                         <TableCell><StatusChip active={r.isActive} /></TableCell>
@@ -191,12 +198,13 @@ export default function AccessRolesPage() {
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                     {detail.isSystem && <Chip size="small" label="دور نظامي (لا يُحذف)" sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />}
                     <Box sx={{ flex: 1 }} />
-                    {!locked && <FormControlLabel control={<Switch size="small" checked={detail.isActive} disabled={busy} onChange={(_, v) => void run(() => accessApi.updateRole(detail.id, { isActive: v }), v ? 'تم تفعيل الدور.' : 'تم تعطيل الدور (دون حذف).')} />} label={<Typography sx={{ fontSize: 13 }}>{detail.isActive ? 'مفعّل' : 'معطّل'}</Typography>} />}
+                    {!locked && isSuper && <FormControlLabel control={<Switch size="small" checked={detail.isActive} disabled={busy} onChange={(_, v) => void run(() => accessApi.updateRole(detail.id, { isActive: v }), v ? 'تم تفعيل الدور.' : 'تم تعطيل الدور (دون حذف).')} />} label={<Typography sx={{ fontSize: 13 }}>{detail.isActive ? 'مفعّل' : 'معطّل'}</Typography>} />}
                   </Stack>
                   <TextField size="small" label="اسم الدور" value={name} onChange={(e) => setName(e.target.value)} disabled={detail.isSystem} fullWidth />
                   <TextField size="small" label="وصف الدور" value={desc} onChange={(e) => setDesc(e.target.value)} disabled={detail.isSystem} multiline minRows={2} fullWidth />
                   <Typography sx={{ fontWeight: 800, fontSize: 14, color: universityColors.navyDark }}>الصلاحيات المرتبطة بالدور <Box component="span" sx={{ color: universityColors.textSecondary, fontWeight: 600 }}>({draft.size} من {perms.length})</Box></Typography>
-                  {locked && <Alert severity="info" sx={{ fontSize: 12.5 }}>مدير النظام يملك كل الصلاحيات دائماً، وأي صلاحية جديدة تصله تلقائياً.</Alert>}
+                  {detail.locked && <Alert severity="info" sx={{ fontSize: 12.5 }}>مدير النظام يملك كل الصلاحيات دائماً، وأي صلاحية جديدة تصله تلقائياً.</Alert>}
+                  {!detail.locked && !isSuper && <Alert severity="info" sx={{ fontSize: 12.5 }}>تعديل الأدوار وصلاحياتها من مهام مدير النظام الأعلى. يمكنك الاطلاع عليها وإسنادها للمستخدمين.</Alert>}
                   <TextField size="small" placeholder="ابحث في السجل المركزي للصلاحيات..." value={permQ} onChange={(e) => setPermQ(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
                   <Box sx={{ maxHeight: 320, overflowY: 'auto', border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
                     {groups.map(([module, items]) => {
@@ -251,7 +259,7 @@ export default function AccessRolesPage() {
                   </Paper>
                 ))}
                 {asgUser && asgProfile && !asgProfile.assignments.length && <Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>لا أدوار مسندة لهذا المستخدم بعد.</Typography>}
-                <TextField size="small" select label="الدور" value={asgRole} onChange={(e) => setAsgRole(e.target.value)} fullWidth helperText={assignable.length ? undefined : 'أنشئ دوراً وظيفياً أولاً (الأدوار النظامية تُمنح بدور الحساب).'}>
+                <TextField size="small" select label="الدور" value={asgRole} onChange={(e) => setAsgRole(e.target.value)} fullWidth helperText={assignable.length ? undefined : 'أنشئ دوراً وظيفياً أولاً (أنواع الحسابات لا تُسند كأدوار).'}>
                   {assignable.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
                 </TextField>
                 <ScopePicker value={asgScope} onChange={setAsgScope} />

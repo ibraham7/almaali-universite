@@ -76,7 +76,7 @@ export default function AccessUserProfilePage() {
           <Panel title={userName(profile.user)} icon={<PersonRoundedIcon />}>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               <Chip size="small" label={profile.user.email} variant="outlined" />
-              <Chip size="small" label={`دور الحساب: ${profile.user.roleName}`} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />
+              <Chip size="small" label={`نوع الحساب: ${profile.user.roleName}`} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />
               <Chip size="small" label={profile.user.status === 'ACTIVE' ? 'نشط' : 'غير نشط'} sx={{ bgcolor: profile.user.status === 'ACTIVE' ? TONES.green.soft : '#F1F3F5', color: profile.user.status === 'ACTIVE' ? TONES.green.main : universityColors.textSecondary }} />
               <Chip size="small" label={`آخر دخول: ${(profile.user.lastLoginAt ? fmtDateTime(profile.user.lastLoginAt) : '—')}`} variant="outlined" />
             </Stack>

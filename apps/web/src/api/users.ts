@@ -10,6 +10,9 @@ export type UserStatus =
     | 'DISABLED';
 
 export type RoleCode =
+    | 'SUPER_ADMIN'
+    | 'SYSTEM_SUPERVISOR'
+    | 'EMPLOYEE'
     | 'STUDENT'
     | 'ADVISOR'
     | 'REGISTRAR'
@@ -23,6 +26,11 @@ export type RoleCode =
     | 'QUALITY_OFFICE'
     | 'SECRETARIAT'
     | 'FACULTY_STAFF';
+
+// أنواع الحسابات الأساسية للموظفين والإدارة (الطالب يُنشأ من مسار الطلاب).
+export type StaffAccountType = 'SUPER_ADMIN' | 'SYSTEM_ADMIN' | 'SYSTEM_SUPERVISOR' | 'EMPLOYEE' | 'FACULTY_STAFF';
+export const STAFF_ACCOUNT_TYPES: StaffAccountType[] = ['SUPER_ADMIN', 'SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF'];
+export const ACCOUNT_TYPES: RoleCode[] = ['SUPER_ADMIN', 'SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'STUDENT', 'FACULTY_STAFF'];
 
 export interface Role {
     id: string;
@@ -71,13 +79,15 @@ export interface SystemUser {
 
     lastLoginAt?: string | null;
     hasAvatar?: boolean;
+    // الأدوار الوظيفية السارية المسندة للحساب (مسجّل، مرشد أكاديمي...).
+    jobRoles?: Array<{ nameAr: string; legacyRole: string | null }>;
 }
 
 export async function createStaffUser(data: {
     displayName: string;
     username: string;
     password: string;
-    roleCode: Exclude<RoleCode, 'STUDENT'>;
+    roleCode: StaffAccountType;
 }) {
     const response = await apiClient.post<SystemUser>('/users', data);
     return response.data;
