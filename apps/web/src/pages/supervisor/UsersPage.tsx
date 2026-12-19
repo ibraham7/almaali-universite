@@ -1,6 +1,7 @@
 import { PageHeader, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
 import UsersListView from './UsersListView';
 import { roleLabel, statusLabel, studentName } from './usersLabels';
+import StudentFormDialog from './StudentFormDialog';
 import Alert from '../../components/FeedbackAlert';
 import {
     Box,
@@ -146,7 +147,10 @@ export default function UsersPage() {
     const [staffPassword, setStaffPassword] = useState('');
     const [staffJobRoleId, setStaffJobRoleId] = useState('');
     const [jobRoleOptions, setJobRoleOptions] = useState<Array<{ id: string; nameAr: string }>>([]);
-    const [staffRole, setStaffRole] = useState<StaffAccountType>('EMPLOYEE');
+    const [staffRole, setStaffRole] = useState<StaffAccountType | 'STUDENT'>('EMPLOYEE');
+    // «طالب»: حسابه يُبنى من بيانات الطالب (رقم جامعي، كلية، برنامج...)، فيُفتح نموذج الطالب الكامل.
+    const [studentFormOpen, setStudentFormOpen] = useState(false);
+    const canAddStudent = (() => { try { const u = JSON.parse(localStorage.getItem('auth_user') ?? '{}'); return ['SYSTEM_ADMIN', 'REGISTRAR'].some((r) => (u?.roles ?? [u?.role]).includes(r)); } catch { return false; } })();
     const [signupAttempts, setSignupAttempts] = useState<{ failedCount: number; attempts: Array<{ id: string; succeeded: boolean; createdAt: string }> } | null>(null);
     const [scopeDialogOpen, setScopeDialogOpen] = useState(false);
     const [scopeAdvisor, setScopeAdvisor] = useState<SystemUser | null>(null);
@@ -476,7 +480,7 @@ export default function UsersPage() {
                 displayName: staffName.trim(),
                 username: staffUsername.trim(),
                 password: staffPassword,
-                roleCode: staffRole,
+                roleCode: staffRole as StaffAccountType,
             });
             let jobRoleNote = '';
             if (staffJobRoleId) {
@@ -633,23 +637,27 @@ export default function UsersPage() {
                 fullWidth
                 maxWidth="sm"
             >
-                <DialogTitle>إنشاء حساب إداري</DialogTitle>
+                <DialogTitle>إنشاء حساب</DialogTitle>
                 <DialogContent dividers>
                     <Stack component="form" id="create-staff-account" onSubmit={(event) => void submitStaffAccount(event)} spacing={2} sx={{ pt: 1 }}>
-                        <Alert severity="info">الحسابات هنا للموظفين فقط، ولن يظهر للطلاب خيار إنشاء حساب إداري.</Alert>
-                        <TextField label="اسم الموظف" value={staffName} onChange={(event) => setStaffName(event.target.value)} required slotProps={{ htmlInput: { maxLength: 100 } }} />
-                        <TextField label="اسم الدخول" value={staffUsername} onChange={(event) => setStaffUsername(event.target.value)} required slotProps={{ htmlInput: { minLength: 3, maxLength: 40, pattern: '[A-Za-z0-9._-]+' } }} helperText="3 خانات على الأقل: أحرف لاتينية أو أرقام أو . _ -" />
-                        <TextField label="كلمة مرور الحساب" type="password" value={staffPassword} onChange={(event) => setStaffPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} helperText="12 خانة على الأقل. سلّمها للموظف مباشرة وبطريقة آمنة." />
                         <FormControl fullWidth>
                             <InputLabel>نوع الحساب</InputLabel>
-                            <Select label="نوع الحساب" value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType)}>
+                            <Select label="نوع الحساب" value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType | 'STUDENT')}>
                                 {isSuperAdmin && <MenuItem value="SUPER_ADMIN">مدير النظام الأعلى</MenuItem>}
                                 <MenuItem value="SYSTEM_ADMIN">مدير النظام</MenuItem>
                                 <MenuItem value="SYSTEM_SUPERVISOR">مشرف النظام</MenuItem>
                                 <MenuItem value="EMPLOYEE">موظف</MenuItem>
+                                {canAddStudent && <MenuItem value="STUDENT">طالب</MenuItem>}
                                 <MenuItem value="FACULTY_STAFF">عضو هيئة تدريسية</MenuItem>
                             </Select>
                         </FormControl>
+                        {staffRole === 'STUDENT' ? (
+                            <Alert severity="info">حساب الطالب يُنشأ من بياناته الأكاديمية (الرقم الجامعي، الكلية، البرنامج...). اضغط «متابعة» لإدخال بيانات الطالب، ثم يفعّل الطالب حسابه بنفسه من بوابة الطلاب برقمه الجامعي.</Alert>
+                        ) : (
+                            <>
+                        <TextField label="اسم الموظف" value={staffName} onChange={(event) => setStaffName(event.target.value)} required slotProps={{ htmlInput: { maxLength: 100 } }} />
+                        <TextField label="اسم الدخول" value={staffUsername} onChange={(event) => setStaffUsername(event.target.value)} required slotProps={{ htmlInput: { minLength: 3, maxLength: 40, pattern: '[A-Za-z0-9._-]+' } }} helperText="3 خانات على الأقل: أحرف لاتينية أو أرقام أو . _ -" />
+                        <TextField label="كلمة مرور الحساب" type="password" value={staffPassword} onChange={(event) => setStaffPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} helperText="12 خانة على الأقل. سلّمها للموظف مباشرة وبطريقة آمنة." />
                         {jobRoleOptions.length > 0 && (
                             <FormControl fullWidth>
                                 <InputLabel>الدور الوظيفي (اختياري)</InputLabel>
@@ -660,15 +668,25 @@ export default function UsersPage() {
                                 <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>عمل الموظف يتحدد بدوره الوظيفي (مسجّل، مرشد أكاديمي، مالية...). يُسند على مستوى الجامعة ويمكن تعديله أو إضافة غيره لاحقًا من «إدارة الأدوار».</Typography>
                             </FormControl>
                         )}
+                            </>
+                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions>
                     <Button disabled={saving} onClick={() => setCreateStaffDialogOpen(false)}>إلغاء</Button>
-                    <Button type="submit" form="create-staff-account" variant="contained" disabled={saving || staffName.trim().length < 2 || staffUsername.trim().length < 3 || staffPassword.length < 12}>
-                        {saving ? <CircularProgress size={20} /> : 'إنشاء الحساب'}
-                    </Button>
+                    {staffRole === 'STUDENT' ? (
+                        <Button variant="contained" onClick={() => { setCreateStaffDialogOpen(false); setStudentFormOpen(true); }}>متابعة</Button>
+                    ) : (
+                        <Button type="submit" form="create-staff-account" variant="contained" disabled={saving || staffName.trim().length < 2 || staffUsername.trim().length < 3 || staffPassword.length < 12}>
+                            {saving ? <CircularProgress size={20} /> : 'إنشاء الحساب'}
+                        </Button>
+                    )}
                 </DialogActions>
             </Dialog>
+
+            {canAddStudent && <StudentFormDialog open={studentFormOpen} student={null}
+                onClose={() => setStudentFormOpen(false)}
+                onSaved={() => { setStudentFormOpen(false); setStaffRole('EMPLOYEE'); setSuccess('تمت إضافة الطالب. يفعّل حسابه بنفسه من بوابة الطلاب برقمه الجامعي، ويظهر هنا بعد التفعيل.'); void loadData(); }} />}
 
             <Dialog
                 open={dialogOpen}
