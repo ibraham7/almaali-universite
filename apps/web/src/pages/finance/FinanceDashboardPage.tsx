@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Chip, CircularProgress, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { financeHref } from './financeSections';
+import { financeHref, resolveFinancePath } from './financeSections';
+import type { FinanceAccess } from './useFinanceAccess';
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
@@ -80,12 +81,20 @@ function Donut({ rows }: { rows: FinanceDashboard['byCollege'] }) {
   );
 }
 
-export default function FinanceDashboardPage() {
+export default function FinanceDashboardPage({ access }: { access: FinanceAccess }) {
   const navigate = useNavigate();
   const [d, setD] = useState<FinanceDashboard | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => { financeDashboardApi.overview().then(setD).catch((e) => setErr(accessError(e))); }, []);
-  const go = (tab: number | string) => navigate(financeHref(tab));
+  // من يطّلع على المؤشرات فقط: أرقام بلا انتقال للصفحات التي لا يملكها، وبلا تفاصيل العمليات.
+  const canOpen = (tab: number | string) => {
+    const target = resolveFinancePath(String(tab));
+    return Boolean(target && target.sub.perms.some((k) => access.keys.has(k)));
+  };
+  const go = (tab: number | string) => { if (canOpen(tab)) navigate(financeHref(tab)); };
+  const link = (tab: string) => (canOpen(tab) ? () => go(tab) : undefined);
+  const showLatest = access.staff || access.keys.has('finance.vouchers.view');
+  const shortcuts = SHORTCUTS.filter((s) => canOpen(s.tab));
 
   return (
     <Box>
@@ -100,10 +109,10 @@ export default function FinanceDashboardPage() {
       {d && (
         <>
           <StatRow>
-            <StatTile label="المستحقات على الطلاب" value={fmt(d.kpis.due)} icon={<AccountBalanceWalletRoundedIcon />} tone="gold" hint="المتبقي بعد الدفعات والتسويات" onClick={() => go('account')} />
-            <StatTile label="إجمالي المقبوضات" value={fmt(d.kpis.totalIn)} icon={<TrendingUpRoundedIcon />} tone="green" hint="دفعات الطلاب + إيصالات القبض" onClick={() => go('reports')} />
-            <StatTile label="إجمالي المدفوعات" value={fmt(d.kpis.totalOut)} icon={<TrendingDownRoundedIcon />} tone="red" hint="سندات الصرف والسلف" onClick={() => go('vouchers')} />
-            <StatTile label="طلبات بانتظار الإجراء" value={String(d.kpis.pending)} icon={<PendingActionsRoundedIcon />} tone="blue" hint="أوامر صرف ومصروفات" onClick={() => go('orders')} />
+            <StatTile label="المستحقات على الطلاب" value={fmt(d.kpis.due)} icon={<AccountBalanceWalletRoundedIcon />} tone="gold" hint="المتبقي بعد الدفعات والتسويات" onClick={link('account')} />
+            <StatTile label="إجمالي المقبوضات" value={fmt(d.kpis.totalIn)} icon={<TrendingUpRoundedIcon />} tone="green" hint="دفعات الطلاب + إيصالات القبض" onClick={link('reports')} />
+            <StatTile label="إجمالي المدفوعات" value={fmt(d.kpis.totalOut)} icon={<TrendingDownRoundedIcon />} tone="red" hint="سندات الصرف والسلف" onClick={link('vouchers')} />
+            <StatTile label="طلبات بانتظار الإجراء" value={String(d.kpis.pending)} icon={<PendingActionsRoundedIcon />} tone="blue" hint="أوامر صرف ومصروفات" onClick={link('orders')} />
           </StatRow>
 
           <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: '1fr', lg: '1fr 2fr' }, mb: 2 }}>
@@ -137,7 +146,7 @@ export default function FinanceDashboardPage() {
               {d.urgent.length === 0 ? <PanelEmpty text="لا توجد طلبات معلّقة الآن." /> : (
                 <Box sx={{ display: 'grid', gap: 1 }}>
                   {d.urgent.map((u) => (
-                    <Box key={u.key} onClick={() => go(u.tab)} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, p: 1.2, borderRadius: '12px', border: `1px solid ${universityColors.border}`, cursor: 'pointer', '&:hover': { bgcolor: TONES.blue.soft } }}>
+                    <Box key={u.key} onClick={() => go(u.tab)} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, p: 1.2, borderRadius: '12px', border: `1px solid ${universityColors.border}`, ...(canOpen(u.tab) ? { cursor: 'pointer', '&:hover': { bgcolor: TONES.blue.soft } } : {}) }}>
                       <Chip size="small" label={u.count} sx={{ fontWeight: 700, bgcolor: TONES.red.soft, color: TONES.red.main }} />
                       <Typography sx={{ flex: 1, fontSize: 13.5 }}>{u.label}</Typography>
                     </Box>
@@ -147,7 +156,7 @@ export default function FinanceDashboardPage() {
             </Panel>
           </Box>
 
-          <Panel title="آخر العمليات المالية" icon={<ReceiptLongRoundedIcon />}>
+          {showLatest && <Panel title="آخر العمليات المالية" icon={<ReceiptLongRoundedIcon />}>
             {d.latest.length === 0 ? <PanelEmpty text="لا توجد سندات بعد." /> : (
               <Box sx={{ overflowX: 'auto' }}>
                 <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, '& th, & td': { textAlign: 'start', py: 1, px: 1, borderBottom: `1px solid ${universityColors.border}`, whiteSpace: 'nowrap' }, '& th': { color: universityColors.textSecondary, fontWeight: 600 } }}>
@@ -165,19 +174,19 @@ export default function FinanceDashboardPage() {
                 </Box>
               </Box>
             )}
-          </Panel>
+          </Panel>}
 
-          <Box sx={{ mt: 2 }}>
+          {shortcuts.length > 0 && <Box sx={{ mt: 2 }}>
             <Panel title="الوصول السريع" icon={<AssessmentRoundedIcon />}>
               <Box sx={{ display: 'grid', gap: 1.2, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(6, 1fr)' } }}>
-                {SHORTCUTS.map((s) => (
+                {shortcuts.map((s) => (
                   <Box key={s.label} onClick={() => go(s.tab)} sx={{ textAlign: 'center', p: 1.5, borderRadius: '14px', cursor: 'pointer', bgcolor: TONES[s.tone].soft, border: `1px solid ${TONES[s.tone].line}`, color: TONES[s.tone].main, '&:hover': { filter: 'brightness(.97)' } }}>
                     {s.icon}<Typography sx={{ fontSize: 12.5, fontWeight: 600, mt: 0.5 }}>{s.label}</Typography>
                   </Box>
                 ))}
               </Box>
             </Panel>
-          </Box>
+          </Box>}
         </>
       )}
     </Box>

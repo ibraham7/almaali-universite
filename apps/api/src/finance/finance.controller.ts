@@ -10,18 +10,30 @@ import { FinanceDashboardService } from './finance-dashboard.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
 import type { InstallmentDef } from './finance-calc.js';
-import { FinanceStaffGuard } from './finance-staff.guard.js';
+import { FINANCE_INDICATORS, FinanceStaffGuard, financeAccess } from './finance-staff.guard.js';
+import { AccessControlService } from '../access-control/access-control.service.js';
 
-interface AuthRequest { user: { id: string; role: string } }
+interface AuthRequest { user: { id: string; role: string; roles?: string[] } }
 
 // الدفعات المالية: خطة الدفعات لكل فصل، تسجيل السداد، وربط تثبيت التسجيل بها.
 @Controller('finance')
 @UseGuards(JwtGuard, RolesGuard, FinanceStaffGuard, PermissionGuard)
 export class FinanceController {
-  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService, private readonly assets: FinanceAssetService, private readonly dashboard: FinanceDashboardService) {}
+  constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService, private readonly assets: FinanceAssetService, private readonly dashboard: FinanceDashboardService, private readonly access: AccessControlService) {}
 
-  @Get('dashboard') @RequirePermission('finance.vouchers.view', 'finance.reports.view', 'finance.payments.view', 'finance.expenses.view', 'finance.budget.view')
-  dashboardOverview() { return this.dashboard.overview(); }
+  // ما يملكه المستخدم من الشؤون المالية (لإظهار القائمة والأقسام). متاح لكل مستخدم مسجّل.
+  @Get('access') async myAccess(@Req() req: AuthRequest) {
+    const { staff, keys } = await financeAccess(this.access, req.user);
+    return { staff, keys: [...keys] };
+  }
+
+  @Get('dashboard') @RequirePermission('finance.vouchers.view', 'finance.reports.view', 'finance.payments.view', 'finance.expenses.view', 'finance.budget.view', FINANCE_INDICATORS)
+  async dashboardOverview(@Req() req: AuthRequest) {
+    const data = await this.dashboard.overview();
+    // من يطّلع على المؤشرات فقط لا يرى تفاصيل العمليات.
+    const { staff, keys } = await financeAccess(this.access, req.user);
+    return staff || keys.has('finance.vouchers.view') ? data : { ...data, latest: [] };
+  }
 
   @Get('mine') mine(@Req() req: AuthRequest) { return this.finance.mine(req.user.id); }
 
