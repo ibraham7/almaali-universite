@@ -10,12 +10,13 @@ import { FinanceDashboardService } from './finance-dashboard.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 import { FinanceVoucherService, type VoucherBody } from './finance-voucher.service.js';
 import type { InstallmentDef } from './finance-calc.js';
+import { FinanceStaffGuard } from './finance-staff.guard.js';
 
 interface AuthRequest { user: { id: string; role: string } }
 
 // الدفعات المالية: خطة الدفعات لكل فصل، تسجيل السداد، وربط تثبيت التسجيل بها.
 @Controller('finance')
-@UseGuards(JwtGuard, RolesGuard, PermissionGuard)
+@UseGuards(JwtGuard, RolesGuard, FinanceStaffGuard, PermissionGuard)
 export class FinanceController {
   constructor(private readonly finance: FinanceService, private readonly account: FinanceAccountService, private readonly vouchers: FinanceVoucherService, private readonly orders: FinanceOrderService, private readonly budget: FinanceBudgetService, private readonly assets: FinanceAssetService, private readonly dashboard: FinanceDashboardService) {}
 

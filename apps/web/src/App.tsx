@@ -168,7 +168,7 @@ function App() {
             <Route path="/scheduling" element={<SchedulingPage />} />
           </Route>
         </Route>
-        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'FINANCE_STAFF']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['FINANCE_STAFF']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/finance/dashboard" element={<Navigate to="/finance" replace />} />

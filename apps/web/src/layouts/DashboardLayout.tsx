@@ -231,7 +231,7 @@ const navigationItems: NavigationItem[] = [
     label: 'الشؤون المالية',
     path: '/finance',
     icon: <PaymentsRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'FINANCE_STAFF'],
+    roles: ['FINANCE_STAFF'],
   },
 
   {
@@ -718,7 +718,7 @@ export default function DashboardLayout() {
     getAffairsMe().then((me) => { setCanManageAffairs(me.canManage); setIsAffairsMember(me.isStaff || userRole === 'SYSTEM_ADMIN'); }).catch(() => undefined);
   }, [user, userRole]);
   // أقسام الشؤون المالية التي يملك المستخدم صلاحية عرضها (مدير النظام: الكل).
-  const financeSections = useMemo(() => financeSectionsFor(userRole === 'SYSTEM_ADMIN' ? null : myPerms), [userRole, myPerms]);
+  const financeSections = useMemo(() => financeSectionsFor(myPerms), [userRole, myPerms]);
   // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع والشؤون المالية
   const subSectionsOf = (path: string): ReadonlyArray<{ id: string; label: string }> | null => {
     if (path === '/affairs') return affairsSectionsFor(canManageAffairs, userRole, isAffairsMember);
