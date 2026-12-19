@@ -2,13 +2,14 @@
 // exists exactly when the action happened. Recipients read them through AffairsNotificationsService.
 // The writer is shared by every module (notifications/notify.ts); it is re-exported here for the affairs code.
 import type { NotificationInput } from '../notifications/notify.js';
+import { withRoles } from '../access-control/account-types.js';
 export { notifyUsers, type NotificationInput } from '../notifications/notify.js';
 
 // Active unit managers; when none has been named yet, the system admins, so a request never waits unseen.
 export async function managerRecipients(tx: any): Promise<string[]> {
   const managers = await tx.affairsStaff.findMany({ where: { isManager: true, isActive: true, user: { status: 'ACTIVE' } }, select: { userId: true } });
   if (managers.length > 0) return managers.map((m: { userId: string }) => m.userId);
-  const admins = await tx.user.findMany({ where: { role: { code: 'SYSTEM_ADMIN' }, status: 'ACTIVE' }, select: { id: true } });
+  const admins = await tx.user.findMany({ where: { ...withRoles(['SYSTEM_ADMIN']), status: 'ACTIVE' }, select: { id: true } });
   return admins.map((a: { id: string }) => a.id);
 }
 

@@ -83,7 +83,7 @@ export class AuthMfaService {
 
   async status(userId: string) {
     const user = await this.loadUser(userId);
-    return { enabled: Boolean(user.mfaEnabledAt), required: !this.auth.mfaDisabled() && this.auth.mfaEnforcedFor(user.role.code), recoveryLeft: user.mfaRecoveryHashes.length };
+    return { enabled: Boolean(user.mfaEnabledAt), required: !this.auth.mfaDisabled() && (await this.auth.mfaRequiredFor(user.id, user.role.code)), recoveryLeft: user.mfaRecoveryHashes.length };
   }
 
   async begin(userId: string) {
@@ -108,7 +108,7 @@ export class AuthMfaService {
 
   async disable(userId: string, password: string, code: string) {
     const user = await this.assertPasswordAndCode(userId, password, code);
-    if (!this.auth.mfaDisabled() && this.auth.mfaEnforcedFor(user.role.code)) throw new BadRequestException('المصادقة الثنائية إلزامية لدورك ولا يمكن إيقافها.');
+    if (!this.auth.mfaDisabled() && (await this.auth.mfaRequiredFor(user.id, user.role.code))) throw new BadRequestException('المصادقة الثنائية إلزامية لدورك ولا يمكن إيقافها.');
     await this.prisma.user.update({ where: { id: userId }, data: { mfaSecretEnc: null, mfaEnabledAt: null, mfaLastStep: null, mfaRecoveryHashes: [] }, select: { id: true } });
     await this.audit('MFA_DISABLED', userId, { by: 'self' });
     return { enabled: false };

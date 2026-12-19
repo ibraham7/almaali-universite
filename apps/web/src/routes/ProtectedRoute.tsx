@@ -45,9 +45,7 @@ export default function ProtectedRoute({
   if (
     allowedRoles &&
     allowedRoles.length > 0 &&
-    !allowedRoles.includes(
-      user?.role ?? '',
-    )
+    !allowedRoles.some((r) => (user?.roles?.length ? user.roles : [user?.role ?? '']).includes(r))
   ) {
     return (
       <Navigate

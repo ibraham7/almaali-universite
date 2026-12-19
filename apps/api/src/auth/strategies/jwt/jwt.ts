@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../../prisma/prisma.service.js';
+import { resolveRoles } from '../../../access-control/account-types.js';
 
 // نتحقق من المستخدم في قاعدة البيانات (مع كاش قصير) فلا يبقى توكن حساب موقوف أو مُغيَّر دوره صالحاً حتى ينتهي.
 const CACHE_MS = 30_000;
@@ -9,7 +10,7 @@ const CACHE_MAX = 2000;
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  private readonly cache = new Map<string, { at: number; role: string; email: string; active: boolean }>();
+  private readonly cache = new Map<string, { at: number; role: string; roles: string[]; accountType: string; email: string; active: boolean }>();
 
   constructor(private readonly prisma: PrismaService) {
     super({
@@ -24,7 +25,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const hit = this.cache.get(id);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit;
     const user = await this.prisma.user.findUnique({ where: { id }, select: { email: true, status: true, role: { select: { code: true } } } });
-    const entry = { at: Date.now(), role: user?.role.code ?? '', email: user?.email ?? '', active: user?.status === 'ACTIVE' };
+    // الدور الأساسي يُحسب من نوع الحساب والأدوار الوظيفية المسندة (لا من نوع الحساب وحده).
+    const r = user ? await resolveRoles(this.prisma, id, user.role.code) : { role: '', roles: [] as string[], accountType: '' };
+    const entry = { at: Date.now(), role: r.role, roles: r.roles, accountType: r.accountType, email: user?.email ?? '', active: user?.status === 'ACTIVE' };
     if (this.cache.size >= CACHE_MAX) this.cache.clear();
     this.cache.set(id, entry);
     return entry;
@@ -45,6 +48,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       id: payload.sub,
       email: payload.email,
       role: user.role,
+      roles: user.roles,
+      accountType: user.accountType,
     };
   }
 }

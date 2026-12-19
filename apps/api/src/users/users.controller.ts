@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import type { AccountType } from '../access-control/account-types.js';
 import {
   Body,
   Controller,
@@ -153,20 +154,7 @@ export class UsersController {
 
     @Body()
     body: {
-      roleCode:
-      | 'STUDENT'
-      | 'ADVISOR'
-      | 'REGISTRAR'
-      | 'SYSTEM_ADMIN'
-      | 'SITE_EDITOR'
-      | 'AFFAIRS_STAFF'
-      | 'ACADEMIC_AFFAIRS'
-      | 'FINANCE_STAFF'
-      | 'HR_STAFF'
-      | 'LIBRARY_STAFF'
-      | 'QUALITY_OFFICE'
-      | 'SECRETARIAT'
-      | 'FACULTY_STAFF';
+      roleCode: AccountType;
     },
   ) {
     await this.access.assertCanTouchUser(request.user, id, body.roleCode);

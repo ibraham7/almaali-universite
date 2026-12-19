@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { userHasRole } from '../access-control/account-types.js';
 
 @Injectable()
 export class AdvisorsService {
@@ -10,7 +11,7 @@ export class AdvisorsService {
       where: { id: advisorId },
       select: { id: true, role: { select: { code: true } } },
     });
-    if (!advisor || advisor.role.code !== 'ADVISOR') {
+    if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
       throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
     }
     const assignments = await this.prisma.advisorProgramAssignment.findMany({
@@ -33,7 +34,7 @@ export class AdvisorsService {
       where: { id: advisorId },
       select: { id: true, role: { select: { code: true } } },
     });
-    if (!advisor || advisor.role.code !== 'ADVISOR') {
+    if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
       throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
     }
     const assignments = await this.prisma.advisorCollegeAssignment.findMany({
@@ -50,7 +51,7 @@ export class AdvisorsService {
     const advisor = await this.prisma.user.findUnique({
       where: { id: advisorId }, include: { role: true },
     });
-    if (!advisor || advisor.role.code !== 'ADVISOR') {
+    if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
       throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
     }
     const colleges = ids.length ? await this.prisma.college.findMany({ where: { id: { in: ids } }, select: { id: true, nameAr: true } }) : [];
@@ -85,7 +86,7 @@ export class AdvisorsService {
     const advisor = await this.prisma.user.findUnique({
       where: { id: advisorId }, include: { role: true },
     });
-    if (!advisor || advisor.role.code !== 'ADVISOR') {
+    if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
       throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
     }
     const programs = ids.length ? await this.prisma.program.findMany({ where: { id: { in: ids } }, select: { id: true, nameAr: true } }) : [];

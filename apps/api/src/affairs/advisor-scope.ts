@@ -1,4 +1,5 @@
 import { getAdvisorAllowedProgramIds } from '../advisors/advisor-scope.js';
+import { withRoles } from '../access-control/account-types.js';
 
 // نطاق المشرف في شؤون الطلاب = تعييناته الحالية بالنظام (كليات كاملة وبرامج محددة)، تُحسب عند كل طلب ولا تُخزَّن.
 // `db` هو عميل Prisma أو معاملة.
@@ -32,7 +33,7 @@ export async function advisorCoversCollege(db: any, advisorId: string, collegeId
 export async function advisorsOfCollege(db: any, collegeId: string): Promise<string[]> {
   const rows = await db.user.findMany({
     where: {
-      status: 'ACTIVE', role: { code: 'ADVISOR' },
+      status: 'ACTIVE', ...withRoles(['ADVISOR']),
       OR: [
         { advisorCollegeAssignments: { some: { collegeId } } },
         { advisorProgramAssignments: { some: { program: { OR: [{ collegeId }, { department: { collegeId } }] } } } },

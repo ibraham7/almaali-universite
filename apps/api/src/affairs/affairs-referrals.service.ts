@@ -7,6 +7,7 @@ import { audit, isAffairsStaffRole, loadRequestForAction } from './affairs-acces
 import { notifyUsers, studentStatusMessage } from './affairs-notifications.js';
 import { isTerminal, type RequestStatus } from './affairs.rules.js';
 import { advisorCoversCollege, advisorsOfCollege } from './advisor-scope.js';
+import { withRoles } from '../access-control/account-types.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -83,7 +84,7 @@ export class AffairsReferralsService {
         collegeId = college.id;
         targetName = college.nameAr;
         if (dto.advisorUserId) {
-          const advisor = await tx.user.findFirst({ where: { id: dto.advisorUserId, status: 'ACTIVE', role: { code: 'ADVISOR' } }, select: { id: true } });
+          const advisor = await tx.user.findFirst({ where: { id: dto.advisorUserId, status: 'ACTIVE', ...withRoles(['ADVISOR']) }, select: { id: true } });
           if (!advisor || !(await advisorCoversCollege(tx, advisor.id, college.id))) throw new BadRequestException('المشرف المختار غير مسؤول عن هذه الكلية.');
           advisorUserId = advisor.id;
         }

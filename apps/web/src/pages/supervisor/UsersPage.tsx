@@ -69,6 +69,8 @@ import {
     resetStudentSignup,
     type Role,
     type RoleCode,
+    type StaffAccountType,
+    ACCOUNT_TYPES,
     type SystemUser,
     type UserStatus,
 } from '../../api/users';
@@ -117,11 +119,14 @@ function getErrorMessage(
 export default function UsersPage() {
     const navigate = useNavigate();
     const isSystemAdmin = (() => { try { return JSON.parse(localStorage.getItem('auth_user') ?? '{}')?.role === 'SYSTEM_ADMIN'; } catch { return false; } })();
+    // حسابات مدير النظام الأعلى يديرها مدير النظام الأعلى فقط.
+    const isSuperAdmin = (() => { try { return JSON.parse(localStorage.getItem('auth_user') ?? '{}')?.accountType === 'SUPER_ADMIN'; } catch { return false; } })();
     const [users, setUsers] =
         useState<SystemUser[]>([]);
 
     const [roles, setRoles] =
         useState<Role[]>([]);
+    const accountTypeChoices = roles.filter((r) => ACCOUNT_TYPES.includes(r.code) && (isSuperAdmin || r.code !== 'SUPER_ADMIN'));
 
     const [loading, setLoading] =
         useState(true);
@@ -141,7 +146,7 @@ export default function UsersPage() {
     const [staffPassword, setStaffPassword] = useState('');
     const [staffJobRoleId, setStaffJobRoleId] = useState('');
     const [jobRoleOptions, setJobRoleOptions] = useState<Array<{ id: string; nameAr: string }>>([]);
-    const [staffRole, setStaffRole] = useState<Exclude<RoleCode, 'STUDENT'>>('ADVISOR');
+    const [staffRole, setStaffRole] = useState<StaffAccountType>('EMPLOYEE');
     const [signupAttempts, setSignupAttempts] = useState<{ failedCount: number; attempts: Array<{ id: string; succeeded: boolean; createdAt: string }> } | null>(null);
     const [scopeDialogOpen, setScopeDialogOpen] = useState(false);
     const [scopeAdvisor, setScopeAdvisor] = useState<SystemUser | null>(null);
@@ -457,7 +462,8 @@ export default function UsersPage() {
 
     useEffect(() => {
         if (!createStaffDialogOpen) return;
-        accessApi.roles({ status: 'active' }).then((rows) => setJobRoleOptions(rows.filter((r) => r.isActive).map((r) => ({ id: r.id, nameAr: r.nameAr })))).catch(() => setJobRoleOptions([]));
+        // الأدوار الوظيفية فقط (أنواع الحسابات تُختار من «نوع الحساب»).
+        accessApi.roles({ status: 'active' }).then((rows) => setJobRoleOptions(rows.filter((r) => r.isActive && !(r.isSystem && ACCOUNT_TYPES.includes(r.code as RoleCode))).map((r) => ({ id: r.id, nameAr: r.nameAr })))).catch(() => setJobRoleOptions([]));
     }, [createStaffDialogOpen]);
 
     async function submitStaffAccount(event: FormEvent<HTMLFormElement>) {
@@ -533,7 +539,7 @@ export default function UsersPage() {
                 <StatTile label="إجمالي المستخدمين" value={users.length} icon={<GroupsRoundedIcon />} tone="blue" />
                 <StatTile label="مستخدمون نشطون" value={users.filter((u) => u.status === 'ACTIVE').length} icon={<HowToRegRoundedIcon />} tone="green" />
                 <StatTile label="مستخدمون غير نشطين" value={users.filter((u) => u.status !== 'ACTIVE').length} icon={<PersonOffRoundedIcon />} tone="red" />
-                <StatTile label="أدوار الدخول" value={roles.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
+                <StatTile label="أنواع الحسابات" value={accountTypeChoices.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
             </StatRow>
 
             {error && (
@@ -589,8 +595,8 @@ export default function UsersPage() {
                 </FormControl>
                 <FormControl size="small" sx={{ minWidth: 190 }}>
                     <Select value={roleFilter} displayEmpty onChange={(event) => { setRoleFilter(event.target.value); setPage(0); }}>
-                        <MenuItem value="">جميع الأدوار</MenuItem>
-                        {roles.map((role) => <MenuItem key={role.id} value={role.code}>{roleLabel(role.code)}</MenuItem>)}
+                        <MenuItem value="">جميع أنواع الحسابات</MenuItem>
+                        {accountTypeChoices.map((role) => <MenuItem key={role.id} value={role.code}>{roleLabel(role.code)}</MenuItem>)}
                     </Select>
                 </FormControl>
                 <TextField size="small" type="date" label="أُنشئ من" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
@@ -635,19 +641,12 @@ export default function UsersPage() {
                         <TextField label="اسم الدخول" value={staffUsername} onChange={(event) => setStaffUsername(event.target.value)} required slotProps={{ htmlInput: { minLength: 3, maxLength: 40, pattern: '[A-Za-z0-9._-]+' } }} helperText="3 خانات على الأقل: أحرف لاتينية أو أرقام أو . _ -" />
                         <TextField label="كلمة مرور الحساب" type="password" value={staffPassword} onChange={(event) => setStaffPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} helperText="12 خانة على الأقل. سلّمها للموظف مباشرة وبطريقة آمنة." />
                         <FormControl fullWidth>
-                            <InputLabel>الدور</InputLabel>
-                            <Select label="الدور" value={staffRole} onChange={(event) => setStaffRole(event.target.value as Exclude<RoleCode, 'STUDENT'>)}>
-                                <MenuItem value="ADVISOR">مشرف أكاديمي</MenuItem>
-                                <MenuItem value="REGISTRAR">مسجل الجامعة</MenuItem>
+                            <InputLabel>نوع الحساب</InputLabel>
+                            <Select label="نوع الحساب" value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType)}>
+                                {isSuperAdmin && <MenuItem value="SUPER_ADMIN">مدير النظام الأعلى</MenuItem>}
                                 <MenuItem value="SYSTEM_ADMIN">مدير النظام</MenuItem>
-                                <MenuItem value="SITE_EDITOR">محرر الموقع</MenuItem>
-                                <MenuItem value="AFFAIRS_STAFF">موظف شؤون الطلاب</MenuItem>
-                                <MenuItem value="ACADEMIC_AFFAIRS">الشؤون العلمية والأكاديمية</MenuItem>
-                                <MenuItem value="FINANCE_STAFF">موظف مالية</MenuItem>
-                                <MenuItem value="HR_STAFF">موارد بشرية</MenuItem>
-                                <MenuItem value="LIBRARY_STAFF">المكتبة</MenuItem>
-                                <MenuItem value="QUALITY_OFFICE">مكتب الجودة</MenuItem>
-                                <MenuItem value="SECRETARIAT">السكرتاريا</MenuItem>
+                                <MenuItem value="SYSTEM_SUPERVISOR">مشرف النظام</MenuItem>
+                                <MenuItem value="EMPLOYEE">موظف</MenuItem>
                                 <MenuItem value="FACULTY_STAFF">عضو هيئة تدريسية</MenuItem>
                             </Select>
                         </FormControl>
@@ -658,7 +657,7 @@ export default function UsersPage() {
                                     <MenuItem value="">بدون</MenuItem>
                                     {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
                                 </Select>
-                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>يُسند على مستوى الجامعة، ويمكن تعديله لاحقًا من «إدارة الأدوار».</Typography>
+                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>عمل الموظف يتحدد بدوره الوظيفي (مسجّل، مرشد أكاديمي، مالية...). يُسند على مستوى الجامعة ويمكن تعديله أو إضافة غيره لاحقًا من «إدارة الأدوار».</Typography>
                             </FormControl>
                         )}
                     </Stack>
@@ -738,11 +737,11 @@ export default function UsersPage() {
 
                             <FormControl fullWidth>
                                 <InputLabel>
-                                    الدور
+                                    نوع الحساب
                                 </InputLabel>
 
                                 <Select
-                                    label="الدور"
+                                    label="نوع الحساب"
                                     value={
                                         selectedRole
                                     }
@@ -753,7 +752,7 @@ export default function UsersPage() {
                                         )
                                     }
                                 >
-                                    {roles.map(
+                                    {roles.filter((role) => ACCOUNT_TYPES.includes(role.code) && (isSuperAdmin || role.code !== 'SUPER_ADMIN' || role.code === selectedUser.role.code) && (role.code !== 'STUDENT' || Boolean(selectedUser.student))).map(
                                         (role) => (
                                             <MenuItem
                                                 key={role.id}
@@ -773,7 +772,7 @@ export default function UsersPage() {
                             <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
                                 <Typography sx={{ fontWeight: 700, fontSize: 14, mb: 0.5 }}>الأدوار الوظيفية</Typography>
                                 <Typography color="text.secondary" sx={{ fontSize: 12, mb: 1 }}>
-                                    «الدور» أعلاه هو دور الدخول الأساسي للحساب. الأدوار الوظيفية (رئيس قسم، عميد، موظف امتحانات...) تُسند بنطاق وفترة من صفحة الأدوار والصلاحيات، ويمكن أن يجمع المستخدم أكثر من دور.
+                                    «نوع الحساب» أعلاه أساسي (موظف، عضو هيئة تدريسية...). الأدوار الوظيفية (مسجّل، مرشد أكاديمي، رئيس قسم، عميد...) تُسند بنطاق وفترة من صفحة الأدوار والصلاحيات، ويمكن أن يجمع المستخدم أكثر من دور.
                                 </Typography>
                                 {jobRoles.userId === selectedUser.id && jobRoles.items === null && <Typography sx={{ fontSize: 13 }}>جارٍ التحميل...</Typography>}
                                 {jobRoles.userId === selectedUser.id && jobRoles.items?.length === 0 && <Typography color="text.secondary" sx={{ fontSize: 13 }}>لا أدوار وظيفية مُسندة.</Typography>}

@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service.js';
+import { withRoles } from '../access-control/account-types.js';
 
 /**
  * Resolves the full set of program IDs an advisor can act on: those
@@ -77,7 +78,7 @@ export async function findSoleAdvisorForStudent(
   if (candidates.length !== 1) return null;
 
   const advisor = await prisma.user.findFirst({
-    where: { id: candidates[0], status: 'ACTIVE', role: { code: 'ADVISOR' } },
+    where: { id: candidates[0], status: 'ACTIVE', ...withRoles(['ADVISOR']) },
     select: { id: true },
   });
 

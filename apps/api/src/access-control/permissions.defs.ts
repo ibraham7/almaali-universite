@@ -194,7 +194,11 @@ const keysOf = (...prefixes: string[]) => PERMISSIONS.filter((p) => prefixes.som
 // ولا يُستبدل لاحقاً حتى لا نمسح تعديلات المدير. مدير النظام يملك كل الصلاحيات دائماً (محسوب ديناميكياً).
 // ملاحظة: سلوك الصفحات غير المُرحَّلة ما زال يحكمه دور الدخول القديم، فتعديل هذه المجموعات لا يغيّره بعد.
 export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: string; description: string; keys: string[] | 'ALL' }> = [
-  { legacy: 'SYSTEM_ADMIN', code: 'SYSTEM_ADMIN', nameAr: 'مدير النظام', description: 'يملك كل الصلاحيات المسجّلة في النظام، وأي صلاحية جديدة تصله تلقائياً.', keys: 'ALL' },
+  // أنواع الحسابات الأساسية (تُحدَّد للمستخدم من نوع حسابه، ولا تُسند كأدوار وظيفية).
+  { legacy: 'SUPER_ADMIN', code: 'SUPER_ADMIN', nameAr: 'مدير النظام الأعلى', description: 'البنية العامة للمنظومة والإعدادات الحساسة والأمان وإدارة الأدوار والصلاحيات. يملك كل الصلاحيات.', keys: 'ALL' },
+  { legacy: 'SYSTEM_ADMIN', code: 'SYSTEM_ADMIN', nameAr: 'مدير النظام', description: 'تشغيل المنظومة وإدارة المستخدمين والوحدات والبيانات والإعدادات التشغيلية اليومية. يملك كل الصلاحيات عدا تعريف الأدوار وصلاحياتها.', keys: 'ALL' },
+  { legacy: 'SYSTEM_SUPERVISOR', code: 'SYSTEM_SUPERVISOR', nameAr: 'مشرف النظام', description: 'متابعة المنظومة والاطلاع على السجلات والتقارير والصلاحيات دون تعديل. تُضاف مهام أخرى عبر الأدوار الوظيفية.', keys: ['oversight.audit.view', 'oversight.reports.view', 'access.roles.view', 'access.permissions.view', 'access.profile.view', 'access.conflicts.view', 'access.audit.view', 'users.accounts.view'] },
+  { legacy: 'EMPLOYEE', code: 'EMPLOYEE', nameAr: 'موظف', description: 'دخول النظام والصفحة الرئيسية فقط؛ عمله يتحدد بالأدوار الوظيفية المسندة إليه (مسجّل، مالية، شؤون طلاب...).', keys: [] },
   { legacy: 'REGISTRAR', code: 'REGISTRAR', nameAr: 'مسجّل', description: 'متابعة التسجيل والطلاب والهيكل الأكاديمي، واطلاع على الإدارة الأكاديمية.', keys: [
     ...keysOf('registration.periods.view', 'registration.enrollments.view', 'registration.monitor', 'students', 'academic.structure.view', 'academic.courses.view', 'academic.study_plans.view', 'settings.academic.view', 'settings.university.view', 'oversight.reports'), 'results.grades.view', 'calendar.terms.view',
   ] },
@@ -216,7 +220,7 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
 // دور وظيفي غير نظامي جاهز للتعديل: لمديري الوحدات الذين يديرون صلاحيات موظفيهم ضمن نطاقهم.
 export const SEEDED_ROLES = [
   { code: 'UNIT_MANAGER', nameAr: 'مدير وحدة', description: 'يدير صلاحيات الموظفين ضمن نطاق وحدته، ولا يمنح إلا ما يملكه.', keys: ['access.roles.view', 'access.permissions.view', 'access.profile.view', 'access.assignments.manage', 'access.overrides.manage', 'access.delegations.manage'] },
-  { code: 'FACULTY_MEMBER', nameAr: 'عضو هيئة تدريسية', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.sheets.view', 'results.grades.create'] },
+  { code: 'FACULTY_MEMBER', nameAr: 'مدرّس مقررات (إدخال العلامات)', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.sheets.view', 'results.grades.create'] },
   { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['results.reports.view', 'results.sheets.view', 'results.department_approval.approve'] },
   { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
   { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update', 'requests.queue.view', 'requests.exams.approve'] },

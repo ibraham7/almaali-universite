@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { publishLive } from './live-notifications.js';
+import { withRoles } from '../access-control/account-types.js';
 
 // إشعارات داخل النظام لكل الأدوار. تُكتب الصفوف ثم يُبث الإشعار لحظيًا (pg_notify) في نفس المعاملة،
 // فلا يصل إشعار عن إجراء لم يكتمل. `tx` هو عميل Prisma أو عميل المعاملة.
@@ -26,7 +27,7 @@ export async function notifyUsers(tx: any, userIds: (string | null | undefined)[
 
 // المستخدمون النشطون بأدوار معيّنة (مثلًا: المسجّل ومدير النظام لتذاكر الدعم).
 export async function activeUsersWithRoles(tx: any, roles: string[], exceptUserId?: string | null): Promise<string[]> {
-  const users = await tx.user.findMany({ where: { status: 'ACTIVE', role: { code: { in: roles } } }, select: { id: true } });
+  const users = await tx.user.findMany({ where: { status: 'ACTIVE', ...withRoles(roles) }, select: { id: true } });
   return users.map((u: { id: string }) => u.id).filter((id: string) => id !== exceptUserId);
 }
 

@@ -17,6 +17,7 @@ import { admissionYearOf } from './student-admission.js';
 import { advisorStudentWhere } from '../affairs/advisor-scope.js';
 import { STUDENT_STATUS_LABEL, parseStudentStatus, transitionRule, type StudentStatus } from './student-status.js';
 import { digitVariants, isDigitsOnly, isPersonName, isPlaceName, isSyrianMobile, isSyrianNationalId, normalizeDigits, normalizeGender, normalizeText } from './student-data-validation.js';
+import { withRoles, userHasRole } from '../access-control/account-types.js';
 
 interface FindStudentsOptions {
   search?: string;
@@ -36,7 +37,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
 
   async findAdvisors() {
     return this.prisma.user.findMany({
-      where: { role: { code: 'ADVISOR' }, status: 'ACTIVE' },
+      where: { ...withRoles(['ADVISOR']), status: 'ACTIVE' },
       select: { id: true, email: true },
       orderBy: { email: 'asc' },
     });
@@ -80,7 +81,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     }
     if (advisorId) {
       const advisor = await this.prisma.user.findUnique({ where: { id: advisorId }, include: { role: true } });
-      if (advisor?.role.code !== 'ADVISOR' || advisor.status !== 'ACTIVE') invalid();
+      if (!advisor || advisor.status !== 'ACTIVE' || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) invalid();
     }
   }
 

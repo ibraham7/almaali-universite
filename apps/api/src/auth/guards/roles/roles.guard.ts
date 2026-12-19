@@ -19,6 +19,7 @@ interface AuthenticatedUser {
     id: string;
     email: string;
     role: string;
+    roles?: string[];
 }
 
 @Injectable()
@@ -67,13 +68,15 @@ export class RolesGuard
             return false;
         }
 
-        if (requiredRoles.includes(user.role)) return true;
+        // كل أدوار المستخدم الفعلية (نوع الحساب + الأدوار الوظيفية المسندة).
+        const mine = user.roles?.length ? user.roles : [user.role];
+        if (requiredRoles.some((r) => mine.includes(r))) return true;
 
         // دور اطلاع فقط: للقراءة (GET) فقط وعلى الدوال التي لا تحدد @Roles خاصاً بها.
         const handlerHasOwnRoles = this.reflector.get<string[]>(ROLES_KEY, context.getHandler());
         if (!handlerHasOwnRoles && request.method === 'GET') {
             const readOnly = this.reflector.get<string[]>(READ_ONLY_ROLES_KEY, context.getClass()) ?? [];
-            return readOnly.includes(user.role);
+            return readOnly.some((r) => mine.includes(r));
         }
 
         return false;

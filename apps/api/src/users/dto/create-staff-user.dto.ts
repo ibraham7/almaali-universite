@@ -1,4 +1,5 @@
 import { IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { STAFF_ACCOUNT_TYPES, type AccountType } from '../../access-control/account-types.js';
 
 export class CreateStaffUserDto {
   @IsString()
@@ -17,6 +18,7 @@ export class CreateStaffUserDto {
   @MaxLength(128)
   password!: string;
 
-  @IsIn(['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'SITE_EDITOR', 'AFFAIRS_STAFF', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT', 'FACULTY_STAFF'])
-  roleCode!: 'ADVISOR' | 'REGISTRAR' | 'SYSTEM_ADMIN' | 'SITE_EDITOR' | 'AFFAIRS_STAFF' | 'ACADEMIC_AFFAIRS' | 'FINANCE_STAFF' | 'HR_STAFF' | 'LIBRARY_STAFF' | 'QUALITY_OFFICE' | 'SECRETARIAT' | 'FACULTY_STAFF';
+  // نوع الحساب الأساسي فقط؛ الدور الوظيفي (مسجّل، مرشد، مالية...) يُسند بعد الإنشاء.
+  @IsIn(STAFF_ACCOUNT_TYPES, { message: 'اختر نوع حساب صحيحاً.' })
+  roleCode!: AccountType;
 }

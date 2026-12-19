@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { UsersService } from '../users/users.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { resolveRoles } from '../access-control/account-types.js';
 import { CompleteStudentSignupDto, StudentSignupDto } from './dto/student-signup.dto.js';
 import { isDigitsOnly, isPersonName, isPlaceName, isSyrianNationalId, normalizeDigits } from '../students/student-data-validation.js';
 
@@ -46,7 +47,7 @@ export class AuthService {
     }
 
     const existingAdmin = await this.prisma.user.findFirst({
-      where: { role: { code: 'SYSTEM_ADMIN' } },
+      where: { role: { code: { in: ['SUPER_ADMIN', 'SYSTEM_ADMIN'] } } },
       select: { id: true },
     });
     if (existingAdmin) {
@@ -54,12 +55,12 @@ export class AuthService {
     }
 
     const role = await this.prisma.role.upsert({
-      where: { code: 'SYSTEM_ADMIN' },
+      where: { code: 'SUPER_ADMIN' },
       update: { isActive: true },
       create: {
-        code: 'SYSTEM_ADMIN',
-        name: 'System Administrator',
-        description: 'Full system administration access',
+        code: 'SUPER_ADMIN',
+        name: 'مدير النظام الأعلى',
+        description: 'البنية العامة للمنظومة والإعدادات الحساسة والصلاحيات',
         isActive: true,
       },
       select: { id: true },
@@ -150,7 +151,7 @@ export class AuthService {
     if (!shortcutEmail && !this.mfaDisabled()) {
       if (user.mfaEnabledAt && (await this.isTrustedDevice(deviceToken, user))) return this.issueSession(user, display);
       if (user.mfaEnabledAt) return { mfa_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa', display) };
-      if (this.mfaEnforcedFor(user.role.code)) return { mfa_setup_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa-setup', display) };
+      if (await this.mfaRequiredFor(user.id, user.role.code)) return { mfa_setup_required: true as const, mfa_token: await this.signMfaToken(user.id, 'mfa-setup', display) };
     }
     return this.issueSession(user, display);
   }
@@ -179,9 +180,15 @@ export class AuthService {
   }
 
   // الأدوار التي تُفرض عليها المصادقة الثنائية (قابلة للتغيير بالمتغير MFA_REQUIRED_ROLES).
-  mfaEnforcedFor(roleCode: string) {
-    const roles = (process.env.MFA_REQUIRED_ROLES || 'SYSTEM_ADMIN,REGISTRAR,SITE_EDITOR,AFFAIRS_STAFF,ACADEMIC_AFFAIRS,FINANCE_STAFF,HR_STAFF,LIBRARY_STAFF,QUALITY_OFFICE,SECRETARIAT,FACULTY_STAFF').split(',').map((r) => r.trim()).filter(Boolean);
-    return roles.includes(roleCode);
+  // تُفرض إن كان نوع الحساب أو أي دور وظيفي مسند ضمن القائمة.
+  async mfaRequiredFor(userId: string, accountType: string) {
+    return this.mfaEnforcedFor((await resolveRoles(this.prisma, userId, accountType)).roles);
+  }
+
+  mfaEnforcedFor(roleCode: string | string[]) {
+    const mine = Array.isArray(roleCode) ? roleCode : [roleCode];
+    const roles = (process.env.MFA_REQUIRED_ROLES || 'SUPER_ADMIN,SYSTEM_ADMIN,SYSTEM_SUPERVISOR,EMPLOYEE,REGISTRAR,SITE_EDITOR,AFFAIRS_STAFF,ACADEMIC_AFFAIRS,FINANCE_STAFF,HR_STAFF,LIBRARY_STAFF,QUALITY_OFFICE,SECRETARIAT,FACULTY_STAFF').split(',').map((r) => r.trim()).filter(Boolean);
+    return mine.some((r) => roles.includes(r));
   }
 
   async signMfaToken(userId: string, purpose: 'mfa' | 'mfa-setup', display: string) {
@@ -197,22 +204,26 @@ export class AuthService {
       // العمود اختياري تاريخيًا (أُصلح بهجرة ensure_last_login_at)؛ لا نمنع الدخول بسببه.
     }
 
+    // الدور الأساسي = نوع الحساب مع الأدوار الوظيفية المسندة (مثلاً موظف بدور مسجّل ⇒ REGISTRAR).
+    const r = await resolveRoles(this.prisma, user.id, user.role.code);
     const payload = {
       sub: user.id,
       email: user.email,
-      role: user.role.code,
+      role: r.role,
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
     // هل تظهر له لوحة وحدة شؤون الطلاب؟ المدير وموظف الشؤون والمسجّل. (المشرف له مساحة مستقلة محصورة بكليته.) للواجهة فقط؛ الخادم يفرض الصلاحيات.
-    const affairsAccess = ['SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'REGISTRAR'].includes(user.role.code);
+    const affairsAccess = ['SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'REGISTRAR'].some((x) => r.roles.includes(x));
 
     return {
       access_token: accessToken,
       user: {
         id: user.id,
         email: display,
-        role: user.role.code,
+        role: r.role,
+        roles: r.roles,
+        accountType: r.accountType,
         affairsAccess,
       },
     };

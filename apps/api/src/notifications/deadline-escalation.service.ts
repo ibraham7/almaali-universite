@@ -5,6 +5,7 @@ import { managerRecipients } from '../affairs/affairs-notifications.js';
 import { advisorsOfCollege } from '../affairs/advisor-scope.js';
 import { publishLive } from './live-notifications.js';
 import { LEVEL_TITLE, ESCALATION_SETTING_KEY, dedupeKeyFor, levelFor, resolveConfig, type EscalationConfig, type EscalationLevel } from './deadline-escalation.js';
+import { withRoles } from '../access-control/account-types.js';
 
 const SWEEP_MS = Number(process.env.DEADLINE_SWEEP_MS) || 10 * 60 * 1000;
 // قفل استشاري واحد لكل النسخ: لو اشتغلت نسختان معًا تنفّذ واحدة فقط.
@@ -91,7 +92,7 @@ export class DeadlineEscalationService implements OnModuleInit, OnModuleDestroy 
   private async recipientsFor(tx: any, level: EscalationLevel, owner: string[], getManagers: () => Promise<string[]>): Promise<string[]> {
     if (level === 'WARN' || level === 'URGENT') return owner.length ? owner : getManagers();
     if (level === 'DUE' || level === 'OVERDUE') return [...owner, ...(await getManagers())];
-    const admins = await tx.user.findMany({ where: { role: { code: 'SYSTEM_ADMIN' }, status: 'ACTIVE' }, select: { id: true } });
+    const admins = await tx.user.findMany({ where: { ...withRoles(['SYSTEM_ADMIN']), status: 'ACTIVE' }, select: { id: true } });
     return [...(await getManagers()), ...admins.map((a: { id: string }) => a.id)];
   }
 
