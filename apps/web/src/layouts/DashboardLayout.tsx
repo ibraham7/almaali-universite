@@ -139,11 +139,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
   advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
@@ -773,6 +773,20 @@ export default function DashboardLayout() {
       sectionHref: (s) => financeHref(s.subs[0]?.id ?? ''), subHref: (_s, subId) => financeHref(subId),
     });
   }
+  // مجموعة «الشؤون المالية» بشكل باقي المجموعات: لوحة التحكم ثم الأقسام (كلها مسكّرة افتراضيًا).
+  function renderFinanceGroup() {
+    const onPath = location.pathname.startsWith('/finance');
+    const dashActive = onPath && !resolveFinancePath(currentTab);
+    return (
+      <>
+        <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate('/finance')} sx={subRowSx(dashActive)}>
+          <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
+          <ListItemText primary="لوحة التحكم المالية" sx={subTextSx(dashActive)} />
+        </ListItemButton>
+        {renderFinanceSections(onPath)}
+      </>
+    );
+  }
   function renderNestedSections(onPath: boolean, cfg: NestedConfig) {
     const { sections, standalone: siteStandalone } = cfg;
     return sections.map((section, index) => {
@@ -934,7 +948,7 @@ export default function DashboardLayout() {
             .filter((item): item is NavigationItem => Boolean(item));
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
-          if (items.length === 1 && ['/site-admin', '/finance'].includes(items[0].path)) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
+          if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? false;
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
@@ -963,7 +977,7 @@ export default function DashboardLayout() {
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{items.map((it) => renderItem(it))}</Box>
+                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => renderItem(it))}</Box>
               </Collapse>
             </Box>
           );
