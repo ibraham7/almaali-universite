@@ -1,8 +1,17 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Box, Button, Card, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
+import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import InventoryRoundedIcon from '@mui/icons-material/InventoryRounded';
+import HandshakeRoundedIcon from '@mui/icons-material/HandshakeRounded';
+import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded';
+import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
+import FinanceDashboardPage from './FinanceDashboardPage';
+import { resolveFinancePath } from './financeSections';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { printReceipt } from './receipt';
@@ -189,41 +198,54 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
   );
 }
 
+// أيقونة دلالية لكل قسم (نفسها في القائمة الجانبية).
+const SECTION_ICON: Record<string, ReactNode> = {
+  students: <SchoolRoundedIcon />, treasury: <ReceiptLongRoundedIcon />, staff: <BadgeRoundedIcon />, assets: <InventoryRoundedIcon />,
+  purchasing: <HandshakeRoundedIcon />, spending: <SavingsRoundedIcon />, reports: <AssessmentRoundedIcon />,
+};
+const NEEDS_SEMESTERS = ['payments', 'plan', 'reports', 'supply'];
+
+// وحدة الشؤون المالية: بلا قسم = لوحة التحكم، وإلا الصفحة المختارة من القائمة الجانبية.
 export default function FinancePage() {
-  const [searchParams] = useSearchParams(); const navigate = useNavigate();
-  const [tab, setTab] = useState(() => { const t = Number(searchParams.get('tab')); return Number.isInteger(t) && t >= 0 && t <= 16 ? t : 0; });
+  const [searchParams] = useSearchParams();
+  const current = resolveFinancePath(searchParams.get('tab'));
+  const subId = current?.sub.id ?? '';
   const [semesters, setSemesters] = useState<FinSemester[]>([]);
   const [err, setErr] = useState('');
+  const needsSemesters = NEEDS_SEMESTERS.includes(subId);
   const reload = useCallback(() => { financeApi.semesters().then(setSemesters).catch((e) => setErr(accessError(e))); }, []);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => { if (needsSemesters) reload(); }, [needsSemesters, reload]);
+  if (!current) return <FinanceDashboardPage />;
+  const { section, sub } = current;
   return (
     <Box>
-      <PageHeader icon={<PaymentsRoundedIcon />} tone="gold">
+      <PageHeader icon={SECTION_ICON[section.id] ?? <PaymentsRoundedIcon />} tone="gold">
         <Box>
-          <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>الدفعات المالية</Typography>
-          <Typography color="text.secondary" sx={{ fontSize: 14 }}>خطة دفعات كل فصل وتسجيل السداد، وهي شرط تثبيت تسجيل الطالب.</Typography>
+          <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>{sub.label}</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: 14 }}>الشؤون المالية › {section.label}</Typography>
         </Box>
-        <Button variant="outlined" onClick={() => navigate('/finance/dashboard')}>لوحة الشؤون المالية</Button>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}><Tab label="سداد الطلاب" /><Tab label="خطة الدفعات" /><Tab label="أسعار الساعات" /><Tab label="حساب طالب" /><Tab label="الإعفاءات والتخفيضات" /><Tab label="الإحصاءات والتقارير" /><Tab label="السندات (قبض/دفع/سلف)" /><Tab label="كشف حساب طرف" /><Tab label="قائمة التوريد" /><Tab label="أوامر الصرف (منح/مكافآت)" /><Tab label="الموازنة والتدفق" /><Tab label="الرواتب والضرائب والسلف" /><Tab label="سجل الموجودات (الأصول)" /><Tab label="الموردون" /><Tab label="العقود والاتفاقيات" /><Tab label="المصروفات" /><Tab label="العهد المالية" /></Tabs>
-      {tab === 0 && <PaymentsTab semesters={semesters} />}
-      {tab === 1 && <PlanTab semesters={semesters} reload={reload} />}
-      {tab === 2 && <PricesTab />}
-      {tab === 3 && <AccountTab />}
-      {tab === 4 && <AdjustmentsTab />}
-      {tab === 5 && <ReportsTab semesters={semesters} />}
-      {tab === 6 && <VouchersTab />}
-      {tab === 7 && <PartyStatementTab />}
-      {tab === 8 && <SupplyTab semesters={semesters} />}
-      {tab === 9 && <OrdersTab />}
-      {tab === 10 && <BudgetTab />}
-      {tab === 11 && <PayrollTab />}
-      {tab === 12 && <AssetsTab />}
-      {tab === 13 && <SuppliersTab />}
-      {tab === 14 && <ContractsTab />}
-      {tab === 15 && <ExpensesTab />}
-      {tab === 16 && <CustodyTab />}
+      {/* key: كل صفحة تبدأ بحالة نظيفة (فلاتر، نماذج مفتوحة) */}
+      <Box key={sub.id}>
+        {sub.id === 'payments' && <PaymentsTab semesters={semesters} />}
+        {sub.id === 'plan' && <PlanTab semesters={semesters} reload={reload} />}
+        {sub.id === 'prices' && <PricesTab />}
+        {sub.id === 'account' && <AccountTab />}
+        {sub.id === 'adjustments' && <AdjustmentsTab />}
+        {sub.id === 'reports' && <ReportsTab semesters={semesters} />}
+        {sub.id === 'vouchers' && <VouchersTab />}
+        {sub.id === 'statement' && <PartyStatementTab />}
+        {sub.id === 'supply' && <SupplyTab semesters={semesters} />}
+        {sub.id === 'orders' && <OrdersTab />}
+        {sub.id === 'budget' && <BudgetTab />}
+        {sub.id === 'payroll' && <PayrollTab />}
+        {sub.id === 'assets' && <AssetsTab />}
+        {sub.id === 'suppliers' && <SuppliersTab />}
+        {sub.id === 'contracts' && <ContractsTab />}
+        {sub.id === 'expenses' && <ExpensesTab />}
+        {sub.id === 'custody' && <CustodyTab />}
+      </Box>
     </Box>
   );
 }
