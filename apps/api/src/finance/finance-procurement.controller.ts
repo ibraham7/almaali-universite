@@ -11,13 +11,14 @@ import { FinanceContractService, type ContractBody } from './finance-contract.se
 import { FinanceAttachmentService } from './finance-attachment.service.js';
 import { FinanceCustodyService } from './finance-custody.service.js';
 import { FinanceExpenseService, type ExpenseBody } from './finance-expense.service.js';
+import { FinanceStaffGuard } from './finance-staff.guard.js';
 
 interface AuthRequest { user: { id: string; role: string } }
 const UPLOAD = { limits: { fileSize: 8 * 1024 * 1024 + 1, files: 1 } };
 
 // الموردون وأوامر الشراء والفواتير والعقود والمرفقات.
 @Controller('finance')
-@UseGuards(JwtGuard, RolesGuard, PermissionGuard)
+@UseGuards(JwtGuard, RolesGuard, FinanceStaffGuard, PermissionGuard)
 export class FinanceProcurementController {
   constructor(private readonly suppliers: FinanceSupplierService, private readonly contracts: FinanceContractService, private readonly files: FinanceAttachmentService, private readonly expenses: FinanceExpenseService, private readonly custody: FinanceCustodyService, private readonly access: AccessControlService) {}
 

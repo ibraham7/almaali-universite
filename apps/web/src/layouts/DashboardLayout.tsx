@@ -97,6 +97,7 @@ import { getAffairsMe } from '../api/affairs';
 import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
 import { financeHref, financeSectionsFor, resolveFinancePath } from '../pages/finance/financeSections';
+import { canOpenDashboard, useFinanceAccess } from '../pages/finance/useFinanceAccess';
 
 import {
   useAuth,
@@ -231,7 +232,8 @@ const navigationItems: NavigationItem[] = [
     label: 'الشؤون المالية',
     path: '/finance',
     icon: <PaymentsRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'FINANCE_STAFF'],
+    // يظهر لمن يملك شيئاً من الشؤون المالية فعلاً (انظر financeAccess أدناه).
+    roles: ['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF', 'FINANCE_STAFF'],
   },
 
   {
@@ -680,14 +682,16 @@ export default function DashboardLayout() {
     return () => { alive = false; };
   }, []);
 
+  // الشؤون المالية: موظف المالية بصلاحياته، وغيره بالمنح أو التفويض الصريح، ومدير النظام للمؤشرات العامة.
+  const financeAccess = useFinanceAccess(userRole !== 'STUDENT');
   const visibleItems =
     useMemo(
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)),
+            item.roles.some((r) => userRoles.includes(r)) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size)),
         ),
-      [userRole, userRoles, staffOnly, user, myPerms],
+      [userRole, userRoles, staffOnly, user, myPerms, financeAccess],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
@@ -718,7 +722,7 @@ export default function DashboardLayout() {
     getAffairsMe().then((me) => { setCanManageAffairs(me.canManage); setIsAffairsMember(me.isStaff || userRole === 'SYSTEM_ADMIN'); }).catch(() => undefined);
   }, [user, userRole]);
   // أقسام الشؤون المالية التي يملك المستخدم صلاحية عرضها (مدير النظام: الكل).
-  const financeSections = useMemo(() => financeSectionsFor(userRole === 'SYSTEM_ADMIN' ? null : myPerms), [userRole, myPerms]);
+  const financeSections = useMemo(() => financeSectionsFor(financeAccess?.keys ?? new Set()), [financeAccess]);
   // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع والشؤون المالية
   const subSectionsOf = (path: string): ReadonlyArray<{ id: string; label: string }> | null => {
     if (path === '/affairs') return affairsSectionsFor(canManageAffairs, userRole, isAffairsMember);
@@ -779,11 +783,13 @@ export default function DashboardLayout() {
     const dashActive = onPath && !resolveFinancePath(currentTab);
     return (
       <>
-        <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate('/finance')} sx={subRowSx(dashActive)}>
-          <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
-          <ListItemText primary="لوحة التحكم المالية" sx={subTextSx(dashActive)} />
-          <Box sx={{ width: 18, flexShrink: 0 }} />
-        </ListItemButton>
+        {canOpenDashboard(financeAccess) && (
+          <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate('/finance')} sx={subRowSx(dashActive)}>
+            <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
+            <ListItemText primary="لوحة التحكم المالية" sx={subTextSx(dashActive)} />
+            <Box sx={{ width: 18, flexShrink: 0 }} />
+          </ListItemButton>
+        )}
         {renderFinanceSections(onPath)}
       </>
     );

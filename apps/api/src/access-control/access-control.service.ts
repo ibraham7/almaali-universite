@@ -6,6 +6,8 @@ import { isAccountType, isAdminAccount } from './account-types.js';
 
 export interface Actor { id: string; role: string; roles?: string[]; accountType?: string }
 // مدير النظام أو مدير النظام الأعلى: يملكان كل الصلاحيات.
+// صلاحيات الشؤون المالية لا تأتي من صلاحيات مدير النظام الشاملة، فيجوز منحها أو تفويضها له صراحةً.
+const financeOnly = (keys: string[]) => keys.length > 0 && keys.every((k) => k.startsWith('finance.'));
 const isAdmin = (actor: Actor) => isAdminAccount(actor.role) || isAdminAccount(actor.accountType);
 // مدير النظام الأعلى وحده: تعريف الأدوار وصلاحياتها وإدارة حسابات المدير الأعلى.
 export const isSuperAdmin = (actor: Actor) => actor.accountType === 'SUPER_ADMIN' || actor.role === 'SUPER_ADMIN' || Boolean(actor.roles?.includes('SUPER_ADMIN'));
@@ -201,7 +203,7 @@ export class AccessControlService implements OnModuleInit {
     if (targetUserId === actor.id) throw new ForbiddenException('لا يمكنك تعديل صلاحيات نفسك.');
     const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: { select: { code: true } } } });
     if (!target) throw new NotFoundException('المستخدم غير موجود.');
-    if (isAdminAccount(target.role.code)) throw new ForbiddenException('لا يمكن تعديل صلاحيات مدير النظام.');
+    if (isAdminAccount(target.role.code) && !financeOnly(permissionKeys)) throw new ForbiddenException('لا يمكن تعديل صلاحيات مدير النظام.');
     const grants = await this.grants(actor.id);
     if (!(await this.within(grants.get(manageKey) ?? [], scope))) throw new ForbiddenException('هذا النطاق خارج وحدتك.');
     const defs = new Map((await this.prisma.permission.findMany({ where: { key: { in: permissionKeys } } })).map((p) => [p.key, p]));
@@ -391,7 +393,7 @@ export class AccessControlService implements OnModuleInit {
     ]);
     if (!user) throw new NotFoundException('المستخدم غير موجود.');
     if (!perm || !perm.isActive) throw new NotFoundException('الصلاحية غير موجودة في السجل.');
-    if (isAdminAccount(user.role.code)) throw new BadRequestException('لا يمكن تعديل صلاحيات مدير النظام.');
+    if (isAdminAccount(user.role.code) && !financeOnly([perm.key])) throw new BadRequestException('لا يمكن تعديل صلاحيات مدير النظام.');
     const reason = body.reason?.trim();
     if (!reason || reason.length < 3) throw new BadRequestException('اكتب سبباً لهذا الإجراء (3 أحرف على الأقل).');
     const scope = effect === 'DENY' ? { scopeType: 'UNIVERSITY' as AccessScopeType, scopeId: null } : this.normalizeScope(body.scopeType, body.scopeId);
@@ -444,7 +446,6 @@ export class AccessControlService implements OnModuleInit {
       this.prisma.user.findUnique({ where: { id: fromUserId }, select: { id: true } }),
     ]);
     if (!to || !from) throw new NotFoundException('المستخدم غير موجود.');
-    if (isAdminAccount(to.role.code)) throw new BadRequestException('لا حاجة لتفويض مدير النظام.');
     const scope = this.normalizeScope(body.scopeType, body.scopeId);
     await this.assertScopeExists(scope);
     let permissionId: string | null = null; let jobRoleId: string | null = null; let keys: string[] = []; let what = '';
@@ -458,6 +459,7 @@ export class AccessControlService implements OnModuleInit {
       if (role.legacyRole && isAccountType(role.legacyRole)) throw new BadRequestException('لا يُفوَّض نوع حساب؛ اختر دوراً وظيفياً.');
       jobRoleId = role.id; keys = role.permissions.map((rp) => rp.permission.key); what = role.code;
     }
+    if (isAdminAccount(to.role.code) && !financeOnly(keys) && what !== 'FINANCE_STAFF') throw new BadRequestException('لا حاجة لتفويض مدير النظام (عدا صلاحيات الشؤون المالية).');
     if (!isAdmin(actor)) {
       if (fromUserId !== actor.id) throw new ForbiddenException('لا يمكنك التفويض نيابة عن غيرك.');
       await this.assertDelegable(actor, 'access.delegations.manage', to.id, scope, keys);

@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Box, Button, Card, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
@@ -12,6 +12,7 @@ import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded';
 import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import FinanceDashboardPage from './FinanceDashboardPage';
 import { resolveFinancePath } from './financeSections';
+import { canOpenDashboard, useFinanceAccess } from './useFinanceAccess';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { printReceipt } from './receipt';
@@ -214,8 +215,15 @@ export default function FinancePage() {
   const [err, setErr] = useState('');
   const needsSemesters = NEEDS_SEMESTERS.includes(subId);
   const reload = useCallback(() => { financeApi.semesters().then(setSemesters).catch((e) => setErr(accessError(e))); }, []);
-  useEffect(() => { if (needsSemesters) reload(); }, [needsSemesters, reload]);
-  if (!current) return <FinanceDashboardPage />;
+  const access = useFinanceAccess();
+  const allowed = Boolean(access && current && current.sub.perms.some((k) => access.keys.has(k)));
+  useEffect(() => { if (needsSemesters && allowed) reload(); }, [needsSemesters, allowed, reload]);
+  if (!access) return <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box>;
+  if (!current) {
+    if (canOpenDashboard(access)) return <FinanceDashboardPage access={access} />;
+    return <Alert severity="info">لا تملك صلاحية على الشؤون المالية. تُمنح من إدارة الأدوار والصلاحيات أو بتفويض.</Alert>;
+  }
+  if (!allowed) return <Alert severity="info">لا تملك صلاحية على هذه الصفحة المالية. تُمنح من إدارة الأدوار والصلاحيات أو بتفويض.</Alert>;
   const { section, sub } = current;
   return (
     <Box>
