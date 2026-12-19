@@ -40,7 +40,6 @@ const StudentRegistrationPage = lazy(() => import('./pages/student/StudentRegist
 const WeeklyTimetablePage = lazy(() => import('./pages/timetable/WeeklyTimetablePage'));
 const SchedulingPage = lazy(() => import('./pages/scheduling/SchedulingPage'));
 const FinancePage = lazy(() => import('./pages/finance/FinancePage'));
-const FinanceDashboardPage = lazy(() => import('./pages/finance/FinanceDashboardPage'));
 const StudentFormsPage = lazy(() => import('./pages/requests/StudentRequestsPage'));
 const RequestsQueuePage = lazy(() => import('./pages/requests/RequestsQueuePage'));
 const MyHrRequestsPage = lazy(() => import('./pages/hr/MyHrRequestsPage'));
@@ -93,6 +92,7 @@ function DashboardHome() {
   const { user } = useAuth();
   if (user?.role === 'SITE_EDITOR') return <Navigate to="/site-admin" replace />;
   if (isAffairsOnly(user)) return <Navigate to="/affairs" replace />;
+  if (user?.role === 'FINANCE_STAFF') return <Navigate to="/finance" replace />;
   return <DashboardPage />;
 }
 
@@ -168,10 +168,14 @@ function App() {
             <Route path="/scheduling" element={<SchedulingPage />} />
           </Route>
         </Route>
-        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'FINANCE_STAFF']} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/finance" element={<FinancePage />} />
-            <Route path="/finance/dashboard" element={<FinanceDashboardPage />} />
+            <Route path="/finance/dashboard" element={<Navigate to="/finance" replace />} />
+          </Route>
+        </Route>
+        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
+          <Route element={<DashboardLayout />}>
             <Route path="/student-requests" element={<RequestsQueuePage />} />
           </Route>
         </Route>

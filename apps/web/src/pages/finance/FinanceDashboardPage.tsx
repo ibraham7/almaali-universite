@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Chip, CircularProgress, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { financeHref } from './financeSections';
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
@@ -21,12 +22,12 @@ const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي�
 const monthName = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1] ?? m;
 const PIE = [TONES.blue.main, TONES.green.main, TONES.gold.main, TONES.navy.main, TONES.red.main, '#7B8FA3'];
 const SHORTCUTS = [
-  { label: 'إيصال قبض / أمر صرف', tab: 6, icon: <ReceiptLongRoundedIcon />, tone: 'green' as const },
-  { label: 'أوامر الصرف', tab: 9, icon: <PaymentsRoundedIcon />, tone: 'gold' as const },
-  { label: 'حسابات الطلاب', tab: 3, icon: <PeopleAltRoundedIcon />, tone: 'blue' as const },
-  { label: 'الموازنات', tab: 10, icon: <SavingsRoundedIcon />, tone: 'navy' as const },
-  { label: 'الأصول', tab: 12, icon: <InventoryRoundedIcon />, tone: 'gold' as const },
-  { label: 'التقارير', tab: 5, icon: <AssessmentRoundedIcon />, tone: 'blue' as const },
+  { label: 'إيصال قبض / أمر صرف', tab: 'vouchers', icon: <ReceiptLongRoundedIcon />, tone: 'green' as const },
+  { label: 'أوامر الصرف', tab: 'orders', icon: <PaymentsRoundedIcon />, tone: 'gold' as const },
+  { label: 'حسابات الطلاب', tab: 'account', icon: <PeopleAltRoundedIcon />, tone: 'blue' as const },
+  { label: 'الموازنات', tab: 'budget', icon: <SavingsRoundedIcon />, tone: 'navy' as const },
+  { label: 'الأصول', tab: 'assets', icon: <InventoryRoundedIcon />, tone: 'gold' as const },
+  { label: 'التقارير', tab: 'reports', icon: <AssessmentRoundedIcon />, tone: 'blue' as const },
 ];
 
 function Bars({ months }: { months: FinanceDashboard['months'] }) {
@@ -84,7 +85,7 @@ export default function FinanceDashboardPage() {
   const [d, setD] = useState<FinanceDashboard | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => { financeDashboardApi.overview().then(setD).catch((e) => setErr(accessError(e))); }, []);
-  const go = (tab: number) => navigate(`/finance?tab=${tab}`);
+  const go = (tab: number | string) => navigate(financeHref(tab));
 
   return (
     <Box>
@@ -93,17 +94,16 @@ export default function FinanceDashboardPage() {
           <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>لوحة الشؤون المالية</Typography>
           <Typography color="text.secondary" sx={{ fontSize: 14 }}>نظرة سريعة على الصندوق والمقبوضات والمدفوعات والطلبات التي تنتظر إجراءً.</Typography>
         </Box>
-        <Button variant="outlined" onClick={() => navigate('/finance')}>الدفعات المالية</Button>
       </PageHeader>
       {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
       {!d && !err && <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box>}
       {d && (
         <>
           <StatRow>
-            <StatTile label="المستحقات على الطلاب" value={fmt(d.kpis.due)} icon={<AccountBalanceWalletRoundedIcon />} tone="gold" hint="المتبقي بعد الدفعات والتسويات" onClick={() => go(3)} />
-            <StatTile label="إجمالي المقبوضات" value={fmt(d.kpis.totalIn)} icon={<TrendingUpRoundedIcon />} tone="green" hint="دفعات الطلاب + إيصالات القبض" onClick={() => go(5)} />
-            <StatTile label="إجمالي المدفوعات" value={fmt(d.kpis.totalOut)} icon={<TrendingDownRoundedIcon />} tone="red" hint="سندات الصرف والسلف" onClick={() => go(6)} />
-            <StatTile label="طلبات بانتظار الإجراء" value={String(d.kpis.pending)} icon={<PendingActionsRoundedIcon />} tone="blue" hint="أوامر صرف ومصروفات" onClick={() => go(9)} />
+            <StatTile label="المستحقات على الطلاب" value={fmt(d.kpis.due)} icon={<AccountBalanceWalletRoundedIcon />} tone="gold" hint="المتبقي بعد الدفعات والتسويات" onClick={() => go('account')} />
+            <StatTile label="إجمالي المقبوضات" value={fmt(d.kpis.totalIn)} icon={<TrendingUpRoundedIcon />} tone="green" hint="دفعات الطلاب + إيصالات القبض" onClick={() => go('reports')} />
+            <StatTile label="إجمالي المدفوعات" value={fmt(d.kpis.totalOut)} icon={<TrendingDownRoundedIcon />} tone="red" hint="سندات الصرف والسلف" onClick={() => go('vouchers')} />
+            <StatTile label="طلبات بانتظار الإجراء" value={String(d.kpis.pending)} icon={<PendingActionsRoundedIcon />} tone="blue" hint="أوامر صرف ومصروفات" onClick={() => go('orders')} />
           </StatRow>
 
           <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: '1fr', lg: '1fr 2fr' }, mb: 2 }}>

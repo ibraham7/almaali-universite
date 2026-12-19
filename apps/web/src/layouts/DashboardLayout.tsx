@@ -81,6 +81,9 @@ import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import InventoryRoundedIcon from '@mui/icons-material/InventoryRounded';
+import HandshakeRoundedIcon from '@mui/icons-material/HandshakeRounded';
+import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded';
 import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
@@ -93,6 +96,7 @@ import NotificationsBell from '../components/NotificationsBell';
 import { getAffairsMe } from '../api/affairs';
 import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
+import { financeHref, financeSectionsFor, resolveFinancePath } from '../pages/finance/financeSections';
 
 import {
   useAuth,
@@ -122,7 +126,8 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/finance', '/student-requests', '/my-hr-requests', '/hr-requests'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests'] },
+  { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -223,10 +228,10 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الدفعات المالية',
+    label: 'الشؤون المالية',
     path: '/finance',
     icon: <PaymentsRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'FINANCE_STAFF'],
   },
 
   {
@@ -712,10 +717,13 @@ export default function DashboardLayout() {
     if (!canSeeAffairs(user)) return;
     getAffairsMe().then((me) => { setCanManageAffairs(me.canManage); setIsAffairsMember(me.isStaff || userRole === 'SYSTEM_ADMIN'); }).catch(() => undefined);
   }, [user, userRole]);
-  // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع
+  // أقسام الشؤون المالية التي يملك المستخدم صلاحية عرضها (مدير النظام: الكل).
+  const financeSections = useMemo(() => financeSectionsFor(userRole === 'SYSTEM_ADMIN' ? null : myPerms), [userRole, myPerms]);
+  // بنود القائمة التي تتفرع لأقسام (بدل الشريط الأفقي العلوي بصفحاتها): شؤون الطلاب ولوحة الموقع والشؤون المالية
   const subSectionsOf = (path: string): ReadonlyArray<{ id: string; label: string }> | null => {
     if (path === '/affairs') return affairsSectionsFor(canManageAffairs, userRole, isAffairsMember);
     if (path === '/site-admin') return SITE_ADMIN_SECTIONS;
+    if (path === '/finance') return financeSections.length ? financeSections : null;
     return null;
   };
   const currentTab = new URLSearchParams(location.search).get('tab');
@@ -732,28 +740,63 @@ export default function DashboardLayout() {
   };
   // لوحة الموقع: أقسام رئيسية (أول ثلاثة تحت عنوان «إدارة المحتوى») يتفرع كل منها لأقسام فرعية تظهر للقسم الحالي.
   const SITE_ACCENTS = ['#5B9BF0', '#3FBF9B', '#E0B25A', '#F29B6B', '#A78BFA', '#7DD3FC'];
+  type NestedSection = { id: string; label: string; group?: string; subs: ReadonlyArray<{ id: string; label: string }> };
+  interface NestedConfig {
+    key: string;
+    sections: ReadonlyArray<NestedSection>;
+    icons: Record<string, ReactNode>;
+    current: { sectionId: string; subId: string } | null;
+    standalone: boolean;
+    groupLabel?: string;
+    sectionHref: (section: NestedSection) => string;
+    subHref: (section: NestedSection, subId: string) => string;
+  }
   function renderSiteAdminSections(onPath: boolean) {
     const params = new URLSearchParams(location.search);
-    const { section: currentSite, sub: currentSub } = resolveSiteAdminPath(params.get('tab'), params.get('sub'));
-    return SITE_ADMIN_SECTIONS.map((section, index) => {
-      const active = onPath && currentSite.id === section.id;
-      const expanded = siteToggles[section.id] ?? false;
-      const firstOfGroup = Boolean(section.group) && SITE_ADMIN_SECTIONS[index - 1]?.group !== section.group;
+    const { section, sub } = resolveSiteAdminPath(params.get('tab'), params.get('sub'));
+    return renderNestedSections(onPath, {
+      key: 'site', sections: SITE_ADMIN_SECTIONS, icons: siteSectionIcon, current: { sectionId: section.id, subId: sub.id }, standalone: siteStandalone, groupLabel: SITE_ADMIN_GROUP_LABEL,
+      sectionHref: (s) => `/site-admin?tab=${s.id}`, subHref: (s, subId) => `/site-admin?tab=${s.id}&sub=${subId}`,
+    });
+  }
+  // الشؤون المالية: نفس شكل لوحة الموقع؛ القسم ذو الصفحة الواحدة يفتحها مباشرة.
+  const financeSectionIcon: Record<string, ReactNode> = {
+    students: <SchoolRoundedIcon />, treasury: <ReceiptLongRoundedIcon />, staff: <BadgeRoundedIcon />, assets: <InventoryRoundedIcon />,
+    purchasing: <HandshakeRoundedIcon />, spending: <SavingsRoundedIcon />, reports: <AssessmentRoundedIcon />,
+  };
+  // موظف المالية (لا يرى غير الرئيسية والمالية وحسابه): أقسامها كبطاقات ملوّنة مثل محرر الموقع.
+  const financeStandalone = !visibleItems.some((item) => !['/dashboard', '/finance', ...COMMON_BOTTOM].includes(item.path));
+  function renderFinanceSections(onPath: boolean) {
+    const found = resolveFinancePath(currentTab);
+    return renderNestedSections(onPath, {
+      key: 'finance', sections: financeSections, icons: financeSectionIcon, current: found ? { sectionId: found.section.id, subId: found.sub.id } : null, standalone: financeStandalone,
+      sectionHref: (s) => financeHref(s.subs[0]?.id ?? ''), subHref: (_s, subId) => financeHref(subId),
+    });
+  }
+  function renderNestedSections(onPath: boolean, cfg: NestedConfig) {
+    const { sections, standalone: siteStandalone } = cfg;
+    return sections.map((section, index) => {
+      const active = onPath && cfg.current?.sectionId === section.id;
+      const toggleKey = `${cfg.key}:${section.id}`;
+      const expanded = siteToggles[toggleKey] ?? false;
+      const firstOfGroup = Boolean(section.group) && sections[index - 1]?.group !== section.group;
       const accent = SITE_ACCENTS[index % SITE_ACCENTS.length];
+      const single = section.subs.length === 1;
       const toggle = () => {
-        setSiteToggles((current) => ({ ...current, [section.id]: !expanded }));
-        if (!expanded && !active) handleNavigate(`/site-admin?tab=${section.id}`);
+        if (single) { handleNavigate(cfg.subHref(section, section.subs[0].id)); return; }
+        setSiteToggles((current) => ({ ...current, [toggleKey]: !expanded }));
+        if (!expanded && !active) handleNavigate(cfg.sectionHref(section));
       };
       const subsList = (
         <List disablePadding aria-label={section.label} sx={siteStandalone ? { px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` } : { mb: 0.6 }}>
           {section.subs.map((sub) => {
-            const subActive = active && currentSub.id === sub.id;
+            const subActive = active && cfg.current?.subId === sub.id;
             return (
               <ListItemButton
                 key={sub.id}
                 selected={subActive}
                 aria-current={subActive ? 'page' : undefined}
-                onClick={() => handleNavigate(`/site-admin?tab=${section.id}&sub=${sub.id}`)}
+                onClick={() => handleNavigate(cfg.subHref(section, sub.id))}
                 sx={{ ...subRowSx(subActive), minHeight: 34 }}
               >
                 <ListItemIcon sx={navIconSx(19, subIconColor(subActive))}><SubDot active={subActive} /></ListItemIcon>
@@ -765,32 +808,34 @@ export default function DashboardLayout() {
       );
       return (
         <Box key={section.id}>
-          {firstOfGroup && <Typography sx={{ px: NAV_ROW_PX, pt: 1, pb: 0.25, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{SITE_ADMIN_GROUP_LABEL}</Typography>}
+          {firstOfGroup && cfg.groupLabel && <Typography sx={{ px: NAV_ROW_PX, pt: 1, pb: 0.25, fontSize: 11, fontWeight: 800, letterSpacing: 0.3, color: universityColors.gold }}>{cfg.groupLabel}</Typography>}
           {siteStandalone ? (
             <Box sx={{ mt: 1.25, borderRadius: '16px', overflow: 'hidden', border: `1px solid ${alpha(accent, expanded || active ? 0.45 : 0.22)}`, borderInlineStart: `4px solid ${accent}`, bgcolor: expanded || active ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)' }}>
               <ListItemButton
-                aria-expanded={expanded}
+                aria-expanded={single ? undefined : expanded}
+                aria-current={single && active ? 'page' : undefined}
                 onClick={toggle}
                 sx={{ minHeight: 48, px: NAV_ROW_PX, borderRadius: 0, bgcolor: expanded ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
               >
-                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{siteSectionIcon[section.id]}</Box>
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{cfg.icons[section.id]}</Box>
                 <ListItemText primary={section.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, color: active ? accent : '#FFFFFF' } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                {!single && <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
-              <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>
+              {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
             </Box>
           ) : (
             <>
               <ListItemButton
-                aria-expanded={expanded}
+                aria-expanded={single ? undefined : expanded}
+                aria-current={single && active ? 'page' : undefined}
                 onClick={toggle}
                 sx={{ ...subRowSx(false), color: active ? parentActiveColor : 'rgba(255,255,255,0.74)' }}
               >
-                <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{siteSectionIcon[section.id]}</ListItemIcon>
+                <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{cfg.icons[section.id]}</ListItemIcon>
                 <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, lineHeight: 1.5 } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                {!single && <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
-              <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>
+              {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
             </>
           )}
         </Box>
@@ -889,7 +934,7 @@ export default function DashboardLayout() {
             .filter((item): item is NavigationItem => Boolean(item));
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
-          if (items.length === 1 && items[0].path === '/site-admin') return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
+          if (items.length === 1 && ['/site-admin', '/finance'].includes(items[0].path)) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           const open = groupToggles[group.key] ?? false;
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
@@ -1041,12 +1086,14 @@ export default function DashboardLayout() {
                   '/dashboard'
                   : item.path === '/affairs'
                     ? location.pathname.startsWith('/affairs') && (!currentTab || currentTab === 'home')
+                    : item.path === '/finance'
+                      ? location.pathname.startsWith('/finance') && !resolveFinancePath(currentTab)
                     : location.pathname.startsWith(
                       item.path,
                     );
 
               // صفحة لها أقسام فرعية (عدا «شؤون الطلاب» برئيسيتها): القسم الفرعي هو النشط، والصفحة الأم ذهبية بلا تعبئة.
-              const parentOfActive = selected && item.path !== '/affairs' && Boolean(subSectionsOf(item.path));
+              const parentOfActive = (selected && !['/affairs', '/finance'].includes(item.path) && Boolean(subSectionsOf(item.path))) || (item.path === '/finance' && !selected && location.pathname.startsWith('/finance'));
               const filled = selected && !parentOfActive;
               const button = (
                 <ListItemButton
@@ -1086,7 +1133,7 @@ export default function DashboardLayout() {
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
                     <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mb: 0.8 }}>
-                      {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : subSections.map((section) => {
+                      {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : item.path === '/finance' ? renderFinanceSections(onPath) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
                           <ListItemButton
