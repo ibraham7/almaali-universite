@@ -66,7 +66,7 @@ export function checkHard(p: Problem, placements: Placement[]): Violation[] {
     if (rooms.length > 1 && !x.ev.allowSplitRooms) v.push({ kind: 'CAPACITY', eventIds: [x.ev.id], message: `«${x.ev.title}» لا يسمح بتوزيعه على أكثر من قاعة.` });
     if (x.ev.roomType && rooms.some((r) => r.type !== x.ev!.roomType)) v.push({ kind: 'ROOM_TYPE', eventIds: [x.ev.id], message: `«${x.ev.title}» يحتاج قاعة من نوع ${x.ev.roomType}.` });
     if (x.ev.features?.length && rooms.some((r) => !x.ev!.features!.every((f) => r.features?.includes(f)))) v.push({ kind: 'FEATURES', eventIds: [x.ev.id], message: `قاعة «${x.ev.title}» تفتقد تجهيزات مطلوبة.` });
-    if (x.span.some((s) => s.offHours)) v.push({ kind: 'WORKDAY', eventIds: [x.ev.id], message: `«${x.ev.title}» خارج أيام/ساعات الدوام المعتمدة.` });
+    if (x.span.some((s) => s.offHours)) v.push({ kind: 'WORKDAY', eventIds: [x.ev.id], message: `«${x.ev.title}» خارج أيام/ساعات الدوام المعتمدة في الإعدادات.` });
     for (const t of x.ev.teachers ?? []) if (x.span.some((s) => p.rules?.unavailable?.[t]?.includes(s.id))) v.push({ kind: 'UNAVAILABLE', eventIds: [x.ev.id], message: `المحاضر ${t} غير متاح وقت «${x.ev.title}».` });
   }
   for (let i = 0; i < placed.length; i += 1) for (let j = i + 1; j < placed.length; j += 1) {
@@ -82,7 +82,8 @@ export function checkHard(p: Problem, placements: Placement[]): Violation[] {
     if (sa.length) v.push({ kind: 'AUDIENCE', eventIds: [a.ev.id, b.ev.id], shared: sa, message: `تعارض طلاب (${audText(sa)}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
     const st = common(a.ev.teachers ?? [], b.ev.teachers ?? []);
     if (st.length) v.push({ kind: 'TEACHER', eventIds: [a.ev.id, b.ev.id], shared: st, message: `تعارض محاضر (${st.join('، ')}) بين «${a.ev.title}» و«${b.ev.title}»${when}.` });
-    if (inter(a.pl.roomIds, b.pl.roomIds)) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], shared: common(a.pl.roomIds, b.pl.roomIds), message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}»${when} (${a.pl.roomIds.filter((r) => b.pl.roomIds.includes(r)).map((r) => ix.rooms.get(r)?.name ?? r).join('، ')}).` });
+    const sr = common(a.pl.roomIds, b.pl.roomIds).filter((r) => !ix.rooms.get(r)?.shared);
+    if (sr.length) v.push({ kind: 'ROOM', eventIds: [a.ev.id, b.ev.id], shared: sr, message: `تعارض قاعة بين «${a.ev.title}» و«${b.ev.title}»${when} (${sr.map((r) => ix.rooms.get(r)?.name ?? r).join('، ')}).` });
   }
   // حدود يومية وفواصل لنفس الجمهور
   const r = p.rules ?? {};
@@ -137,7 +138,7 @@ function soft(p: Problem, placements: Placement[]) {
     dayLoad.set(day, (dayLoad.get(day) ?? 0) + 1);
     for (const a of aud(ix, ev)) { const m = audDay.get(a) ?? new Map(); m.set(day, [...(m.get(day) ?? []), ...sp]); audDay.set(a, m); }
     for (const t of ev.teachers ?? []) { const m = teacherDay.get(t) ?? new Map(); m.set(day, (m.get(day) ?? 0) + 1); teacherDay.set(t, m); }
-    const cap = pl.roomIds.reduce((a, id) => a + (ix.rooms.get(id)?.capacity ?? 0), 0);
+    const cap = pl.roomIds.reduce((a, id) => a + (ix.rooms.get(id)?.shared ? 0 : ix.rooms.get(id)?.capacity ?? 0), 0);
     roomWaste += Math.max(0, cap - ev.size) / Math.max(1, cap);
   }
   for (const m of audDay.values()) for (const [day, used] of m) gaps += idleSlots(ix.byDay.get(day) ?? [], used);
@@ -224,7 +225,7 @@ function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: stri
     const os = span(ix, pl.slotId, dur(o)); if (!os) continue;
     const shares = !!firstClash(os, sp);
     const sa = inter(myAud, aud(ix, o));
-    if (shares && (sa || inter(ev.teachers ?? [], o.teachers ?? []) || inter(roomIds, pl.roomIds))) return false;
+    if (shares && (sa || inter(ev.teachers ?? [], o.teachers ?? []) || common(roomIds, pl.roomIds).some((id) => !ix.rooms.get(id)?.shared))) return false;
     if (!sa) continue;
     if (os[0].dayKey === day) {
       sameAud.set('n', (sameAud.get('n') ?? 0) + 1);
@@ -238,7 +239,7 @@ function canPlace(p: Problem, ix: Index, st: State, ev: SchedEvent, slotId: stri
 }
 
 function roomChoices(p: Problem, ev: SchedEvent, ix: Index, busy: Set<string>): string[][] {
-  const fit = p.rooms.filter((r) => !busy.has(r.id) && (!ev.roomType || r.type === ev.roomType) && (!ev.features?.length || ev.features.every((f) => r.features?.includes(f))));
+  const fit = p.rooms.filter((r) => !busy.has(r.id) && (!r.shared || (!!ev.roomType && r.type === ev.roomType)) && (!ev.roomType || r.type === ev.roomType) && (!ev.features?.length || ev.features.every((f) => r.features?.includes(f))));
   const single = fit.filter((r) => r.capacity >= ev.size).sort((a, b) => a.capacity - b.capacity).map((r) => [r.id]);
   if (single.length || !ev.allowSplitRooms) return single;
   // توزيع على عدة قاعات: الأكبر أولاً حتى تتسع.
@@ -250,7 +251,7 @@ function roomChoices(p: Problem, ev: SchedEvent, ix: Index, busy: Set<string>): 
 
 function busyRooms(ix: Index, st: State, slots: Slot[]): Set<string> {
   const busy = new Set<string>();
-  for (const pl of st.used.values()) { const ev = ix.events.get(pl.eventId)!; const sp = span(ix, pl.slotId, dur(ev)); if (sp && firstClash(sp, slots)) pl.roomIds.forEach((r) => busy.add(r)); }
+  for (const pl of st.used.values()) { const ev = ix.events.get(pl.eventId)!; const sp = span(ix, pl.slotId, dur(ev)); if (sp && firstClash(sp, slots)) pl.roomIds.forEach((r) => { if (!ix.rooms.get(r)?.shared) busy.add(r); }); }
   return busy;
 }
 
