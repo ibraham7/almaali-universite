@@ -8,9 +8,13 @@ import { accessError } from '../../api/access';
 import { schedulingApi, type ConstraintMode, type Placement, type Problem, type RelaxableKind, type Report, type Rules, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
 import { safeLabel } from '../../api/safeLabel';
 
-const PEN_TEXT: Record<string, string> = { hard: 'تعارضات', unplaced: 'بلا توزيع', gaps: 'فراغات', balance: 'عدم توازن الأيام', roomWaste: 'هدر سعة', teacherLoad: 'تكدّس محاضر', spread: 'تقارب الامتحانات', preference: 'أيام غير مفضلة', relaxed: 'قيود مرنة مكسورة' };
+const PEN_TEXT: Record<string, string> = { hard: 'مخالفات إلزامية', unplaced: 'بلا توزيع', gaps: 'فراغات', balance: 'عدم توازن الأيام', roomWaste: 'هدر سعة', teacherLoad: 'تكدّس محاضر', spread: 'تقارب الامتحانات', preference: 'أيام غير مفضلة', relaxed: 'قيود مرنة مكسورة' };
 const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? safeLabel(k)} −${v}`).join(' · ') || 'لا خصم';
 const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', WORKDAY: 'خارج الدوام', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
+// التعارض الحقيقي = طلاب/محاضر/قاعة في وقتين متداخلين؛ الباقي مخالفات لإعدادات (دوام، سعة، توافر…) تُعرض منفصلة.
+const CLASH = ['AUDIENCE', 'TEACHER', 'ROOM'];
+const clashCount = (r?: { hard: Array<{ kind: string }> } | null) => r?.hard.filter((v) => CLASH.includes(v.kind)).length ?? 0;
+const ruleCount = (r?: { hard: Array<{ kind: string }> } | null) => (r?.hard.length ?? 0) - clashCount(r);
 const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' | 'EXAMS' }> = [
   { kind: 'DAY_LIMIT', label: 'الحد الأقصى باليوم للطالب/الشعبة' },
   { kind: 'GAP', label: 'الفاصل بين محاضرتين متتاليتين', only: 'LECTURES' },
@@ -238,7 +242,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                     <Chip size="small" color={scoreColor(r.report.score)} label={`${r.report.score}/100`} />
                   </Box>
                   <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
-                    تعارضات: {r.report.hard.length} · بلا توزيع: {r.report.unplaced.length}<br />
+                    تعارضات: {clashCount(r.report)}{ruleCount(r.report) ? ` · مخالفات إعدادات: ${ruleCount(r.report)}` : ''} · بلا توزيع: {r.report.unplaced.length}<br />
                     فراغات: {r.report.metrics.gaps} · عدم توازن الأيام: {r.report.metrics.maxDayImbalance} · أقصى حمل محاضر: {r.report.metrics.teacherPeak}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(r.report)}</Typography>
@@ -259,7 +263,8 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
               <Typography sx={{ fontWeight: 800 }}>تحليل الجودة</Typography>
               <Chip color={scoreColor(report.score)} label={`${report.score}/100`} />
-              <Chip variant="outlined" label={`تعارضات ${report.hard.length}`} color={report.hard.length ? 'error' : 'success'} />
+              <Chip variant="outlined" label={`تعارضات ${clashCount(report)}`} color={clashCount(report) ? 'error' : 'success'} />
+              {ruleCount(report) > 0 && <Tooltip title="ليست تعارضاً بين محاضرتين، بل مخالفة لإعداد محفوظ: ساعات/أيام الدوام، سعة قاعة، أوقات عدم توفر محاضر، أو الحد اليومي. راجع الإعدادات إن كان البرنامج صحيحاً."><Chip variant="outlined" color="warning" label={`مخالفات إعدادات ${ruleCount(report)}`} /></Tooltip>}
               <Chip variant="outlined" label={`بلا توزيع ${report.unplaced.length}`} color={report.unplaced.length ? 'error' : 'success'} />
               <Tooltip title="قيود جعلتها «مرنة» وكسرها المحرك عمداً لصالح قيد أهم. ليست تعارضات ولا تمنع النشر."><Chip variant="outlined" label={`قيود مرنة مكسورة ${report.relaxed?.length ?? 0}`} color={report.relaxed?.length ? 'warning' : 'default'} /></Tooltip>
               <Tooltip title="عدد الفترات الفارغة بين محاضرات الشعبة الواحدة في اليوم نفسه (كلما قلّ أفضل)."><Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} /></Tooltip>
@@ -367,7 +372,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
 
       <Dialog open={confirmForce} onClose={() => setConfirmForce(false)}>
         <DialogTitle>يوجد تعارضات أو عناصر غير موزّعة</DialogTitle>
-        <DialogContent><Typography>التعارضات: {report?.hard.length ?? 0} · غير الموزّع: {report?.unplaced.length ?? 0}. يُنصح بمعالجتها أو «إعادة جدولة المتأثر» قبل النشر. هل تنشر رغم ذلك؟</Typography></DialogContent>
+        <DialogContent><Typography>التعارضات: {clashCount(report)} · مخالفات الإعدادات: {ruleCount(report)} · غير الموزّع: {report?.unplaced.length ?? 0}. يُنصح بمعالجتها أو «إعادة جدولة المتأثر» قبل النشر. هل تنشر رغم ذلك؟</Typography></DialogContent>
         <DialogActions><Button onClick={() => setConfirmForce(false)}>رجوع</Button><Button color="warning" onClick={() => void publish(true)}>انشر رغم ذلك</Button></DialogActions>
       </Dialog>
     </Stack>

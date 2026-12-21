@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { teacherKey } from '../timetable/timetable-parse.js';
+import { norm, repairTimeRange, teacherKey } from '../timetable/timetable-parse.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { analyze, checkHard, reschedule, scenarios, solve } from './scheduling.engine.js';
 import type { Placement, Problem, Weights } from './scheduling.types.js';
@@ -17,6 +17,14 @@ const HHMM = /^\d{2}:\d{2}$/;
 const DEFAULT_WORKDAYS: WorkDay[] = DAY_ORDER.map((day) => ({ day, active: day !== 'الجمعة', start: '08:00', end: '18:00' }));
 const inRange = (slot: { dayKey: string; start?: string; end?: string }, r: TimeRange) => (!r.day || r.day === slot.dayKey) && !!slot.start && !!slot.end && slot.start >= r.from && slot.end <= r.to;
 const overlaps = (slot: { dayKey: string; start?: string; end?: string }, r: TimeRange) => (!r.day || r.day === slot.dayKey) && !!slot.start && !!slot.end && slot.start < r.to && slot.end > r.from;
+
+const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };
+// قاعات افتراضية: اجتماع أكثر من محاضرة فيها في الوقت نفسه ليس تعارضاً.
+const VIRTUAL_ROOM_TYPE = 'عن بعد';
+const isVirtualRoom = (name: string) => /اونلاين|اون لاين|عن بعد|online|zoom|teams|تيمز|زوم/.test(norm(name));
+// أسماء محاضرين فارغة أو مؤقتة («غير محدد»، «د.»…) لا تمثل شخصاً، فلا يُبنى عليها تعارض محاضر.
+const PLACEHOLDER_TEACHERS = new Set(['غير محدد', 'لم يحدد', 'غير معروف', 'شاغر', 'لاحقا', 'يحدد لاحقا', 'محاضر', 'مدرس', 'دكتور', 'tba', 'na'].map(norm));
+const realTeacherKeys = (names: string[]) => [...new Set(names.map(teacherKey).filter((k) => /\p{L}/u.test(k) && !PLACEHOLDER_TEACHERS.has(k)))];
 
 interface EntryMeta { groupLabel: string; collegeId: string | null; departmentId: string | null; yearLevel: number; track: string | null; courseName: string; teacherNames: string[]; teacherKeys: string[]; teacherIds: string[]; sourceRow: number | null; roomName?: string | null }
 
@@ -109,49 +117,87 @@ export class SchedulingService {
     const batch = await this.prisma.timetableBatch.findFirst({ where: { isActive: true }, orderBy: { createdAt: 'desc' }, include: { entries: true } });
     if (!batch) throw new BadRequestException('لا يوجد برنامج أسبوعي منشور للاعتماد عليه.');
     const cfg = (await this.getConfig()).workDays;
+    const cfgSaved = !!(await this.prisma.schedulingConfig.findUnique({ where: { id: 'default' }, select: { id: true } }));
     const cfgOf = new Map(cfg.map((w) => [w.day, w]));
     const used = new Set(batch.entries.map((e) => e.day));
     const dayKeys = DAY_ORDER.filter((d) => cfgOf.get(d)?.active || used.has(d));
+    // المحاضرة الواحدة (مشتركة بين عدة شعب/أقسام) تُكتب في الملف مكرّرة في كتلة كل شعبة، وقد يختلف إملاء اسمها أو قائمة محاضريها.
+    // ندمج قيدين في محاضرة واحدة إذا تداخل وقتهما في اليوم نفسه و: (المقرر نفسه + محاضر مشترك أو القاعة نفسها) أو (محاضر مشترك + القاعة نفسها)،
+    // أو المقرر نفسه في البداية نفسها وأحدهما بلا محاضر. غير ذلك محاضرتان مستقلتان ويُفحص تعارضهما.
+    const items = batch.entries.map((e) => ({ e, ...repairTimeRange(e.startTime, e.endTime), tks: realTeacherKeys(e.teacherNames), course: norm(e.courseName), room: e.roomName?.trim() || null }));
+    const parent = items.map((_, k) => k);
+    const find = (k: number): number => (parent[k] === k ? k : (parent[k] = find(parent[k])));
+    const byDay = new Map<string, number[]>();
+    items.forEach((x, k) => byDay.set(x.e.day, [...(byDay.get(x.e.day) ?? []), k]));
+    for (const list of byDay.values()) for (let a = 0; a < list.length; a += 1) for (let b = a + 1; b < list.length; b += 1) {
+      const x = items[list[a]], y = items[list[b]];
+      if (!(x.start < y.end && y.start < x.end)) continue;
+      const sameCourse = x.course === y.course;
+      const sharesTeacher = x.tks.some((t) => y.tks.includes(t));
+      const sameRoom = !!x.room && x.room === y.room && !isVirtualRoom(x.room);
+      if ((sameCourse && (sharesTeacher || sameRoom)) || (sharesTeacher && sameRoom) || (sameCourse && x.start === y.start && (!x.tks.length || !y.tks.length))) parent[find(list[a])] = find(list[b]);
+    }
+    const clusters = new Map<number, typeof items>();
+    items.forEach((x, k) => { const r = find(k); clusters.set(r, [...(clusters.get(r) ?? []), x]); });
     // شبكة الأوقات: اتحاد كل الفترات المستعملة، تُطبَّق على كل يوم دوام (حتى الأيام التي لا محاضرات فيها اليوم).
     const grid: Array<{ start: string; end: string }> = [];
-    for (const e of batch.entries) if (!grid.some((g) => g.start === e.startTime && g.end === e.endTime)) grid.push({ start: e.startTime, end: e.endTime });
-    grid.sort((a, b) => a.start.localeCompare(b.start));
-    const slots = dayKeys.flatMap((day) => { const w = cfgOf.get(day)!; return grid.map((g, order) => ({ id: `${day}|${g.start}-${g.end}`, dayKey: day, order, label: `${g.start}–${g.end}`, start: g.start, end: g.end, offHours: !w.active || g.start < w.start || g.end > w.end })); });
+    for (const x of items) if (!grid.some((g) => g.start === x.start && g.end === x.end)) grid.push({ start: x.start, end: x.end });
+    grid.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+    // ساعات الدوام غير المحفوظة صراحةً تتسع لساعات البرنامج المنشور، كي لا تُعدّ محاضراته الأصلية «خارج الدوام».
+    const firstStart = grid.reduce((m, g) => (g.start < m ? g.start : m), '23:59'), lastEnd = grid.reduce((m, g) => (g.end > m ? g.end : m), '00:00');
+    const hoursOf = (w: WorkDay) => (cfgSaved ? w : { ...w, start: firstStart < w.start ? firstStart : w.start, end: lastEnd > w.end ? lastEnd : w.end });
+    const slots = dayKeys.flatMap((day) => { const w = hoursOf(cfgOf.get(day)!); return grid.map((g, order) => ({ id: `${day}|${g.start}-${g.end}`, dayKey: day, order, label: `${g.start}–${g.end}`, start: g.start, end: g.end, offHours: (cfgSaved && !w.active) || g.start < w.start || g.end > w.end })); });
     const classrooms = await this.prisma.classroom.findMany({ select: { name: true, capacity: true, roomType: true, features: true } });
     const cr = new Map(classrooms.map((c) => [c.name.trim(), c]));
-    const roomNames = [...new Set(batch.entries.map((e) => e.roomName).filter((r): r is string => !!r))];
-    const rooms = roomNames.map((name) => ({ id: name, capacity: cr.get(name)?.capacity ?? DEFAULT_ROOM_CAPACITY, type: cr.get(name)?.roomType ?? undefined, features: cr.get(name)?.features ?? [] }));
-    // المحاضرة الواحدة = المقرر نفسه في اليوم والوقت نفسهما مع المحاضر نفسه (حتى لو وُزّع طلابها على عدة قاعات أو شعب).
-    const grouped = new Map<string, { title: string; audience: Set<string>; teachers: Set<string>; slotId: string; rooms: Set<string>; parts: EntryMeta[] }>();
-    for (const e of batch.entries) {
-      const tks = [...new Set(e.teacherNames.map(teacherKey))].sort().join('+');
-      const key = `${e.courseName}|${e.day}|${e.startTime}|${tks}`;
-      const g = grouped.get(key) ?? { title: e.courseName, audience: new Set<string>(), teachers: new Set<string>(), slotId: `${e.day}|${e.startTime}-${e.endTime}`, rooms: new Set<string>(), parts: [] };
-      g.parts.push({ groupLabel: e.groupLabel, collegeId: e.collegeId, departmentId: e.departmentId, yearLevel: e.yearLevel, track: e.track, courseName: e.courseName, teacherNames: e.teacherNames, teacherKeys: e.teacherNames.map(teacherKey), teacherIds: e.teacherIds, sourceRow: e.sourceRow, roomName: e.roomName });
-      g.audience.add(`${e.groupLabel}|${e.yearLevel}|${e.track ?? ''}`);
-      e.teacherNames.forEach((n) => g.teachers.add(teacherKey(n)));
-      if (e.roomName) g.rooms.add(e.roomName);
-      grouped.set(key, g);
-    }
+    const roomNames = [...new Set(items.map((x) => x.room).filter((r): r is string => !!r))];
+    const rooms: Problem['rooms'] = roomNames.map((name) => (isVirtualRoom(name)
+      ? { id: name, name, capacity: 100000, type: VIRTUAL_ROOM_TYPE, shared: true }
+      : { id: name, name, capacity: cr.get(name)?.capacity ?? DEFAULT_ROOM_CAPACITY, type: cr.get(name)?.roomType ?? undefined, features: cr.get(name)?.features ?? [] }));
+    const roomById = new Map(rooms.map((r) => [r.id, r]));
     // نوع المقرر (جامعة/كلية/قسم) من الخطة الدراسية، بمطابقة الاسم.
     const catRows = await this.prisma.studyPlanCurriculumCourse.findMany({ select: { category: true, course: { select: { nameAr: true } } } });
     const catOf = new Map<string, string>();
     for (const c of catRows) { const n = c.course.nameAr.trim(); if (!catOf.has(n)) catOf.set(n, c.category); }
-    // جمهور على مستوى الكلية (بلا قسم) يغطي كل شعب الكلية في السنة نفسها.
-    const tokenInfo = new Map<string, { collegeId: string | null; departmentId: string | null; yearLevel: number }>();
-    for (const e of batch.entries) tokenInfo.set(`${e.groupLabel}|${e.yearLevel}|${e.track ?? ''}`, { collegeId: e.collegeId, departmentId: e.departmentId, yearLevel: e.yearLevel });
+    // جمهور على مستوى الكلية (بلا قسم) يشمل شعب أقسامها في السنة نفسها (وفي المسار نفسه إن كان له مسار).
+    // لا يشمل شعبة أخرى مربوطة بالكلية أيضاً: كل كتلة في الملف شعبة طلاب مستقلة، ومسارات السنة نفسها (نفس عام/نفس تربوي…) لا تتعارض فيما بينها.
+    const tokenOf = (e: { groupLabel: string; yearLevel: number; track: string | null }) => `${e.groupLabel}|${e.yearLevel}|${e.track ?? ''}`;
+    const tokenInfo = new Map<string, { collegeId: string | null; departmentId: string | null; yearLevel: number; track: string | null }>();
+    for (const e of batch.entries) tokenInfo.set(tokenOf(e), { collegeId: e.collegeId, departmentId: e.departmentId, yearLevel: e.yearLevel, track: e.track?.trim() || null });
     const audienceCovers: Record<string, string[]> = {};
-    for (const [tok, info] of tokenInfo) if (info.collegeId && !info.departmentId) audienceCovers[tok] = [...tokenInfo].filter(([, o]) => o.collegeId === info.collegeId && o.yearLevel === info.yearLevel).map(([t]) => t);
+    for (const [tok, info] of tokenInfo) {
+      if (!info.collegeId || info.departmentId) continue;
+      const subs = [...tokenInfo].filter(([t, o]) => t !== tok && !!o.departmentId && o.collegeId === info.collegeId && o.yearLevel === info.yearLevel && (!info.track || o.track === info.track)).map(([t]) => t);
+      if (subs.length) audienceCovers[tok] = [tok, ...subs];
+    }
     const events: Problem['events'] = []; const placements: Placement[] = [];
     let i = 0;
-    for (const g of grouped.values()) {
+    for (const parts of clusters.values()) {
       i += 1; const id = `ev${i}`;
-      const category = catOf.get(g.title.trim());
-      events.push({ id, title: g.title, audience: [...g.audience], teachers: [...g.teachers], size: 40 * Math.max(1, g.rooms.size), allowSplitRooms: true, meta: { parts: g.parts, category: category ?? null, categoryLabel: category ? CATEGORY_LABEL[category] : null, shared: g.audience.size > 1 } });
-      if (g.rooms.size) placements.push({ eventId: id, slotId: g.slotId, roomIds: [...g.rooms] });
+      // وقت المحاضرة المدمجة: أطول جزء (يغطي البقية عادةً).
+      const main = parts.reduce((m, x) => (mins(x.end) - mins(x.start) > mins(m.end) - mins(m.start) ? x : m));
+      const title = main.e.courseName;
+      const audience = [...new Set(parts.map((x) => tokenOf(x.e)))];
+      const teachers = [...new Set(parts.flatMap((x) => x.tks))];
+      const roomIds = [...new Set(parts.map((x) => x.room).filter((r): r is string => !!r))];
+      const physical = roomIds.filter((r) => !roomById.get(r)?.shared);
+      const online = roomIds.length > 0 && physical.length === 0;
+      // عدد الطلاب غير معروف من الملف: نقدّره بـ40 لكل قاعة دون تجاوز سعة القاعات التي استُعملت فعلاً، كي لا تظهر المحاضرة الأصلية «أكبر من قاعتها».
+      const capUsed = physical.reduce((a, r) => a + (roomById.get(r)?.capacity ?? 0), 0);
+      const size = physical.length ? Math.max(1, Math.min(40 * physical.length, capUsed)) : 0;
+      const category = catOf.get(title.trim());
+      events.push({ id, title, audience, teachers, size, allowSplitRooms: true, ...(online ? { roomType: VIRTUAL_ROOM_TYPE } : {}), meta: { parts: parts.map((x) => ({ groupLabel: x.e.groupLabel, collegeId: x.e.collegeId, departmentId: x.e.departmentId, yearLevel: x.e.yearLevel, track: x.e.track, courseName: x.e.courseName, teacherNames: x.e.teacherNames, teacherKeys: x.tks, teacherIds: x.e.teacherIds, sourceRow: x.e.sourceRow, roomName: x.e.roomName } satisfies EntryMeta)), category: category ?? null, categoryLabel: category ? CATEGORY_LABEL[category] : null, shared: audience.length > 1 } });
+      placements.push({ eventId: id, slotId: `${main.e.day}|${main.start}-${main.end}`, roomIds });
     }
+    // حد المحاضرات اليومي للشعبة لا يقلّ عمّا في البرنامج الأصلي (وإلا ظهر البرنامج الصحيح مخالفاً).
+    const perDay = new Map<string, number>();
+    const evById = new Map(events.map((e) => [e.id, e]));
+    for (const pl of placements) {
+      const ev = evById.get(pl.eventId)!; const day = pl.slotId.split('|')[0];
+      for (const a of new Set(ev.audience.flatMap((x) => audienceCovers[x] ?? [x]))) perDay.set(`${a}|${day}`, (perDay.get(`${a}|${day}`) ?? 0) + 1);
+    }
+    const maxPerDayAudience = Math.max(5, ...perDay.values());
     const rules = await this.constraintRules(slots, events);
-    const problem: Problem = { slots, rooms, events, rules: { maxPerDayAudience: 5, ...rules }, audienceCovers };
+    const problem: Problem = { slots, rooms, events, rules: { maxPerDayAudience, ...rules }, audienceCovers };
     return { termLabel: batch.termLabel, problem, current: placements, report: analyze(problem, placements), workDays: cfg };
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeRoom, parseTimeRange, parseTimetable, parseYear, splitTeachers, teacherKey } from './timetable-parse.js';
+import { normalizeRoom, parseTimeRange, parseTimetable, parseYear, repairTimeRange, splitTeachers, teacherKey } from './timetable-parse.js';
 
 describe('timetable-parse', () => {
   it('يطبّع الأوقات المقلوبة والمشوّهة', () => {
@@ -9,6 +9,10 @@ describe('timetable-parse', () => {
     expect(parseTimeRange('1:00 - 11:300')).toEqual({ start: '11:30', end: '13:00' });
     expect(parseTimeRange('04,00 - 06,00')).toEqual({ start: '16:00', end: '18:00' });
     expect(parseTimeRange('')).toBeNull();
+    expect(parseTimeRange('7:30 - 9:00')).toEqual({ start: '07:30', end: '09:00' });
+    expect(parseTimeRange('6:00 - 7:30')).toEqual({ start: '18:00', end: '19:30' });
+    expect(repairTimeRange('09:00', '19:30')).toEqual({ start: '07:30', end: '09:00' });
+    expect(repairTimeRange('16:00', '17:40')).toEqual({ start: '16:00', end: '17:40' });
   });
   it('يطبّع القاعات ويرفض القيم الغريبة', () => {
     expect(normalizeRoom('قاعة  10').room).toBe('قاعة 10');

@@ -15,6 +15,7 @@ export interface Room {
   capacity: number;
   type?: string;          // قاعة، مخبر، حاسوب…
   features?: string[];    // بروجكتور، حواسيب…
+  shared?: boolean;       // قاعة افتراضية (عن بعد/أونلاين): لا يُعدّ اجتماع محاضرتين فيها تعارضاً، ولا تُختار إلا لمحاضرة تطلب نوعها
 }
 
 export interface SchedEvent {

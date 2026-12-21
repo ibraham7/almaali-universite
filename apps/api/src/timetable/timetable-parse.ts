@@ -36,18 +36,33 @@ export function parseTimeRange(raw: string): { start: string; end: string } | nu
   const text = String(raw ?? '').replace(/,/g, ':').replace(/\./g, ':');
   const found = [...text.matchAll(/(\d{1,2})\s*:\s*(\d{1,3})/g)];
   if (found.length < 2) return null;
-  const toMinutes = (hours: string, minutes: string) => {
+  const toMinutes = (hours: string, minutes: string, pm = true) => {
     let h = Number(hours);
     const m = Number(minutes.length > 2 ? minutes.slice(0, 2) : minutes);
     if (m > 59 || h > 23) return null;
-    if (h >= 1 && h <= 7) h += 12;
+    if (pm && h >= 1 && h <= 7) h += 12;
     return h * 60 + m;
   };
-  const a = toMinutes(found[0][1], found[0][2]);
-  const b = toMinutes(found[1][1], found[1][2]);
+  let a = toMinutes(found[0][1], found[0][2]);
+  let b = toMinutes(found[1][1], found[1][2]);
+  // «7:30 - 9:00» صباحاً: تحويل 7 إلى مساءً يعطي محاضرة من 9:00 إلى 19:30، فإن طالت المدة بشكل غير معقول نقرأ الساعات كما كُتبت.
+  if (a !== null && b !== null && Math.abs(a - b) > MAX_LECTURE_MINUTES) {
+    const a2 = toMinutes(found[0][1], found[0][2], false), b2 = toMinutes(found[1][1], found[1][2], false);
+    if (a2 !== null && b2 !== null && a2 !== b2 && Math.abs(a2 - b2) <= MAX_LECTURE_MINUTES) { a = a2; b = b2; }
+  }
   if (a === null || b === null || a === b) return null;
-  const fmt = (value: number) => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
-  return { start: fmt(Math.min(a, b)), end: fmt(Math.max(a, b)) };
+  return { start: fmtMinutes(Math.min(a, b)), end: fmtMinutes(Math.max(a, b)) };
+}
+
+const MAX_LECTURE_MINUTES = 300;
+const fmtMinutes = (value: number) => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+const toMin = (t: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t.trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+// إصلاح توقيت محفوظ بقراءة قديمة خاطئة (مثل 09:00–19:30 والمقصود 07:30–09:00).
+export function repairTimeRange(start: string, end: string): { start: string; end: string } {
+  const s = toMin(start), e = toMin(end);
+  if (s === null || e === null || e - s <= MAX_LECTURE_MINUTES || e < 13 * 60) return { start, end };
+  const early = e - 12 * 60;
+  return early < s && s - early <= MAX_LECTURE_MINUTES ? { start: fmtMinutes(early), end: start } : { start, end };
 }
 
 const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
