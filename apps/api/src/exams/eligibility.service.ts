@@ -73,6 +73,16 @@ export class EligibilityService {
 
   /* ---------- الموظفون ---------- */
 
+  // شعب الفصل لاختيارها في صفحة الأهلية (بلا بيانات كشوف العلامات).
+  async sections(actor: Actor, semesterId: string | undefined) {
+    if (!semesterId) throw new BadRequestException('اختر الفصل.');
+    const sc = await this.scopeOfSemester(semesterId);
+    const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
+    if (!(await Promise.all(['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'].map(has))).some(Boolean)) throw new ForbiddenException('لا تملك صلاحية على أهلية هذا الفصل.');
+    const rows = await this.prisma.courseSection.findMany({ where: { semesterId }, select: { id: true, sectionNumber: true, course: { select: { nameAr: true } } }, orderBy: [{ course: { code: 'asc' } }, { sectionNumber: 'asc' }] });
+    return rows.map((r) => ({ sectionId: r.id, courseName: r.course.nameAr, sectionNumber: r.sectionNumber }));
+  }
+
   async section(actor: Actor, sectionId: string) {
     const sec = await this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: { id: true, sectionNumber: true, semesterId: true, course: { select: { code: true, nameAr: true } } } });
     if (!sec) throw new NotFoundException('الشعبة غير موجودة.');

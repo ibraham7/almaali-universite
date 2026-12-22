@@ -60,7 +60,7 @@ export default function ExamSchedulePage() {
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [seating, setSeating] = useState<{ title: string; rows: Array<{ room: string; seat: number; universityId: string; name: string }> } | null>(null);
 
-  useEffect(() => { examsApi.semesters().then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
+  useEffect(() => { examsApi.semesters('schedule').then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
   useEffect(() => {
     if (!semesterId) return;
     let alive = true;

@@ -23,7 +23,7 @@ export default function ExamReportsPage() {
   const [stats, setStats] = useState<CourseStat[]>([]);
   const [standing, setStanding] = useState<{ thresholdsSet: boolean; rows: StandingRow[] } | null>(null);
   const [err, setErr] = useState('');
-  useEffect(() => { examsApi.semesters().then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
+  useEffect(() => { examsApi.semesters('reports').then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
   useEffect(() => {
     if (!semesterId) return;
     let alive = true;

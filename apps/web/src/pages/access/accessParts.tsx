@@ -4,14 +4,14 @@ import { accessApi, SCOPE_LABELS, type ScopeOptions, type ScopeType, type UserHi
 
 
 // اختيار مستخدم بالبحث (موظفون فقط).
-export function UserPicker({ value, onChange, label = 'المستخدم' }: { value: UserHit | null; onChange: (user: UserHit | null) => void; label?: string }) {
+export function UserPicker({ value, onChange, label = 'المستخدم', search = accessApi.users }: { value: UserHit | null; onChange: (user: UserHit | null) => void; label?: string; search?: (q?: string) => Promise<UserHit[]> }) {
   const [options, setOptions] = useState<UserHit[]>([]);
   const [text, setText] = useState('');
   useEffect(() => {
     let alive = true;
-    const timer = window.setTimeout(() => { accessApi.users(text).then((rows) => { if (alive) setOptions(rows); }).catch(() => undefined); }, 250);
+    const timer = window.setTimeout(() => { search(text).then((rows) => { if (alive) setOptions(rows); }).catch(() => undefined); }, 250);
     return () => { alive = false; window.clearTimeout(timer); };
-  }, [text]);
+  }, [text, search]);
   return (
     <Autocomplete size="small" options={options} value={value} onChange={(_, v) => onChange(v)} inputValue={text} onInputChange={(_, v) => setText(v)} filterOptions={(x) => x} noOptionsText="لا نتائج" isOptionEqualToValue={(a, b) => a.id === b.id}
       getOptionLabel={(u) => `${u.displayName ?? u.username ?? u.email} (${u.username ?? u.email})`} renderInput={(params) => <TextField {...params} label={label} />} />

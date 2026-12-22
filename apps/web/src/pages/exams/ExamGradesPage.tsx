@@ -71,7 +71,7 @@ function TeachersDialog({ open, onClose }: { open: boolean; onClose: () => void 
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>ربط الأساتذة بحسابات الدخول</DialogTitle>
       <DialogContent>
-        <Alert severity="info" sx={{ mb: 2 }}>الأستاذ المرتبط بحساب يستطيع إدخال علامات شُعَبه فقط (بشرط إسناد دور «عضو هيئة تدريس» له).</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>الأستاذ المرتبط بحساب يستطيع إدخال علامات شُعَبه فقط (بشرط إسناد الدور الوظيفي «مدرّس مقررات (إدخال العلامات)» له).</Alert>
         {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
         <Table size="small">
           <TableHead><TableRow><TableCell>الأستاذ</TableCell><TableCell>الحساب المرتبط</TableCell><TableCell /></TableRow></TableHead>
@@ -80,7 +80,7 @@ function TeachersDialog({ open, onClose }: { open: boolean; onClose: () => void 
               <TableRow key={t.id}>
                 <TableCell>{t.name}</TableCell>
                 <TableCell sx={{ minWidth: 260 }}>
-                  {t.user ? t.user.name : <UserPicker label="اختر الحساب" value={picked[t.id] ?? null} onChange={(u) => setPicked((p) => ({ ...p, [t.id]: u }))} />}
+                  {t.user ? t.user.name : <UserPicker search={examsApi.teacherAccounts} label="اختر الحساب" value={picked[t.id] ?? null} onChange={(u) => setPicked((p) => ({ ...p, [t.id]: u }))} />}
                 </TableCell>
                 <TableCell>
                   {t.user
@@ -111,7 +111,7 @@ export default function ExamGradesPage() {
   const reload = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
-    examsApi.semesters().then((s) => { setSemesters(s); setSemesterId((cur) => cur || s[0]?.id || ''); if (!s.length) setLoading(false); }).catch((e) => { setErr(accessError(e)); setLoading(false); });
+    examsApi.semesters('grades').then((s) => { setSemesters(s); setSemesterId((cur) => cur || s[0]?.id || ''); if (!s.length) setLoading(false); }).catch((e) => { setErr(accessError(e)); setLoading(false); });
   }, []);
 
   useEffect(() => {

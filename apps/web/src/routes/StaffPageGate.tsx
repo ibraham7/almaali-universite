@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react';
+import { Box, CircularProgress } from '@mui/material';
+import { Outlet, useLocation } from 'react-router-dom';
+import { accessApi } from '../api/access';
+import { useAuth } from '../auth/AuthContext';
+import { canOpenStaffPage, staffPageOf } from '../auth/staffPages';
+import Alert from '../components/FeedbackAlert';
+
+// يفتح الصفحة لمن يملك إحدى صلاحياتها، ولغيره رسالة واضحة. الخادم يفحص الصلاحية والنطاق في كل طلب أيضاً.
+export default function StaffPageGate() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const page = staffPageOf(pathname);
+  const [perms, setPerms] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    accessApi.me().then((p) => { if (alive) setPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); }).catch(() => { if (alive) setPerms(new Set()); });
+    return () => { alive = false; };
+  }, []);
+  if (!page || canOpenStaffPage(user, page, perms)) return <Outlet />;
+  if (!perms) return <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
+  return <Alert inline severity="info">لا تملك صلاحية على هذه الصفحة. تُمنح من «الأدوار والصلاحيات».</Alert>;
+}

@@ -101,6 +101,7 @@ import { HR_PATH, hrHref, hrSectionsFor, resolveHrPath } from '../pages/hr-admin
 import { useHrAccess } from '../pages/hr-admin/useHrAccess';
 import { canOpenDashboard, useFinanceAccess } from '../pages/finance/useFinanceAccess';
 
+import { STAFF_PAGES, STAFF_ROLES, canOpenStaffPage } from '../auth/staffPages';
 import {
   useAuth,
 } from '../auth/AuthContext';
@@ -116,8 +117,6 @@ interface NavigationItem {
   path: string;
   icon: ReactNode;
   roles: string[];
-  // إن وُجدت: لا يظهر البند إلا لمن يملك واحدة منها على الأقل (مدير النظام يرى الكل).
-  perms?: string[];
 }
 
 const COMMON_BOTTOM = ['/account'];
@@ -181,7 +180,7 @@ const subIconColor = (active: boolean) => (active ? '#FFFFFF' : 'rgba(255,255,25
 const parentActiveColor = universityColors.gold;
 const SubDot = ({ active }: { active: boolean }) => <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: subIconColor(active), mx: 'auto' }} />;
 
-const HR_ROLES: NavigationItem['roles'] = ['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF', 'ADVISOR', 'REGISTRAR', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT'];
+const HR_ROLES = STAFF_ROLES;
 const navigationItems: NavigationItem[] = [
   {
     label: 'الرئيسية',
@@ -273,7 +272,7 @@ const navigationItems: NavigationItem[] = [
     label: 'طلبات الطلاب',
     path: '/student-requests',
     icon: <PaymentsRoundedIcon />,
-    roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
+    roles: STAFF_ROLES,
   },
 
   {
@@ -466,57 +465,49 @@ const navigationItems: NavigationItem[] = [
     label: 'جدول الامتحانات',
     path: '/exams/schedule',
     icon: <EventNoteRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'تقارير النتائج',
     path: '/exams/reports',
     icon: <AssessmentRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.reports.view'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'ملف الطالب',
     path: '/exams/transcript',
     icon: <ReceiptLongRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.reports.view'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'المراقبون',
     path: '/exams/invigilation',
     icon: <SupervisorAccountRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.invigilation.manage'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'مراقبتي',
     path: '/exams/exam-day',
     icon: <FactCheckRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.exam_day.update', 'results.invigilation.manage'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'أهلية الامتحانات',
     path: '/exams/eligibility',
     icon: <HowToRegRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'تظلّمات الطلاب',
     path: '/exams/appeals',
     icon: <GavelRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.appeals.view', 'results.appeals.approve'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'كشوف العلامات',
     path: '/exams/grades',
     icon: <FactCheckRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'],
-    perms: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage', 'results.exam_types.manage'],
+    roles: STAFF_ROLES,
   },
   {
     label: 'لوحة الموقع',
@@ -710,10 +701,10 @@ export default function DashboardLayout() {
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/my-file') && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
+            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/my-file' || item.path.startsWith('/exams/')) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
             && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
         ),
-      [userRole, userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],
+      [userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)

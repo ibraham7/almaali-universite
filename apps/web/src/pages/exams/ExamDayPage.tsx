@@ -11,6 +11,9 @@ import { fmtDate } from '../access/accessFormat';
 
 type Mark = 'PRESENT' | 'ABSENT';
 
+// على الهاتف يظهر الرقم تحت الاسم ليبقى زرّا الحضور والغياب ضمن الشاشة.
+const WIDE = { display: { xs: 'none', sm: 'table-cell' } };
+
 export function ExamDayMinePage() {
   const [rows, setRows] = useState<MyInvigilation[] | null>(null);
   const [err, setErr] = useState('');
@@ -95,11 +98,11 @@ export default function ExamDayRoomPage() {
         <Box sx={{ p: 2 }}>
           {data.canRecord && <Stack direction="row" spacing={1} sx={{ mb: 2 }}><Button variant="outlined" onClick={markAll}>تحديد الباقين حاضرين</Button><Button variant="contained" disabled={!dirty} onClick={save}>حفظ الحضور</Button><Button color="warning" onClick={() => setInc(true)}>تسجيل واقعة</Button></Stack>}
           <Table size="small">
-            <TableHead><TableRow><TableCell>المقعد</TableCell><TableCell>الرقم</TableCell><TableCell>الطالب</TableCell><TableCell>الحضور</TableCell></TableRow></TableHead>
+            <TableHead><TableRow><TableCell>المقعد</TableCell><TableCell sx={WIDE}>الرقم</TableCell><TableCell>الطالب</TableCell><TableCell>الحضور</TableCell></TableRow></TableHead>
             <TableBody>
               {data.students.map((s) => (
                 <TableRow key={s.enrollmentItemId}>
-                  <TableCell>{s.seat}</TableCell><TableCell>{s.universityId}</TableCell><TableCell>{s.name}</TableCell>
+                  <TableCell>{s.seat}</TableCell><TableCell sx={WIDE}>{s.universityId}</TableCell><TableCell>{s.name}<Box component="span" sx={{ display: { xs: 'block', sm: 'none' }, fontSize: 12, color: universityColors.textSecondary }}>{s.universityId}</Box></TableCell>
                   <TableCell>
                     <ToggleButtonGroup size="small" exclusive disabled={!data.canRecord} value={marks[s.enrollmentItemId] ?? null} onChange={(_, v: Mark | null) => { if (v) { setMarks({ ...marks, [s.enrollmentItemId]: v }); setDirty(true); } }}>
                       <ToggleButton value="PRESENT" color="success">حاضر</ToggleButton><ToggleButton value="ABSENT" color="error">غائب</ToggleButton>
