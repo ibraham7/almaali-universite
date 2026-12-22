@@ -26,17 +26,17 @@ export function DecisionsPanel({ o, can, employee, onChanged }: { o: HrOptions; 
     const r = await send<{ applied: boolean; accountActive: boolean }>('post', '/decisions', { ...body, ...(employee ? { employeeId: employee.id } : {}) });
     fb.setOk(r.accountActive ? 'سُجّل القرار. حساب دخول هذا الموظف ما زال فعّالاً: أوقفه من ملفه (حساب الدخول) إن لزم.' : r.applied ? 'سُجّل القرار وطُبّق على الملف.' : 'سُجّل القرار، ويُطبَّق تلقائياً بتاريخ نفاذه.'); reload(); onChanged?.();
   };
-  const heads = ['الموظف', 'القرار', 'الرقم', 'تاريخ القرار', 'النفاذ', 'التغيير', 'ملاحظات'];
+  const heads = ['الموظف', 'القرار', 'الرقم', 'تاريخ القرار', 'النفاذ', 'التغيير', 'الوضع', 'ملاحظات'];
   return (
     <Block title={employee ? 'القرارات الوظيفية' : undefined}>
       {fb.node}{err && <Alert severity="error">{err}</Alert>}
       <Bar>
         {!employee && <><Pick label="نوع القرار" value={typeId} onChange={setTypeId} options={active(o, 'DECISION')} /><DateInput label="من" value={from} onChange={setFrom} /><DateInput label="إلى" value={to} onChange={setTo} /></>}
-        <Box sx={{ flex: 1 }} />{data && <Export title={employee ? `القرارات الوظيفية — ${employee.name}` : 'القرارات الوظيفية'} heads={heads} rows={() => data.map((d) => [d.employee, d.type, d.number ?? '', d.decidedAt, d.effectiveAt, d.changes.map((c) => `${c.label}: ${c.to}`).join('، '), d.note ?? ''])} />}
+        <Box sx={{ flex: 1 }} />{data && <Export title={employee ? `القرارات الوظيفية — ${employee.name}` : 'القرارات الوظيفية'} heads={heads} rows={() => data.map((d) => [d.employee, d.type, d.number ?? '', d.decidedAt, d.effectiveAt, d.changes.map((c) => `${c.label}: ${c.to}`).join('، '), d.cancelled ? 'ملغى' : d.pending ? 'لم يحن موعده' : 'نافذ', d.note ?? ''])} />}
         {manage && <Button variant="contained" onClick={() => setAdding(true)}>تسجيل قرار</Button>}
       </Bar>
       {!data && !err ? <Busy /> : <Grid heads={[...(employee ? [] : ['الموظف']), 'القرار', 'تاريخ القرار', 'النفاذ', 'التغيير', 'ملاحظات', 'سجّله', '']} count={data?.length ?? 0} empty="لا توجد قرارات.">
-        {data?.map((d) => <tr key={d.id}>{!employee && <td><b>{d.employee}</b></td>}<td>{d.type}{d.number ? ` رقم ${d.number}` : ''}</td><td>{d.decidedAt}</td><td>{d.effectiveAt} {d.pending && <Chip size="small" color="info" label="لم يحن موعده" />}</td><td>{d.changes.length ? d.changes.map((c, i) => <Box key={i}>{c.label}: من «{c.from}» إلى «{c.to}»</Box>) : '—'}</td><td>{d.note ?? ''}</td><td>{d.by ?? ''}</td>
+        {data?.map((d) => <tr key={d.id}>{!employee && <td><b>{d.employee}</b></td>}<td>{d.type}{d.number ? ` رقم ${d.number}` : ''}</td><td>{d.decidedAt}</td><td>{d.effectiveAt} {d.pending && <Chip size="small" color="info" label="لم يحن موعده" />}{d.cancelled && <Chip size="small" label={d.cancelledBy ? `ملغى — ${d.cancelledBy}` : 'ملغى'} />}</td><td>{d.changes.length ? d.changes.map((c, i) => <Box key={i}>{c.label}: من «{c.from}» إلى «{c.to}»</Box>) : '—'}</td><td>{d.note ?? ''}</td><td>{d.by ?? ''}</td>
           <td>{manage && d.pending && <Button size="small" color="error" onClick={() => { if (window.confirm('إلغاء هذا القرار قبل موعده؟')) void fb.run(() => send('delete', `/decisions/${d.id}`), 'أُلغي القرار.').then(reload); }}>إلغاء</Button>}</td></tr>)}
       </Grid>}
       {adding && <FormDialog title={employee ? `قرار لـ ${employee.name}` : 'تسجيل قرار وظيفي'} fields={fields} initial={{ decidedAt: localDay(), typeId: active(o, 'DECISION')[0]?.[0] }} onSave={save} onClose={() => setAdding(false)} note="القرار يُحدّث ملف الموظف تلقائياً ويبقى محفوظاً في تاريخه الوظيفي." />}

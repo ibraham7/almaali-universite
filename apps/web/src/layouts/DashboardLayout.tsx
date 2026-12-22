@@ -718,6 +718,9 @@ export default function DashboardLayout() {
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
   const [headerPhoto, setHeaderPhoto] = useState('');
+  // اسم الشخص برأس الصفحة؛ وحتى يصل (أو إن لم يُسجَّل له اسم) يظهر اسم الدخول.
+  const [headerName, setHeaderName] = useState('');
+  const shownName = headerName || user?.email || 'المستخدم';
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState('');
@@ -726,7 +729,7 @@ export default function DashboardLayout() {
     let alive = true;
     let current = '';
     const load = () => {
-      accountApi.me().then((c) => (c.hasAvatar ? accountApi.avatarBlob() : null)).then((b) => {
+      accountApi.me().then((c) => { if (alive) setHeaderName(c.name ?? ''); return (c.hasAvatar ? accountApi.avatarBlob() : null); }).then((b) => {
         if (!alive) return;
         if (current) URL.revokeObjectURL(current);
         current = b ? URL.createObjectURL(b) : '';
@@ -1400,10 +1403,10 @@ export default function DashboardLayout() {
               sx={{ display: 'flex', alignItems: 'center', gap: 1.1, borderRadius: '12px', px: 0.75, py: 0.5, textAlign: 'right', '&:hover': { bgcolor: universityColors.blueSoft } }}
             >
               <Avatar src={headerPhoto || undefined} sx={{ width: 37, height: 37, bgcolor: universityColors.navy, fontSize: 14, fontWeight: 700 }}>
-                {user?.email?.charAt(0).toUpperCase() ?? 'U'}
+                {shownName.charAt(0).toUpperCase()}
               </Avatar>
               <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                <Typography noWrap sx={{ maxWidth: 180, fontSize: 12.5, fontWeight: 600, color: universityColors.text }}>{user?.email ?? 'المستخدم'}</Typography>
+                <Typography noWrap sx={{ maxWidth: 180, fontSize: 12.5, fontWeight: 600, color: universityColors.text }}>{shownName}</Typography>
                 <Typography sx={{ fontSize: 10.5, color: universityColors.textSecondary }}>{roleTitle}</Typography>
               </Box>
             </ButtonBase>
@@ -1421,7 +1424,7 @@ export default function DashboardLayout() {
                 </Box>
                 <Box sx={{ bgcolor: '#FFFFFF', borderRadius: '18px', p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Box sx={{ position: 'relative', flexShrink: 0 }}>
-                    <Avatar src={headerPhoto || undefined} sx={{ width: 68, height: 68, bgcolor: universityColors.navy, fontSize: 26, fontWeight: 700 }}>{user?.email?.charAt(0).toUpperCase() ?? 'U'}</Avatar>
+                    <Avatar src={headerPhoto || undefined} sx={{ width: 68, height: 68, bgcolor: universityColors.navy, fontSize: 26, fontWeight: 700 }}>{shownName.charAt(0).toUpperCase()}</Avatar>
                     <IconButton
                       size="small" aria-label="تغيير الصورة" disabled={photoBusy} onClick={() => photoInput.current?.click()}
                       sx={{ position: 'absolute', bottom: -4, left: -4, width: 26, height: 26, bgcolor: '#FFFFFF', border: `1px solid ${universityColors.border}`, '&:hover': { bgcolor: universityColors.blueSoft } }}
@@ -1438,7 +1441,8 @@ export default function DashboardLayout() {
                     />
                   </Box>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{roleTitle}</Typography>
+                    <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{shownName}</Typography>
+                    <Typography noWrap sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>{roleTitle}</Typography>
                     <Typography noWrap dir="ltr" sx={{ fontSize: 13, color: universityColors.textSecondary, textAlign: 'right' }}>{user?.email}</Typography>
                   </Box>
                 </Box>

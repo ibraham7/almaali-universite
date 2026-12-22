@@ -9,7 +9,7 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import Alert from '../../components/FeedbackAlert';
 import { StatRow, StatTile } from '../../components/dashboard/DashboardKit';
 import { Bar, Block, Busy, DateInput, Export, Grid, Info, Note, Pick, Tag } from './HrKit';
-import { amountText, fmt, LOAD_STATE, localDay, query, useGet, type HrOptions, type Report, termName } from './hrApi';
+import { amountText, fmt, hh, LOAD_STATE, localDay, query, useGet, type HrOptions, type Report, termName } from './hrApi';
 import { hrHref } from './hrSections';
 
 function Bars({ title, rows }: { title: string; rows: Array<{ label: string; value: number }> }) {
@@ -44,7 +44,7 @@ export default function HrDashboard({ o, can }: { o: HrOptions; can: (k: string)
         <Block title="العبء التدريسي" action={<><Pick label="الفصل" value={termId || r.load.term?.id || ''} onChange={setTermId} all={null} width={210} options={o.terms.map((x) => [x.id, `${termName(x)}`])} /><Export title={`العبء التدريسي${r.load.term ? ` — ${termName(r.load.term)}` : ''}`} heads={['الاسم', 'الكلية', 'النصاب', 'الساعات', 'الفرق', 'الوضع']} rows={() => r.load.rows.map((x) => [x.fullName, x.college ?? '', x.quota ?? '', x.total, x.diff, LOAD_STATE[x.state][0]])} /></>}>
           <Bar>{(['OVER', 'UNDER', 'FULL', 'NO_QUOTA'] as const).map((k) => <Box key={k} sx={{ display: 'flex', gap: 0.75, alignItems: 'center' }}><Tag of={k} map={LOAD_STATE} /><b>{{ OVER: r.load.over, UNDER: r.load.under, FULL: r.load.full, NO_QUOTA: r.load.noQuota }[k]}</b></Box>)}<Note>مجموع الساعات {fmt(r.load.hours)}</Note></Bar>
         </Block>
-        <Block title={`الحضور والدوام — ${r.attendance.month}`} action={<Export title={`الدوام — ${r.attendance.month}`} heads={['الاسم', 'حضور', 'تأخير', 'دقائق التأخير', 'غياب', 'إجازة', 'ساعات العمل', 'المطلوبة']} rows={() => r.attendance.rows.map((x) => [x.fullName, x.present, x.late, x.lateMinutes, x.absent, x.leave, x.workedHours, x.requiredHours])} />}><Info items={[['أيام حضور', r.attendance.present], ['أيام تأخير', r.attendance.late], ['أيام غياب', r.attendance.absent], ['ساعات العمل', fmt(r.attendance.workedHours)]]} /></Block>
+        <Block title={`الحضور والدوام — ${r.attendance.month}`} action={<Export title={`الدوام — ${r.attendance.month}`} heads={['الاسم', 'حضور', 'تأخير', 'دقائق التأخير', 'غياب', 'إجازة', 'ساعات العمل', 'المطلوبة']} rows={() => r.attendance.rows.map((x) => [x.fullName, x.present, x.late, x.lateMinutes, x.absent, x.leave, hh(x.workedHours), hh(x.requiredHours)])} />}><Info items={[['أيام حضور', r.attendance.present], ['أيام تأخير', r.attendance.late], ['أيام غياب', r.attendance.absent], ['ساعات العمل', hh(r.attendance.workedHours)]]} /></Block>
         {r.onLeave.length > 0 && <Block title="في إجازة اليوم"><Grid heads={['الموظف', 'النوع', 'حتى']} count={r.onLeave.length}>{r.onLeave.map((l, i) => <tr key={i}><td>{l.employee}</td><td>{l.type}</td><td>{l.to}</td></tr>)}</Grid></Block>}
       </Box>
     </Box>

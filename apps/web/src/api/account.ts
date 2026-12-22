@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export interface AccountContact { phone: string | null; recoveryEmail: string | null; hasAvatar: boolean }
+export interface AccountContact { name: string | null; phone: string | null; recoveryEmail: string | null; hasAvatar: boolean }
 
 export const AVATAR_CHANGED = 'almaali:avatar-changed';
 const notifyAvatar = () => window.dispatchEvent(new Event(AVATAR_CHANGED));
