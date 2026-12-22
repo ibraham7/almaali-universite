@@ -3,6 +3,7 @@ import type { EligibilityOverride } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
 import { overdueInstallments } from '../finance/finance-gate.js';
+import { tally, type Mark } from '../teaching/attendance-calc.js';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 
 export interface EligibilityInput { absencePercent: number | null; override: EligibilityOverride | null; financialHold: boolean }
@@ -92,7 +93,7 @@ export class EligibilityService {
     if (!view && !update && !override && !hold) throw new ForbiddenException('لا تملك صلاحية على أهلية هذه الشعبة.');
     const items = await this.prisma.enrollmentItem.findMany({
       where: { sectionId, status: 'ACTIVE', enrollment: { status: { in: ['APPROVED', 'CONFIRMED'] } } },
-      select: { id: true, enrollment: { select: { student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } } } } },
+      select: { id: true, lectureMarks: { select: { status: true } }, enrollment: { select: { student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } } } } },
     });
     const ev = await this.evaluateItems(items.map((i) => i.id), sec.semesterId);
     return {
@@ -100,7 +101,7 @@ export class EligibilityService {
       caps: { canUpdate: update, canOverride: override, canHold: hold },
       rows: items.map((i) => {
         const e = ev.map.get(i.id)!;
-        return { itemId: i.id, studentKey: e.studentId, universityId: i.enrollment.student.universityId, name: fullName(i.enrollment.student), absencePercent: e.absencePercent, override: e.override, overrideReason: e.overrideReason, financialHold: e.financialHold, financialReason: e.financialReason, allowed: e.allowed, reasons: e.reasons };
+        return { itemId: i.id, studentKey: e.studentId, universityId: i.enrollment.student.universityId, name: fullName(i.enrollment.student), recorded: (({ held, absent, percent }) => (held ? { held, absent, percent } : null))(tally(i.lectureMarks.map((m) => m.status as Mark))), absencePercent: e.absencePercent, override: e.override, overrideReason: e.overrideReason, financialHold: e.financialHold, financialReason: e.financialReason, allowed: e.allowed, reasons: e.reasons };
       }).sort((a, b) => a.universityId.localeCompare(b.universityId)),
     };
   }
@@ -122,6 +123,20 @@ export class EligibilityService {
     await this.prisma.examEligibility.upsert({ where: { enrollmentItemId: itemId }, create: { enrollmentItemId: itemId, absencePercent: n, updatedById: actor.id }, update: { absencePercent: n, updatedById: actor.id } });
     await this.audit(actor.id, 'EXAM_ABSENCE_SET', itemId, { student: item.enrollment.student.universityId, old: old?.absencePercent == null ? null : Number(old.absencePercent), new: n });
     return { ok: true };
+  }
+
+  // اعتماد نسب الغياب المحسوبة من سجل حضور المحاضرات لكل طلاب الشعبة (قرار موظف الامتحانات، لا حرمان تلقائي أثناء الفصل).
+  async adoptAbsence(actor: Actor, sectionId: string) {
+    const sec = await this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: { semesterId: true } });
+    if (!sec) throw new NotFoundException('الشعبة غير موجودة.');
+    const sc = await this.scopeOfSemester(sec.semesterId);
+    const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
+    if (!(await has('results.eligibility.update'))) throw new ForbiddenException('لا تملك صلاحية تعديل أهلية هذه الشعبة.');
+    const items = await this.prisma.enrollmentItem.findMany({ where: { sectionId, status: 'ACTIVE', enrollment: { status: { in: ['APPROVED', 'CONFIRMED'] } }, lectureMarks: { some: {} } }, select: { id: true, lectureMarks: { select: { status: true } } } });
+    if (!items.length) throw new BadRequestException('لا يوجد حضور مسجَّل لمحاضرات هذه الشعبة بعد.');
+    await this.prisma.$transaction(items.map((i) => { const absencePercent = tally(i.lectureMarks.map((m) => m.status as Mark)).percent; return this.prisma.examEligibility.upsert({ where: { enrollmentItemId: i.id }, create: { enrollmentItemId: i.id, absencePercent, updatedById: actor.id }, update: { absencePercent, updatedById: actor.id } }); }));
+    await this.audit(actor.id, 'EXAM_ABSENCE_ADOPTED', sectionId, { students: items.length });
+    return { updated: items.length };
   }
 
   async setOverride(actor: Actor, itemId: string, body: { override?: string | null; reason?: string }) {

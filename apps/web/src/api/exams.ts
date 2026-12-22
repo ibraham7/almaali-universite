@@ -59,7 +59,7 @@ export interface AppealRow {
   oldScore: number; newScore: number | null; response: string | null; createdAt: string; decidedAt: string | null; canReview: boolean; canDecide: boolean;
 }
 
-export interface EligibilityRow { itemId: string; universityId: string; name: string; absencePercent: number | null; override: 'ALLOW' | 'DENY' | null; overrideReason: string | null; financialHold: boolean; financialReason: string | null; allowed: boolean; reasons: string[] }
+export interface EligibilityRow { recorded: { held: number; absent: number; percent: number | null } | null; itemId: string; universityId: string; name: string; absencePercent: number | null; override: 'ALLOW' | 'DENY' | null; overrideReason: string | null; financialHold: boolean; financialReason: string | null; allowed: boolean; reasons: string[] }
 export interface EligibilitySection { course: string; courseCode: string; sectionNumber: string | number; semester: string; threshold: number | null; caps: { canUpdate: boolean; canOverride: boolean; canHold: boolean }; rows: EligibilityRow[] }
 export interface ExamCard { student: { universityId: string; name: string }; courses: Array<{ code: string; name: string; section: string; semester: string; allowed: boolean; reasons: string[]; exam: { title: string; date: string; startTime: string; endTime: string; room: string | null; seat: number | null } | null }>; allAllowed: boolean }
 
@@ -99,6 +99,7 @@ export const examsApi = {
   unpublishSession: async (id: string) => (await apiClient.post(`/exams/schedule/${id}/unpublish`)).data,
   cancelSession: async (id: string) => (await apiClient.post(`/exams/schedule/${id}/cancel`)).data,
   eligibility: async (sectionId: string) => (await apiClient.get<EligibilitySection>(`/exams/eligibility/section/${sectionId}`)).data,
+  adoptAbsence: async (sectionId: string) => (await apiClient.post<{ updated: number }>(`/exams/eligibility/section/${sectionId}/adopt-absence`)).data,
   setAbsence: async (itemId: string, absencePercent: number | null) => (await apiClient.put(`/exams/eligibility/${itemId}/absence`, { absencePercent })).data,
   setOverride: async (itemId: string, override: 'ALLOW' | 'DENY' | null, reason: string) => (await apiClient.put(`/exams/eligibility/${itemId}/override`, { override, reason })).data,
   setHold: async (itemId: string, active: boolean, reason?: string) => (await apiClient.put(`/exams/eligibility/${itemId}/hold`, { active, reason })).data,

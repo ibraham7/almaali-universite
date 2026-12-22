@@ -23,6 +23,7 @@ export const MODULE_LABELS: Record<string, string> = {
   calendar: 'التقويم الجامعي',
   registration: 'القبول والتسجيل',
   students: 'شؤون الطلاب',
+  teaching: 'التدريس والحضور',
   results: 'النتائج والدرجات',
   finance: 'الشؤون المالية',
   hr: 'الموارد البشرية',
@@ -54,6 +55,11 @@ export const PERMISSIONS: PermissionDef[] = [
   d('users', 'accounts', 'CREATE', 'إنشاء حساب إداري', 'إنشاء حسابات الموظفين والإداريين.', { sensitive: true, enforced: true }),
   d('users', 'accounts', 'UPDATE', 'تعديل الحسابات', 'تفعيل الحسابات وإيقافها وتغيير دور الدخول.', { sensitive: true, enforced: true }),
   d('users', 'import', 'MANAGE', 'استيراد بيانات الطلاب', 'إدارة بيانات الطلاب واستيرادها.', { sensitive: true }),
+
+  // --- التدريس وحضور المحاضرات ---
+  d('teaching', 'attendance', 'UPDATE', 'تسجيل حضور محاضراته', 'المدرّس يسجّل حضور طلاب شعبه فقط (بعد ربط اسمه بحسابه).', { enforced: true }),
+  d('teaching', 'attendance', 'VIEW', 'عرض حضور المحاضرات', 'الاطلاع على حضور الشعب ونسب الغياب ضمن النطاق.', { enforced: true }),
+  d('teaching', 'attendance', 'MANAGE', 'تسجيل الحضور نيابة عن المدرّس', 'تسجيل حضور أي شعبة ضمن النطاق وتصحيحه.', { sensitive: true, enforced: true }),
 
   // --- الهيكل الأكاديمي ---
   d('academic', 'structure', 'VIEW', 'عرض الهيكل الأكاديمي', 'استعراض الكليات والأقسام والبرامج.'),
@@ -241,10 +247,10 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
 // دور وظيفي غير نظامي جاهز للتعديل: لمديري الوحدات الذين يديرون صلاحيات موظفيهم ضمن نطاقهم.
 export const SEEDED_ROLES = [
   { code: 'UNIT_MANAGER', nameAr: 'مدير وحدة', description: 'يدير صلاحيات الموظفين ضمن نطاق وحدته، ولا يمنح إلا ما يملكه.', keys: ['access.roles.view', 'access.permissions.view', 'access.profile.view', 'access.assignments.manage', 'access.overrides.manage', 'access.delegations.manage'] },
-  { code: 'FACULTY_MEMBER', nameAr: 'مدرّس مقررات (إدخال العلامات)', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.grades.create'] },
-  { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['results.reports.view', 'results.sheets.view', 'results.department_approval.approve'] },
-  { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
-  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update', 'requests.queue.view', 'requests.exams.approve'] },
+  { code: 'FACULTY_MEMBER', nameAr: 'مدرّس مقررات (إدخال العلامات)', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.grades.create', 'teaching.attendance.update'] },
+  { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.department_approval.approve'] },
+  { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
+  { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update', 'requests.queue.view', 'requests.exams.approve'] },
   { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.reports.view', 'results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update', 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.exam_day.update'] },
   { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage', 'finance.installments.manage', 'finance.payments.view', 'finance.payments.create', 'finance.prices.view', 'finance.prices.manage', 'finance.accounts.view', 'finance.charges.manage', 'finance.adjustments.create', 'finance.reports.view', 'finance.cashboxes.manage', 'finance.vouchers.view', 'finance.vouchers.create', 'finance.parties.manage', 'finance.orders.view', 'finance.orders.create', 'finance.order_pay.create', 'requests.queue.view', 'requests.finance.approve'] },
   { code: 'HR_OFFICER', nameAr: 'موظف موارد بشرية (إدارة الملفات والدوام)', description: 'الملفات الوظيفية والعقود والإجازات والدوام والعبء التدريسي، دون الرواتب والإعدادات.', keys: ['hr.employees.view', 'hr.employees.manage', 'hr.contracts.view', 'hr.contracts.manage', 'hr.load.view', 'hr.load.manage', 'hr.leaves.view', 'hr.leaves.approve', 'hr.leaves.manage', 'hr.attendance.view', 'hr.attendance.manage', 'hr.reports.view', 'requests.hr.approve'] },

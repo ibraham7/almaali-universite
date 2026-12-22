@@ -69,6 +69,7 @@ export default function ExamEligibilityPage() {
           </Stack>
           {data?.threshold == null && data && <Alert severity="warning" sx={{ mb: 2 }}>لم تُحدَّد «نسبة الغياب التي توجب الحرمان» في الإعدادات الأكاديمية، فلن يُحسب الحرمان بالغياب تلقائياً (المنع المالي والاستثناءات تعمل).</Alert>}
           {data?.threshold != null && <Alert severity="info" sx={{ mb: 2 }}>حدّ الحرمان بالغياب: {data.threshold}% (من الإعدادات الأكاديمية). يُحرم من يتجاوزه فقط.</Alert>}
+          {data && data.caps.canUpdate && data.rows.some((r) => r.recorded) && <Box sx={{ mb: 2, display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}><Button size="small" variant="outlined" onClick={() => { if (window.confirm('اعتماد نسب الغياب من سجل حضور المحاضرات لكل طلاب الشعبة؟ تحلّ محل النسب المدخلة يدوياً لمن له حضور مسجَّل.')) run(examsApi.adoptAbsence(sectionId), 'اعتُمدت نسب الغياب من سجل الحضور.'); }}>اعتماد نسب الغياب من سجل الحضور</Button><Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>راجعها بعد انتهاء المحاضرات. يمكنك تعديل نسبة أي طالب بعدها.</Typography></Box>}
           {sectionId && !data && !err ? <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box> : data && (
             <Box sx={{ overflowX: 'auto' }}>
               <Table size="small">
@@ -82,6 +83,7 @@ export default function ExamEligibilityPage() {
                           ? <TextField size="small" type="number" sx={{ width: 90 }} defaultValue={r.absencePercent ?? ''} key={`${r.itemId}-${r.absencePercent}`} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.5 } }}
                               onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== r.absencePercent) run(examsApi.setAbsence(r.itemId, v), 'حُفظت نسبة الغياب.'); }} />
                           : (r.absencePercent ?? '—')}
+                        {r.recorded && <Typography sx={{ fontSize: 11, color: universityColors.textSecondary }}>السجل: {r.recorded.percent}% ({r.recorded.absent} من {r.recorded.held})</Typography>}
                       </TableCell>
                       <TableCell>
                         {r.financialHold ? <Chip size="small" label="ممنوع" sx={{ bgcolor: TONES.red.soft, color: TONES.red.main, fontWeight: 700 }} /> : '—'}

@@ -101,14 +101,17 @@ export class SchedulingService {
     return [...m.entries()].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   }
 
-  async saveAvailability(userId: string, body: { teacherName?: string; teacherKey?: string; availableDays?: string[]; preferredDays?: string[]; availableTimes?: TimeRange[]; preferredTimes?: TimeRange[]; blockedTimes?: TimeRange[]; note?: string | null }) {
-    const name = (body.teacherName ?? '').trim();
+  async saveAvailability(userId: string, body: { teacherName?: string; teacherKey?: string; availableDays?: string[]; preferredDays?: string[]; availableTimes?: TimeRange[]; preferredTimes?: TimeRange[]; blockedTimes?: TimeRange[]; note?: string | null }, own?: { teacherId: string; teacherName: string }) {
+    // own: المدرّس يُدخل توافره بنفسه (اسمه ومعرّفه من حسابه لا من الطلب).
+    const name = (own?.teacherName ?? body.teacherName ?? '').trim();
     if (!name) throw new BadRequestException('اسم المحاضر مطلوب.');
-    const key = body.teacherKey?.trim() || teacherKey(name);
+    const key = (own ? '' : body.teacherKey?.trim()) || teacherKey(name);
     const days = (l?: string[]) => [...new Set((l ?? []).filter((d) => DAY_ORDER.includes(d)))];
-    const data = { teacherName: name, availableDays: days(body.availableDays), preferredDays: days(body.preferredDays), availableTimes: this.cleanRanges(body.availableTimes) as never, preferredTimes: this.cleanRanges(body.preferredTimes) as never, blockedTimes: this.cleanRanges(body.blockedTimes) as never, note: body.note?.trim() || null, updatedById: userId };
+    const data = { teacherName: name, availableDays: days(body.availableDays), preferredDays: days(body.preferredDays), availableTimes: this.cleanRanges(body.availableTimes) as never, preferredTimes: this.cleanRanges(body.preferredTimes) as never, blockedTimes: this.cleanRanges(body.blockedTimes) as never, note: body.note?.trim().slice(0, 500) || null, updatedById: userId, source: own ? 'TEACHER' : 'ADMIN', ...(own ? { teacherId: own.teacherId, userId } : {}) };
     return this.prisma.teacherAvailability.upsert({ where: { teacherKey: key }, create: { teacherKey: key, ...data }, update: data });
   }
+
+  myAvailability(teacherName: string) { return this.prisma.teacherAvailability.findUnique({ where: { teacherKey: teacherKey(teacherName) } }); }
 
   async removeAvailability(id: string) { await this.prisma.teacherAvailability.delete({ where: { id } }); return { ok: true }; }
 

@@ -54,7 +54,7 @@ export function AsyncPick({ label, find, value, onChange, min = 0 }: { label: st
 }
 
 /* ---------- نموذج عام داخل نافذة ---------- */
-export interface Field { key: string; label: string; type?: 'text' | 'number' | 'date' | 'month' | 'time' | 'select' | 'bool' | 'area' | 'employee'; options?: Array<[string, string]> | ((v: Values) => Array<[string, string]>); show?: (v: Values) => boolean; help?: string; full?: boolean; none?: string | null; section?: string }
+export interface Field { key: string; label: string; type?: 'text' | 'number' | 'date' | 'month' | 'time' | 'select' | 'bool' | 'area' | 'employee' | 'find'; find?: (q: string) => Promise<Hit[]>; options?: Array<[string, string]> | ((v: Values) => Array<[string, string]>); show?: (v: Values) => boolean; help?: string; full?: boolean; none?: string | null; section?: string }
 export function FormDialog({ title, fields, initial, onSave, onClose, saveLabel = 'حفظ', note, wide }: { title: string; fields: Field[]; initial: Values; onSave: (v: Values) => Promise<unknown>; onClose: () => void; saveLabel?: string; note?: ReactNode; wide?: boolean }) {
   const [v, setV] = useState<Values>(initial); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [people, setPeople] = useState<Record<string, Hit | null>>({});
   const set = (k: string, x: unknown) => setV((o) => ({ ...o, [k]: x }));
@@ -73,7 +73,7 @@ export function FormDialog({ title, fields, initial, onSave, onClose, saveLabel 
               <Box key={f.key} sx={{ display: 'contents' }}>
                 {f.section && <Typography sx={{ gridColumn: '1 / -1', fontWeight: 800, fontSize: 14, mt: 0.5 }}>{f.section}</Typography>}
                 {f.type === 'bool' ? <FormControlLabel sx={sx} control={<Checkbox checked={Boolean(val)} onChange={(e) => set(f.key, e.target.checked)} />} label={f.label} />
-                  : f.type === 'employee' ? <Box sx={sx}><AsyncPick label={f.label} find={findEmployees} value={people[f.key] === undefined ? (val ? { id: String(val), name: String(v[`${f.key}Name`] ?? '') } : null) : people[f.key]} onChange={(h) => { setPeople((o) => ({ ...o, [f.key]: h })); set(f.key, h?.id ?? ''); }} /></Box>
+                  : f.type === 'employee' || f.type === 'find' ? <Box sx={sx}><AsyncPick label={f.label} find={f.find ?? findEmployees} value={people[f.key] === undefined ? (val ? { id: String(val), name: String(v[`${f.key}Name`] ?? '') } : null) : people[f.key]} onChange={(h) => { setPeople((o) => ({ ...o, [f.key]: h })); set(f.key, h?.id ?? ''); }} /></Box>
                     : f.type === 'select' ? <TextField select size="small" label={f.label} value={options.some(([k]) => k === val) ? val : ''} helperText={f.help} onChange={(e) => set(f.key, e.target.value)} sx={sx}>{f.none !== null && <MenuItem value="">{f.none ?? 'بلا تحديد'}</MenuItem>}{options.map(([k, l]) => <MenuItem key={k} value={k}>{l}</MenuItem>)}</TextField>
                       : <TextField size="small" label={f.label} type={f.type === 'area' ? 'text' : f.type ?? 'text'} multiline={f.type === 'area'} minRows={f.type === 'area' ? 2 : undefined} value={val ?? ''} helperText={f.help} onChange={(e) => set(f.key, e.target.value)} sx={sx} slotProps={['date', 'month', 'time'].includes(f.type ?? '') ? { inputLabel: { shrink: true } } : undefined} />}
               </Box>

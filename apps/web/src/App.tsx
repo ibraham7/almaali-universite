@@ -77,6 +77,10 @@ const RegistrationMonitorPage = lazy(() => import('./pages/supervisor/Registrati
 const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
+const MyTimetablePage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.MyTimetablePage })));
+const TeachingSectionsPage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.TeachingSectionsPage })));
+const MyAvailabilityPage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.MyAvailabilityPage })));
+const StudentAttendancePage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.StudentAttendancePage })));
 const ExamGradesPage = lazy(() => import('./pages/exams/ExamGradesPage'));
 const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
 const ExamEligibilityPage = lazy(() => import('./pages/exams/ExamEligibilityPage'));
@@ -149,6 +153,9 @@ function App() {
 
         <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
           <Route element={<DashboardLayout />}><Route element={<StaffPageGate />}>
+            <Route path="/teaching/timetable" element={<MyTimetablePage />} />
+            <Route path="/teaching/sections" element={<TeachingSectionsPage />} />
+            <Route path="/teaching/availability" element={<MyAvailabilityPage />} />
             <Route path="/exams/grades" element={<ExamGradesPage />} />
             <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
             <Route path="/exams/appeals" element={<ExamAppealsPage />} />
@@ -200,6 +207,7 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
           <Route element={<DashboardLayout />}>
+            <Route path="/student/attendance" element={<StudentAttendancePage />} />
             <Route path="/student/payments" element={<StudentPaymentsPage />} />
             <Route path="/student/forms" element={<StudentFormsPage />} />
             <Route path="/student/appeals" element={<StudentAppealsPage />} />
