@@ -78,6 +78,10 @@ const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const MyTimetablePage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.MyTimetablePage })));
+const LibraryPage = lazy(() => import('./pages/library/LibraryPage'));
+const MyLibraryPage = lazy(() => import('./pages/library/MyLibraryPage'));
+const StoresPage = lazy(() => import('./pages/stores/StoresPage'));
+const StoreRequestsPage = lazy(() => import('./pages/stores/StoreRequestsPage'));
 const InsightsPage = lazy(() => import('./pages/insights/InsightsPage'));
 const TeachingSectionsPage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.TeachingSectionsPage })));
 const MyAvailabilityPage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.MyAvailabilityPage })));
@@ -147,6 +151,7 @@ function App() {
             <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/support-tickets" element={<SupportTicketsPage />} />
             <Route path="/notifications" element={<NotificationsLogPage />} />
+            <Route path="/my-library" element={<MyLibraryPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/security" element={<Navigate to="/account?tab=security" replace />} />
           </Route>
@@ -155,6 +160,9 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
           <Route element={<DashboardLayout />}><Route element={<StaffPageGate />}>
             <Route path="/teaching/timetable" element={<MyTimetablePage />} />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/stores" element={<StoresPage />} />
+            <Route path="/store-requests" element={<StoreRequestsPage />} />
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/teaching/sections" element={<TeachingSectionsPage />} />
             <Route path="/teaching/availability" element={<MyAvailabilityPage />} />

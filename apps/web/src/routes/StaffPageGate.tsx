@@ -17,7 +17,7 @@ export default function StaffPageGate() {
     accessApi.me().then((p) => { if (alive) setPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); }).catch(() => { if (alive) setPerms(new Set()); });
     return () => { alive = false; };
   }, []);
-  if (!page || canOpenStaffPage(user, page, perms)) return <Outlet />;
+  if (!page || canOpenStaffPage(user, page, perms)) return <Outlet context={{ perms, admin: (user?.roles?.length ? user.roles : [user?.role]).includes('SYSTEM_ADMIN') }} />;
   if (!perms) return <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
   return <Alert inline severity="info">لا تملك صلاحية على هذه الصفحة. تُمنح من «الأدوار والصلاحيات».</Alert>;
 }

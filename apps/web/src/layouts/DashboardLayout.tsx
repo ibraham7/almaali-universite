@@ -90,6 +90,9 @@ import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded';
 import SupervisorAccountRoundedIcon from '@mui/icons-material/SupervisorAccountRounded';
 import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
+import LibraryBooksRoundedIcon from '@mui/icons-material/LibraryBooksRounded';
+import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded';
+import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
@@ -133,6 +136,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
+  { key: 'services', label: 'الخدمات الجامعية', paths: ['/my-library', '/library', '/store-requests', '/stores'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/audit-logs'] },
@@ -143,11 +147,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', teaching: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
   advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
@@ -232,6 +236,10 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT'],
   },
 
+  { label: 'المكتبة', path: '/my-library', icon: <LocalLibraryRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: 'إدارة المكتبة', path: '/library', icon: <LibraryBooksRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'طلب مواد', path: '/store-requests', icon: <Inventory2RoundedIcon />, roles: STAFF_ROLES },
+  { label: 'المستودعات', path: '/stores', icon: <WarehouseRoundedIcon />, roles: STAFF_ROLES },
   { label: 'مؤشرات الأداء والإنذارات', path: '/insights', icon: <QueryStatsRoundedIcon />, roles: STAFF_ROLES },
   {
     label: 'برنامجي الأسبوعي',
