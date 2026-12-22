@@ -20,9 +20,12 @@ export interface ScenarioResult extends SolveResult { name: string; sameAs?: str
 export interface SavedScenario { id: string; kind: 'LECTURES' | 'EXAMS'; name: string; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; semesterId: string | null; report: Report; updatedAt: string }
 export interface RoomRow { id: string; name: string; capacity: number | null; examCapacity: number | null; roomType: string | null; features: string[] }
 
+export interface CoverageRow { name: string; mandatory: boolean; programs: number; lectures: number; missing: number; colleges: Array<{ id: string; name: string; groups: string[] }> }
+
 export const schedulingApi = {
   fromActive: async () => (await apiClient.get<{ termLabel: string; problem: Problem; current: Placement[]; report: Report; workDays?: WorkDay[] }>('/scheduling/lectures/from-active')).data,
   examsProblem: async (body: object) => (await apiClient.post<{ problem: Problem; report: Report }>('/scheduling/exams/problem', body)).data,
+  coverage: async (events: SchedEvent[]) => (await apiClient.post<CoverageRow[]>('/scheduling/lectures/university-coverage', { events })).data,
   semesters: async () => (await apiClient.get<Array<{ id: string; nameAr: string; academicYear: { nameAr: string } }>>('/scheduling/semesters')).data,
   scenarios: async (problem: Problem, locked: Placement[]) => (await apiClient.post<ScenarioResult[]>('/scheduling/scenarios', { problem, locked })).data,
   analyze: async (problem: Problem, placements: Placement[]) => (await apiClient.post<Report>('/scheduling/analyze', { problem, placements })).data,

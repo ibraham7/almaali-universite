@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useApi } from '../../api/useApi';
 import { apiClient } from '../../api/client';
-import { accessError } from '../../api/access';
 
 /* ---------- الأنواع ---------- */
 export type Values = Record<string, unknown>;
@@ -64,17 +63,8 @@ export async function downloadFile(f: FileMeta) {
   const r = await apiClient.get<Blob>(`/hr/files/download/${f.id}`, { responseType: 'blob' }); const url = URL.createObjectURL(r.data);
   const a = document.createElement('a'); a.href = url; a.download = f.fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
-// جلب عنوان من واجهة الموارد البشرية؛ null = لا تجلب. تبقى البيانات السابقة ظاهرة أثناء التحديث.
-export function useGet<T>(url: string | null) {
-  const [state, setState] = useState<{ url: string; data: T | null; err: string } | null>(null); const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!url) return; let alive = true;
-    apiClient.get<T>(`/hr${url}`).then((r) => { if (alive) setState({ url, data: r.data, err: '' }); }).catch((e) => { if (alive) setState({ url, data: null, err: accessError(e) }); });
-    return () => { alive = false; };
-  }, [url, tick]);
-  const reload = useCallback(() => setTick((n) => n + 1), []);
-  return { data: url ? state?.data ?? null : null, err: state?.url === url ? state?.err ?? '' : '', loading: Boolean(url) && state?.url !== url, reload };
-}
+// جلب عنوان من واجهة الموارد البشرية؛ null = لا تجلب.
+export const useGet = <T,>(url: string | null) => useApi<T>(url === null ? null : `/hr${url}`);
 
 // بحث عن الموظفين لحقول الاختيار.
 export interface Hit { id: string; name: string; hint?: string | null }

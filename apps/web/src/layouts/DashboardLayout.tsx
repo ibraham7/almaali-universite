@@ -1,4 +1,4 @@
-import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
+import { canSeeAffairs, isAffairsOnly, isPathAllowedForAffairsOnly } from '../auth/affairsStaff';
 import {
   useEffect,
   useMemo,
@@ -123,14 +123,15 @@ const COMMON_BOTTOM = ['/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
-  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/timetable', '/student/academic-status', '/student/transcript'] },
+  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/timetable', '/student/attendance', '/student/academic-status', '/student/transcript'] },
   { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests', '/academic-calendar'] },
   { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
   { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
+  { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -142,11 +143,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', teaching: '#E0B25A', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
   advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
@@ -225,6 +226,34 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
+    label: 'حضوري',
+    path: '/student/attendance',
+    icon: <FactCheckRoundedIcon />,
+    roles: ['STUDENT'],
+  },
+
+  {
+    label: 'برنامجي الأسبوعي',
+    path: '/teaching/timetable',
+    icon: <CalendarMonthRoundedIcon />,
+    roles: STAFF_ROLES,
+  },
+
+  {
+    label: 'الشعب وحضور المحاضرات',
+    path: '/teaching/sections',
+    icon: <FactCheckRoundedIcon />,
+    roles: STAFF_ROLES,
+  },
+
+  {
+    label: 'أوقات تفرّغي',
+    path: '/teaching/availability',
+    icon: <EventNoteRoundedIcon />,
+    roles: STAFF_ROLES,
+  },
+
+  {
     label: 'مولّد الجداول',
     path: '/scheduling',
     icon: <CalendarMonthRoundedIcon />,
@@ -255,17 +284,24 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
+    label: 'التقويم الجامعي',
+    path: '/academic-calendar',
+    icon: <EventNoteRoundedIcon />,
+    roles: STAFF_ROLES,
+  },
+
+  {
     label: 'طلباتي كموظف',
     path: '/my-hr-requests',
     icon: <PaymentsRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+    roles: STAFF_ROLES,
   },
 
   {
     label: 'طلبات الموظفين',
     path: '/hr-requests',
     icon: <PaymentsRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+    roles: STAFF_ROLES,
   },
 
   {
@@ -701,7 +737,7 @@ export default function DashboardLayout() {
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/my-file' || item.path.startsWith('/exams/')) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
+            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
             && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
         ),
       [userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],

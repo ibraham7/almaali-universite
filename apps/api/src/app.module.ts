@@ -20,6 +20,7 @@ import { RequestsModule } from './requests/requests.module.js';
 import { HrModule } from './hr/hr.module.js';
 import { HrRequestsModule } from './hr-requests/hr-requests.module.js';
 import { CoursesModule } from './courses/courses.module.js';
+import { TeachingModule } from './teaching/teaching.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { StudentsModule } from './students/students.module.js';
 import { AdvisorsModule } from './advisors/advisors.module.js';
@@ -68,6 +69,7 @@ import { AccountModule } from './account/account.module.js';
     HrRequestsModule,
     HrModule,
     TeachersModule,
+    TeachingModule,
     StudentsModule,
     AdvisorsModule,
     ClassroomsModule,

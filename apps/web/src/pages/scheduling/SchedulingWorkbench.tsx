@@ -1,5 +1,7 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import CoveragePanel from './CoveragePanel';
+import { addLecture, linkLectures, splitLecture } from './sharedLectures';
 import WeekGrid from './WeekGrid';
 import Alert from '../../components/FeedbackAlert';
 import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
@@ -117,6 +119,14 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
     setProblem(next);
     if (placements.length) { analyzeSeq.current += 1; const my = analyzeSeq.current; void schedulingApi.analyze(next, placements).then((r) => { if (my === analyzeSeq.current) setReport(r); }).catch((e) => setMsg(accessError(e))); }
   };
+  // تغيير قائمة المحاضرات نفسها (ربط، فصل، إضافة) ثم إعادة الفحص على القائمة الجديدة.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const change = (next: { problem: Problem; placements: Placement[] }, done: string) => {
+    setProblem(next.problem); setPlacements(next.placements); setResults([]); setPicked(new Set()); setMsg(''); setOk(done);
+    const alive = new Set(next.problem.events.map((e) => e.id)); setPinned((o) => new Set([...o].filter((x) => alive.has(x))));
+    analyzeSeq.current += 1; const my = analyzeSeq.current;
+    if (next.placements.length) void schedulingApi.analyze(next.problem, next.placements).then((r) => { if (my === analyzeSeq.current) setReport(r); }).catch((e) => setMsg(accessError(e)));
+  };
   const setMode = (kind: RelaxableKind, mode: ConstraintMode) => setRules({ modes: { ...problem.rules?.modes, [kind]: mode } });
   const dayKeys = useMemo(() => [...new Set(problem.slots.map((s) => s.dayKey))], [problem.slots]);
   const teacherList = useMemo(() => [...new Set(problem.events.flatMap((e) => e.teachers ?? []))].sort(), [problem.events]);
@@ -160,7 +170,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
 
   const save = () => run(async () => {
     if (!name.trim()) { setMsg('اكتب اسماً للسيناريو.'); return; }
-    if (scenarioId) await schedulingApi.update(scenarioId, { placements, name, rules: problem.rules });
+    if (scenarioId) await schedulingApi.update(scenarioId, { placements, name, rules: problem.rules, ...(kind === 'LECTURES' ? { events: problem.events } : {}) });
     else { const r = await schedulingApi.save({ kind, name, semesterId, problem, placements }); setScenarioId(r.id); }
     reloadSaved(); setOk('تم حفظ السيناريو.');
   });
@@ -168,7 +178,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
   const publish = (force: boolean) => run(async () => {
     let id = scenarioId;
     if (!id) { if (!name.trim()) { setMsg('اكتب اسماً للسيناريو أولاً.'); return; } id = (await schedulingApi.save({ kind, name, semesterId, problem, placements })).id; setScenarioId(id); }
-    else await schedulingApi.update(id, { placements, name, rules: problem.rules });
+    else await schedulingApi.update(id, { placements, name, rules: problem.rules, ...(kind === 'LECTURES' ? { events: problem.events } : {}) });
     if (kind === 'LECTURES') { const r = await schedulingApi.publishLectures(id, force); setOk(`نُشر البرنامج (${r.published} سطراً) وصار ظاهراً للطلاب والمدرسين.`); }
     else { const r = await schedulingApi.applyExams(id, force); setOk(`طُبّق: ${r.created} جلسة جديدة، ${r.updated} محدّثة، أُشعر ${r.notified} طالب. وزّع الطلاب على المقاعد وانشر من «جدول الامتحانات».`); }
     setConfirmForce(false); reloadSaved();
@@ -230,6 +240,8 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
         </Box>
       </Panel>
 
+      {kind === 'LECTURES' && problem.events.length > 0 && <CoveragePanel problem={problem} teachers={teacherList.map((k) => ({ key: k, name: nameOfKey.get(k) ?? k }))} onAdd={(input) => change(addLecture({ problem, placements }, input), `أُضيفت «${input.courseName}» بلا موعد. اضغط «ولّد سيناريوهات» أو حدّد موعدها من القائمة.`)} />}
+
       {results.length > 0 && (
         <Panel>
           <Box sx={{ p: 2 }}>
@@ -288,21 +300,23 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
             {view === 'list' && <>
               <TextField size="small" label="بحث (مقرر، محاضر، شعبة)" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} sx={{ minWidth: 220 }} />
               <FormControlLabel control={<Checkbox checked={onlyBad} onChange={(e) => { setOnlyBad(e.target.checked); setPage(0); }} />} label={`المتعارضة فقط (${badIds.size})`} />
+              {kind === 'LECTURES' && <Button variant="outlined" size="small" disabled={picked.size < 2} onClick={() => change(linkLectures({ problem, placements }, [...picked]), `رُبطت ${picked.size} محاضرات لتصير محاضرة واحدة مشتركة بالموعد والقاعة نفسيهما.`)}>ربط المحدَّد كمحاضرة مشتركة ({picked.size})</Button>}
             </>}
           </Box>
           {view === 'week' && <WeekGrid problem={problem} placements={placements} badIds={badIds} reasons={reasons} teacherName={(k) => nameOfKey.get(k) ?? k} />}
           {view === 'list' && <>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
-              <TableHead><TableRow><TableCell>{kind === 'LECTURES' ? 'المحاضرة' : 'الامتحان'}</TableCell><TableCell>{kind === 'LECTURES' ? 'الشعبة' : 'عدد الطلاب'}</TableCell><TableCell>الفترة</TableCell><TableCell>القاعة</TableCell><TableCell>تثبيت</TableCell></TableRow></TableHead>
+              <TableHead><TableRow>{kind === 'LECTURES' && <TableCell padding="checkbox" />}<TableCell>{kind === 'LECTURES' ? 'المحاضرة' : 'الامتحان'}</TableCell><TableCell>{kind === 'LECTURES' ? 'الشعبة' : 'عدد الطلاب'}</TableCell><TableCell>الفترة</TableCell><TableCell>القاعة</TableCell><TableCell>تثبيت</TableCell></TableRow></TableHead>
               <TableBody>
                 {pageRows.map((e) => {
                   const p = placementOf.get(e.id);
                   const bad = badIds.has(e.id);
                   return (
                     <TableRow key={e.id} sx={bad ? { bgcolor: 'rgba(211,47,47,.07)' } : undefined}>
+                      {kind === 'LECTURES' && <TableCell padding="checkbox"><Checkbox size="small" checked={picked.has(e.id)} onChange={() => setPicked((o) => { const n = new Set(o); if (!n.delete(e.id)) n.add(e.id); return n; })} slotProps={{ input: { 'aria-label': `تحديد ${e.title} للربط` } }} /></TableCell>}
                       <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}{(e.meta as { categoryLabel?: string | null } | undefined)?.categoryLabel ? <Chip size="small" variant="outlined" sx={{ mr: 0.5, height: 20 }} label={(e.meta as { categoryLabel: string }).categoryLabel} /> : null}{e.audience.length > 1 ? <Chip size="small" color="info" variant="outlined" sx={{ mr: 0.5, height: 20 }} label={`مشتركة بين ${e.audience.length} شعب`} /> : null}{bad ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>السبب: {[...new Set(reasons.get(e.id) ?? [])].join('، ')}</Typography> : null}</TableCell>
-                      <TableCell>{kind === 'LECTURES' ? e.audience.map((a) => a.split('|')[0]).join('، ') : `${e.size} طالب`}</TableCell>
+                      <TableCell>{kind === 'LECTURES' ? <>{e.audience.map((a) => a.split('|')[0]).join('، ')}{e.audience.length > 1 && <Button size="small" sx={{ display: 'block', p: 0, minWidth: 0 }} onClick={() => change(splitLecture({ problem, placements }, e.id), `فُصلت «${e.title}» إلى محاضرة مستقلة لكل شعبة. غيّر موعد أو قاعة كل واحدة كما يلزم.`)}>فصل الشعب</Button>}</> : `${e.size} طالب`}</TableCell>
                       <TableCell>
                         <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>
                           <MenuItem value="" disabled>غير موزّع</MenuItem>

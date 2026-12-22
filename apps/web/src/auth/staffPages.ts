@@ -4,8 +4,12 @@ import type { AuthUser } from '../types/auth';
 export const STAFF_ROLES = ['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF', 'ADVISOR', 'REGISTRAR', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT'];
 
 // صلاحيات كل صفحة (تكفي واحدة منها)، نفسها للقائمة الجانبية وللصفحة. roles: أدوار تفتحها بلا صلاحية مفصّلة.
-export interface StaffPage { perms: string[]; roles?: string[] }
+// own: صفحة شخصية لا تفتح لمدير النظام تلقائياً (جدول المدرّس نفسه).
+export interface StaffPage { perms: string[]; roles?: string[]; own?: boolean }
 export const STAFF_PAGES: Record<string, StaffPage> = {
+  '/teaching/timetable': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
+  '/teaching/availability': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
+  '/teaching/sections': { perms: ['teaching.attendance.update', 'teaching.attendance.view', 'teaching.attendance.manage'], roles: ['FACULTY_STAFF'] },
   '/exams/schedule': { perms: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'] },
   '/exams/reports': { perms: ['results.reports.view'] },
   '/exams/transcript': { perms: ['results.reports.view'] },
@@ -14,6 +18,8 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/exams/eligibility': { perms: ['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'] },
   '/exams/appeals': { perms: ['results.appeals.view', 'results.appeals.approve'] },
   '/exams/grades': { perms: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage', 'results.exam_types.manage'] },
+  '/academic-calendar': { perms: ['calendar.terms.view', 'calendar.terms.manage', 'academic.calendar.manage', 'calendar.stages.update', 'calendar.terms.approve', 'calendar.reopening.approve', 'calendar.archiving.approve', 'calendar.stage_requests.approve'] },
+  '/hr-requests': { perms: ['requests.hr.approve', 'requests.director.approve', 'requests.finance.approve', 'requests.queue.view'] },
   '/student-requests': { perms: ['requests.queue.view', 'requests.exams.approve', 'requests.finance.approve', 'requests.dean.approve', 'requests.affairs.approve', 'requests.registry.approve'], roles: ['REGISTRAR', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'] },
 };
 
@@ -25,5 +31,5 @@ export const staffPageOf = (pathname: string): StaffPage | null => {
 // perms = null: الصلاحيات قيد التحميل.
 export function canOpenStaffPage(user: AuthUser | null | undefined, page: StaffPage, perms: Set<string> | null) {
   const roles = user?.roles?.length ? user.roles : [user?.role ?? ''];
-  return roles.includes('SYSTEM_ADMIN') || Boolean(page.roles?.some((r) => roles.includes(r))) || Boolean(perms && page.perms.some((k) => perms.has(k)));
+  return (!page.own && roles.includes('SYSTEM_ADMIN')) || Boolean(page.roles?.some((r) => roles.includes(r))) || Boolean(perms && !(page.own && roles.includes('SYSTEM_ADMIN')) && page.perms.some((k) => perms.has(k)));
 }

@@ -646,6 +646,7 @@ model CourseSection {
   schedules       SectionSchedule[]
   enrollmentItems EnrollmentItem[]
   gradeSheet      GradeSheet?
+  lectures        Lecture[]
 
   @@unique([courseId, semesterId, sectionNumber])
 }
@@ -714,6 +715,7 @@ model EnrollmentItem {
   section      CourseSection     @relation(fields: [sectionId], references: [id])
   result       CourseResult?
   gradeEntries GradeEntry[]
+  lectureMarks LectureMark[]
 
   @@unique([enrollmentId, courseId])
   @@unique([enrollmentId, sectionId])
@@ -1879,6 +1881,8 @@ model TimetableEntry {
   startTime    String
   endTime      String
   sourceRow    Int?
+  // محاضرات تحمل المفتاح نفسه = محاضرة واحدة مشتركة (رُبطت في مولّد الجداول)، والمختلفة لا تُدمج تلقائياً.
+  sharedKey    String?
 
   batch TimetableBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 
@@ -3305,4 +3309,43 @@ model HrSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+enum LectureMarkStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+// محاضرة مُعطاة لشعبة في تاريخ محدد، وعليها يُسجَّل حضور الطلاب.
+model Lecture {
+  id             String   @id @default(uuid())
+  sectionId      String
+  date           DateTime @db.Date
+  startTime      String
+  endTime        String
+  topic          String?
+  recordedById   String?
+  recordedByName String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  section CourseSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  marks   LectureMark[]
+
+  @@unique([sectionId, date, startTime])
+}
+
+model LectureMark {
+  lectureId        String
+  enrollmentItemId String
+  status           LectureMarkStatus
+
+  lecture Lecture        @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  item    EnrollmentItem @relation(fields: [enrollmentItemId], references: [id], onDelete: Cascade)
+
+  @@id([lectureId, enrollmentItemId])
+  @@index([enrollmentItemId])
 }

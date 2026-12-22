@@ -1,33 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Autocomplete, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import { Autocomplete, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
+import AvailabilityFields from './AvailabilityFields';
 import { schedulingApi, type TeacherAvail, type TimeRange, type WorkDay } from '../../api/scheduling';
-
-const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
-
-function DayChips({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  return <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>{DAYS.map((d) => <Chip key={d} size="small" label={d} color={value.includes(d) ? 'primary' : 'default'} variant={value.includes(d) ? 'filled' : 'outlined'} onClick={() => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d])} />)}</Box>;
-}
-
-function Ranges({ value, onChange }: { value: TimeRange[]; onChange: (v: TimeRange[]) => void }) {
-  return (
-    <Stack spacing={1}>
-      {value.map((r, i) => (
-        <Box key={i} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-          <TextField select size="small" slotProps={{ select: { native: true } }} value={r.day ?? ''} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, day: e.target.value || null } : x)))} sx={{ minWidth: 110 }}>
-            <option value="">كل الأيام</option>{DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </TextField>
-          <TextField size="small" type="time" label="من" value={r.from} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField size="small" type="time" label="إلى" value={r.to} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} slotProps={{ inputLabel: { shrink: true } }} />
-          <IconButton size="small" onClick={() => onChange(value.filter((_, j) => j !== i))}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
-        </Box>
-      ))}
-      <Box><Button size="small" onClick={() => onChange([...value, { day: null, from: '08:00', to: '12:00' }])}>+ إضافة نطاق</Button></Box>
-    </Stack>
-  );
-}
 
 const EMPTY = { teacherName: '', teacherKey: '', availableDays: [] as string[], preferredDays: [] as string[], availableTimes: [] as TimeRange[], preferredTimes: [] as TimeRange[], blockedTimes: [] as TimeRange[], note: '' };
 
@@ -81,7 +57,7 @@ export default function SettingsTab() {
             <TableBody>
               {list.map((t) => (
                 <TableRow key={t.id} hover>
-                  <TableCell sx={{ fontWeight: 700 }}>{t.teacherName}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{t.teacherName}{t.source === 'TEACHER' && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>أدخله المدرّس بنفسه</Typography>}</TableCell>
                   <TableCell>{t.availableDays.length ? t.availableDays.join('، ') : 'كل الأيام'}</TableCell>
                   <TableCell>{t.preferredDays.join('، ') || '—'}</TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
@@ -106,11 +82,7 @@ export default function SettingsTab() {
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
               <Autocomplete freeSolo options={names.map((n) => n.name)} inputValue={edit.teacherName} onInputChange={(_, v) => { const m = names.find((n) => n.name === v); setEdit({ ...edit, teacherName: v, teacherKey: m?.key ?? '' }); }} renderInput={(params) => <TextField {...params} label="المحاضر (كما في البرنامج)" />} />
-              <Box><Typography variant="caption">الأيام المتاحة (فارغ = كل الأيام)</Typography><DayChips value={edit.availableDays} onChange={(v) => setEdit({ ...edit, availableDays: v })} /></Box>
-              <Box><Typography variant="caption">الأيام المفضلة</Typography><DayChips value={edit.preferredDays} onChange={(v) => setEdit({ ...edit, preferredDays: v })} /></Box>
-              <Box><Typography variant="caption">الأوقات المتاحة فقط (فارغ = كل الدوام)</Typography><Ranges value={edit.availableTimes} onChange={(v) => setEdit({ ...edit, availableTimes: v })} /></Box>
-              <Box><Typography variant="caption">الأوقات المفضلة</Typography><Ranges value={edit.preferredTimes} onChange={(v) => setEdit({ ...edit, preferredTimes: v })} /></Box>
-              <Box><Typography variant="caption">أوقات لا يستطيع التدريس فيها</Typography><Ranges value={edit.blockedTimes} onChange={(v) => setEdit({ ...edit, blockedTimes: v })} /></Box>
+              <AvailabilityFields value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
               <TextField label="ملاحظة" value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
             </Stack>
           </DialogContent>

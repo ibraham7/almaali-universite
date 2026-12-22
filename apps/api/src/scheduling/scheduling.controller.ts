@@ -38,6 +38,7 @@ export class SchedulingController {
   @Post('scenarios/:id/publish-lectures') publishLectures(@Param('id') id: string, @Body() body: { force?: boolean }, @Req() req: AuthRequest) { return this.scheduling.publishLectures(id, req.user.id, body?.force === true); }
   @Post('scenarios/:id/apply-exams') applyExams(@Param('id') id: string, @Body() body: { force?: boolean }, @Req() req: AuthRequest) { return this.scheduling.applyExams(id, req.user.id, body?.force === true); }
 
+  @Post('lectures/university-coverage') coverage(@Body() body: Parameters<SchedulingService['universityCoverage']>[0]) { return this.scheduling.universityCoverage(body); }
   @Get('semesters') semesters() { return this.scheduling.semesters(); }
   @Post('exams/problem') examsProblem(@Body() body: Parameters<SchedulingService['examsProblem']>[0]) { return this.scheduling.examsProblem(body); }
   @Post('exams/notify-change') notifyChange(@Body() body: Parameters<SchedulingService['notifyExamChange']>[0]) { return this.scheduling.notifyExamChange(body); }

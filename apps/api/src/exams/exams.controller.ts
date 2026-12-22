@@ -92,6 +92,8 @@ export class ExamsController {
 
   @Get('eligibility/sections') @RequirePermission('results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage')
   eligSections(@Query('semesterId') id: string, @Req() req: AuthRequest) { return this.eligibility.sections(req.user, id); }
+  @Post('eligibility/section/:id/adopt-absence') @RequirePermission('results.eligibility.update')
+  adoptAbsence(@Param('id') id: string, @Req() req: AuthRequest) { return this.eligibility.adoptAbsence(req.user, id); }
   @Get('eligibility/section/:sectionId') @RequirePermission('results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage')
   eligibilitySection(@Param('sectionId') sectionId: string, @Req() req: AuthRequest) { return this.eligibility.section(req.user, sectionId); }
   @Put('eligibility/:itemId/absence') @RequirePermission('results.eligibility.update')

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { norm, repairTimeRange, teacherKey } from '../timetable/timetable-parse.js';
@@ -101,14 +102,17 @@ export class SchedulingService {
     return [...m.entries()].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   }
 
-  async saveAvailability(userId: string, body: { teacherName?: string; teacherKey?: string; availableDays?: string[]; preferredDays?: string[]; availableTimes?: TimeRange[]; preferredTimes?: TimeRange[]; blockedTimes?: TimeRange[]; note?: string | null }) {
-    const name = (body.teacherName ?? '').trim();
+  async saveAvailability(userId: string, body: { teacherName?: string; teacherKey?: string; availableDays?: string[]; preferredDays?: string[]; availableTimes?: TimeRange[]; preferredTimes?: TimeRange[]; blockedTimes?: TimeRange[]; note?: string | null }, own?: { teacherId: string; teacherName: string }) {
+    // own: المدرّس يُدخل توافره بنفسه (اسمه ومعرّفه من حسابه لا من الطلب).
+    const name = (own?.teacherName ?? body.teacherName ?? '').trim();
     if (!name) throw new BadRequestException('اسم المحاضر مطلوب.');
-    const key = body.teacherKey?.trim() || teacherKey(name);
+    const key = (own ? '' : body.teacherKey?.trim()) || teacherKey(name);
     const days = (l?: string[]) => [...new Set((l ?? []).filter((d) => DAY_ORDER.includes(d)))];
-    const data = { teacherName: name, availableDays: days(body.availableDays), preferredDays: days(body.preferredDays), availableTimes: this.cleanRanges(body.availableTimes) as never, preferredTimes: this.cleanRanges(body.preferredTimes) as never, blockedTimes: this.cleanRanges(body.blockedTimes) as never, note: body.note?.trim() || null, updatedById: userId };
+    const data = { teacherName: name, availableDays: days(body.availableDays), preferredDays: days(body.preferredDays), availableTimes: this.cleanRanges(body.availableTimes) as never, preferredTimes: this.cleanRanges(body.preferredTimes) as never, blockedTimes: this.cleanRanges(body.blockedTimes) as never, note: body.note?.trim().slice(0, 500) || null, updatedById: userId, source: own ? 'TEACHER' : 'ADMIN', ...(own ? { teacherId: own.teacherId, userId } : {}) };
     return this.prisma.teacherAvailability.upsert({ where: { teacherKey: key }, create: { teacherKey: key, ...data }, update: data });
   }
+
+  myAvailability(teacherName: string) { return this.prisma.teacherAvailability.findUnique({ where: { teacherKey: teacherKey(teacherName) } }); }
 
   async removeAvailability(id: string) { await this.prisma.teacherAvailability.delete({ where: { id } }); return { ok: true }; }
 
@@ -132,6 +136,8 @@ export class SchedulingService {
     for (const list of byDay.values()) for (let a = 0; a < list.length; a += 1) for (let b = a + 1; b < list.length; b += 1) {
       const x = items[list[a]], y = items[list[b]];
       if (!(x.start < y.end && y.start < x.end)) continue;
+      // ما رُبط أو فُصل يدوياً في المولّد يتقدّم على التخمين.
+      if (x.e.sharedKey && y.e.sharedKey) { if (x.e.sharedKey === y.e.sharedKey) parent[find(list[a])] = find(list[b]); continue; }
       const sameCourse = x.course === y.course;
       const sharesTeacher = x.tks.some((t) => y.tks.includes(t));
       const sameRoom = !!x.room && x.room === y.room && !isVirtualRoom(x.room);
@@ -201,6 +207,31 @@ export class SchedulingService {
     return { termLabel: batch.termLabel, problem, current: placements, report: analyze(problem, placements), workDays: cfg };
   }
 
+  // تغطية متطلبات الجامعة: كل مقرر «متطلب جامعة» في الخطط المعتمدة، وأي كليات تدرّسه في البرنامج الحالي وأيها لا.
+  // الخطة لا تحدد فصل كل متطلب، فالنتيجة تنبيه للمراجعة لا مخالفة.
+  async universityCoverage(body: { events?: Problem['events'] }) {
+    const events = Array.isArray(body.events) ? body.events.slice(0, MAX_EVENTS) : [];
+    const [rows, colleges] = await Promise.all([
+      this.prisma.studyPlanCurriculumCourse.findMany({ where: { category: 'UNIVERSITY', studyPlan: { status: 'APPROVED', program: { isActive: true } } }, select: { requirement: true, course: { select: { nameAr: true } }, studyPlan: { select: { program: { select: { id: true, collegeId: true, department: { select: { collegeId: true } } } } } } } }),
+      this.prisma.college.findMany({ select: { id: true, nameAr: true } }),
+    ]);
+    const nameOf = new Map(colleges.map((c) => [c.id, c.nameAr]));
+    const taught = new Map<string, EntryMeta[]>();
+    for (const e of events) for (const p of ((e.meta as { parts?: EntryMeta[] } | undefined)?.parts ?? [])) { const k = norm(p.courseName ?? e.title); taught.set(k, [...(taught.get(k) ?? []), p]); }
+    const courses = new Map<string, { name: string; mandatory: boolean; programs: Set<string>; colleges: Set<string> }>();
+    for (const r of rows) {
+      const name = r.course.nameAr.trim(); const c = courses.get(norm(name)) ?? { name, mandatory: false, programs: new Set<string>(), colleges: new Set<string>() };
+      const prog = r.studyPlan.program; const college = prog.collegeId ?? prog.department?.collegeId;
+      c.programs.add(prog.id); if (college) c.colleges.add(college); if (r.requirement === 'MANDATORY') c.mandatory = true;
+      courses.set(norm(name), c);
+    }
+    return [...courses].map(([key, c]) => {
+      const parts = taught.get(key) ?? [];
+      const list = [...c.colleges].filter((x) => nameOf.has(x)).map((x) => ({ id: x, name: nameOf.get(x)!, groups: [...new Set(parts.filter((p) => p.collegeId === x).map((p) => `${p.groupLabel} — السنة ${p.yearLevel}`))] })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+      return { name: c.name, mandatory: c.mandatory, programs: c.programs.size, lectures: parts.length, colleges: list, missing: list.filter((x) => !x.groups.length).length };
+    }).sort((a, b) => Number(b.mandatory) - Number(a.mandatory) || b.missing - a.missing || a.name.localeCompare(b.name, 'ar'));
+  }
+
   // يحوّل توافر المحاضرين المحفوظ إلى قيود (غير متاح) وتفضيلات (أيام/أوقات) على فترات المسألة.
   private async constraintRules(slots: Problem['slots'], events: Problem['events']): Promise<Pick<NonNullable<Problem['rules']>, 'unavailable' | 'preferredDays' | 'preferredSlots'>> {
     const keys = [...new Set(events.flatMap((e) => e.teachers ?? []))];
@@ -253,11 +284,13 @@ export class SchedulingService {
   }
 
   // تعديل يدوي: نحفظ التوزيع الجديد ونُعيد تقرير التعارضات. المنشور لا يُعدَّل.
-  async updatePlacements(id: string, body: { placements?: Placement[]; name?: string; rules?: Problem['rules'] }) {
+  async updatePlacements(id: string, body: { placements?: Placement[]; name?: string; rules?: Problem['rules']; events?: Problem['events'] }) {
     const row = await this.getScenario(id);
     if (row.status === 'PUBLISHED') throw new ConflictException('السيناريو منشور، أنشئ نسخة منه للتعديل.');
     const problem = row.problem as unknown as Problem;
     if (body.rules) problem.rules = body.rules;
+    // ربط المحاضرات وفصلها وإضافتها يغيّر قائمة المحاضرات نفسها لا توزيعها فقط.
+    if (body.events) { problem.events = body.events; this.check(problem); }
     const placements = body.placements ?? (row.placements as unknown as Placement[]);
     return this.prisma.schedulingScenario.update({ where: { id }, data: { placements: placements as never, problem: problem as never, report: analyze(problem, placements) as never, ...(body.name?.trim() ? { name: body.name.trim() } : {}) } });
   }
@@ -285,7 +318,8 @@ export class SchedulingService {
       const ev = evOf.get(pl.eventId); const slot = slotOf.get(pl.slotId);
       if (!ev || !slot || !slot.start || !slot.end) continue;
       const parts = ((ev.meta as { parts?: EntryMeta[] } | undefined)?.parts) ?? [];
-      for (const part of parts) entries.push({ groupLabel: part.groupLabel, collegeId: part.collegeId, departmentId: part.departmentId, yearLevel: part.yearLevel, track: part.track, courseName: part.courseName, teacherNames: part.teacherNames, teacherKeys: part.teacherNames.map(teacherKey), teacherIds: part.teacherIds, roomName: (part.roomName && pl.roomIds.includes(part.roomName) ? part.roomName : pl.roomIds[0]) ?? null, day: slot.dayKey, slot: slot.order + 1, startTime: slot.start, endTime: slot.end, sourceRow: part.sourceRow });
+      const sharedKey = randomUUID();
+      for (const part of parts) entries.push({ sharedKey, groupLabel: part.groupLabel, collegeId: part.collegeId, departmentId: part.departmentId, yearLevel: part.yearLevel, track: part.track, courseName: part.courseName, teacherNames: part.teacherNames, teacherKeys: part.teacherNames.map(teacherKey), teacherIds: part.teacherIds, roomName: (part.roomName && pl.roomIds.includes(part.roomName) ? part.roomName : pl.roomIds[0]) ?? null, day: slot.dayKey, slot: slot.order + 1, startTime: slot.start, endTime: slot.end, sourceRow: part.sourceRow });
     }
     if (!entries.length) throw new BadRequestException('لا توجد محاضرات قابلة للنشر.');
     await this.prisma.$transaction(async (tx) => {

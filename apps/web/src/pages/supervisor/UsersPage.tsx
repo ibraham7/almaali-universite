@@ -58,6 +58,7 @@ import { useNavigate } from 'react-router-dom';
 import { getPrograms, getColleges, type Program, type College } from '../../api/academicStructure';
 import { getAdvisorPrograms, setAdvisorPrograms, getAdvisorColleges, setAdvisorColleges } from '../../api/advisors';
 import { getAuditLogsForEntity, type AuditLogEntry } from '../../api/auditLogs';
+import { ScopePicker, type ScopeValue } from '../access/accessParts';
 import { accessApi, type UserProfile } from '../../api/access';
 
 import {
@@ -117,6 +118,10 @@ function getErrorMessage(
 
 
 
+const WHOLE_UNIVERSITY: ScopeValue = { scopeType: 'UNIVERSITY', scopeId: '' };
+// رئيس القسم والعميد: نطاقهما الطبيعي قسم أو كلية، حتى لا يعتمدا علامات كل الجامعة بالخطأ.
+const defaultScopeOf = (code?: string): ScopeValue['scopeType'] => (code === 'DEPARTMENT_HEAD' ? 'DEPARTMENT' : code === 'DEAN' ? 'COLLEGE' : 'UNIVERSITY');
+
 export default function UsersPage() {
     const navigate = useNavigate();
     const isSystemAdmin = (() => { try { return JSON.parse(localStorage.getItem('auth_user') ?? '{}')?.role === 'SYSTEM_ADMIN'; } catch { return false; } })();
@@ -146,7 +151,8 @@ export default function UsersPage() {
     const [staffUsername, setStaffUsername] = useState('');
     const [staffPassword, setStaffPassword] = useState('');
     const [staffJobRoleId, setStaffJobRoleId] = useState('');
-    const [jobRoleOptions, setJobRoleOptions] = useState<Array<{ id: string; nameAr: string }>>([]);
+    const [jobRoleOptions, setJobRoleOptions] = useState<Array<{ id: string; code: string; nameAr: string }>>([]);
+    const [staffScope, setStaffScope] = useState<ScopeValue>(WHOLE_UNIVERSITY);
     const [staffRole, setStaffRole] = useState<StaffAccountType | 'STUDENT'>('EMPLOYEE');
     // «طالب»: حسابه يُبنى من بيانات الطالب (رقم جامعي، كلية، برنامج...)، فيُفتح نموذج الطالب الكامل.
     const [studentFormOpen, setStudentFormOpen] = useState(false);
@@ -467,7 +473,7 @@ export default function UsersPage() {
     useEffect(() => {
         if (!createStaffDialogOpen) return;
         // الأدوار الوظيفية فقط (أنواع الحسابات تُختار من «نوع الحساب»).
-        accessApi.roles({ status: 'active' }).then((rows) => setJobRoleOptions(rows.filter((r) => r.isActive && !(r.isSystem && ACCOUNT_TYPES.includes(r.code as RoleCode))).map((r) => ({ id: r.id, nameAr: r.nameAr })))).catch(() => setJobRoleOptions([]));
+        accessApi.roles({ status: 'active' }).then((rows) => setJobRoleOptions(rows.filter((r) => r.isActive && !(r.isSystem && ACCOUNT_TYPES.includes(r.code as RoleCode))).map((r) => ({ id: r.id, code: r.code, nameAr: r.nameAr })))).catch(() => setJobRoleOptions([]));
     }, [createStaffDialogOpen]);
 
     async function submitStaffAccount(event: FormEvent<HTMLFormElement>) {
@@ -484,10 +490,11 @@ export default function UsersPage() {
             });
             let jobRoleNote = '';
             if (staffJobRoleId) {
-                try { await accessApi.assign({ userId: created.id, jobRoleId: staffJobRoleId, scopeType: 'UNIVERSITY' }); }
+                try { await accessApi.assign({ userId: created.id, jobRoleId: staffJobRoleId, scopeType: staffScope.scopeType, scopeId: staffScope.scopeId || undefined }); }
                 catch { jobRoleNote = ' تعذّر إسناد الدور الوظيفي، أسنده من «إدارة الأدوار».'; }
             }
             setStaffJobRoleId('');
+            setStaffScope(WHOLE_UNIVERSITY);
             setCreateStaffDialogOpen(false);
             setStaffName('');
             setStaffUsername('');
@@ -641,8 +648,8 @@ export default function UsersPage() {
                 <DialogContent dividers>
                     <Stack component="form" id="create-staff-account" onSubmit={(event) => void submitStaffAccount(event)} spacing={2} sx={{ pt: 1 }}>
                         <FormControl fullWidth>
-                            <InputLabel>نوع الحساب</InputLabel>
-                            <Select label="نوع الحساب" value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType | 'STUDENT')}>
+                            <InputLabel id="staff-type-label">نوع الحساب</InputLabel>
+                            <Select labelId="staff-type-label" label="نوع الحساب" value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType | 'STUDENT')}>
                                 {isSuperAdmin && <MenuItem value="SUPER_ADMIN">مدير النظام الأعلى</MenuItem>}
                                 <MenuItem value="SYSTEM_ADMIN">مدير النظام</MenuItem>
                                 <MenuItem value="SYSTEM_SUPERVISOR">مشرف النظام</MenuItem>
@@ -660,13 +667,19 @@ export default function UsersPage() {
                         <TextField label="كلمة مرور الحساب" type="password" value={staffPassword} onChange={(event) => setStaffPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} helperText="12 خانة على الأقل. سلّمها للموظف مباشرة وبطريقة آمنة." />
                         {jobRoleOptions.length > 0 && (
                             <FormControl fullWidth>
-                                <InputLabel>الدور الوظيفي (اختياري)</InputLabel>
-                                <Select label="الدور الوظيفي (اختياري)" value={staffJobRoleId} onChange={(event) => setStaffJobRoleId(event.target.value)}>
+                                <InputLabel id="staff-job-label">الدور الوظيفي (اختياري)</InputLabel>
+                                <Select labelId="staff-job-label" label="الدور الوظيفي (اختياري)" value={staffJobRoleId} onChange={(event) => { const role = jobRoleOptions.find((r) => r.id === event.target.value); setStaffJobRoleId(event.target.value); setStaffScope({ scopeType: defaultScopeOf(role?.code), scopeId: '' }); }}>
                                     <MenuItem value="">بدون</MenuItem>
                                     {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
                                 </Select>
-                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>عمل الموظف يتحدد بدوره الوظيفي (مسجّل، مرشد أكاديمي، مالية...). يُسند على مستوى الجامعة ويمكن تعديله أو إضافة غيره لاحقًا من «إدارة الأدوار».</Typography>
+                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>عمل الموظف يتحدد بدوره الوظيفي (مسجّل، مرشد أكاديمي، مالية...). يمكن تعديله أو إضافة غيره لاحقًا من «الأدوار والصلاحيات».</Typography>
                             </FormControl>
+                        )}
+                        {staffJobRoleId && (
+                            <Box>
+                                <ScopePicker value={staffScope} onChange={setStaffScope} />
+                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>النطاق يحدد أين تعمل صلاحيات الدور. رئيس القسم يُحدَّد له قسمه، والعميد كليته؛ «الجامعة» تعني كل الكليات.</Typography>
+                            </Box>
                         )}
                             </>
                         )}
@@ -677,7 +690,7 @@ export default function UsersPage() {
                     {staffRole === 'STUDENT' ? (
                         <Button variant="contained" onClick={() => { setCreateStaffDialogOpen(false); setStudentFormOpen(true); }}>متابعة</Button>
                     ) : (
-                        <Button type="submit" form="create-staff-account" variant="contained" disabled={saving || staffName.trim().length < 2 || staffUsername.trim().length < 3 || staffPassword.length < 12}>
+                        <Button type="submit" form="create-staff-account" variant="contained" disabled={saving || staffName.trim().length < 2 || staffUsername.trim().length < 3 || staffPassword.length < 12 || Boolean(staffJobRoleId && staffScope.scopeType !== 'UNIVERSITY' && !staffScope.scopeId)}>
                             {saving ? <CircularProgress size={20} /> : 'إنشاء الحساب'}
                         </Button>
                     )}

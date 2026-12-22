@@ -103,4 +103,13 @@ describe('المولّد من البرنامج المنشور: لا تعارضا
     const online = new Set(r.problem.events.filter((e) => e.roomType).map((e) => e.id));
     for (const p of out.placements) expect(p.roomIds.includes('أونلاين')).toBe(online.has(p.eventId));
   });
+
+  it('الربط والفصل اليدوي يتقدّمان على الدمج التلقائي', async () => {
+    const row = (g: string, sharedKey: string, extra: object = {}) => ({ groupLabel: g, courseName: 'ثقافة', teacherNames: ['د. سامر'], roomName: 'قاعة 1', sharedKey, ...extra }) as unknown as E;
+    // المقرر والمحاضر والقاعة نفسها لكنها فُصلت: محاضرتان
+    expect((await service([row('أ', 'k1'), row('ب', 'k2')]).lecturesFromActiveBatch()).problem.events).toHaveLength(2);
+    // لا شيء مشترك بينهما إلا الربط اليدوي: محاضرة واحدة
+    const linked = await service([row('أ', 'k'), row('ب', 'k', { courseName: 'مقرر آخر', teacherNames: ['د. ليلى'], roomName: 'قاعة 2' })]).lecturesFromActiveBatch();
+    expect(linked.problem.events).toHaveLength(1); expect(linked.problem.events[0].audience).toHaveLength(2);
+  });
 });
