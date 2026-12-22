@@ -12,7 +12,7 @@ type AuthRequest = { user: Actor };
 export class HrRequestsController {
   constructor(private readonly svc: HrRequestsService) {}
 
-  @Get('types') types() { return this.svc.types(); }
+  @Get('types') types(@Req() req: AuthRequest) { return this.svc.types(req.user.id); }
   @Get('mine') mine(@Req() req: AuthRequest) { return this.svc.mine(req.user.id); }
   @Post() create(@Body() body: Parameters<HrRequestsService['create']>[1], @Req() req: AuthRequest) { return this.svc.create(req.user, body); }
   @Post(':id/cancel') cancel(@Param('id') id: string, @Req() req: AuthRequest) { return this.svc.cancel(req.user.id, id); }

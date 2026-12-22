@@ -143,6 +143,8 @@ model College {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  hrEmployees HrEmployee[]
+
   @@unique([universityId, nameAr])
   @@unique([universityId, code])
 }
@@ -159,6 +161,8 @@ model Department {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  hrEmployees HrEmployee[]
 
   @@unique([collegeId, nameAr])
 }
@@ -317,6 +321,8 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  hrEmployee HrEmployee?
 }
 
 model AdvisorProgramAssignment {
@@ -440,6 +446,8 @@ model Teacher {
   updatedAt DateTime @updatedAt
 
   sections CourseSection[]
+
+  hrEmployee HrEmployee?
 }
 
 model RegistrationPeriod {
@@ -2170,6 +2178,8 @@ model FinanceParty {
   salary   SalaryProfile?
   supplier Supplier?
 
+  hrEmployee HrEmployee?
+
   @@index([kind, name])
 }
 
@@ -2376,7 +2386,9 @@ model PayrollLine {
   otherDeductions Decimal @default(0) @db.Decimal(14, 2)
   net             Decimal @db.Decimal(14, 2)
 
-  run PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  run     PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  // تفصيل ما دخل في البدلات والاستقطاعات (من الموارد البشرية) لعرضه في الكشف والقسيمة.
+  details Json?
 
   @@unique([runId, partyId])
 }
@@ -2764,9 +2776,10 @@ model UniversityTerm {
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
 
-  semesters     UniversityTermSemester[]
-  events        CalendarEvent[]
-  stageRequests CalendarStageRequest[]
+  semesters       UniversityTermSemester[]
+  events          CalendarEvent[]
+  stageRequests   CalendarStageRequest[]
+  loadAssignments HrLoadAssignment[]
 
   @@unique([yearLabel, term])
   @@index([status])
@@ -2953,4 +2966,340 @@ model CalendarNotificationLog {
   @@unique([dedupeKey, recipientKey])
   @@index([termId, sentAt])
   @@index([eventId])
+}
+
+// ==================== الموارد البشرية وشؤون الموظفين (T082–T092) ====================
+
+// القوائم القابلة للتغيير: التصنيفات والمسميات والرتب والحالات وأنواع العقود والقرارات... «meta» يحمل أثر القيمة على النظام.
+model HrLookup {
+  id        String   @id @default(uuid())
+  kind      String
+  nameAr    String
+  meta      Json     @default("{}")
+  position  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([kind, nameAr])
+}
+
+model HrEmployee {
+  id               String    @id @default(uuid())
+  number           String    @unique
+  fullName         String
+  fatherName       String?
+  motherName       String?
+  nationalId       String?   @unique
+  nationality      String?
+  gender           String?
+  maritalStatus    String?
+  birthDate        DateTime? @db.Date
+  birthPlace       String?
+  phone            String?
+  email            String?
+  address          String?
+  emergencyContact String?
+
+  // ACADEMIC أو ADMIN
+  category         String
+  classificationId String?
+  jobTitleId       String?
+  rankId           String?
+  statusId         String
+  collegeId        String?
+  departmentId     String?
+  unitId           String?
+  managerId        String?
+  scheduleId       String?
+  hireDate         DateTime? @db.Date
+  startDate        DateTime? @db.Date
+  endDate          DateTime? @db.Date
+  // رقم الموظف على جهاز البصمة (للربط المستقبلي وللاستيراد).
+  attendanceCode   String?   @unique
+  note             String?
+
+  // الملف الأكاديمي
+  generalSpecialty String?
+  fineSpecialty    String?
+  // النصاب الأسبوعي الخاص؛ الفارغ = نصاب الرتبة.
+  quotaHours       Decimal? @db.Decimal(5, 2)
+
+  // الربط الاختياري: حساب الدخول، سجل المدرّس (الشعب)، والطرف المالي (الراتب).
+  userId    String? @unique
+  teacherId String? @unique
+  partyId   String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teacher    Teacher?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  party      FinanceParty?   @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  college    College?        @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  department Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  manager    HrEmployee?     @relation("HrManager", fields: [managerId], references: [id], onDelete: SetNull)
+  team       HrEmployee[]    @relation("HrManager")
+  schedule   HrWorkSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+
+  qualifications HrQualification[]
+  records        HrCareerRecord[]
+  decisions      HrDecision[]
+  contracts      HrContract[]
+  loads          HrLoadAssignment[]
+  balances       HrLeaveBalance[]
+  leaves         HrLeaveRequest[]
+  attendance     HrAttendance[]
+  payItems       HrPayItem[]
+
+  @@index([category, statusId])
+  @@index([collegeId, departmentId])
+}
+
+model HrQualification {
+  id               String    @id @default(uuid())
+  employeeId       String
+  degreeId         String?
+  title            String
+  generalSpecialty String?
+  fineSpecialty    String?
+  institution      String?
+  country          String?
+  grantedAt        DateTime? @db.Date
+  grade            String?
+  note             String?
+  createdAt        DateTime  @default(now())
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+// خبرات تدريسية ومهنية، أبحاث ومنشورات، دورات، عضويات ولجان.
+model HrCareerRecord {
+  id           String    @id @default(uuid())
+  employeeId   String
+  kind         String
+  title        String
+  organization String?
+  fromDate     DateTime? @db.Date
+  toDate       DateTime? @db.Date
+  details      String?
+  createdAt    DateTime  @default(now())
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, kind])
+}
+
+// القرارات الوظيفية: تعيين، مباشرة، ترقية، نقل، تغيير حالة، انتهاء خدمة...
+model HrDecision {
+  id            String    @id @default(uuid())
+  employeeId    String
+  typeId        String
+  number        String?
+  decidedAt     DateTime  @db.Date
+  effectiveAt   DateTime  @db.Date
+  before        Json
+  after         Json
+  // متى طُبّق على الملف؛ الفارغ = قرار بتاريخ لاحق ينتظر حلول موعده.
+  appliedAt     DateTime?
+  note          String?
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, effectiveAt])
+  @@index([effectiveAt])
+}
+
+model HrContract {
+  id            String    @id @default(uuid())
+  number        String    @unique
+  employeeId    String
+  typeId        String
+  statusId      String
+  startDate     DateTime  @db.Date
+  endDate       DateTime? @db.Date
+  weeklyHours   Decimal?  @db.Decimal(5, 2)
+  note          String?
+  alertDays     Int       @default(30)
+  alertedFor    DateTime? @db.Date
+  renewedFromId String?   @unique
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  employee    HrEmployee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  renewedFrom HrContract? @relation("HrContractRenewal", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewal     HrContract? @relation("HrContractRenewal")
+
+  @@index([employeeId])
+  @@index([endDate])
+}
+
+// تكليف يدوي (بلا شعبة)، أو تعديل ساعات شعبة محسوبة تلقائياً.
+model HrLoadAssignment {
+  id            String   @id @default(uuid())
+  termId        String
+  employeeId    String
+  sectionId     String?
+  typeId        String?
+  title         String
+  hours         Decimal  @db.Decimal(5, 2)
+  note          String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  term     UniversityTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  employee HrEmployee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([termId, employeeId, sectionId])
+}
+
+model HrLeaveType {
+  id                 String   @id @default(uuid())
+  nameAr             String   @unique
+  // DAY إجازة بالأيام، HOUR إذن بالساعات
+  unit               String   @default("DAY")
+  // الرصيد السنوي؛ الفارغ = بلا رصيد محدد
+  annualBalance      Decimal? @db.Decimal(6, 2)
+  maxPerRequest      Decimal? @db.Decimal(6, 2)
+  maxTimesPerYear    Int?
+  minServiceMonths   Int      @default(0)
+  maxCarryOver       Decimal  @default(0) @db.Decimal(6, 2)
+  payPercent         Int      @default(100)
+  // تُحسب أيام العطل ضمن مدة الإجازة (مثل الأمومة).
+  countHolidays      Boolean  @default(false)
+  requiresAttachment Boolean  @default(false)
+  // فارغ = كل الفئات. وإلا ACADEMIC أو ADMIN
+  category           String?
+  gender             String?
+  conditions         String?
+  // خطوات الاعتماد بالترتيب: MANAGER | HR | DIRECTOR | USER:<id>
+  approvalPath       String[]
+  position           Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  balances HrLeaveBalance[]
+  requests HrLeaveRequest[]
+}
+
+model HrLeaveBalance {
+  id         String  @id @default(uuid())
+  employeeId String
+  typeId     String
+  year       Int
+  granted    Decimal @db.Decimal(6, 2)
+  carried    Decimal @default(0) @db.Decimal(6, 2)
+  note       String?
+
+  employee HrEmployee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type     HrLeaveType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, typeId, year])
+}
+
+model HrLeaveRequest {
+  id            String   @id @default(uuid())
+  number        String   @unique
+  employeeId    String
+  typeId        String
+  fromDate      DateTime @db.Date
+  toDate        DateTime @db.Date
+  fromTime      String?
+  toTime        String?
+  // بالأيام أو الساعات حسب وحدة النوع
+  amount        Decimal  @db.Decimal(6, 2)
+  reason        String?
+  status        String   @default("SUBMITTED")
+  // لقطة مسار الاعتماد وقراراته، ورقم الخطوة الحالية
+  steps         Json
+  currentStep   Int      @default(0)
+  // سجل الحركة: تقديم، إعادة، استكمال، قرار...
+  history       Json     @default("[]")
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  employee HrEmployee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type     HrLeaveType @relation(fields: [typeId], references: [id])
+
+  @@index([employeeId, fromDate])
+  @@index([status])
+}
+
+model HrWorkSchedule {
+  id           String   @id @default(uuid())
+  nameAr       String   @unique
+  // [{day:0..6 (0=الأحد), start:"08:00", end:"15:00"}]
+  days         Json
+  graceMinutes Int      @default(15)
+  // الفئات الوظيفية التي ينطبق عليها تلقائياً: ACADEMIC/ADMIN أو معرّفات تصنيفات
+  appliesTo    String[]
+  isDefault    Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  employees HrEmployee[]
+}
+
+model HrHoliday {
+  id       String   @id @default(uuid())
+  nameAr   String
+  fromDate DateTime @db.Date
+  toDate   DateTime @db.Date
+
+  @@index([fromDate])
+}
+
+model HrAttendance {
+  id            String   @id @default(uuid())
+  employeeId    String
+  date          DateTime @db.Date
+  checkIn       String?
+  checkOut      String?
+  // غياب مثبَّت: وحده الذي يدخل في الحسم من الراتب
+  absent        Boolean  @default(false)
+  excused       Boolean  @default(false)
+  // MANUAL | IMPORT | DEVICE
+  source        String   @default("MANUAL")
+  note          String?
+  createdByName String?
+  updatedAt     DateTime @updatedAt
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+  @@index([date])
+}
+
+// بدل أو مكافأة أو حسم: شهري متكرر (من شهر إلى شهر) أو لشهر واحد، بمبلغ أو نسبة من الأساسي.
+model HrPayItem {
+  id            String   @id @default(uuid())
+  employeeId    String
+  typeId        String
+  mode          String   @default("AMOUNT")
+  value         Decimal  @db.Decimal(14, 2)
+  fromMonth     String
+  toMonth       String?
+  note          String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+model HrSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

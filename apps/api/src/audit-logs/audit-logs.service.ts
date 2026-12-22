@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+const hideAmounts = (details: string | null) => { try { return JSON.stringify({ summary: (JSON.parse(details ?? '{}') as { summary?: string }).summary ?? '' }); } catch { return null; } };
+
 @Injectable()
 export class AuditLogsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -66,7 +68,8 @@ export class AuditLogsService {
     const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
     const names = new Map(users.map((user) => [user.id, user.displayName?.trim() || user.username || user.email]));
     return {
-      items: items.map((item) => ({ ...item, userName: item.userId ? names.get(item.userId) ?? null : null })),
+      // مبالغ رواتب الموظفين لا تُعرض في السجل العام: تفصيلها في سجل الموارد البشرية لمن يملك صلاحية الرواتب.
+      items: items.map((item) => ({ ...item, details: item.entity === 'HrPay' ? hideAmounts(item.details) : item.details, userName: item.userId ? names.get(item.userId) ?? null : null })),
       hasMore: logs.length > pageSize,
       page,
     };

@@ -97,6 +97,8 @@ import { getAffairsMe } from '../api/affairs';
 import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
 import { financeHref, financeSectionsFor, resolveFinancePath } from '../pages/finance/financeSections';
+import { HR_PATH, hrHref, hrSectionsFor, resolveHrPath } from '../pages/hr-admin/hrSections';
+import { useHrAccess } from '../pages/hr-admin/useHrAccess';
 import { canOpenDashboard, useFinanceAccess } from '../pages/finance/useFinanceAccess';
 
 import {
@@ -129,6 +131,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
   { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests'] },
   { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
+  { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
@@ -140,11 +143,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', exams: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
   advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, exams: <AssessmentRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
@@ -178,6 +181,7 @@ const subIconColor = (active: boolean) => (active ? '#FFFFFF' : 'rgba(255,255,25
 const parentActiveColor = universityColors.gold;
 const SubDot = ({ active }: { active: boolean }) => <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: subIconColor(active), mx: 'auto' }} />;
 
+const HR_ROLES: NavigationItem['roles'] = ['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF', 'ADVISOR', 'REGISTRAR', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT'];
 const navigationItems: NavigationItem[] = [
   {
     label: 'الرئيسية',
@@ -234,6 +238,21 @@ const navigationItems: NavigationItem[] = [
     icon: <PaymentsRoundedIcon />,
     // يظهر لمن يملك شيئاً من الشؤون المالية فعلاً (انظر financeAccess أدناه).
     roles: ['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF', 'FINANCE_STAFF'],
+  },
+
+  {
+    label: 'الموارد البشرية',
+    path: '/human-resources',
+    icon: <BadgeRoundedIcon />,
+    // تظهر لمن يملك شيئاً من صلاحيات الموارد البشرية فعلاً (انظر hrAccess أدناه).
+    roles: HR_ROLES,
+  },
+
+  {
+    label: 'ملفي الوظيفي',
+    path: '/my-file',
+    icon: <FolderSharedRoundedIcon />,
+    roles: HR_ROLES,
   },
 
   {
@@ -684,14 +703,17 @@ export default function DashboardLayout() {
 
   // الشؤون المالية: موظف المالية بصلاحياته، وغيره بالمنح أو التفويض الصريح، ومدير النظام للمؤشرات العامة.
   const financeAccess = useFinanceAccess(userRole !== 'STUDENT');
+  const hrAccess = useHrAccess(userRole !== 'STUDENT');
+  const hrSections = useMemo(() => hrSectionsFor(hrAccess?.keys ?? new Set()), [hrAccess]);
   const visibleItems =
     useMemo(
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account') && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size)),
+            item.roles.some((r) => userRoles.includes(r)) && (!item.perms || userRole === 'SYSTEM_ADMIN' || (myPerms !== null && item.perms.some((k) => myPerms.has(k)))) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/my-file') && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
+            && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
         ),
-      [userRole, userRoles, staffOnly, user, myPerms, financeAccess],
+      [userRole, userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
@@ -792,6 +814,30 @@ export default function DashboardLayout() {
         )}
         {renderFinanceSections(onPath)}
       </>
+    );
+  }
+  // مجموعة «الموارد البشرية»: لوحة وأقسام بحسب صلاحيات المستخدم، ثم «ملفي الوظيفي».
+  const hrSectionIcon: Record<string, ReactNode> = {
+    staff: <GroupsRoundedIcon />, load: <MenuBookRoundedIcon />, leaves: <EventNoteRoundedIcon />, attendance: <HowToRegRoundedIcon />, payroll: <PaymentsRoundedIcon />, settings: <TuneRoundedIcon />, audit: <HistoryRoundedIcon />,
+  };
+  function renderHrGroup() {
+    const onPath = location.pathname.startsWith(HR_PATH);
+    const found = resolveHrPath(currentTab);
+    const dashActive = onPath && !found;
+    return (
+      <Box key={HR_PATH}>
+        {hrAccess?.keys.has('hr.reports.view') && (
+          <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate(HR_PATH)} sx={subRowSx(dashActive)}>
+            <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
+            <ListItemText primary="لوحة الموارد البشرية" sx={subTextSx(dashActive)} />
+            <Box sx={{ width: 18, flexShrink: 0 }} />
+          </ListItemButton>
+        )}
+        {renderNestedSections(onPath, {
+          key: 'hr', sections: hrSections, icons: hrSectionIcon, current: found ? { sectionId: found.section.id, subId: found.sub.id } : null, standalone: false,
+          sectionHref: (s) => hrHref(s.subs[0]?.id ?? ''), subHref: (_s, subId) => hrHref(subId),
+        })}
+      </Box>
     );
   }
   function renderNestedSections(onPath: boolean, cfg: NestedConfig) {
@@ -939,6 +985,7 @@ export default function DashboardLayout() {
       return (
         <>
           {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
+          {visibleItems.filter((item) => item.path === '/my-file').map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
           {commonBottom.length > 0 && <Box sx={{ mt: 1 }}>{commonBottom.map(renderItem)}</Box>}
         </>
       );
@@ -984,7 +1031,7 @@ export default function DashboardLayout() {
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => renderItem(it))}</Box>
+                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => (it.path === HR_PATH ? renderHrGroup() : renderItem(it)))}</Box>
               </Collapse>
             </Box>
           );

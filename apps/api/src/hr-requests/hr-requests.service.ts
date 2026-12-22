@@ -13,7 +13,9 @@ const money = (v: unknown) => (v == null ? null : Number(v));
 export class HrRequestsService {
   constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService, private readonly vouchers: FinanceVoucherService) {}
 
-  types() { return HR_TYPE_KEYS.map((k) => ({ type: k, label: HR_TYPES[k].label, help: HR_TYPES[k].help, fields: HR_TYPES[k].fields, amountLabel: HR_TYPES[k].amount?.label ?? null, steps: HR_TYPES[k].steps.map((d) => ({ dept: d, label: HR_DEPT_LABEL[d] })) })); }
+  // من له ملف وظيفي مرتبط بحسابه يقدّم إجازته من «ملفي الوظيفي» (أرصدة ومسار اعتماد)، فلا تظهر له هنا مرتين.
+  private async hasHrFile(userId: string) { return (await this.prisma.hrEmployee.count({ where: { userId } })) > 0; }
+  async types(userId: string) { const linked = await this.hasHrFile(userId); return HR_TYPE_KEYS.filter((k) => k !== 'LEAVE' || !linked).map((k) => ({ type: k, label: HR_TYPES[k].label, help: HR_TYPES[k].help, fields: HR_TYPES[k].fields, amountLabel: HR_TYPES[k].amount?.label ?? null, steps: HR_TYPES[k].steps.map((d) => ({ dept: d, label: HR_DEPT_LABEL[d] })) })); }
 
   private async nextNumber() {
     const year = new Date().getFullYear();
@@ -34,6 +36,7 @@ export class HrRequestsService {
     if (c.error) throw new BadRequestException(c.error);
     const data: Record<string, string | number> = { ...c.data! };
     if (body.type === 'LEAVE') {
+      if (await this.hasHrFile(actor.id)) throw new BadRequestException('قدّم الإجازة من صفحة «ملفي الوظيفي».');
       if (data.to < data.from) throw new BadRequestException('تاريخ نهاية الإجازة قبل بدايتها.');
       data.days = leaveDays(data.from as string, data.to as string);
       const mineLeaves = await this.prisma.hrRequest.findMany({ where: { userId: actor.id, type: 'LEAVE', status: { in: ['SUBMITTED', 'APPROVED'] } }, select: { data: true } });

@@ -22,6 +22,19 @@ const EXACT: Record<string, string> = {
   AFFAIRS_SERVICE_CREATED: 'إنشاء خدمة طلابية', AFFAIRS_SERVICE_UPDATED: 'تعديل خدمة طلابية', AFFAIRS_SETTINGS_UPDATED: 'تعديل إعدادات شؤون الطلاب',
   AFFAIRS_STAFF_CREATED: 'إضافة موظف لشؤون الطلاب', AFFAIRS_STAFF_UPDATED: 'تعديل بيانات موظف شؤون',
   ACADEMIC_SETTING_PROPOSED: 'اقتراح تعديل إعداد أكاديمي', ACADEMIC_SETTING_APPROVED: 'اعتماد تعديل إعداد أكاديمي', ACADEMIC_SETTING_REJECTED: 'رفض اقتراح إعداد أكاديمي', ACADEMIC_SETTING_REFERRED: 'إحالة قرار إعداد أكاديمي للجهة المختصة', ACADEMIC_APPROVAL_RULE_SET: 'تعديل جهة اعتماد فئة إعدادات',
+  // الموارد البشرية
+  HR_ABSENCE_MARKED: 'تسجيل غياب جماعي', HR_ACCOUNT_LINKED: 'ربط موظف بحساب دخول', HR_ACCOUNT_UNLINKED: 'فك ربط موظف عن حسابه', HR_ATTENDANCE_IMPORTED: 'استيراد الدوام',
+  HR_ATTENDANCE_UPDATED: 'تعديل الدوام', HR_BALANCES_CARRIED: 'ترحيل أرصدة الإجازات', HR_BALANCE_UPDATED: 'تعديل رصيد إجازة', HR_CONTRACT_CREATED: 'إضافة عقد موظف',
+  HR_CONTRACT_RENEWED: 'تجديد عقد موظف', HR_CONTRACT_UPDATED: 'تعديل عقد موظف', HR_DECISION_APPLIED: 'تطبيق قرار وظيفي', HR_DECISION_CANCELLED: 'إلغاء قرار وظيفي',
+  HR_DECISION_CREATED: 'تسجيل قرار وظيفي', HR_EMPLOYEES_IMPORTED: 'إنشاء ملفات وظيفية', HR_EMPLOYEE_CREATED: 'إضافة ملف وظيفي', HR_EMPLOYEE_UPDATED: 'تعديل ملف وظيفي',
+  HR_FILE_ADDED: 'إرفاق ملف وظيفي', HR_FILE_DELETED: 'حذف مرفق وظيفي', HR_HOLIDAY_CREATED: 'إضافة عطلة رسمية', HR_HOLIDAY_DELETED: 'حذف عطلة رسمية',
+  HR_LEAVE_CANCELLED: 'إلغاء إجازة', HR_LEAVE_CREATED: 'تقديم طلب إجازة', HR_LEAVE_APPROVED: 'الموافقة على إجازة', HR_LEAVE_REJECTED: 'رفض إجازة', HR_LEAVE_RETURNED: 'إعادة طلب إجازة للاستكمال', HR_LEAVE_TYPE_CREATED: 'إضافة نوع إجازة', HR_LEAVE_TYPE_UPDATED: 'تعديل نوع إجازة',
+  HR_LIST_CREATED: 'إضافة إلى قوائم الموارد البشرية', HR_LIST_DELETED: 'حذف من قوائم الموارد البشرية', HR_LIST_UPDATED: 'تعديل قوائم الموارد البشرية', HR_LOAD_CREATED: 'إضافة تكليف تدريسي',
+  HR_LOAD_DELETED: 'حذف تكليف تدريسي', HR_LOAD_IMPORTED: 'نقل العبء من البرنامج الأسبوعي', HR_LOAD_UPDATED: 'تعديل العبء التدريسي', HR_PAY_ITEM_CREATED: 'إضافة بدل أو حسم',
+  HR_PAY_ITEM_DELETED: 'حذف بدل أو حسم', HR_PAY_ITEM_ENDED: 'إيقاف بدل أو حسم', HR_PAY_RULES_UPDATED: 'تعديل قواعد احتساب الرواتب', HR_QUALIFICATION_CREATED: 'إضافة مؤهل',
+  HR_QUALIFICATION_DELETED: 'حذف مؤهل', HR_QUALIFICATION_UPDATED: 'تعديل مؤهل', HR_RECORD_CREATED: 'إضافة خبرة أو نشاط', HR_RECORD_DELETED: 'حذف خبرة أو نشاط',
+  HR_RECORD_UPDATED: 'تعديل خبرة أو نشاط', HR_SALARY_UPDATED: 'تعديل راتب', HR_SCHEDULE_CREATED: 'إضافة نظام دوام', HR_SCHEDULE_UPDATED: 'تعديل نظام دوام',
+  HR_TEACHER_LINKED: 'ربط موظف بسجل مدرّس',
   SITE_MESSAGE_REPLY: 'رد على رسالة تواصل', SITE_MESSAGE_STATUS: 'تغيير حالة رسالة تواصل',
 };
 
@@ -51,10 +64,12 @@ const ENTITY: Record<string, string> = {
   User: 'مستخدم', StudentRequest: 'طلب خدمة طلابية', DocumentType: 'نوع وثيقة', IssuedDocument: 'وثيقة', AffairsStaff: 'موظف شؤون', AffairsSetting: 'إعدادات شؤون الطلاب', AffairsService: 'خدمة طلابية',
   GradeScale: 'سلّم الدرجات', RegistrationPeriod: 'فترة التسجيل', UniversityTerm: 'فصل أكاديمي', CalendarEvent: 'موعد في التقويم', CalendarEventPolicy: 'صلاحيات المواعيد', CalendarNotificationRule: 'قاعدة إشعار', Semester: 'فصل دراسي', StudyPlan: 'خطة دراسية', StudyPlanCourse: 'مقرر ضمن خطة', SiteMedia: 'ملف وسائط بالموقع',
   SiteContentItem: 'عنصر محتوى بالموقع', SiteEntry: 'مدخل بالموقع', SiteNews: 'خبر أو إعلان بالموقع', SiteTestimonial: 'شهادة بالموقع', SiteContactMessage: 'رسالة تواصل', SiteSetting: 'إعدادات الموقع',
+  HrEmployee: 'ملف وظيفي', HrEmployees: 'ملفات وظيفية', HrContract: 'عقد موظف', HrAttendance: 'دوام الموظفين', HrLeaveRequest: 'طلب إجازة', HrLeaveBalance: 'رصيد إجازة', HrLeaveType: 'نوع إجازة', HrLookup: 'قوائم الموارد البشرية', HrPay: 'رواتب العاملين', HrHoliday: 'عطلة رسمية', HrWorkSchedule: 'نظام دوام', HrSetting: 'إعدادات الموارد البشرية', HrSettings: 'إعدادات الموارد البشرية',
 };
 export const entityLabel = (entity: string) => ENTITY[entity] ?? 'عنصر في النظام';
 
 const KEY: Record<string, string> = {
+  summary: 'التفاصيل',
   from: 'الحالة السابقة', to: 'الحالة الجديدة', status: 'الحالة', title: 'العنوان', nameAr: 'الاسم', name: 'الاسم', number: 'الرقم', universityId: 'الرقم الجامعي', kind: 'النوع', note: 'ملاحظة', reason: 'السبب',
 };
 // مفتاح غير معروف لا يُعرض (يكون اسماً تقنياً إنجليزياً).
