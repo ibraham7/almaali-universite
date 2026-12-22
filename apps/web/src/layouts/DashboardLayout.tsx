@@ -1,4 +1,4 @@
-import { canSeeAffairs, isAffairsOnly } from '../auth/affairsStaff';
+import { canSeeAffairs, isAffairsOnly, isPathAllowedForAffairsOnly } from '../auth/affairsStaff';
 import {
   useEffect,
   useMemo,
@@ -128,7 +128,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests', '/academic-calendar'] },
   { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
   { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
@@ -284,17 +284,24 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
+    label: 'التقويم الجامعي',
+    path: '/academic-calendar',
+    icon: <EventNoteRoundedIcon />,
+    roles: STAFF_ROLES,
+  },
+
+  {
     label: 'طلباتي كموظف',
     path: '/my-hr-requests',
     icon: <PaymentsRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+    roles: STAFF_ROLES,
   },
 
   {
     label: 'طلبات الموظفين',
     path: '/hr-requests',
     icon: <PaymentsRoundedIcon />,
-    roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR'],
+    roles: STAFF_ROLES,
   },
 
   {
@@ -730,7 +737,7 @@ export default function DashboardLayout() {
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || item.path.startsWith('/affairs') || item.path === '/account' || item.path === '/my-file' || item.path.startsWith('/exams/') || item.path.startsWith('/teaching/')) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
+            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
             && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
         ),
       [userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],

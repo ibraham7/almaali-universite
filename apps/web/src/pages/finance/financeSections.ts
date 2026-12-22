@@ -12,6 +12,7 @@ export const FINANCE_SECTIONS: FinanceSection[] = [
       { id: 'plan', label: 'خطة الدفعات', perms: ['finance.payments.view', 'finance.installments.manage'] },
       { id: 'prices', label: 'أسعار الساعات', perms: ['finance.prices.view'] },
       { id: 'account', label: 'حساب طالب', perms: ['finance.accounts.view'] },
+      { id: 'receivables', label: 'الذمم المستحقة', perms: ['finance.reports.view', 'finance.accounts.view'] },
       { id: 'adjustments', label: 'الإعفاءات والحسومات', perms: ['finance.accounts.view', 'finance.adjustments.approve'] },
     ],
   },

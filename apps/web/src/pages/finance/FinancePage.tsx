@@ -20,6 +20,7 @@ import PricesTab from './PricesTab';
 import AccountTab from './AccountTab';
 import AdjustmentsTab from './AdjustmentsTab';
 import ReportsTab from './ReportsTab';
+import ReceivablesTab from './ReceivablesTab';
 import VouchersTab from './VouchersTab';
 import PartyStatementTab from './PartyStatementTab';
 import SupplyTab from './SupplyTab';
@@ -204,7 +205,7 @@ const SECTION_ICON: Record<string, ReactNode> = {
   students: <SchoolRoundedIcon />, treasury: <ReceiptLongRoundedIcon />, staff: <BadgeRoundedIcon />, assets: <InventoryRoundedIcon />,
   purchasing: <HandshakeRoundedIcon />, spending: <SavingsRoundedIcon />, reports: <AssessmentRoundedIcon />,
 };
-const NEEDS_SEMESTERS = ['payments', 'plan', 'reports', 'supply'];
+const NEEDS_SEMESTERS = ['payments', 'plan', 'reports', 'supply', 'receivables'];
 
 // وحدة الشؤون المالية: بلا قسم = لوحة التحكم، وإلا الصفحة المختارة من القائمة الجانبية.
 export default function FinancePage() {
@@ -241,6 +242,7 @@ export default function FinancePage() {
         {sub.id === 'prices' && <PricesTab />}
         {sub.id === 'account' && <AccountTab />}
         {sub.id === 'adjustments' && <AdjustmentsTab />}
+        {sub.id === 'receivables' && <ReceivablesTab semesters={semesters} canRemind={access.keys.has('finance.installments.manage') || access.keys.has('finance.charges.manage')} />}
         {sub.id === 'reports' && <ReportsTab semesters={semesters} />}
         {sub.id === 'vouchers' && <VouchersTab />}
         {sub.id === 'statement' && <PartyStatementTab />}

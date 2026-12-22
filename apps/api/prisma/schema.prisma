@@ -1881,6 +1881,8 @@ model TimetableEntry {
   startTime    String
   endTime      String
   sourceRow    Int?
+  // محاضرات تحمل المفتاح نفسه = محاضرة واحدة مشتركة (رُبطت في مولّد الجداول)، والمختلفة لا تُدمج تلقائياً.
+  sharedKey    String?
 
   batch TimetableBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 

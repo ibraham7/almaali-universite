@@ -195,15 +195,11 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
           <Route element={<DashboardLayout />}><Route element={<StaffPageGate />}>
             <Route path="/student-requests" element={<RequestsQueuePage />} />
-          </Route></Route>
-        </Route>
-        <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR']} />}>
-          <Route element={<DashboardLayout />}>
             <Route path="/my-hr-requests" element={<MyHrRequestsPage />} />
+            <Route path="/hr-requests" element={<HrQueuePage />} />
             <Route path="/academic-calendar" element={<AcademicCalendarPage />} />
             <Route path="/academic-calendar/:id" element={<TermDetailPage />} />
-            <Route path="/hr-requests" element={<HrQueuePage />} />
-          </Route>
+          </Route></Route>
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
           <Route element={<DashboardLayout />}>

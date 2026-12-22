@@ -18,6 +18,8 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/exams/eligibility': { perms: ['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'] },
   '/exams/appeals': { perms: ['results.appeals.view', 'results.appeals.approve'] },
   '/exams/grades': { perms: ['results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage', 'results.exam_types.manage'] },
+  '/academic-calendar': { perms: ['calendar.terms.view', 'calendar.terms.manage', 'academic.calendar.manage', 'calendar.stages.update', 'calendar.terms.approve', 'calendar.reopening.approve', 'calendar.archiving.approve', 'calendar.stage_requests.approve'] },
+  '/hr-requests': { perms: ['requests.hr.approve', 'requests.director.approve', 'requests.finance.approve', 'requests.queue.view'] },
   '/student-requests': { perms: ['requests.queue.view', 'requests.exams.approve', 'requests.finance.approve', 'requests.dean.approve', 'requests.affairs.approve', 'requests.registry.approve'], roles: ['REGISTRAR', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF'] },
 };
 

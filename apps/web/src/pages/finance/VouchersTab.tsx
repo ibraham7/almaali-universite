@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { useFinanceAccess } from './useFinanceAccess';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
 import { budgetApi, financeFileApi, voucherApi, PARTY_KIND, VOUCHER_KIND, type Cashbox, type Party, type Voucher, type VoucherKind } from '../../api/finance';
@@ -27,7 +28,8 @@ export default function VouchersTab() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { loadParties(); financeFileApi.cashboxes().then(setBoxes).catch(() => undefined); }, [loadParties]);
   const [bud, setBud] = useState<{ units: Array<{ id: string; name: string }>; exp: string[]; rev: string[] }>({ units: [], exp: [], rev: [] });
-  useEffect(() => { budgetApi.budget(new Date().getFullYear()).then((b) => setBud({ units: b.units.filter((u) => u.isActive), exp: [...new Set(b.expense.rows.filter((r) => r.id).map((r) => r.category))], rev: [...new Set(b.revenue.rows.filter((r) => r.id).map((r) => r.category))] })).catch(() => undefined); }, []);
+  const access = useFinanceAccess(); const seesBudget = Boolean(access?.keys.has('finance.budget.view'));
+  useEffect(() => { if (seesBudget) budgetApi.budget(new Date().getFullYear()).then((b) => setBud({ units: b.units.filter((u) => u.isActive), exp: [...new Set(b.expense.rows.filter((r) => r.id).map((r) => r.category))], rev: [...new Set(b.revenue.rows.filter((r) => r.id).map((r) => r.category))] })).catch(() => undefined); }, [seesBudget]);
   const catsFor = (k: VoucherKind) => [...new Set([...CATS[k], ...(k === 'PAYMENT' ? bud.exp : k === 'RECEIPT' ? bud.rev : [])])];
   const save = async (overBudget = false): Promise<void> => { if (!f) return; try { const v = await voucherApi.create({ ...f, overBudget: overBudget || undefined, unitId: f.unitId || undefined, amount: Number(f.amount), partyId: f.partyId || undefined, cashboxId: f.cashboxId || undefined }); setF(null); setOk(`صدر ${VOUCHER_KIND[v.kind]} رقم ${v.number}.`); load(); printVoucher({ ...v, amount: Number(v.amount) }); } catch (e) { const m = accessError(e); if (m.includes('يتجاوز سقف') && window.confirm(`${m}\n\nهل تأذن بالتجاوز؟ (يتطلب صلاحية اعتماد الموازنة)`)) return save(true); setErr(m); } };
   const saveParty = async () => { if (!pf) return; try { const p = await voucherApi.saveParty(null, pf); setPf(null); loadParties(); if (f) setF({ ...f, partyId: p.id }); } catch (e) { setErr(accessError(e)); } };

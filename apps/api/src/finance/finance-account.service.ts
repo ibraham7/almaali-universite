@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FinanceService } from './finance.service.js';
-import { adjustmentAmount, balanceOf, resolvePrice, round2, type PriceRow, type PriceScopeType } from './finance-account-calc.js';
+import { notifyUsers } from '../notifications/notify.js';
+import { AGE_BUCKETS, adjustmentAmount, balanceOf, receivableAge, resolvePrice, round2, type PriceRow, type PriceScopeType } from './finance-account-calc.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const num = (v: unknown) => Number(v);
@@ -335,6 +336,52 @@ export class FinanceAccountService {
       totals: { due: round2(total.due), collected: round2(total.collected), adjusted: round2(total.adjusted), outstanding: round2(total.due - total.adjusted - total.collected), overdue: round2(overdue), overdueStudents },
       bySemester: dist('sem', sems), byCollege: dist('col', colleges), byDepartment: dist('dep', departments), byProgram: dist('prg', programs),
     };
+  }
+
+  // الذمم المستحقة على الطلاب: رصيد كل طالب في كل فصل وعمر تأخره.
+  async receivables(q: { semesterId?: string; collegeId?: string; bucket?: string; search?: string; page?: string; all?: string }) {
+    const where = { ...(q.semesterId ? { semesterId: q.semesterId } : {}) };
+    const [charges, adjustments, payments] = await Promise.all([
+      this.prisma.studentCharge.groupBy({ by: ['studentId', 'semesterId'], where: { ...where, status: 'ACTIVE' }, _sum: { amount: true } }),
+      this.prisma.financialAdjustment.groupBy({ by: ['studentId', 'semesterId'], where: { ...where, status: 'APPLIED' }, _sum: { amount: true } }),
+      this.prisma.studentPayment.findMany({ where: { ...where, status: 'ACTIVE' }, select: { studentId: true, semesterId: true, installmentNo: true, amount: true } }),
+    ]);
+    const acc = new Map<string, { due: number; adjusted: number; collected: number; paid: Set<number> }>();
+    const at = (x: { studentId: string; semesterId: string }) => { const k = `${x.studentId}|${x.semesterId}`; const a = acc.get(k) ?? { due: 0, adjusted: 0, collected: 0, paid: new Set<number>() }; acc.set(k, a); return a; };
+    charges.forEach((c) => { at(c).due += num(c._sum.amount); }); adjustments.forEach((c) => { at(c).adjusted += num(c._sum.amount); });
+    payments.forEach((c) => { const a = at(c); a.collected += num(c.amount); a.paid.add(c.installmentNo); });
+    const open = [...acc].map(([key, a]) => ({ key, ...a, balance: round2(a.due - a.adjusted - a.collected) })).filter((a) => a.balance > 0);
+    const semIds = [...new Set(open.map((o) => o.key.split('|')[1]))];
+    const [students, sems, plans] = await Promise.all([
+      this.prisma.student.findMany({ where: { id: { in: [...new Set(open.map((o) => o.key.split('|')[0]))] }, ...(q.collegeId ? { collegeId: q.collegeId } : {}) }, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, phone: true, userId: true, programId: true } }),
+      this.prisma.semester.findMany({ where: { id: { in: semIds } }, select: { id: true, nameAr: true, academicYear: { select: { nameAr: true } } } }),
+      this.prisma.semesterInstallment.findMany({ where: { semesterId: { in: semIds } }, select: { semesterId: true, number: true, dueDate: true } }),
+    ]);
+    const programs = new Map((await this.prisma.program.findMany({ select: { id: true, nameAr: true } })).map((p) => [p.id, p.nameAr]));
+    const stMap = new Map(students.map((s) => [s.id, s])); const semMap = new Map(sems.map((s) => [s.id, `${s.academicYear.nameAr} — ${s.nameAr}`]));
+    const now = new Date(); const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())); const term = q.search?.trim();
+    const all = open.flatMap((o) => {
+      const [studentId, semesterId] = o.key.split('|'); const s = stMap.get(studentId); if (!s) return [];
+      const name = s.fullName?.trim() || [s.firstName, s.middleName, s.familyName].filter(Boolean).join(' ');
+      if (term && !name.includes(term) && !s.universityId.includes(term)) return [];
+      const age = receivableAge(plans.filter((p) => p.semesterId === semesterId), o.paid, today);
+      return [{ studentId, semesterId, universityId: s.universityId, name, phone: s.phone, hasAccount: Boolean(s.userId), program: programs.get(s.programId ?? '') ?? '', semester: semMap.get(semesterId) ?? '', due: round2(o.due), adjusted: round2(o.adjusted), collected: round2(o.collected), balance: o.balance, ...age }];
+    }).sort((a, b) => b.days - a.days || b.balance - a.balance);
+    const buckets = AGE_BUCKETS.map((b) => { const r = all.filter((x) => x.bucket === b); return { bucket: b, count: r.length, amount: round2(r.reduce((n, x) => n + x.balance, 0)) }; });
+    const rows = q.bucket === 'LATE' ? all.filter((r) => r.days > 0) : q.bucket ? all.filter((r) => r.bucket === q.bucket) : all;
+    const size = q.all === '1' ? 10_000 : 50; const pages = Math.max(1, Math.ceil(rows.length / size)); const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
+    return { buckets, total: rows.length, totalAmount: round2(rows.reduce((n, x) => n + x.balance, 0)), page, pages, rows: rows.slice((page - 1) * size, page * size) };
+  }
+
+  // تذكير داخل النظام للطلاب المتأخرين فقط (لا يُذكَّر من لا يستحق عليه شيء حتى لو أُرسل معرّفه).
+  async remindReceivables(userId: string, studentIds?: string[]) {
+    if (!Array.isArray(studentIds) || !studentIds.length) throw new BadRequestException('اختر الطلاب المطلوب تذكيرهم.');
+    const wanted = new Set(studentIds.slice(0, 500));
+    const late = new Set((await this.receivables({ bucket: 'LATE', all: '1' })).rows.map((r) => r.studentId).filter((x) => wanted.has(x)));
+    const students = await this.prisma.student.findMany({ where: { id: { in: [...late] }, userId: { not: null } }, select: { userId: true } });
+    await notifyUsers(this.prisma, students.map((s) => s.userId), { kind: 'FEES_REMINDER', title: 'تذكير بسداد الأقساط', body: 'لديك دفعة دراسية تجاوزت موعد سدادها. راجع صفحة «دفعاتي» أو الشؤون المالية.', link: '/student/payments' });
+    await this.prisma.auditLog.create({ data: { action: 'FINANCE_REMINDER_SENT', entity: 'Student', entityId: 'receivables', userId, details: JSON.stringify({ sent: students.length, requested: wanted.size }) } });
+    return { sent: students.length, skipped: wanted.size - students.length };
   }
 
   async collectionReport(q: { from?: string; to?: string; cashboxId?: string; method?: string; semesterId?: string }) {

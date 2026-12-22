@@ -41,3 +41,13 @@ export function adjustmentAmount(type: string, available: number, amount?: numbe
   if (type !== 'SETTLEMENT' && v > available + 0.001) return { ok: false, error: 'مبلغ الإعفاء/التخفيض أكبر من الرصيد المستحق.' };
   return { ok: true, amount: round2(v) };
 }
+
+/* ---------- أعمار الذمم ---------- */
+export const AGE_BUCKETS = ['NOT_DUE', 'D30', 'D60', 'D90', 'OLDER'] as const;
+export type AgeBucket = (typeof AGE_BUCKETS)[number];
+// أيام التأخر = منذ أقدم دفعة فات موعدها ولم تُسدَّد. رصيد بلا خطة دفعات أو لم يحلّ موعده لا يُعدّ متأخراً.
+export function receivableAge(installments: Array<{ number: number; dueDate: Date }>, paid: Set<number>, today: Date): { days: number; missing: number[]; bucket: AgeBucket } {
+  const late = installments.filter((p) => p.dueDate < today && !paid.has(p.number)).sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+  const days = late.length ? Math.round((today.getTime() - late[0].dueDate.getTime()) / 864e5) : 0;
+  return { days, missing: late.map((p) => p.number), bucket: !days ? 'NOT_DUE' : days <= 30 ? 'D30' : days <= 60 ? 'D60' : days <= 90 ? 'D90' : 'OLDER' };
+}

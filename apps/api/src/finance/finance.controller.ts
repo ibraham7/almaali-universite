@@ -112,6 +112,10 @@ export class FinanceController {
   /* ---- الإحصاءات والتقارير ---- */
   @Get('reports/summary') @RequirePermission('finance.reports.view')
   summary(@Query() q: { semesterId?: string; collegeId?: string }) { return this.account.summary(q); }
+  @Get('reports/receivables') @RequirePermission('finance.reports.view', 'finance.accounts.view')
+  receivables(@Query() q: Parameters<FinanceAccountService['receivables']>[0]) { return this.account.receivables(q); }
+  @Post('reports/receivables/remind') @RequirePermission('finance.installments.manage', 'finance.charges.manage')
+  remindReceivables(@Body() b: { studentIds?: string[] }, @Req() req: AuthRequest) { return this.account.remindReceivables(req.user.id, b?.studentIds); }
   @Get('reports/collection') @RequirePermission('finance.reports.view')
   collection(@Query() q: { from?: string; to?: string; cashboxId?: string; method?: string; semesterId?: string }) { return this.account.collectionReport(q); }
   @Get('reports/cashboxes') @RequirePermission('finance.reports.view')
@@ -133,7 +137,7 @@ export class FinanceController {
   voucherCreate(@Body() b: VoucherBody, @Req() req: AuthRequest) { return this.vouchers.create(req.user, b); }
   @Get('vouchers/:id') @RequirePermission('finance.vouchers.view')
   voucherGet(@Param('id') id: string) { return this.vouchers.get(id); }
-  @Post('vouchers/:id/void') @RequirePermission('finance.vouchers.void')
+  @Post('vouchers/:id/void') @RequirePermission('finance.vouchers.delete')
   voucherVoid(@Param('id') id: string, @Body() b: { reason?: string }) { return this.vouchers.void(id, b?.reason); }
 
   @Get('reports/supply-list') @RequirePermission('finance.reports.view', 'finance.payments.view')

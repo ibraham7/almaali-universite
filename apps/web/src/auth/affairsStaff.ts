@@ -1,4 +1,5 @@
 import type { AuthUser } from '../types/auth';
+import { staffPageOf } from './staffPages';
 
 // موظف شؤون الطلاب: حساب بدور مستقل AFFAIRS_STAFF. تُفتح له لوحة الشؤون وحدها، والخادم يرفض مسارات المسجّل والأكاديمية.
 export function isAffairsOnly(user: AuthUser | null | undefined) {
@@ -15,6 +16,6 @@ export function canSeeAffairs(user: AuthUser | null | undefined) {
 
 // المسارات المسموحة لموظف الشؤون: لوحة الشؤون، وحسابه الشخصي، وطباعة الوثائق الصادرة منها، وصفحة الدخول الرئيسية التي توجّهه.
 export function isPathAllowedForAffairsOnly(pathname: string) {
-  // صفحات الامتحانات تفتح له فقط إن مُنح صلاحيتها (StaffPageGate).
-  return pathname.startsWith('/exams/') || pathname.startsWith('/teaching/') || pathname === '/dashboard' || pathname === '/affairs' || pathname === '/account' || pathname === '/my-file' || pathname === '/security' || pathname.startsWith('/affairs/') || pathname.startsWith('/documents/');
+  // صفحات الموظفين المشتركة (امتحانات، تدريس، تقويم...) تفتح له فقط إن مُنح صلاحيتها (StaffPageGate).
+  return Boolean(staffPageOf(pathname)) || pathname === '/my-hr-requests' || pathname === '/dashboard' || pathname === '/affairs' || pathname === '/account' || pathname === '/my-file' || pathname === '/security' || pathname.startsWith('/affairs/') || pathname.startsWith('/documents/');
 }

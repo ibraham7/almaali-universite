@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustmentAmount, balanceOf, resolvePrice, type PriceRow } from './finance-account-calc.js';
+import { adjustmentAmount, balanceOf, receivableAge, resolvePrice, type PriceRow } from './finance-account-calc.js';
 
 const row = (o: Partial<PriceRow>): PriceRow => ({ id: 'x', scopeType: 'UNIVERSITY', scopeId: null, levelNumber: null, pricePerHour: 100, effectiveFrom: '2026-01-01', cancelled: false, ...o });
 const T = { collegeId: 'c', departmentId: 'd', programId: 'p', levelNumber: 2 };
@@ -34,5 +34,18 @@ describe('account maths', () => {
     expect(adjustmentAmount('EXEMPTION_PARTIAL', 100, 150).ok).toBe(false);
     expect(adjustmentAmount('SETTLEMENT', 100, 150).ok).toBe(true);
     expect(adjustmentAmount('DISCOUNT', 100, null, 120).ok).toBe(false);
+  });
+});
+
+describe('receivableAge', () => {
+  const D = (s: string) => new Date(`${s}T00:00:00Z`); const plan = [{ number: 1, dueDate: D('2026-10-01') }, { number: 2, dueDate: D('2026-12-01') }, { number: 3, dueDate: D('2027-02-01') }];
+  it('counts from the oldest unpaid due installment', () => {
+    expect(receivableAge(plan, new Set(), D('2026-12-22'))).toEqual({ days: 82, missing: [1, 2], bucket: 'D90' });
+    expect(receivableAge(plan, new Set([1]), D('2026-12-22'))).toEqual({ days: 21, missing: [2], bucket: 'D30' });
+  });
+  it('due today, all paid, or no plan is not late', () => {
+    expect(receivableAge(plan, new Set([1]), D('2026-12-01')).bucket).toBe('NOT_DUE');
+    expect(receivableAge(plan, new Set([1, 2]), D('2026-12-22')).days).toBe(0);
+    expect(receivableAge([], new Set(), D('2026-12-22')).bucket).toBe('NOT_DUE');
   });
 });
