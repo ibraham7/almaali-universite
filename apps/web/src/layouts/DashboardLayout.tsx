@@ -135,7 +135,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
-  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/audit-logs'] },
+  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/audit-logs'] },
 ];
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
@@ -232,6 +232,7 @@ const navigationItems: NavigationItem[] = [
     roles: ['STUDENT'],
   },
 
+  { label: 'مؤشرات الأداء والإنذارات', path: '/insights', icon: <QueryStatsRoundedIcon />, roles: STAFF_ROLES },
   {
     label: 'برنامجي الأسبوعي',
     path: '/teaching/timetable',
