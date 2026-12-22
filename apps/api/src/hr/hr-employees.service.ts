@@ -418,7 +418,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     if (!due.length) return 0;
     const users = await this.core.usersWith('hr.contracts.manage');
     for (const c of due) {
-      await notifyUsers(this.prisma, users, { kind: 'HR_CONTRACT', title: `${c.endDate! < toDate(today()) ? 'انتهى' : 'يقترب انتهاء'} عقد ${c.employee.fullName}`, body: `العقد ${c.number} ينتهي بتاريخ ${day(c.endDate)}`, link: '/hr?tab=contracts' });
+      await notifyUsers(this.prisma, users, { kind: 'HR_CONTRACT', title: `${c.endDate! < toDate(today()) ? 'انتهى' : 'يقترب انتهاء'} عقد ${c.employee.fullName}`, body: `العقد ${c.number} ينتهي بتاريخ ${day(c.endDate)}`, link: '/human-resources?tab=contracts' });
       await this.prisma.hrContract.update({ where: { id: c.id }, data: { alertedFor: c.endDate } });
     }
     return due.length;

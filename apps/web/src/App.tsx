@@ -42,6 +42,8 @@ const SchedulingPage = lazy(() => import('./pages/scheduling/SchedulingPage'));
 const FinancePage = lazy(() => import('./pages/finance/FinancePage'));
 const StudentFormsPage = lazy(() => import('./pages/requests/StudentRequestsPage'));
 const RequestsQueuePage = lazy(() => import('./pages/requests/RequestsQueuePage'));
+const HrPage = lazy(() => import('./pages/hr-admin/HrPage'));
+const MyFilePage = lazy(() => import('./pages/hr-admin/MyFilePage'));
 const MyHrRequestsPage = lazy(() => import('./pages/hr/MyHrRequestsPage'));
 const AcademicCalendarPage = lazy(() => import('./pages/calendar/AcademicCalendarPage'));
 const TermDetailPage = lazy(() => import('./pages/calendar/TermDetailPage'));
@@ -172,6 +174,13 @@ function App() {
           <Route element={<DashboardLayout />}>
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/finance/dashboard" element={<Navigate to="/finance" replace />} />
+          </Route>
+        </Route>
+        {/* الموارد البشرية: الصفحة تعرض لكل موظف ما تسمح به صلاحياته فقط (يفحصها الخادم) */}
+        <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FACULTY_STAFF', 'ADVISOR', 'REGISTRAR', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/human-resources" element={<HrPage />} />
+            <Route path="/my-file" element={<MyFilePage />} />
           </Route>
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>

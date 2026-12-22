@@ -63,7 +63,7 @@ export default function PayrollTab() {
             <thead><tr><th>الاسم</th><th>الصفة</th><th>الإجمالي</th><th>الضريبة</th><th>سلفة متبقية</th><th>استقطاع سلفة</th><th>استقطاع آخر</th><th>الصافي</th><th /></tr></thead>
             <tbody>{sheet.lines.map((l) => {
               const d = ded[l.id] ?? { a: String(l.advanceRecovery), o: String(l.otherDeductions) };
-              return <tr key={l.id}><td>{l.name}</td><td>{KIND[l.kind] ?? safeLabel(l.kind)}</td><td>{fmt(l.gross)}</td><td>{fmt(l.tax)}</td><td>{fmt(l.advanceBalance)}</td>
+              return <tr key={l.id}><td>{l.name}{l.details?.map((x, i) => <Box key={i} sx={{ fontSize: 11.5, color: 'text.secondary' }}>{x.name}: {x.effect === 'DEDUCT' ? '−' : '+'}{fmt(x.amount)}</Box>)}</td><td>{KIND[l.kind] ?? safeLabel(l.kind)}</td><td>{fmt(l.gross)}</td><td>{fmt(l.tax)}</td><td>{fmt(l.advanceBalance)}</td>
                 <td>{sheet.status === 'DRAFT' ? <TextField size="small" type="number" value={d.a} onChange={(e) => setDed({ ...ded, [l.id]: { ...d, a: e.target.value } })} sx={{ width: 100 }} /> : fmt(l.advanceRecovery)}</td>
                 <td>{sheet.status === 'DRAFT' ? <TextField size="small" type="number" value={d.o} onChange={(e) => setDed({ ...ded, [l.id]: { ...d, o: e.target.value } })} sx={{ width: 100 }} /> : fmt(l.otherDeductions)}</td>
                 <td><b>{fmt(l.net)}</b></td><td>{ded[l.id] && <Button size="small" onClick={() => void saveDed(l.id)}>حفظ</Button>}</td></tr>;

@@ -15,5 +15,5 @@ export function canSeeAffairs(user: AuthUser | null | undefined) {
 
 // المسارات المسموحة لموظف الشؤون: لوحة الشؤون، وحسابه الشخصي، وطباعة الوثائق الصادرة منها، وصفحة الدخول الرئيسية التي توجّهه.
 export function isPathAllowedForAffairsOnly(pathname: string) {
-  return pathname === '/dashboard' || pathname === '/affairs' || pathname === '/account' || pathname === '/security' || pathname.startsWith('/affairs/') || pathname.startsWith('/documents/');
+  return pathname === '/dashboard' || pathname === '/affairs' || pathname === '/account' || pathname === '/my-file' || pathname === '/security' || pathname.startsWith('/affairs/') || pathname.startsWith('/documents/');
 }

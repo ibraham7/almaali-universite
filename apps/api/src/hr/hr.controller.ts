@@ -28,7 +28,12 @@ export class HrController {
   constructor(private readonly prisma: PrismaService, private readonly core: HrCoreService, private readonly employees: HrEmployeesService, private readonly settings: HrSettingsService, private readonly load: HrLoadService, private readonly leaves: HrLeavesService, private readonly attendance: HrAttendanceService, private readonly payroll: HrPayrollService, private readonly reports: HrReportsService, private readonly files: FinanceAttachmentService) {}
 
   // ما يملكه المستخدم من الموارد البشرية (لإظهار القائمة). متاح لكل مستخدم مسجّل.
-  @Get('access') async access(@Req() r: AuthRequest) { return { keys: [...(await this.core.grants(r.user)).keys()].filter((k) => k.startsWith('hr.')) }; }
+  @Get('access') async access(@Req() r: AuthRequest) {
+    const g = await this.core.grants(r.user); const approver = g.has('hr.leaves.approve') || g.has('requests.director.approve');
+    // «ملفي الوظيفي» تظهر لمن له ملف مرتبط بحسابه أو لمن يعتمد إجازات غيره.
+    const mine = r.user.role !== 'STUDENT' && (approver || (await this.prisma.hrEmployee.count({ where: { userId: r.user.id } })) > 0 || (await this.prisma.hrLeaveType.count({ where: { approvalPath: { has: `USER:${r.user.id}` } } })) > 0);
+    return { keys: [...g.keys()].filter((k) => k.startsWith('hr.')), mine };
+  }
   @Get('options') @HrPermission(...ANY_VIEW) async options() { return { ...(await this.settings.options()), categories: CATEGORIES, recordKinds: RECORD_KINDS, kinds: this.settings.kinds() }; }
 
   /* ---- صفحة الموظف نفسه ---- */
