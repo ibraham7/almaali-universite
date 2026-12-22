@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
 import { FinanceVoucherService } from './finance-voucher.service.js';
+import { HrPayrollService } from '../hr/hr-payroll.service.js';
 import { budgetHealth, budgetRow, cashFlow, payrollLine } from './budget-calc.js';
 import { round2 } from './voucher-calc.js';
 
@@ -12,7 +13,7 @@ const range = (y: number) => ({ gte: new Date(`${y}-01-01T00:00:00Z`), lte: new 
 
 @Injectable()
 export class FinanceBudgetService {
-  constructor(private readonly prisma: PrismaService, private readonly vouchers: FinanceVoucherService) {}
+  constructor(private readonly prisma: PrismaService, private readonly vouchers: FinanceVoucherService, private readonly hrPayroll: HrPayrollService) {}
 
   /* ---------- الموازنة وبنود المصروفات ---------- */
 
@@ -165,11 +166,21 @@ export class FinanceBudgetService {
     if (await this.prisma.payrollRun.findUnique({ where: { month: month! } })) throw new ConflictException('يوجد كشف رواتب لهذا الشهر مسبقاً.');
     const profiles = await this.prisma.salaryProfile.findMany({ where: { isActive: true, party: { isActive: true } }, include: { party: true } });
     if (!profiles.length) throw new BadRequestException('لا توجد رواتب معرَّفة. عرّف رواتب الموظفين والمدرسين أولاً.');
+    // من له ملف وظيفي يُحتسب راتبه من الموارد البشرية (بدلات وحسميات وغياب وإجازات)، وغيره بالراتب المعرّف هنا كما كان.
+    const plan = await this.hrPayroll.byParty(month!);
+    const lines = profiles.filter((p) => !plan.get(p.partyId)?.skip).map((p) => {
+      const base = { partyId: p.partyId, name: p.party.name, kind: p.party.kind };
+      const c = plan.get(p.partyId)?.calc;
+      if (c) return { ...base, basic: c.basic, allowances: c.allowances, tax: c.tax, otherDeductions: c.deductions, net: c.net, details: c.details as unknown as object };
+      const l = payrollLine({ basic: num(p.basic), allowances: num(p.allowances), taxRate: num(p.taxRate) });
+      return { ...base, basic: num(p.basic), allowances: num(p.allowances), tax: l.tax, net: l.net };
+    });
+    if (!lines.length) throw new BadRequestException('لا يوجد من يستحق راتباً في هذا الشهر.');
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null);
     const run = await this.prisma.payrollRun.create({
       data: {
         month: month!, createdByName: me?.displayName || me?.email || null,
-        lines: { create: profiles.map((p) => { const l = payrollLine({ basic: num(p.basic), allowances: num(p.allowances), taxRate: num(p.taxRate) }); return { partyId: p.partyId, name: p.party.name, kind: p.party.kind, basic: num(p.basic), allowances: num(p.allowances), tax: l.tax, net: l.net }; }) },
+        lines: { create: lines },
       },
     });
     return this.run(run.id);
@@ -179,7 +190,7 @@ export class FinanceBudgetService {
     const r = await this.prisma.payrollRun.findUnique({ where: { id }, include: { lines: { orderBy: [{ kind: 'asc' }, { name: 'asc' }] } } });
     if (!r) throw new NotFoundException('كشف الرواتب غير موجود.');
     const out = await this.outstanding(r.lines.map((l) => l.partyId));
-    const lines = r.lines.map((l) => { const o = out.get(l.partyId); return { id: l.id, partyId: l.partyId, name: l.name, kind: l.kind, basic: num(l.basic), allowances: num(l.allowances), gross: round2(num(l.basic) + num(l.allowances)), tax: num(l.tax), advanceRecovery: num(l.advanceRecovery), otherDeductions: num(l.otherDeductions), net: num(l.net), advanceBalance: o ? round2(o.advanced - o.repaid) : 0 }; });
+    const lines = r.lines.map((l) => { const o = out.get(l.partyId); return { id: l.id, partyId: l.partyId, name: l.name, kind: l.kind, basic: num(l.basic), allowances: num(l.allowances), gross: round2(num(l.basic) + num(l.allowances)), tax: num(l.tax), advanceRecovery: num(l.advanceRecovery), otherDeductions: num(l.otherDeductions), net: num(l.net), details: (l.details ?? null) as unknown as Array<{ name: string; amount: number; effect: string }> | null, advanceBalance: o ? round2(o.advanced - o.repaid) : 0 }; });
     const sum = (k: 'gross' | 'tax' | 'advanceRecovery' | 'otherDeductions' | 'net') => round2(lines.reduce((a, l) => a + l[k], 0));
     return { id: r.id, month: r.month, status: r.status, createdByName: r.createdByName, approvedByName: r.approvedByName, lines, totals: { gross: sum('gross'), tax: sum('tax'), advanceRecovery: sum('advanceRecovery'), otherDeductions: sum('otherDeductions'), net: sum('net') } };
   }

@@ -25,6 +25,7 @@ export const MODULE_LABELS: Record<string, string> = {
   students: 'شؤون الطلاب',
   results: 'النتائج والدرجات',
   finance: 'الشؤون المالية',
+  hr: 'الموارد البشرية',
   requests: 'طلبات الطلاب',
   settings: 'الإعدادات',
   site: 'الموقع الإلكتروني',
@@ -170,6 +171,25 @@ export const PERMISSIONS: PermissionDef[] = [
   d('results', 'reports', 'VIEW', 'تقارير النتائج وكشف الدرجات', 'إحصائيات المقررات، الوضع الأكاديمي للطلاب، وكشف درجات الطالب لبرامج نطاقه.', { enforced: true }),
   d('results', 'scales', 'MANAGE', 'إدارة سلالم الدرجات', 'ضبط سلالم الدرجات والتقديرات.', { sensitive: true }),
 
+  // --- الموارد البشرية (T082–T092) ---
+  d('hr', 'employees', 'VIEW', 'عرض ملفات الموظفين', 'استعراض الملفات الوظيفية والأكاديمية للموظفين ضمن النطاق.', { sensitive: true, enforced: true }),
+  d('hr', 'employees', 'MANAGE', 'إدارة ملفات الموظفين', 'إنشاء الملفات الوظيفية وتعديلها ومرفقاتها ومؤهلاتها وخبراتها.', { sensitive: true, enforced: true }),
+  d('hr', 'accounts', 'MANAGE', 'ربط الملف بحساب دخول', 'ربط الملف الوظيفي بحساب مستخدم موجود أو فكّ الربط (لا ينشئ حساباً ولا يغيّر صلاحياته).', { sensitive: true, enforced: true }),
+  d('hr', 'contracts', 'VIEW', 'عرض العقود والقرارات الوظيفية', 'استعراض العقود والتعيينات والترقيات والتنقلات.', { enforced: true }),
+  d('hr', 'contracts', 'MANAGE', 'إدارة العقود والقرارات الوظيفية', 'تسجيل العقود وتجديدها وقرارات التعيين والمباشرة والترقية والنقل وانتهاء الخدمة.', { sensitive: true, enforced: true }),
+  d('hr', 'load', 'VIEW', 'عرض العبء التدريسي', 'استعراض نصاب أعضاء الهيئة التدريسية وعبئهم لكل فصل.', { enforced: true }),
+  d('hr', 'load', 'MANAGE', 'إدارة العبء التدريسي', 'تعديل ساعات التكليف وإضافة تكليفات وتحديد النصاب.', { enforced: true }),
+  d('hr', 'leaves', 'VIEW', 'عرض الإجازات والأذونات', 'استعراض طلبات الإجازات والأرصدة.', { enforced: true }),
+  d('hr', 'leaves', 'APPROVE', 'اعتماد الإجازات — الموارد البشرية', 'البتّ في خطوة الموارد البشرية من طلبات الإجازات والأذونات.', { sensitive: true, enforced: true }),
+  d('hr', 'leaves', 'MANAGE', 'إدارة أرصدة الإجازات', 'تعديل الأرصدة وترحيلها وتقديم طلب نيابة عن موظف وإلغاء إجازة معتمدة.', { sensitive: true, enforced: true }),
+  d('hr', 'attendance', 'VIEW', 'عرض الحضور والانصراف', 'استعراض سجل الدوام وخلاصته الشهرية.', { enforced: true }),
+  d('hr', 'attendance', 'MANAGE', 'إدارة الحضور والانصراف', 'تسجيل الدخول والخروج والغياب واستيراد سجلات الدوام.', { enforced: true }),
+  d('hr', 'payroll', 'VIEW', 'عرض رواتب الموظفين', 'عرض الراتب الأساسي والبدلات والحسميات واحتساب الشهر. لا تُفتح لمدير النظام تلقائياً، بل بالمنح الصريح.', { sensitive: true, enforced: true }),
+  d('hr', 'payroll', 'MANAGE', 'إعداد رواتب الموظفين', 'تحديد الراتب الأساسي والبدلات والمكافآت والحسميات وقواعد الاحتساب. الاعتماد يبقى للمالية.', { sensitive: true, enforced: true }),
+  d('hr', 'reports', 'VIEW', 'عرض تقارير الموارد البشرية', 'لوحة إحصائيات الموارد البشرية وتقاريرها.', { enforced: true }),
+  d('hr', 'settings', 'MANAGE', 'إدارة إعدادات الموارد البشرية', 'إدارة التصنيفات والمسميات وأنواع العقود والإجازات وأنظمة الدوام والعطل.', { sensitive: true, enforced: true }),
+  d('hr', 'audit', 'VIEW', 'عرض سجل تعديلات الموارد البشرية', 'استعراض من عدّل ماذا ومتى في وحدة الموارد البشرية.', { sensitive: true, enforced: true }),
+
   // --- الإعدادات ---
   d('settings', 'university', 'VIEW', 'عرض إعدادات النظام', 'استعراض بيانات الجامعة وقواعد التسجيل.'),
   d('settings', 'university', 'UPDATE', 'تعديل إعدادات النظام', 'تعديل بيانات الجامعة وقواعد التسجيل العامة.', { sensitive: true }),
@@ -227,6 +247,8 @@ export const SEEDED_ROLES = [
   { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update', 'requests.queue.view', 'requests.exams.approve'] },
   { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.reports.view', 'results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update', 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.exam_day.update'] },
   { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage', 'finance.installments.manage', 'finance.payments.view', 'finance.payments.create', 'finance.prices.view', 'finance.prices.manage', 'finance.accounts.view', 'finance.charges.manage', 'finance.adjustments.create', 'finance.reports.view', 'finance.cashboxes.manage', 'finance.vouchers.view', 'finance.vouchers.create', 'finance.parties.manage', 'finance.orders.view', 'finance.orders.create', 'finance.order_pay.create', 'requests.queue.view', 'requests.finance.approve'] },
+  { code: 'HR_OFFICER', nameAr: 'موظف موارد بشرية (إدارة الملفات والدوام)', description: 'الملفات الوظيفية والعقود والإجازات والدوام والعبء التدريسي، دون الرواتب والإعدادات.', keys: ['hr.employees.view', 'hr.employees.manage', 'hr.contracts.view', 'hr.contracts.manage', 'hr.load.view', 'hr.load.manage', 'hr.leaves.view', 'hr.leaves.approve', 'hr.leaves.manage', 'hr.attendance.view', 'hr.attendance.manage', 'hr.reports.view', 'requests.hr.approve'] },
+  { code: 'HR_MANAGER', nameAr: 'مدير الموارد البشرية', description: 'كل صلاحيات وحدة الموارد البشرية بما فيها الرواتب والإعدادات وسجل التعديلات.', keys: [...keysOf('hr'), 'requests.hr.approve'] },
   { code: 'INVIGILATOR', nameAr: 'مراقب امتحانات', description: 'يرى المواعيد المعيَّن لها ويسجّل حضور طلاب قاعته والوقائع. (التعيين نفسه يحدّد القاعة.)', keys: ['results.exam_day.update'] },
 ];
 

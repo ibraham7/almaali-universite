@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AccessControlModule } from '../access-control/access-control.module.js';
+import { HrCoreModule } from '../hr/hr-core.module.js';
 import { FinanceController } from './finance.controller.js';
 import { FinanceService } from './finance.service.js';
 import { FinanceAccountService } from './finance-account.service.js';
@@ -17,5 +18,5 @@ import { FinanceExpenseService } from './finance-expense.service.js';
 import { FinanceCustodyService } from './finance-custody.service.js';
 import { FinanceOrderService } from './finance-order.service.js';
 
-@Module({ imports: [PrismaModule, AccessControlModule], controllers: [FinanceController, FinanceProcurementController], providers: [FinanceService, FinanceAccountService, FinanceVoucherService, FinanceOrderService, FinanceBudgetService, FinanceAssetService, FinanceSupplierService, FinanceContractService, FinanceAttachmentService, FinanceBudgetGuardService, FinanceExpenseService, FinanceCustodyService, FinanceDashboardService], exports: [FinanceService, FinanceVoucherService] })
+@Module({ imports: [PrismaModule, AccessControlModule, HrCoreModule], controllers: [FinanceController, FinanceProcurementController], providers: [FinanceService, FinanceAccountService, FinanceVoucherService, FinanceOrderService, FinanceBudgetService, FinanceAssetService, FinanceSupplierService, FinanceContractService, FinanceAttachmentService, FinanceBudgetGuardService, FinanceExpenseService, FinanceCustodyService, FinanceDashboardService], exports: [FinanceService, FinanceVoucherService, FinanceAttachmentService] })
 export class FinanceModule {}

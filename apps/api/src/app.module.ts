@@ -17,6 +17,7 @@ import { SchedulingModule } from './scheduling/scheduling.module.js';
 import { FinanceModule } from './finance/finance.module.js';
 import { AcademicCalendarModule } from './academic-calendar/calendar.module.js';
 import { RequestsModule } from './requests/requests.module.js';
+import { HrModule } from './hr/hr.module.js';
 import { HrRequestsModule } from './hr-requests/hr-requests.module.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
@@ -65,6 +66,7 @@ import { AccountModule } from './account/account.module.js';
     AcademicCalendarModule,
     RequestsModule,
     HrRequestsModule,
+    HrModule,
     TeachersModule,
     StudentsModule,
     AdvisorsModule,
