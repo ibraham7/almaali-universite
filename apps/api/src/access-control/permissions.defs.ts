@@ -212,6 +212,8 @@ export const PERMISSIONS: PermissionDef[] = [
   d('oversight', 'audit', 'VIEW', 'عرض سجل التدقيق العام', 'استعراض سجل تدقيق النظام كاملاً.', { sensitive: true }),
   d('oversight', 'reports', 'VIEW', 'عرض التقارير والإحصائيات', 'استعراض تقارير النظام وإحصاءاته.'),
   d('oversight', 'reports', 'EXPORT', 'تصدير التقارير', 'تصدير التقارير إلى ملفات.'),
+  d('oversight', 'kpi', 'VIEW', 'مؤشرات الأداء والإنذارات المبكرة', 'نسب النجاح والحضور وسير الشعب والكشوف، والطلاب المحتاجون للمتابعة، ضمن النطاق ودون بيانات مالية.', { enforced: true }),
+  d('oversight', 'early_warning', 'UPDATE', 'إرسال التنبيه المبكر', 'تنبيه الطالب ومرشده الأكاديمي بأسباب الإنذار.', { enforced: true }),
   d('oversight', 'support', 'MANAGE', 'إدارة الدعم والتذاكر', 'الرد على تذاكر الدعم ومتابعتها.'),
 ];
 
@@ -230,7 +232,7 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
     ...keysOf('registration.periods.view', 'registration.enrollments.view', 'registration.monitor', 'students', 'academic.structure.view', 'academic.courses.view', 'academic.study_plans.view', 'settings.academic.view', 'settings.university.view', 'oversight.reports'), 'results.grades.view', 'calendar.terms.view',
   ] },
   { legacy: 'ACADEMIC_AFFAIRS', code: 'ACADEMIC_AFFAIRS', nameAr: 'الشؤون العلمية والأكاديمية', description: 'اقتراح الإعدادات الأكاديمية واعتمادها ومتابعة التسجيل الأكاديمي.', keys: [
-    ...keysOf('academic', 'calendar', 'registration.periods', 'registration.enrollments.view', 'registration.monitor', 'settings.academic', 'settings.university.view', 'oversight.reports', 'oversight.audit'),
+    ...keysOf('academic', 'calendar', 'registration.periods', 'registration.enrollments.view', 'registration.monitor', 'settings.academic', 'settings.university.view', 'oversight.reports', 'oversight.audit', 'oversight.kpi', 'oversight.early_warning'),
   ] },
   { legacy: 'ADVISOR', code: 'ADVISOR', nameAr: 'مرشد أكاديمي', description: 'اعتماد تسجيلات الطلاب المرشَدين ومتابعتهم.', keys: ['registration.enrollments.approve', 'registration.enrollments.view', 'students.records.view'] },
   { legacy: 'STUDENT', code: 'STUDENT', nameAr: 'طالب', description: 'التسجيل لمقرراته وعرض نتائجه وطلب خدمات الشؤون.', keys: ['registration.enrollments.create'] },
@@ -248,8 +250,8 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
 export const SEEDED_ROLES = [
   { code: 'UNIT_MANAGER', nameAr: 'مدير وحدة', description: 'يدير صلاحيات الموظفين ضمن نطاق وحدته، ولا يمنح إلا ما يملكه.', keys: ['access.roles.view', 'access.permissions.view', 'access.profile.view', 'access.assignments.manage', 'access.overrides.manage', 'access.delegations.manage'] },
   { code: 'FACULTY_MEMBER', nameAr: 'مدرّس مقررات (إدخال العلامات)', description: 'إدخال علامات شعبه (بعد ربط الأستاذ بحسابه) ورفعها للاعتماد.', keys: ['results.grades.create', 'teaching.attendance.update'] },
-  { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.department_approval.approve'] },
-  { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
+  { code: 'DEPARTMENT_HEAD', nameAr: 'رئيس قسم', description: 'اعتماد كشوف علامات قسمه أو إعادتها للأستاذ.', keys: ['oversight.kpi.view', 'oversight.early_warning.update', 'teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.department_approval.approve'] },
+  { code: 'DEAN', nameAr: 'عميد', description: 'اعتماد كشوف علامات كليته بعد رئيس القسم.', keys: ['oversight.kpi.view', 'oversight.early_warning.update', 'teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.dean_approval.approve'] },
   { code: 'EXAMS_OFFICER', nameAr: 'موظف امتحانات', description: 'إنشاء كشوف العلامات وتعريف مكوّناتها وأنواع الامتحانات وإدارة القفل والإدخال نيابة عن الأساتذة.', keys: ['teaching.attendance.view', 'results.reports.view', 'results.sheets.view', 'results.sheets.update', 'results.grades.create', 'results.exam_types.manage', 'results.appeals.view', 'results.eligibility.view', 'results.eligibility.update', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.invigilation.manage', 'results.exam_day.update', 'requests.queue.view', 'requests.exams.approve'] },
   { code: 'EXAMS_HEAD', nameAr: 'رئيس قسم الامتحانات', description: 'الاعتماد النهائي للعلامات ونشر النتائج.', keys: ['results.reports.view', 'results.sheets.view', 'results.final_approval.approve', 'results.publication.manage', 'results.appeals.view', 'results.appeals.approve', 'results.special_status.update', 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.exam_day.update'] },
   { code: 'FINANCE_OFFICER', nameAr: 'موظف مالي', description: 'وضع المنع المالي على الطلاب من الامتحانات ورفعه.', keys: ['results.eligibility.view', 'results.financial_hold.manage', 'finance.installments.manage', 'finance.payments.view', 'finance.payments.create', 'finance.prices.view', 'finance.prices.manage', 'finance.accounts.view', 'finance.charges.manage', 'finance.adjustments.create', 'finance.reports.view', 'finance.cashboxes.manage', 'finance.vouchers.view', 'finance.vouchers.create', 'finance.parties.manage', 'finance.orders.view', 'finance.orders.create', 'finance.order_pay.create', 'requests.queue.view', 'requests.finance.approve'] },

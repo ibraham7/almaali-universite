@@ -10,6 +10,7 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/teaching/timetable': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
   '/teaching/availability': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
   '/teaching/sections': { perms: ['teaching.attendance.update', 'teaching.attendance.view', 'teaching.attendance.manage'], roles: ['FACULTY_STAFF'] },
+  '/insights': { perms: ['oversight.kpi.view'] },
   '/exams/schedule': { perms: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'] },
   '/exams/reports': { perms: ['results.reports.view'] },
   '/exams/transcript': { perms: ['results.reports.view'] },

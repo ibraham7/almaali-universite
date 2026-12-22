@@ -78,6 +78,7 @@ const GradeScalePage = lazy(() => import('./pages/supervisor/GradeScalePage'));
 const ResultsImportPage = lazy(() => import('./pages/supervisor/ResultsImportPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const MyTimetablePage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.MyTimetablePage })));
+const InsightsPage = lazy(() => import('./pages/insights/InsightsPage'));
 const TeachingSectionsPage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.TeachingSectionsPage })));
 const MyAvailabilityPage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.MyAvailabilityPage })));
 const StudentAttendancePage = lazy(() => import('./pages/teaching/TeachingPages').then((m) => ({ default: m.StudentAttendancePage })));
@@ -154,6 +155,7 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
           <Route element={<DashboardLayout />}><Route element={<StaffPageGate />}>
             <Route path="/teaching/timetable" element={<MyTimetablePage />} />
+            <Route path="/insights" element={<InsightsPage />} />
             <Route path="/teaching/sections" element={<TeachingSectionsPage />} />
             <Route path="/teaching/availability" element={<MyAvailabilityPage />} />
             <Route path="/exams/grades" element={<ExamGradesPage />} />
