@@ -19,9 +19,11 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async me(userId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, recoveryEmail: true, avatarMime: true, email: true } });
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, recoveryEmail: true, avatarMime: true, displayName: true, student: { select: { fullName: true, firstName: true, familyName: true } } } });
     if (!u) throw new NotFoundException('الحساب غير موجود.');
-    return { phone: u.phone, recoveryEmail: u.recoveryEmail, hasAvatar: Boolean(u.avatarMime) };
+    // اسم الشخص كما يظهر برأس الصفحة؛ للطالب من سجله، ولغيره اسمه المعروض في الحساب.
+    const name = (u.student ? u.student.fullName || `${u.student.firstName} ${u.student.familyName}` : u.displayName)?.trim() || null;
+    return { name, phone: u.phone, recoveryEmail: u.recoveryEmail, hasAvatar: Boolean(u.avatarMime) };
   }
 
   async update(userId: string, body: { phone?: string | null; recoveryEmail?: string | null }) {

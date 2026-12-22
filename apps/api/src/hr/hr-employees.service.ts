@@ -295,7 +295,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const employee = await this.core.scope(actor, 'hr.contracts.view');
     const rows = await this.prisma.hrDecision.findMany({ where: { employee, ...(q.employeeId ? { employeeId: q.employeeId } : {}), ...(q.typeId ? { typeId: q.typeId } : {}), effectiveAt: { ...(q.from ? { gte: dateNeed(q.from, 'من تاريخ') } : {}), ...(q.to ? { lte: dateNeed(q.to, 'إلى تاريخ') } : {}) } }, include: { employee: { select: { fullName: true, number: true } } }, orderBy: [{ effectiveAt: 'desc' }, { createdAt: 'desc' }], take: 500 });
     const names = await this.core.names(['DECISION']); const out = [];
-    for (const d of rows) out.push({ id: d.id, employeeId: d.employeeId, employee: d.employee.fullName, employeeNumber: d.employee.number, typeId: d.typeId, type: names.get(d.typeId) ?? 'قرار', number: d.number, decidedAt: day(d.decidedAt), effectiveAt: day(d.effectiveAt), pending: !d.appliedAt, note: d.note, by: d.createdByName, changes: (d.after as { changes?: Change[] }).changes ?? [] });
+    for (const d of rows) out.push({ id: d.id, employeeId: d.employeeId, employee: d.employee.fullName, employeeNumber: d.employee.number, typeId: d.typeId, type: names.get(d.typeId) ?? 'قرار', number: d.number, decidedAt: day(d.decidedAt), effectiveAt: day(d.effectiveAt), pending: !d.appliedAt && !d.cancelledAt, cancelled: Boolean(d.cancelledAt), cancelledBy: d.cancelledByName, note: d.note, by: d.createdByName, changes: (d.after as { changes?: Change[] }).changes ?? [] });
     return out;
   }
 
@@ -334,10 +334,10 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
   private asDates(fields: Body): Body { return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, ['hireDate', 'startDate', 'endDate'].includes(k) && typeof v === 'string' ? toDate(v) : v])); }
   private async apply(tx: Tx, id: string, employeeId: string, fields: Body) {
     if (Object.keys(fields).length) await tx.hrEmployee.update({ where: { id: employeeId }, data: this.asDates(fields) as Prisma.HrEmployeeUncheckedUpdateInput });
-    await tx.hrDecision.update({ where: { id }, data: { appliedAt: new Date() } });
+    await tx.hrDecision.update({ where: { id, cancelledAt: null }, data: { appliedAt: new Date() } });
   }
   async applyDue() {
-    const rows = await this.prisma.hrDecision.findMany({ where: { appliedAt: null, effectiveAt: { lte: toDate(today()) } }, include: { employee: { select: { fullName: true } } }, orderBy: { effectiveAt: 'asc' } });
+    const rows = await this.prisma.hrDecision.findMany({ where: { appliedAt: null, cancelledAt: null, effectiveAt: { lte: toDate(today()) } }, include: { employee: { select: { fullName: true } } }, orderBy: { effectiveAt: 'asc' } });
     for (const d of rows) {
       try { await this.prisma.$transaction(async (tx) => { await this.apply(tx, d.id, d.employeeId, (d.after as { fields?: Body }).fields ?? {}); await this.core.audit(null, 'HR_DECISION_APPLIED', 'HrEmployee', d.employeeId, `حلّ موعد القرار — ${d.employee.fullName}`, (d.after as { changes?: Change[] }).changes ?? [], tx); }); }
       catch (e) { this.log.error(`تعذر تطبيق قرار ${d.id}: ${e instanceof Error ? e.message : String(e)}`); }
@@ -348,7 +348,9 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const d = await this.prisma.hrDecision.findUnique({ where: { id } }); if (!d) throw new NotFoundException('القرار غير موجود.');
     const e = await this.core.employee(actor, d.employeeId, 'hr.contracts.manage');
     if (d.appliedAt) throw new BadRequestException('القرار طُبّق على الملف. سجّل قراراً جديداً يصحّحه.');
-    await this.prisma.hrDecision.delete({ where: { id } });
+    if (d.cancelledAt) throw new BadRequestException('القرار ملغى مسبقاً.');
+    const done = await this.prisma.hrDecision.updateMany({ where: { id, appliedAt: null, cancelledAt: null }, data: { cancelledAt: new Date(), cancelledByName: await this.core.nameOf(actor.id) } });
+    if (!done.count) throw new ConflictException('تغيّرت حالة القرار، حدّث الصفحة.');
     await this.core.audit(actor, 'HR_DECISION_CANCELLED', 'HrEmployee', e.id, `قرار لم يحن موعده (${day(d.effectiveAt)}) — ${e.fullName}`);
     return { ok: true };
   }

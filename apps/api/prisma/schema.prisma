@@ -3104,6 +3104,9 @@ model HrDecision {
   after         Json
   // متى طُبّق على الملف؛ الفارغ = قرار بتاريخ لاحق ينتظر حلول موعده.
   appliedAt     DateTime?
+  // إلغاء قرار لم يحن موعده: يبقى في السجل ولا يُطبَّق.
+  cancelledAt     DateTime?
+  cancelledByName String?
   note          String?
   createdById   String?
   createdByName String?

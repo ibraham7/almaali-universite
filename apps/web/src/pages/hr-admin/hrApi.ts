@@ -24,7 +24,7 @@ export interface Profile {
   qualifications: Qualification[]; records: CareerRecord[]; [key: string]: unknown;
 }
 export interface Change { label: string; from: string; to: string }
-export interface DecisionRow { id: string; employeeId: string; employee: string; employeeNumber: string; type: string; number: string | null; decidedAt: string; effectiveAt: string; pending: boolean; note: string | null; by: string | null; changes: Change[] }
+export interface DecisionRow { id: string; employeeId: string; employee: string; employeeNumber: string; type: string; number: string | null; decidedAt: string; effectiveAt: string; pending: boolean; cancelled: boolean; cancelledBy: string | null; note: string | null; by: string | null; changes: Change[] }
 export interface ContractRow { id: string; number: string; employeeId: string; employee: string; employeeNumber: string; typeId: string; type: string; statusId: string; status: string; startDate: string; endDate: string | null; weeklyHours: number | null; alertDays: number; note: string | null; renewalNumber: string | null; renewedFrom: string | null; state: string; daysLeft: number | null }
 export interface LoadRow { employeeId: string; number: string; fullName: string; rank: string | null; college: string | null; department: string | null; linked: boolean; quota: number | null; quotaSource: string | null; total: number; timetableHours: number; state: string; diff: number;
   sections: Array<{ id: string; title: string; hours: number; auto: number; basis: string; shared: boolean; overridden: boolean }>; manual: Array<{ id: string; title: string; type: string | null; typeId: string | null; hours: number; note: string | null; fromTimetable: boolean }> }
@@ -95,5 +95,7 @@ export const periodText = (r: Pick<LeaveRow, 'from' | 'to' | 'fromTime' | 'toTim
 export const termName = (t: { nameAr: string; yearLabel: string }) => (t.nameAr.includes(t.yearLabel) ? t.nameAr : `${t.nameAr} ${t.yearLabel}`);
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
 export const hm = (m: number) => (m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : '—');
+// الساعات بصيغة ساعة:دقيقة في كل الشاشات (6:20 وليس 6.33).
+export const hh = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 export const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const active = (o: HrOptions, kind: string, keep?: unknown): Array<[string, string]> => o.lookups.filter((l) => l.kind === kind && (l.isActive || l.id === keep)).map((l) => [l.id, l.nameAr]);

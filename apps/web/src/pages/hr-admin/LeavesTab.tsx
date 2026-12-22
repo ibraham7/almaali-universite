@@ -41,7 +41,7 @@ export function LeaveForm({ types, row, employee, onDone, onClose }: { types: Ty
   const [v, setV] = useState({ typeId: row?.typeId ?? types[0]?.id ?? '', from: row?.from ?? '', to: row?.to ?? '', fromTime: row?.fromTime ?? '', toTime: row?.toTime ?? '', reason: row?.reason ?? '' }); const [who, setWho] = useState<Hit | null>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [calc, setCalc] = useState<{ amount: number | null; unit: string | null; error: string | null } | null>(null);
   const type = types.find((t) => t.id === v.typeId); const hourly = (type?.unit ?? row?.unit) === 'HOUR'; const set = (k: keyof typeof v) => (x: string) => { setV((o) => ({ ...o, [k]: x })); setCalc(null); };
   const body = { ...v, to: hourly ? v.from : v.to || v.from, ...(hourly ? {} : { fromTime: undefined, toTime: undefined }), ...(employee ? { employeeId: who?.id } : {}) };
-  const go = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(accessError(e)); } finally { setBusy(false); } };
+  const go = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); setCalc(null); try { await fn(); } catch (e) { setErr(accessError(e)); } finally { setBusy(false); } };
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ fontWeight: 800 }}>{row ? `استكمال الطلب ${row.number}` : employee ? 'تسجيل إجازة لموظف' : 'طلب إجازة أو إذن'}</DialogTitle>

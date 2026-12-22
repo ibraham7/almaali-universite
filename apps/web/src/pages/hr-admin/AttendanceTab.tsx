@@ -3,7 +3,7 @@ import { Box, Button, Checkbox, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { Bar, Block, Busy, DateInput, Export, Grid, Info, Note, Pick, Search, Tag } from './HrKit';
 import { useFeedback } from './useFeedback';
-import { DAY_STATE, fmt, hm, localDay, query, send, uploadTo, useGet, WEEK, type DayCell, type DayRow, type HrOptions, type MonthRow } from './hrApi';
+import { DAY_STATE, hh, hm, localDay, query, send, uploadTo, useGet, WEEK, type DayCell, type DayRow, type HrOptions, type MonthRow } from './hrApi';
 
 type Draft = { checkIn: string; checkOut: string; absent: boolean; excused: boolean; note: string };
 const SOURCE: Record<string, string> = { MANUAL: 'يدوي', IMPORT: 'من ملف', DEVICE: 'من جهاز البصمة' };
@@ -52,7 +52,7 @@ export function AttendanceDay({ o, can }: { o: HrOptions; can: (k: string) => bo
 export function DaysGrid({ days }: { days: DayCell[] }) {
   return <Grid heads={['اليوم', 'الدخول', 'الخروج', 'الحالة', 'ساعات العمل', 'التأخير', 'خروج مبكر', 'إضافي', 'ملاحظة']} count={days.length}>{days.map((d) => <tr key={d.date}><td>{WEEK[new Date(`${d.date}T00:00:00Z`).getUTCDay()]} {d.date}</td><td>{d.checkIn ?? '—'}</td><td>{d.checkOut ?? '—'}</td><td><Tag of={d.state} map={DAY_STATE} /></td><td>{hm(d.workedMinutes)}</td><td>{hm(d.lateMinutes)}</td><td>{hm(d.earlyMinutes)}</td><td>{hm(d.extraMinutes)}</td><td>{d.note ?? ''}</td></tr>)}</Grid>;
 }
-export const MonthInfo = ({ r }: { r: MonthRow }) => <Info items={[['أيام الحضور', r.present], ['أيام التأخير', `${r.late}${r.lateMinutes ? ` (${r.lateMinutes} دقيقة)` : ''}`], ['أيام الغياب', `${r.absent}${r.excused ? ` + ${r.excused} بعذر` : ''}`], ['أيام الإجازة', r.leave], ['ساعات العمل', fmt(r.workedHours)], ['الساعات المطلوبة', fmt(r.requiredHours)], ['ساعات إضافية', fmt(r.extraHours)], ['أيام بلا تسجيل', r.missing]]} />;
+export const MonthInfo = ({ r }: { r: MonthRow }) => <Info items={[['أيام الحضور', r.present], ['أيام التأخير', `${r.late}${r.lateMinutes ? ` (${r.lateMinutes} دقيقة)` : ''}`], ['أيام الغياب', `${r.absent}${r.excused ? ` + ${r.excused} بعذر` : ''}`], ['أيام الإجازة', r.leave], ['ساعات العمل', hh(r.workedHours)], ['الساعات المطلوبة', hh(r.requiredHours)], ['ساعات إضافية', hh(r.extraHours)], ['أيام بلا تسجيل', r.missing]]} />;
 
 export function AttendanceMonth({ o }: { o: HrOptions }) {
   const [month, setMonth] = useState(localDay().slice(0, 7)); const [f, setF] = useState(EMPTY); const [open, setOpen] = useState<MonthRow | null>(null);
@@ -61,10 +61,10 @@ export function AttendanceMonth({ o }: { o: HrOptions }) {
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       {err && <Alert severity="error">{err}</Alert>}
-      <Block><Bar><DateInput type="month" label="الشهر" value={month} onChange={setMonth} /><Filters o={o} f={f} set={set} /><Box sx={{ flex: 1 }} />{data && <Export title={`ملخص الدوام — ${data.month}`} heads={['الاسم', 'حضور', 'تأخير', 'دقائق التأخير', 'غياب', 'بعذر', 'إجازة', 'بلا تسجيل', 'ساعات العمل', 'المطلوبة', 'إضافي']} rows={() => data.rows.map((r) => [r.fullName, r.present, r.late, r.lateMinutes, r.absent, r.excused, r.leave, r.missing, r.workedHours, r.requiredHours, r.extraHours])} />}</Bar></Block>
+      <Block><Bar><DateInput type="month" label="الشهر" value={month} onChange={setMonth} /><Filters o={o} f={f} set={set} /><Box sx={{ flex: 1 }} />{data && <Export title={`ملخص الدوام — ${data.month}`} heads={['الاسم', 'حضور', 'تأخير', 'دقائق التأخير', 'غياب', 'بعذر', 'إجازة', 'بلا تسجيل', 'ساعات العمل', 'المطلوبة', 'إضافي']} rows={() => data.rows.map((r) => [r.fullName, r.present, r.late, r.lateMinutes, r.absent, r.excused, r.leave, r.missing, hh(r.workedHours), hh(r.requiredHours), hh(r.extraHours)])} />}</Bar></Block>
       {open && <Block title={`دوام ${open.fullName} — ${month}`} action={<Button size="small" onClick={() => setOpen(null)}>إغلاق</Button>}>{one.data?.row ? <><MonthInfo r={one.data.row} /><DaysGrid days={one.data.row.days ?? []} /></> : <Busy />}</Block>}
       <Block>{!data && !err ? <Busy /> : <Grid heads={['الاسم', 'حضور', 'تأخير', 'غياب', 'بعذر', 'إجازة', 'بلا تسجيل', 'ساعات العمل', 'المطلوبة', 'إضافي', '']} count={data?.rows.length ?? 0} empty="لا يوجد موظفون بهذه الشروط.">
-        {data?.rows.map((r) => <tr key={r.employeeId}><td><b>{r.fullName}</b></td><td>{r.present}</td><td>{r.late ? `${r.late} (${r.lateMinutes} د)` : 0}</td><td>{r.absent}</td><td>{r.excused}</td><td>{r.leave}</td><td>{r.missing}</td><td>{fmt(r.workedHours)}</td><td>{fmt(r.requiredHours)}</td><td>{fmt(r.extraHours)}</td><td><Button size="small" onClick={() => { setOpen(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>الأيام</Button></td></tr>)}
+        {data?.rows.map((r) => <tr key={r.employeeId}><td><b>{r.fullName}</b></td><td>{r.present}</td><td>{r.late ? `${r.late} (${r.lateMinutes} د)` : 0}</td><td>{r.absent}</td><td>{r.excused}</td><td>{r.leave}</td><td>{r.missing}</td><td>{hh(r.workedHours)}</td><td>{hh(r.requiredHours)}</td><td>{hh(r.extraHours)}</td><td><Button size="small" onClick={() => { setOpen(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>الأيام</Button></td></tr>)}
       </Grid>}</Block>
     </Box>
   );
