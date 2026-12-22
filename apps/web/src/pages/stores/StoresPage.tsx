@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Switch, Tab, Tabs, TextField } from '@mui/material';
+import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded';
+import Alert from '../../components/FeedbackAlert';
+import { PageHead, Tile, Tiles } from '../../components/PageHead';
+import { call, useApi } from '../../api/useApi';
+import { usePerms } from '../../routes/usePerms';
+import { printTable } from '../finance/tablePrint';
+import { query, type Values } from '../hr-admin/hrApi';
+import { Bar, Block, Busy, DateInput, Export, FormDialog, Grid, Note, Pager, Pick, Search, Tag } from '../hr-admin/HrKit';
+import { useFeedback } from '../hr-admin/useFeedback';
+import LinesEditor from './LinesEditor';
+import { linesText, REQUEST, toLines, VOUCHER, type Line, type Overview, type StoreRequest, type Voucher } from './storesApi';
+
+export default function StoresPage() {
+  const can = usePerms(); const items = can('stores.items.manage'); const vouch = can('stores.vouchers.create'); const approve = can('stores.requests.approve'); const view = can('stores.stock.view', 'stores.vouchers.create');
+  const o = useApi<Overview>('/stores'); const tabs = ['الأرصدة', ...(view ? ['المذكرات'] : []), ...(view || approve ? ['طلبات المواد'] : []), 'المستودعات']; const [tab, setTab] = useState('الأرصدة'); const low = o.data?.items.filter((i) => i.low).length ?? 0;
+  return (
+    <Box>
+      <PageHead icon={<WarehouseRoundedIcon />} title="المستودعات" note="المواد والأرصدة ومذكرات الإدخال والإخراج والجرد" />
+      <Box sx={{ display: 'grid', gap: 2 }}>
+        {o.err && <Alert inline severity="error">{o.err}</Alert>}{!o.data && !o.err && <Busy />}
+        {o.data && <>
+          <Tiles><Tile label="المستودعات" value={o.data.warehouses.filter((w) => w.isActive).length} /><Tile label="المواد" value={o.data.items.filter((i) => i.isActive).length} /><Tile label="مواد وصلت الحد الأدنى" value={low} bad={low > 0} /></Tiles>
+          <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable">{tabs.map((t) => <Tab key={t} value={t} label={t} />)}</Tabs>
+          {tab === 'الأرصدة' && <Stock data={o.data} canEdit={items} onChange={o.reload} />}
+          {tab === 'المذكرات' && <Vouchers data={o.data} canEdit={vouch} onChange={o.reload} />}
+          {tab === 'طلبات المواد' && <Requests data={o.data} canIssue={vouch} canApprove={approve} onChange={o.reload} />}
+          {tab === 'المستودعات' && <Warehouses data={o.data} canEdit={items} onChange={o.reload} />}
+        </>}
+      </Box>
+    </Box>
+  );
+}
+interface P { data: Overview; canEdit: boolean; onChange: () => void }
+
+function Stock({ data, canEdit, onChange }: P) {
+  const fb = useFeedback(); const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [low, setLow] = useState(false); const [form, setForm] = useState<Values | null>(null); const wh = data.warehouses.filter((w) => w.isActive);
+  const rows = data.items.filter((i) => (!q || i.nameAr.includes(q) || i.code.includes(q)) && (!cat || i.category === cat) && (!low || i.low));
+  return (
+    <Block title="أرصدة المواد" action={<>{canEdit && <Button size="small" variant="contained" onClick={() => setForm({ minQty: 0, isActive: true })}>إضافة مادة</Button>}<Export title="أرصدة المستودعات" heads={['الرمز', 'المادة', 'الوحدة', 'الحد الأدنى', ...wh.map((w) => w.nameAr), 'المجموع']} rows={() => rows.map((i) => [i.code, i.nameAr, i.unit, i.minQty, ...wh.map((w) => i.balances[w.id] ?? 0), i.total])} /></>}>
+      {fb.node}<Bar><Search label="بحث بالاسم أو الرمز" onChange={setQ} /><Pick label="التصنيف" value={cat} onChange={setCat} options={data.categories.map((c) => [c, c])} /><FormControlLabel control={<Switch checked={low} onChange={(e) => setLow(e.target.checked)} />} label="الناقصة فقط" /></Bar>
+      <Grid heads={['المادة', ...wh.map((w) => w.nameAr), 'المجموع', 'الحد الأدنى', '']} count={rows.length} empty="لا توجد مواد.">
+        {rows.map((i) => <tr key={i.id}><td><b>{i.nameAr}</b><Note>{[i.code, i.category].filter(Boolean).join(' — ')}{i.isActive ? '' : ' — موقوفة'}</Note></td>{wh.map((w) => <td key={w.id}>{i.balances[w.id] ?? 0}</td>)}<td><b>{i.total}</b> {i.unit} {i.low && <Chip size="small" color="error" label="ناقصة" />}</td><td>{i.minQty}</td><td>{canEdit && <Button size="small" onClick={() => setForm({ ...i })}>تعديل</Button>}</td></tr>)}
+      </Grid>
+      {form && <FormDialog title={form.id ? 'تعديل مادة' : 'إضافة مادة'} initial={form} onClose={() => setForm(null)} onSave={async (v) => { await call(form.id ? 'put' : 'post', `/stores/items${form.id ? `/${String(form.id)}` : ''}`, v); fb.setOk('حُفظت المادة.'); onChange(); }} fields={[{ key: 'code', label: 'رمز المادة' }, { key: 'nameAr', label: 'اسم المادة' }, { key: 'unit', label: 'الوحدة', help: 'قطعة، علبة، كغ...' }, { key: 'category', label: 'التصنيف' }, { key: 'minQty', label: 'الحد الأدنى', type: 'number', help: 'يظهر تنبيه عند الوصول إليه' }, { key: 'isActive', label: 'مادة فعّالة', type: 'bool' }]} />}
+    </Block>
+  );
+}
+
+function Vouchers({ data, canEdit, onChange }: P) {
+  const fb = useFeedback(); const [f, setF] = useState({ kind: '', warehouseId: '', from: '', to: '', page: 1 }); const [form, setForm] = useState(false); const [rev, setRev] = useState<Voucher | null>(null); const v = useApi<{ page: number; pages: number; total: number; rows: Voucher[] }>(`/stores/vouchers${query(f)}`); const done = () => { v.reload(); onChange(); };
+  const print = (x: Voucher) => { if (!printTable(`مذكرة ${VOUCHER[x.kind][0]} رقم ${x.number} — ${x.date}`, ['الرمز', 'المادة', 'الوحدة', x.kind === 'COUNT' ? 'المعدود' : 'الكمية'], [...x.lines.map((l) => [l.code, l.name, l.unit, x.kind === 'COUNT' ? l.counted ?? Math.abs(l.qty) : Math.abs(l.qty)]), ['', `المستودع: ${x.warehouse}${x.toWarehouse ? ` إلى ${x.toWarehouse}` : ''}`, '', x.party ? `الجهة: ${x.party}` : '']], undefined, ['أمين المستودع', 'المستلم', 'المدير'])) fb.setErr('اسمح بالنوافذ المنبثقة للطباعة.'); };
+  return (
+    <Block title="المذكرات" action={<>{canEdit && <Button size="small" variant="contained" onClick={() => setForm(true)}>مذكرة جديدة</Button>}<Export title="مذكرات المستودعات" heads={['الرقم', 'النوع', 'التاريخ', 'المستودع', 'الجهة', 'المواد']} rows={() => (v.data?.rows ?? []).map((x) => [x.number, VOUCHER[x.kind][0], x.date, x.warehouse, x.party ?? '', linesText(x.lines)])} /></>}>
+      {fb.node}{v.err && <Alert inline severity="error">{v.err}</Alert>}
+      <Bar><Pick label="النوع" value={f.kind} onChange={(kind) => setF({ ...f, kind, page: 1 })} options={Object.entries(VOUCHER).map(([k, x]) => [k, x[0]])} /><Pick label="المستودع" value={f.warehouseId} onChange={(warehouseId) => setF({ ...f, warehouseId, page: 1 })} options={data.warehouses.map((w) => [w.id, w.nameAr])} /><DateInput label="من" value={f.from} onChange={(from) => setF({ ...f, from, page: 1 })} /><DateInput label="إلى" value={f.to} onChange={(to) => setF({ ...f, to, page: 1 })} /></Bar>
+      {!v.data && !v.err && <Busy />}
+      {v.data && <><Grid heads={['الرقم', 'النوع', 'المستودع والجهة', 'المواد', '']} count={v.data.rows.length} empty="لا توجد مذكرات.">
+        {v.data.rows.map((x) => <tr key={x.id}><td><b>{x.number}</b><Note>{x.date}</Note></td><td><Tag of={x.kind} map={VOUCHER} />{x.reverses && <Note>عكس للمذكرة {x.reverses}</Note>}{x.reversedBy && <Note>عُكست بالمذكرة {x.reversedBy}</Note>}</td><td>{x.warehouse}{x.toWarehouse && ` ← ${x.toWarehouse}`}<Note>{[x.party, x.requestNumber && `طلب رقم ${x.requestNumber}`, x.refNo && `مرجع ${x.refNo}`].filter(Boolean).join(' — ')}</Note></td><td>{x.lines.map((l) => <Box key={l.itemId}>{l.name}: {x.kind === 'COUNT' ? `${l.counted ?? '—'} (فرق ${l.qty})` : Math.abs(l.qty)} {l.unit}</Box>)}{x.note && <Note>{x.note}</Note>}</td><td><Bar><Button size="small" onClick={() => print(x)}>طباعة</Button>{canEdit && !x.reverses && !x.reversedBy && <Button size="small" color="error" onClick={() => setRev(x)}>عكس</Button>}</Bar></td></tr>)}
+      </Grid><Pager page={v.data.page} pages={v.data.pages} total={v.data.total} onChange={(page) => setF({ ...f, page })} /></>}
+      {form && <VoucherForm data={data} onClose={() => setForm(false)} onSaved={(n) => { fb.setOk(`حُفظت المذكرة رقم ${n}.`); done(); }} />}
+      {rev && <FormDialog title={`عكس المذكرة رقم ${rev.number}`} note="تُنشأ مذكرة بأثر معاكس ويبقى السجل الأصلي." saveLabel="عكس المذكرة" initial={{}} fields={[{ key: 'note', label: 'السبب', type: 'area' }]} onClose={() => setRev(null)} onSave={async (b) => { await call('post', `/stores/vouchers/${rev.id}/reverse`, b); fb.setOk('عُكست المذكرة.'); done(); }} />}
+    </Block>
+  );
+}
+
+function VoucherForm({ data, onClose, onSaved }: { data: Overview; onClose: () => void; onSaved: (n: number) => void }) {
+  const wh = data.warehouses.filter((w) => w.isActive).map((w): [string, string] => [w.id, w.nameAr]); const fb = useFeedback(); const [busy, setBusy] = useState(false);
+  const [v, setV] = useState({ kind: 'IN', warehouseId: wh.length === 1 ? wh[0][0] : '', toWarehouseId: '', date: '', party: '', refNo: '', note: '' }); const [lines, setLines] = useState<Line[]>([{ itemId: '', qty: '' }]); const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
+  const save = async () => { setBusy(true); let n = 0; const ok = await fb.run(async () => { n = (await call<Voucher>('post', '/stores/vouchers', { ...v, date: v.date || undefined, lines: toLines(lines) })).number; }); setBusy(false); if (ok) { onSaved(n); onClose(); } };
+  return (
+    <Dialog open fullWidth maxWidth="md" onClose={busy ? undefined : onClose}>
+      <DialogTitle sx={{ fontWeight: 800 }}>مذكرة جديدة</DialogTitle>
+      <DialogContent sx={{ display: 'grid', gap: 2, pt: '10px !important' }}>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' } }}>
+          <Pick label="النوع" all={null} value={v.kind} onChange={(kind) => set({ kind })} options={Object.entries(VOUCHER).map(([k, x]) => [k, x[0]])} />
+          <Pick label={v.kind === 'TRANSFER' ? 'من مستودع' : 'المستودع'} all="اختر" value={v.warehouseId} onChange={(warehouseId) => set({ warehouseId })} options={wh} />
+          {v.kind === 'TRANSFER' && <Pick label="إلى مستودع" all="اختر" value={v.toWarehouseId} onChange={(toWarehouseId) => set({ toWarehouseId })} options={wh.filter(([k]) => k !== v.warehouseId)} />}
+          <DateInput label="التاريخ (فارغ = اليوم)" value={v.date} onChange={(date) => set({ date })} width={220} />
+          {(v.kind === 'IN' || v.kind === 'OUT') && <TextField size="small" label={v.kind === 'IN' ? 'المورّد أو المصدر' : 'الجهة المستلمة'} value={v.party} onChange={(e) => set({ party: e.target.value })} />}
+          {v.kind === 'IN' && <TextField size="small" label="رقم الفاتورة أو المرجع" value={v.refNo} onChange={(e) => set({ refNo: e.target.value })} />}
+          <TextField size="small" label="ملاحظة" value={v.note} onChange={(e) => set({ note: e.target.value })} />
+        </Box>
+        {v.kind === 'COUNT' && <Note>أدخل الكمية المعدودة فعلياً، ويسجّل النظام الفرق عن الرصيد.</Note>}
+        <LinesEditor items={data.items.filter((i) => i.isActive || v.kind !== 'IN')} lines={lines} onChange={setLines} qtyLabel={v.kind === 'COUNT' ? 'المعدود' : 'الكمية'} hint={(id) => (v.warehouseId ? `الرصيد: ${data.items.find((i) => i.id === id)?.balances[v.warehouseId] ?? 0}` : undefined)} />
+        {fb.node}
+      </DialogContent>
+      <DialogActions><Button onClick={onClose} disabled={busy}>إلغاء</Button><Button variant="contained" disabled={busy} onClick={() => void save()}>حفظ المذكرة</Button></DialogActions>
+    </Dialog>
+  );
+}
+
+function Requests({ data, canIssue, canApprove, onChange }: { data: Overview; canIssue: boolean; canApprove: boolean; onChange: () => void }) {
+  const fb = useFeedback(); const [status, setStatus] = useState(''); const [no, setNo] = useState<StoreRequest | null>(null); const [out, setOut] = useState<StoreRequest | null>(null); const r = useApi<StoreRequest[]>(`/stores/requests${query({ status })}`);
+  const go = async (id: string, path: string, body: unknown) => { await call('post', `/stores/requests/${id}/${path}`, body); r.reload(); onChange(); };
+  return (
+    <Block title="طلبات المواد">
+      {fb.node}{r.err && <Alert inline severity="error">{r.err}</Alert>}<Bar><Pick label="الحالة" value={status} onChange={setStatus} options={Object.entries(REQUEST).map(([k, x]) => [k, x[0]])} width={230} /></Bar>{!r.data && !r.err && <Busy />}
+      {r.data && <Grid heads={['الرقم', 'صاحب الطلب', 'المواد', 'الحالة', '']} count={r.data.length} empty="لا توجد طلبات.">
+        {r.data.map((x) => <tr key={x.id}><td><b>{x.number}</b><Note>{x.on}</Note></td><td>{x.requester}<Note>{x.purpose}</Note></td><td>{linesText(x.lines)}</td><td><Tag of={x.status} map={REQUEST} /><Note>{[x.decidedBy, x.reply, x.voucherNumber && `مذكرة ${x.voucherNumber}`].filter(Boolean).join(' — ')}</Note></td><td><Bar>{x.status === 'PENDING' && canApprove && <><Button size="small" variant="contained" onClick={() => void fb.run(() => go(x.id, 'decide', { approve: true }), 'وُوفق على الطلب.')}>موافقة</Button><Button size="small" color="error" onClick={() => setNo(x)}>رفض</Button></>}{x.status === 'APPROVED' && canIssue && <Button size="small" variant="contained" onClick={() => setOut(x)}>صرف</Button>}</Bar></td></tr>)}
+      </Grid>}
+      {no && <FormDialog title={`رفض الطلب رقم ${no.number}`} saveLabel="رفض" initial={{}} fields={[{ key: 'reply', label: 'السبب', type: 'area' }]} onClose={() => setNo(null)} onSave={(v) => go(no.id, 'decide', { ...v, approve: false })} />}
+      {out && <FormDialog title={`صرف الطلب رقم ${out.number}`} note={linesText(out.lines)} saveLabel="صرف المواد" initial={{ warehouseId: data.warehouses.find((w) => w.isActive)?.id }} fields={[{ key: 'warehouseId', label: 'من مستودع', type: 'select', none: null, options: data.warehouses.filter((w) => w.isActive).map((w) => [w.id, w.nameAr]) }]} onClose={() => setOut(null)} onSave={async (v) => { await go(out.id, 'issue', v); fb.setOk('صُرفت المواد وأُنشئت مذكرة إخراج.'); }} />}
+    </Block>
+  );
+}
+
+function Warehouses({ data, canEdit, onChange }: P) {
+  const fb = useFeedback(); const [form, setForm] = useState<Values | null>(null);
+  return (
+    <Block title="المستودعات" action={canEdit && <Button size="small" variant="contained" onClick={() => setForm({ isActive: true })}>إضافة مستودع</Button>}>
+      {fb.node}<Grid heads={['المستودع', 'المكان', 'الحالة', '']} count={data.warehouses.length} empty="أضف مستودعاً للبدء.">{data.warehouses.map((w) => <tr key={w.id}><td><b>{w.nameAr}</b></td><td>{w.location ?? '—'}</td><td>{w.isActive ? 'فعّال' : 'موقوف'}</td><td>{canEdit && <Button size="small" onClick={() => setForm({ ...w })}>تعديل</Button>}</td></tr>)}</Grid>
+      {form && <FormDialog title={form.id ? 'تعديل مستودع' : 'إضافة مستودع'} initial={form} onClose={() => setForm(null)} onSave={async (v) => { await call(form.id ? 'put' : 'post', `/stores/warehouses${form.id ? `/${String(form.id)}` : ''}`, v); fb.setOk('حُفظ المستودع.'); onChange(); }} fields={[{ key: 'nameAr', label: 'اسم المستودع' }, { key: 'location', label: 'المكان' }, { key: 'isActive', label: 'فعّال', type: 'bool' }]} />}
+    </Block>
+  );
+}

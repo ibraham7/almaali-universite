@@ -21,6 +21,8 @@ import { HrModule } from './hr/hr.module.js';
 import { HrRequestsModule } from './hr-requests/hr-requests.module.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { TeachingModule } from './teaching/teaching.module.js';
+import { LibraryModule } from './library/library.module.js';
+import { StoresModule } from './stores/stores.module.js';
 import { InsightsModule } from './insights/insights.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { StudentsModule } from './students/students.module.js';
@@ -71,6 +73,8 @@ import { AccountModule } from './account/account.module.js';
     HrModule,
     TeachersModule,
     TeachingModule,
+    LibraryModule,
+    StoresModule,
     InsightsModule,
     StudentsModule,
     AdvisorsModule,
