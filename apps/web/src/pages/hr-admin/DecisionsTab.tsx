@@ -3,7 +3,7 @@ import { Box, Button, Chip } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { Bar, Block, Busy, DateInput, Export, FormDialog, Grid, Pick, type Field } from './HrKit';
 import { useFeedback } from './useFeedback';
-import { active, localDay, query, send, useGet, type DecisionRow, type HrOptions, type Values } from './hrApi';
+import { active, changeText, localDay, query, send, useGet, type DecisionRow, type HrOptions, type Values } from './hrApi';
 
 type Emp = { id: string; name: string };
 // الحقول التي يغيّرها كل نوع قرار في الملف (مطابقة لقواعد الخادم).
@@ -36,7 +36,7 @@ export function DecisionsPanel({ o, can, employee, onChanged }: { o: HrOptions; 
         {manage && <Button variant="contained" onClick={() => setAdding(true)}>تسجيل قرار</Button>}
       </Bar>
       {!data && !err ? <Busy /> : <Grid heads={[...(employee ? [] : ['الموظف']), 'القرار', 'تاريخ القرار', 'النفاذ', 'التغيير', 'ملاحظات', 'سجّله', '']} count={data?.length ?? 0} empty="لا توجد قرارات.">
-        {data?.map((d) => <tr key={d.id}>{!employee && <td><b>{d.employee}</b></td>}<td>{d.type}{d.number ? ` رقم ${d.number}` : ''}</td><td>{d.decidedAt}</td><td>{d.effectiveAt} {d.pending && <Chip size="small" color="info" label="لم يحن موعده" />}{d.cancelled && <Chip size="small" label={d.cancelledBy ? `ملغى — ${d.cancelledBy}` : 'ملغى'} />}</td><td>{d.changes.length ? d.changes.map((c, i) => <Box key={i}>{c.label}: من «{c.from}» إلى «{c.to}»</Box>) : '—'}</td><td>{d.note ?? ''}</td><td>{d.by ?? ''}</td>
+        {data?.map((d) => <tr key={d.id}>{!employee && <td><b>{d.employee}</b></td>}<td>{d.type}{d.number ? ` رقم ${d.number}` : ''}</td><td>{d.decidedAt}</td><td>{d.effectiveAt} {d.pending && <Chip size="small" color="info" label="لم يحن موعده" />}{d.cancelled && <Chip size="small" label={d.cancelledBy ? `ملغى — ${d.cancelledBy}` : 'ملغى'} />}</td><td>{d.changes.length ? d.changes.map((c, i) => <Box key={i}>{c.label}: {changeText(c)}</Box>) : '—'}</td><td>{d.note ?? ''}</td><td>{d.by ?? ''}</td>
           <td>{manage && d.pending && <Button size="small" color="error" onClick={() => { if (window.confirm('إلغاء هذا القرار قبل موعده؟')) void fb.run(() => send('delete', `/decisions/${d.id}`), 'أُلغي القرار.').then(reload); }}>إلغاء</Button>}</td></tr>)}
       </Grid>}
       {adding && <FormDialog title={employee ? `قرار لـ ${employee.name}` : 'تسجيل قرار وظيفي'} fields={fields} initial={{ decidedAt: localDay(), typeId: active(o, 'DECISION')[0]?.[0] }} onSave={save} onClose={() => setAdding(false)} note="القرار يُحدّث ملف الموظف تلقائياً ويبقى محفوظاً في تاريخه الوظيفي." />}

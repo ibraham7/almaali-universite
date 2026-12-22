@@ -80,8 +80,8 @@ export class HrPayrollService {
       }
       const old = await tx.salaryProfile.findUnique({ where: { partyId } });
       await tx.salaryProfile.upsert({ where: { partyId }, create: { partyId, ...data }, update: data });
-      const L: Array<[keyof typeof data, string]> = [['basic', 'الراتب الأساسي'], ['allowances', 'البدلات الثابتة'], ['taxRate', 'نسبة الضريبة'], ['isActive', 'الصرف']]; const f = (k: string, v: unknown) => (k === 'isActive' ? (v ? 'فعّال' : 'متوقف') : v == null ? 'فارغ' : String(Number(v)));
-      const changes = L.map(([k, label]) => ({ label, from: old ? f(k, old[k]) : 'فارغ', to: f(k, data[k]) })).filter((c) => c.from !== c.to);
+      const L: Array<[keyof typeof data, string]> = [['basic', 'الراتب الأساسي'], ['allowances', 'البدلات الثابتة'], ['taxRate', 'نسبة الضريبة'], ['isActive', 'الصرف']]; const f = (k: string, v: unknown) => (k === 'isActive' ? (v ? 'فعّال' : 'متوقف') : v == null ? 'غير محدد' : String(Number(v)));
+      const changes = L.map(([k, label]) => ({ label, from: old ? f(k, old[k]) : 'غير محدد', to: f(k, data[k]) })).filter((c) => c.from !== c.to);
       if (changes.length) await this.core.audit(actor, 'HR_SALARY_UPDATED', 'HrPay', id, `راتب ${e.fullName}`, changes, tx);
     });
     return { ok: true };
@@ -94,7 +94,7 @@ export class HrPayrollService {
     if (!isMonth(b.fromMonth)) throw new BadRequestException('اختر شهر البداية.'); const toMonth = b.toMonth || null; if (toMonth && (!isMonth(toMonth) || toMonth < b.fromMonth)) throw new BadRequestException('شهر النهاية قبل شهر البداية.');
     await this.assertOpen(b.fromMonth, toMonth);
     const r = await this.prisma.hrPayItem.create({ data: { employeeId: id, typeId: type.id, mode, value, fromMonth: b.fromMonth, toMonth, note: text(b.note, 300), createdByName: await this.core.nameOf(actor.id) } });
-    await this.core.audit(actor, 'HR_PAY_ITEM_CREATED', 'HrPay', id, `${type.nameAr} — ${e.fullName}`, [{ label: 'القيمة', from: 'فارغ', to: `${value}${mode === 'PERCENT' ? '%' : ''} (${b.fromMonth}${toMonth === b.fromMonth ? '' : ` – ${toMonth ?? 'مستمر'}`})` }]);
+    await this.core.audit(actor, 'HR_PAY_ITEM_CREATED', 'HrPay', id, `${type.nameAr} — ${e.fullName}`, [{ label: 'القيمة', from: 'غير محدد', to: `${value}${mode === 'PERCENT' ? '%' : ''} (${b.fromMonth}${toMonth === b.fromMonth ? '' : ` – ${toMonth ?? 'مستمر'}`})` }]);
     return { id: r.id };
   }
   // كشف معتمد لا يتغيّر: بند لشهر واحد اعتُمد كشفه لن يُصرف أبداً، فنمنعه بوضوح.

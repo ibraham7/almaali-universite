@@ -50,7 +50,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
   private async describe(before: Body, after: Body, keys: string[]): Promise<Change[]> {
     const names = await this.labeler(); (await this.managerNames([before.managerId, after.managerId])).forEach((v, k) => names.set(k, v));
     const label: Record<string, string> = { fullName: 'الاسم الكامل', gender: 'الجنس', maritalStatus: 'الحالة الاجتماعية', quotaHours: 'النصاب الخاص', ...JOB_LABEL, ...Object.fromEntries(TEXTS.map(([k, l]) => [k, l])) };
-    const show = (k: string, v: unknown) => (v === null || v === undefined || v === '' ? 'فارغ' : v instanceof Date ? day(v)! : k === 'category' ? CATEGORIES[v as keyof typeof CATEGORIES] ?? '' : k === 'gender' ? GENDER[String(v)] ?? '' : k === 'maritalStatus' ? MARITAL[String(v)] ?? '' : k.endsWith('Id') && k !== 'nationalId' ? names.get(String(v)) ?? 'محذوف' : String(v));
+    const show = (k: string, v: unknown) => (v === null || v === undefined || v === '' ? 'غير محدد' : v instanceof Date ? day(v)! : k === 'category' ? CATEGORIES[v as keyof typeof CATEGORIES] ?? '' : k === 'gender' ? GENDER[String(v)] ?? '' : k === 'maritalStatus' ? MARITAL[String(v)] ?? '' : k.endsWith('Id') && k !== 'nationalId' ? names.get(String(v)) ?? 'محذوف' : String(v));
     return keys.filter((k) => label[k]).map((k) => ({ label: label[k], from: show(k, before[k]), to: show(k, after[k]) })).filter((c) => c.from !== c.to);
   }
 
@@ -390,7 +390,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const by = await this.core.nameOf(actor.id);
     return this.prisma.$transaction(async (tx) => {
       const c = old ? await tx.hrContract.update({ where: { id: old.id }, data: { ...data, ...(custom ? { number: custom } : {}), ...(day(old.endDate) !== day(data.endDate) ? { alertedFor: null } : {}) } }) : await tx.hrContract.create({ data: { ...data, employeeId: e.id, number: custom ?? (await this.core.nextNumber(tx, 'contract')), createdByName: by } });
-      const changes: Change[] = old ? ([['نوع العقد', names.get(old.typeId), names.get(c.typeId)], ['حالة العقد', names.get(old.statusId), names.get(c.statusId)], ['البداية', day(old.startDate), day(c.startDate)], ['النهاية', day(old.endDate) ?? 'مفتوح', day(c.endDate) ?? 'مفتوح'], ['الساعات الأسبوعية', num(old.weeklyHours) ?? 'فارغ', num(c.weeklyHours) ?? 'فارغ']] as Array<[string, unknown, unknown]>).filter(([, a, z]) => String(a) !== String(z)).map(([label, a, z]) => ({ label, from: String(a ?? ''), to: String(z ?? '') })) : [];
+      const changes: Change[] = old ? ([['نوع العقد', names.get(old.typeId), names.get(c.typeId)], ['حالة العقد', names.get(old.statusId), names.get(c.statusId)], ['البداية', day(old.startDate), day(c.startDate)], ['النهاية', day(old.endDate) ?? 'مفتوح', day(c.endDate) ?? 'مفتوح'], ['الساعات الأسبوعية', num(old.weeklyHours) ?? 'غير محدد', num(c.weeklyHours) ?? 'غير محدد']] as Array<[string, unknown, unknown]>).filter(([, a, z]) => String(a) !== String(z)).map(([label, a, z]) => ({ label, from: String(a ?? ''), to: String(z ?? '') })) : [];
       await this.core.audit(actor, old ? 'HR_CONTRACT_UPDATED' : 'HR_CONTRACT_CREATED', 'HrContract', c.id, `عقد ${c.number} — ${e.fullName}`, changes, tx);
       return { id: c.id, number: c.number };
     });

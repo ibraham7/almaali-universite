@@ -5,7 +5,7 @@ import { apiClient } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { AsyncPick, Bar, Block, Busy, FormDialog, Grid, HrFiles, Info, Note, type Field } from './HrKit';
 import { useFeedback } from './useFeedback';
-import { active, CATEGORY, EFFECT_TINT, query, send, useGet, type AuditView, type CareerRecord, type HrOptions, type Profile, type Qualification, type Values, type Hit } from './hrApi';
+import { active, changeText, CATEGORY, EFFECT_TINT, query, send, useGet, type AuditView, type CareerRecord, type HrOptions, type Profile, type Qualification, type Values, type Hit } from './hrApi';
 import { actionLabel } from '../supervisor/auditLabels';
 import { cleanEmployee, employeeFields } from './employeeFields';
 import { DecisionsPanel } from './DecisionsTab';
@@ -108,7 +108,7 @@ function Log({ id }: { id: string }) {
 export function AuditRows({ rows }: { rows: AuditView['rows'] }) {
   return (
     <Grid heads={['التاريخ', 'المنفّذ', 'العملية', 'ما الذي تغيّر']} count={rows.length} empty="لا توجد تعديلات مسجّلة.">
-      {rows.map((r) => <tr key={r.id}><td style={{ whiteSpace: 'nowrap' }}>{new Date(r.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td>{r.by}</td><td><b>{actionLabel(r.action)}</b>{r.summary && <Box>{r.summary}</Box>}</td><td>{r.changes.length ? r.changes.map((c, i) => <Box key={i}><b>{c.label}:</b> من «{c.from}» إلى «{c.to}»</Box>) : '—'}</td></tr>)}
+      {rows.map((r) => <tr key={r.id}><td style={{ whiteSpace: 'nowrap' }}>{new Date(r.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td>{r.by}</td><td><b>{actionLabel(r.action)}</b>{r.summary && <Box>{r.summary}</Box>}</td><td>{r.changes.length ? r.changes.map((c, i) => <Box key={i}><b>{c.label}:</b> {changeText(c)}</Box>) : '—'}</td></tr>)}
     </Grid>
   );
 }

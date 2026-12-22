@@ -131,14 +131,14 @@ export class HrAttendanceService {
       return { employeeId: String(r.employeeId), name, checkIn, checkOut, absent, excused: absent && Boolean(r.excused), note: text(r.note, 300) };
     });
     const old = new Map((await this.prisma.hrAttendance.findMany({ where: { date, employeeId: { in: clean.map((c) => c.employeeId) } } })).map((r) => [r.employeeId, r]));
-    const show = (r?: { checkIn: string | null; checkOut: string | null; absent: boolean; excused: boolean } | null) => (!r ? 'فارغ' : r.absent ? (r.excused ? 'غياب بعذر' : 'غياب') : `${r.checkIn ?? '—'} إلى ${r.checkOut ?? '—'}`);
+    const show = (r?: { checkIn: string | null; checkOut: string | null; absent: boolean; excused: boolean } | null) => (!r ? 'غير مسجَّل' : r.absent ? (r.excused ? 'غياب بعذر' : 'غياب') : `${r.checkIn ?? '—'} إلى ${r.checkOut ?? '—'}`);
     await this.prisma.$transaction(async (tx) => {
       for (const { name: _n, ...c } of clean) {
         void _n; const empty = !c.checkIn && !c.checkOut && !c.absent;
         if (empty) await tx.hrAttendance.deleteMany({ where: { employeeId: c.employeeId, date } });
         else { const data = { ...c, source: 'MANUAL', createdByName: by }; await tx.hrAttendance.upsert({ where: { employeeId_date: { employeeId: c.employeeId, date } }, create: { ...data, date }, update: data }); }
       }
-      const changes = clean.map((c) => ({ label: c.name, from: show(old.get(c.employeeId)), to: !c.checkIn && !c.checkOut && !c.absent ? 'فارغ' : show(c) })).filter((c) => c.from !== c.to);
+      const changes = clean.map((c) => ({ label: c.name, from: show(old.get(c.employeeId)), to: !c.checkIn && !c.checkOut && !c.absent ? 'غير مسجَّل' : show(c) })).filter((c) => c.from !== c.to);
       if (changes.length) await this.core.audit(actor, 'HR_ATTENDANCE_UPDATED', 'HrAttendance', b.date!, `دوام يوم ${b.date} (${changes.length} موظف)`, changes.slice(0, 100), tx);
     }, { timeout: 60_000 });
     return { saved: clean.length };
@@ -153,7 +153,7 @@ export class HrAttendanceService {
     const by = await this.core.nameOf(actor.id);
     await this.prisma.$transaction(async (tx) => {
       await tx.hrAttendance.createMany({ data: miss.map((e) => ({ employeeId: e.id, date: toDate(date), absent: true, createdByName: by })), skipDuplicates: true });
-      await this.core.audit(actor, 'HR_ABSENCE_MARKED', 'HrAttendance', date, `تثبيت غياب يوم ${date}: ${miss.length} موظف`, miss.slice(0, 100).map((e) => ({ label: e.fullName, from: 'فارغ', to: 'غياب' })), tx);
+      await this.core.audit(actor, 'HR_ABSENCE_MARKED', 'HrAttendance', date, `تثبيت غياب يوم ${date}: ${miss.length} موظف`, miss.slice(0, 100).map((e) => ({ label: e.fullName, from: 'غير مسجَّل', to: 'غياب' })), tx);
     });
     return { count: miss.length };
   }
