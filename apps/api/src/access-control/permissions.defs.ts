@@ -29,6 +29,9 @@ export const MODULE_LABELS: Record<string, string> = {
   hr: 'الموارد البشرية',
   library: 'المكتبة',
   stores: 'المستودعات',
+  correspondence: 'المراسلات والأرشفة',
+  quality: 'الجودة والاستبيانات',
+  reminders: 'الأذكار والتذكيرات',
   requests: 'طلبات الطلاب',
   settings: 'الإعدادات',
   site: 'الموقع الإلكتروني',
@@ -214,6 +217,14 @@ export const PERMISSIONS: PermissionDef[] = [
   d('stores', 'vouchers', 'CREATE', 'مذكرات الإدخال والإخراج', 'إدخال المواد وإخراجها ونقلها وجردها، وصرف الطلبات الموافق عليها.', { enforced: true }),
   d('stores', 'requests', 'APPROVE', 'الموافقة على طلبات المواد', 'قبول طلبات المواد من الموظفين أو رفضها.', { enforced: true }),
 
+  // --- المراسلات والجودة والتذكيرات ---
+  d('correspondence', 'letters', 'VIEW', 'عرض المراسلات', 'الاطلاع على الصادر والوارد والأرشيف عدا السرّي.', { enforced: true }),
+  d('correspondence', 'letters', 'CREATE', 'تسجيل المراسلات وإحالتها', 'قيد الصادر والوارد وإرفاق الملفات والإحالة والإغلاق والأرشفة.', { enforced: true }),
+  d('correspondence', 'confidential', 'VIEW', 'الاطلاع على المراسلات السرّية', 'عرض الكتب المصنّفة سرّية وتصنيفها.', { sensitive: true, enforced: true }),
+  d('quality', 'surveys', 'MANAGE', 'إدارة الاستبيانات', 'إنشاء الاستبيانات ونشرها وإغلاقها.', { enforced: true }),
+  d('quality', 'results', 'VIEW', 'عرض نتائج الاستبيانات', 'النتائج المجمّعة دون أسماء المشاركين، ضمن النطاق.', { sensitive: true, enforced: true }),
+  d('reminders', 'items', 'MANAGE', 'إدارة الأذكار والتذكيرات', 'إضافة الأذكار والتذكيرات الظاهرة في الصفحة الرئيسية.', { enforced: true }),
+
   // --- الموقع الإلكتروني ---
   d('site', 'content', 'MANAGE', 'إدارة محتوى الموقع', 'تحرير الأخبار والصفحات وسلايدر الرئيسية.'),
   d('site', 'media', 'MANAGE', 'إدارة وسائط الموقع', 'رفع الصور والملفات وإدارتها.'),
@@ -274,6 +285,9 @@ export const SEEDED_ROLES = [
   { code: 'LIBRARIAN', nameAr: 'أمين مكتبة', description: 'فهرس المكتبة والمواد الرقمية والإعارة والإرجاع.', keys: [...keysOf('library')] },
   { code: 'STOREKEEPER', nameAr: 'أمين مستودع', description: 'المواد ومذكرات الإدخال والإخراج والجرد وصرف الطلبات الموافق عليها، دون الموافقة على الطلبات.', keys: ['stores.stock.view', 'stores.items.manage', 'stores.vouchers.create'] },
   { code: 'STORES_MANAGER', nameAr: 'مدير المستودعات', description: 'الاطلاع على المستودعات والموافقة على طلبات المواد وإدارة الأصناف.', keys: ['stores.stock.view', 'stores.items.manage', 'stores.requests.approve'] },
+  { code: 'DIWAN_OFFICER', nameAr: 'موظف ديوان', description: 'تسجيل الصادر والوارد وإحالتها وأرشفتها، دون السرّي.', keys: ['correspondence.letters.view', 'correspondence.letters.create'] },
+  { code: 'DIWAN_HEAD', nameAr: 'رئيس الديوان', description: 'كل صلاحيات المراسلات بما فيها السرّية.', keys: [...keysOf('correspondence')] },
+  { code: 'QUALITY_OFFICER', nameAr: 'مسؤول الجودة', description: 'الاستبيانات ونتائجها ومؤشرات الأداء.', keys: [...keysOf('quality'), 'oversight.kpi.view'] },
   { code: 'INVIGILATOR', nameAr: 'مراقب امتحانات', description: 'يرى المواعيد المعيَّن لها ويسجّل حضور طلاب قاعته والوقائع. (التعيين نفسه يحدّد القاعة.)', keys: ['results.exam_day.update'] },
 ];
 

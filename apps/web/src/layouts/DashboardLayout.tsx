@@ -93,6 +93,10 @@ import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
 import LibraryBooksRoundedIcon from '@mui/icons-material/LibraryBooksRounded';
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded';
 import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded';
+import MarkunreadMailboxRoundedIcon from '@mui/icons-material/MarkunreadMailboxRounded';
+import PollRoundedIcon from '@mui/icons-material/PollRounded';
+import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
+import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
@@ -136,10 +140,10 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
-  { key: 'services', label: 'الخدمات الجامعية', paths: ['/my-library', '/library', '/store-requests', '/stores'] },
+  { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
-  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/audit-logs'] },
+  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/audit-logs'] },
 ];
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
@@ -240,6 +244,10 @@ const navigationItems: NavigationItem[] = [
   { label: 'إدارة المكتبة', path: '/library', icon: <LibraryBooksRoundedIcon />, roles: STAFF_ROLES },
   { label: 'طلب مواد', path: '/store-requests', icon: <Inventory2RoundedIcon />, roles: STAFF_ROLES },
   { label: 'المستودعات', path: '/stores', icon: <WarehouseRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'المراسلات', path: '/correspondence', icon: <MarkunreadMailboxRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'الاستبيانات', path: '/surveys', icon: <PollRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: 'الجودة ونتائج الاستبيانات', path: '/quality', icon: <VerifiedRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'الأذكار والتذكيرات', path: '/reminders', icon: <NotificationsActiveRoundedIcon />, roles: STAFF_ROLES },
   { label: 'مؤشرات الأداء والإنذارات', path: '/insights', icon: <QueryStatsRoundedIcon />, roles: STAFF_ROLES },
   {
     label: 'برنامجي الأسبوعي',

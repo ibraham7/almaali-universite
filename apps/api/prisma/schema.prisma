@@ -3538,3 +3538,140 @@ model StoreRequestLine {
   request StoreRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   item    StoreItem    @relation(fields: [itemId], references: [id])
 }
+
+// ===== المراسلات والأرشفة =====
+// كتاب وارد أو صادر أو داخلي برقم متسلسل لكل نوع وسنة. مرفقاته في Attachment بنوع LETTER.
+model Letter {
+  id            String    @id @default(uuid())
+  direction     String
+  year          Int
+  seq           Int
+  date          DateTime  @db.Date
+  externalNo    String?
+  externalDate  DateTime? @db.Date
+  party         String
+  subject       String
+  summary       String?
+  category      String?
+  priority      String    @default("NORMAL")
+  confidential  Boolean   @default(false)
+  dueOn         DateTime? @db.Date
+  status        String    @default("OPEN")
+  archiveRef    String?
+  closedAt      DateTime?
+  replyToId     String?
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  replyTo   Letter?          @relation("LetterReply", fields: [replyToId], references: [id])
+  replies   Letter[]         @relation("LetterReply")
+  referrals LetterReferral[]
+
+  @@unique([direction, year, seq])
+  @@index([status])
+  @@index([date])
+}
+
+model LetterReferral {
+  id          String    @id @default(uuid())
+  letterId    String
+  toUserId    String
+  toName      String
+  fromName    String?
+  instruction String
+  dueOn       DateTime? @db.Date
+  status      String    @default("PENDING")
+  response    String?
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  letter Letter @relation(fields: [letterId], references: [id])
+
+  @@index([letterId])
+  @@index([toUserId, status])
+}
+
+// ===== الجودة والاستبيانات =====
+model Survey {
+  id        String    @id @default(uuid())
+  title     String
+  intro     String?
+  kind      String    @default("GENERAL")
+  audience  String    @default("STUDENTS")
+  collegeId String?
+  opensOn   DateTime? @db.Date
+  closesOn  DateTime? @db.Date
+  status    String    @default("DRAFT")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  questions SurveyQuestion[]
+  tickets   SurveyTicket[]
+  responses SurveyResponse[]
+}
+
+model SurveyQuestion {
+  id       String   @id @default(uuid())
+  surveyId String
+  position Int
+  type     String
+  text     String
+  options  String[]
+  required Boolean  @default(true)
+
+  survey  Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  answers SurveyAnswer[]
+}
+
+// من شارك فقط (لمنع التكرار)، دون أي رابط بإجاباته ودون وقت.
+model SurveyTicket {
+  surveyId String
+  userId   String
+  target   String @default("")
+
+  survey Survey @relation(fields: [surveyId], references: [id])
+
+  @@id([surveyId, userId, target])
+}
+
+// إجابة مجهولة الهوية: لا تحمل صاحبها ولا وقتها. sectionId لتقييم مقرر.
+model SurveyResponse {
+  id        String  @id @default(uuid())
+  surveyId  String
+  sectionId String?
+
+  survey  Survey         @relation(fields: [surveyId], references: [id])
+  answers SurveyAnswer[]
+
+  @@index([surveyId, sectionId])
+}
+
+model SurveyAnswer {
+  responseId String
+  questionId String
+  score      Int?
+  value      String?
+
+  response SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question SurveyQuestion @relation(fields: [questionId], references: [id])
+
+  @@id([responseId, questionId])
+  @@index([questionId])
+}
+
+// ===== الأذكار والتذكيرات =====
+model Reminder {
+  id        String    @id @default(uuid())
+  kind      String    @default("DHIKR")
+  text      String
+  source    String?
+  audience  String    @default("ALL")
+  period    String    @default("ANY")
+  startsOn  DateTime? @db.Date
+  endsOn    DateTime? @db.Date
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
