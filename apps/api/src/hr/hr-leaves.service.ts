@@ -8,7 +8,7 @@ import { isTime, leaveDaysCount, leaveError, minutes, round2, toDate } from './h
 import { APPROVER_LABEL, APPROVER_PERMISSION, LEAVE_STATUS } from './hr-defs.js';
 
 export interface LeaveStep { key: string; label: string; userId: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; by?: string; at?: string; note?: string | null }
-interface HistoryItem { at: string; by: string; action: string; note?: string | null }
+export interface HistoryItem { at: string; by: string; action: string; note?: string | null }
 export interface LeaveBody { typeId?: string; from?: string; to?: string; fromTime?: string; toTime?: string; reason?: string; employeeId?: string }
 const OPEN = ['SUBMITTED', 'RETURNED'];
 
