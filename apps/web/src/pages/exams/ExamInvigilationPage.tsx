@@ -22,7 +22,7 @@ export default function ExamInvigilationPage() {
   const [teacherId, setTeacherId] = useState('');
   const [role, setRole] = useState('INVIGILATOR');
 
-  useEffect(() => { examsApi.semesters().then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
+  useEffect(() => { examsApi.semesters('invigilation').then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e))); }, []);
   useEffect(() => {
     if (!semesterId) return;
     let alive = true;

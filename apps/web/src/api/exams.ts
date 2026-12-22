@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { UserHit } from './access';
 
 export type SheetStatus = 'DRAFT' | 'SUBMITTED' | 'DEPT_APPROVED' | 'DEAN_APPROVED' | 'FINAL_APPROVED' | 'PUBLISHED' | 'RETURNED';
 export type EntryStatus = 'NORMAL' | 'ABSENT' | 'DEPRIVED' | 'POSTPONED' | 'WITHDRAWN';
@@ -120,7 +121,8 @@ export const examsApi = {
   profile: async (studentId: string) => (await apiClient.get<StudentProfile>(`/exams/reports/profile/${studentId}`)).data,
   myProfile: async () => (await apiClient.get<StudentProfile>('/student/profile')).data,
   myTranscript: async () => (await apiClient.get<Transcript>('/student/transcript')).data,
-  semesters: async () => (await apiClient.get<SemesterOption[]>('/exams/semesters')).data,
+  semesters: async (page: 'grades' | 'eligibility' | 'schedule' | 'invigilation' | 'reports') => (await apiClient.get<SemesterOption[]>('/exams/semesters', { params: { page } })).data,
+  eligibilitySections: async (semesterId: string) => (await apiClient.get<Array<{ sectionId: string; courseName: string; sectionNumber: string }>>('/exams/eligibility/sections', { params: { semesterId } })).data,
   list: async (semesterId: string) => (await apiClient.get<SheetList>('/exams/sheets', { params: { semesterId } })).data,
   create: async (sectionId: string) => (await apiClient.post<{ id: string }>('/exams/sheets', { sectionId })).data,
   bulk: async (semesterId: string) => (await apiClient.post<{ created: number; skipped: number }>('/exams/sheets/bulk', { semesterId })).data,
@@ -133,6 +135,7 @@ export const examsApi = {
   returnSheet: async (id: string, note: string) => (await apiClient.post(`/exams/sheets/${id}/return`, { note })).data,
   publish: async (id: string) => (await apiClient.post<{ results: number }>(`/exams/sheets/${id}/publish`)).data,
   unpublish: async (id: string, note: string) => (await apiClient.post<{ removed: number }>(`/exams/sheets/${id}/unpublish`, { note })).data,
+  teacherAccounts: async (q?: string) => (await apiClient.get<UserHit[]>('/exams/teachers/accounts', { params: { q } })).data,
   teachers: async () => (await apiClient.get<TeacherRow[]>('/exams/teachers')).data,
   linkTeacher: async (id: string, userId: string | null) => (await apiClient.put(`/exams/teachers/${id}/user`, { userId })).data,
 };

@@ -7,6 +7,8 @@ import {
 } from 'react-router-dom';
 
 import ProtectedRoute from './routes/ProtectedRoute';
+import StaffPageGate from './routes/StaffPageGate';
+import { STAFF_ROLES } from './auth/staffPages';
 import { useAuth } from './auth/AuthContext';
 import { isAffairsOnly } from './auth/affairsStaff';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -145,8 +147,8 @@ function App() {
           </Route>
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
-          <Route element={<DashboardLayout />}>
+        <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
+          <Route element={<DashboardLayout />}><Route element={<StaffPageGate />}>
             <Route path="/exams/grades" element={<ExamGradesPage />} />
             <Route path="/exams/grades/:sheetId" element={<ExamSheetPage />} />
             <Route path="/exams/appeals" element={<ExamAppealsPage />} />
@@ -157,7 +159,7 @@ function App() {
             <Route path="/exams/exam-day" element={<ExamDayMinePage />} />
             <Route path="/exams/exam-day/:sessionId/:classroomId" element={<ExamDayRoomPage />} />
             <Route path="/exams/eligibility" element={<ExamEligibilityPage />} />
-          </Route>
+          </Route></Route>
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS']} />}>
@@ -183,10 +185,10 @@ function App() {
             <Route path="/my-file" element={<MyFilePage />} />
           </Route>
         </Route>
-        <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF']} />}>
-          <Route element={<DashboardLayout />}>
+        <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
+          <Route element={<DashboardLayout />}><Route element={<StaffPageGate />}>
             <Route path="/student-requests" element={<RequestsQueuePage />} />
-          </Route>
+          </Route></Route>
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS', 'AFFAIRS_STAFF', 'SITE_EDITOR']} />}>
           <Route element={<DashboardLayout />}>

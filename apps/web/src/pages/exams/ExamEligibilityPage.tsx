@@ -5,14 +5,14 @@ import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import { PageHeader, Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { accessError } from '../../api/access';
-import { examsApi, type EligibilityRow, type EligibilitySection, type SemesterOption, type SheetRow } from '../../api/exams';
+import { examsApi, type EligibilityRow, type EligibilitySection, type SemesterOption } from '../../api/exams';
 
 type Dlg = { kind: 'override' | 'hold'; row: EligibilityRow } | null;
 
 export default function ExamEligibilityPage() {
   const [semesters, setSemesters] = useState<SemesterOption[]>([]);
   const [semesterId, setSemesterId] = useState('');
-  const [sections, setSections] = useState<SheetRow[]>([]);
+  const [sections, setSections] = useState<Array<{ sectionId: string; courseName: string; sectionNumber: string }>>([]);
   const [sectionId, setSectionId] = useState('');
   const [data, setData] = useState<EligibilitySection | null>(null);
   const [tick, setTick] = useState(0);
@@ -23,12 +23,12 @@ export default function ExamEligibilityPage() {
   const [reason, setReason] = useState('');
 
   useEffect(() => {
-    examsApi.semesters().then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e)));
+    examsApi.semesters('eligibility').then((s) => { setSemesters(s); setSemesterId((c) => c || s[0]?.id || ''); }).catch((e) => setErr(accessError(e)));
   }, []);
   useEffect(() => {
     if (!semesterId) return;
     let alive = true;
-    examsApi.list(semesterId).then((d) => { if (alive) { setSections(d.rows); setSectionId(''); setData(null); } }).catch((e) => { if (alive) setErr(accessError(e)); });
+    examsApi.eligibilitySections(semesterId).then((rows) => { if (alive) { setSections(rows); setSectionId(''); setData(null); } }).catch((e) => { if (alive) setErr(accessError(e)); });
     return () => { alive = false; };
   }, [semesterId]);
   useEffect(() => {

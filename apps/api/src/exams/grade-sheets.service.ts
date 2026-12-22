@@ -23,6 +23,15 @@ interface Ctx {
   universityId: string;
 }
 
+// صلاحيات كل صفحة امتحانات تعرض قائمة الفصول.
+const SEMESTER_KEYS: Record<string, string[] | undefined> = {
+  grades: ['results.sheets.view', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'],
+  eligibility: ['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'],
+  schedule: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'],
+  invigilation: ['results.invigilation.manage'],
+  reports: ['results.reports.view'],
+};
+
 @Injectable()
 export class GradeSheetsService {
   constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService, private readonly eligibility: EligibilityService) {}
@@ -81,7 +90,8 @@ export class GradeSheetsService {
     const stageAllowed = stage ? stagePerms[stage.permission] : false;
     const ownSubmission = ctx.sheet.submittedById === actor.id && actor.role !== 'SYSTEM_ADMIN';
     return {
-      anyAccess: isTeacher || view || grades || manage || dept || dean || fin || publish || special,
+      // «إدخال الدرجات» وحدها تخص شعب المدرّس، فلا تفتح كشوف غيره.
+      anyAccess: isTeacher || view || manage || dept || dean || fin || publish || special,
       canEnter: EDITABLE.includes(status) && mayEnter && (!deadlinePassed || manage),
       canSubmit: EDITABLE.includes(status) && mayEnter && (!deadlinePassed || manage),
       canManage: manage,
@@ -129,13 +139,23 @@ export class GradeSheetsService {
 
   /* ---------- القوائم والخيارات ---------- */
 
-  async semesters() {
+  // الفصول التي يعمل عليها المستخدم في هذه الصفحة فقط: ضمن نطاق صلاحيته، أو له فيها شعبة يدرّسها (لكشوف العلامات).
+  async semesters(actor: Actor, page: string | undefined) {
+    const keys = SEMESTER_KEYS[page ?? 'grades'];
+    if (!keys) throw new BadRequestException('الصفحة غير معروفة.');
     const grouped = await this.prisma.courseSection.groupBy({ by: ['semesterId'] });
-    const semesters = await this.prisma.semester.findMany({
+    const all = await this.prisma.semester.findMany({
       where: { id: { in: grouped.map((g) => g.semesterId) } },
-      include: { academicYear: { include: { studyPlan: { include: { program: { select: { nameAr: true } } } } } } },
+      include: { academicYear: { include: { studyPlan: { include: { program: { select: { id: true, nameAr: true } } } } } } },
       orderBy: { createdAt: 'desc' },
     });
+    const mine = keys === SEMESTER_KEYS.grades ? new Set((await this.prisma.courseSection.groupBy({ by: ['semesterId'], where: { teacher: { userId: actor.id } } })).map((g) => g.semesterId)) : new Set<string>();
+    const programs = new Map<string, boolean>();
+    for (const id of new Set(all.map((s) => s.academicYear.studyPlan.program.id))) {
+      const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: id });
+      programs.set(id, (await Promise.all(keys.map(has))).some(Boolean));
+    }
+    const semesters = all.filter((s) => mine.has(s.id) || programs.get(s.academicYear.studyPlan.program.id));
     return semesters.map((s) => ({ id: s.id, label: `${s.academicYear.studyPlan.program.nameAr} — ${s.academicYear.levelNumber ? `المستوى ${s.academicYear.levelNumber} — ` : ''}${s.nameAr}` }));
   }
 
@@ -149,7 +169,8 @@ export class GradeSheetsService {
     if (!sections.length) return { rows: [], programName: null };
     const base = await this.contextFor(sections[0] as Ctx['section']);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: base.programId });
-    const keys = ['results.sheets.view', 'results.grades.create', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'];
+    // «إدخال الدرجات» وحدها لا تُظهر إلا شعب المدرّس نفسه.
+    const keys = ['results.sheets.view', 'results.sheets.update', 'results.department_approval.approve', 'results.dean_approval.approve', 'results.final_approval.approve', 'results.publication.manage'];
     const anyKey = (await Promise.all(keys.map(has))).some(Boolean);
     const canManage = await has('results.sheets.update');
     const counts = await this.prisma.gradeEntry.groupBy({ by: ['sheetId'], _count: { _all: true }, where: { sheetId: { in: sections.map((s) => s.gradeSheet?.id).filter((x): x is string => Boolean(x)) } } });
@@ -469,7 +490,7 @@ export class GradeSheetsService {
     const t = await this.prisma.teacher.findUnique({ where: { id: teacherId } });
     if (!t) throw new NotFoundException('الأستاذ غير موجود.');
     if (userId) {
-      if (!(await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }))) throw new NotFoundException('المستخدم غير موجود.');
+      if (!(await this.prisma.user.findFirst({ where: { id: userId, role: { code: { not: 'STUDENT' } } }, select: { id: true } }))) throw new NotFoundException('المستخدم غير موجود.');
       const taken = await this.prisma.teacher.findFirst({ where: { userId, NOT: { id: teacherId } } });
       if (taken) throw new ConflictException('هذا الحساب مرتبط بأستاذ آخر.');
     }

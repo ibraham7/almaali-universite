@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UseGuards }
 import type { Request } from 'express';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
+import { AccessControlService } from '../access-control/access-control.service.js';
 import { PermissionGuard, RequirePermission } from '../access-control/require-permission.js';
 import { GradeSheetsService } from './grade-sheets.service.js';
 import { AppealsService } from './appeals.service.js';
@@ -18,7 +19,7 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService, private readonly reports: ReportsService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService, private readonly reports: ReportsService, private readonly access: AccessControlService) {}
 
   @Get('reports/stats/:semesterId') @RequirePermission('results.reports.view')
   repStats(@Param('semesterId') id: string, @Req() req: AuthRequest) { return this.reports.semesterStats(req.user, id); }
@@ -38,8 +39,8 @@ export class ExamsController {
   @Patch('exam-types/:id') @RequirePermission('results.exam_types.manage')
   updateType(@Param('id') id: string, @Body() body: { nameAr?: string; defaultMax?: number | null; sortOrder?: number; isActive?: boolean }, @Req() req: AuthRequest) { return this.sheets.updateExamType(id, body ?? {}, req.user.id); }
 
-  @Get('semesters') @RequirePermission(...ANY)
-  semesters() { return this.sheets.semesters(); }
+  @Get('semesters') @RequirePermission(...ANY, 'results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage', 'results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.reports.view')
+  semesters(@Req() req: AuthRequest, @Query('page') page?: string) { return this.sheets.semesters(req.user, page); }
 
   @Get('sheets') @RequirePermission(...ANY)
   list(@Query() q: { semesterId?: string; status?: string }, @Req() req: AuthRequest) { return this.sheets.list(req.user, q); }
@@ -70,6 +71,9 @@ export class ExamsController {
 
   @Get('teachers') @RequirePermission('results.sheets.update')
   teachers() { return this.sheets.teachers(); }
+  // بحث عن حساب لربطه بأستاذ (حسابات الموظفين والمدرّسين الفعّالة فقط).
+  @Get('teachers/accounts') @RequirePermission('results.sheets.update')
+  teacherAccounts(@Query('q') q?: string) { return this.access.searchUsers(q); }
   @Put('teachers/:id/user') @RequirePermission('results.sheets.update')
   linkTeacher(@Param('id') id: string, @Body() body: { userId?: string | null }, @Req() req: AuthRequest) { return this.sheets.linkTeacher(req.user, id, body?.userId); }
 
@@ -86,6 +90,8 @@ export class ExamsController {
   @Post('sheets/:id/apply-eligibility') @RequirePermission('results.sheets.update', 'results.grades.create')
   applyEligibility(@Param('id') id: string, @Req() req: AuthRequest) { return this.sheets.applyEligibility(req.user, id); }
 
+  @Get('eligibility/sections') @RequirePermission('results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage')
+  eligSections(@Query('semesterId') id: string, @Req() req: AuthRequest) { return this.eligibility.sections(req.user, id); }
   @Get('eligibility/section/:sectionId') @RequirePermission('results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage')
   eligibilitySection(@Param('sectionId') sectionId: string, @Req() req: AuthRequest) { return this.eligibility.section(req.user, sectionId); }
   @Put('eligibility/:itemId/absence') @RequirePermission('results.eligibility.update')
@@ -102,7 +108,7 @@ export class ExamsController {
   @Patch('rooms/:id') @RequirePermission('results.exam_schedule.update')
   updateRoom(@Param('id') id: string, @Body() body: { name?: string; capacity?: number | null }, @Req() req: AuthRequest) { return this.schedule.saveRoom(id, body ?? {}, req.user.id); }
 
-  @Get('schedule') @RequirePermission('results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage')
+  @Get('schedule') @RequirePermission('results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage')
   scheduleList(@Query('semesterId') semesterId: string | undefined, @Req() req: AuthRequest) { return this.schedule.list(req.user, semesterId); }
   @Post('schedule') @RequirePermission('results.exam_schedule.update')
   scheduleCreate(@Body() body: Record<string, unknown>, @Req() req: AuthRequest) { return this.schedule.save(req.user, null, body ?? {}); }

@@ -52,8 +52,9 @@ export class ScheduleService {
   async list(actor: Actor, semesterId: string | undefined) {
     if (!semesterId) throw new BadRequestException('اختر الفصل.');
     const has = await this.checker(actor, semesterId);
-    const [view, update, manage] = await Promise.all(['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'].map(has));
-    if (!view && !update && !manage) throw new ForbiddenException('لا تملك صلاحية على جدول هذا الفصل.');
+    const [view, update, manage, invigilation] = await Promise.all(['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage'].map(has));
+    // مسؤول المراقبين يحتاج قائمة المواعيد ليعيّن عليها (عرض فقط).
+    if (!view && !update && !manage && !invigilation) throw new ForbiddenException('لا تملك صلاحية على جدول هذا الفصل.');
     const [sessions, sections] = await Promise.all([
       this.prisma.examSession.findMany({ where: { semesterId, status: { not: 'CANCELLED' } }, include: { rooms: { include: { classroom: true } }, _count: { select: { seats: true } } }, orderBy: [{ date: 'asc' }, { startTime: 'asc' }] }),
       this.prisma.courseSection.findMany({ where: { semesterId }, select: { course: { select: { id: true, code: true, nameAr: true } } } }),
