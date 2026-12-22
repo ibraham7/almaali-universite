@@ -95,6 +95,8 @@ export const periodText = (r: Pick<LeaveRow, 'from' | 'to' | 'fromTime' | 'toTim
 export const termName = (t: { nameAr: string; yearLabel: string }) => (t.nameAr.includes(t.yearLabel) ? t.nameAr : `${t.nameAr} ${t.yearLabel}`);
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
 export const hm = (m: number) => (m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : '—');
+// السجلات القديمة حُفظت بكلمة «فارغ».
+export const changeText = (c: Change) => { const v = (x: string) => (x === 'فارغ' ? 'غير محدد' : x); return `من «${v(c.from)}» إلى «${v(c.to)}»`; };
 // الساعات بصيغة ساعة:دقيقة في كل الشاشات (6:20 وليس 6.33).
 export const hh = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 export const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

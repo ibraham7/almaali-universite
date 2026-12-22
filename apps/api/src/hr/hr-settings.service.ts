@@ -7,7 +7,7 @@ import { APPROVER_LABEL, CATEGORIES, DEFAULT_PAY_RULES, DEFAULT_SCHEDULE, LEAVE_
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const RULE_LABEL: Record<keyof PayRules, string> = { monthDays: 'أيام الشهر للاحتساب', absenceDayPercent: 'نسبة حسم يوم الغياب', deductAbsence: 'حسم الغياب', deductUnpaidLeave: 'حسم الإجازة غير المدفوعة', deductLate: 'حسم التأخير', prorate: 'احتساب جزء الشهر' };
-const show = (v: unknown) => (v === true ? 'نعم' : v === false ? 'لا' : v === null || v === undefined || v === '' ? 'فارغ' : String(v));
+const show = (v: unknown) => (v === true ? 'نعم' : v === false ? 'لا' : v === null || v === undefined || v === '' ? 'غير محدد' : String(v));
 
 // T092: كل ما هو قابل للتغيير يديره مدير النظام من هنا، وكل تعديل يُسجَّل.
 @Injectable()

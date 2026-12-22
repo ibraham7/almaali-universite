@@ -85,7 +85,7 @@ export class HrLoadService {
     const hours = numOrNull(b.hours, 'الساعات', 0.25, 60); if (hours === null) throw new BadRequestException('عدد الساعات مطلوب.');
     const data = { title: need(b.title, 'المقرر أو التكليف', 200), typeId: type?.id ?? null, hours, note: text(b.note, 300) };
     if (old) await this.prisma.hrLoadAssignment.update({ where: { id: old.id }, data }); else await this.prisma.hrLoadAssignment.create({ data: { ...data, termId: term.id, employeeId: e.id, createdByName: await this.core.nameOf(actor.id) } });
-    await this.core.audit(actor, old ? 'HR_LOAD_UPDATED' : 'HR_LOAD_CREATED', 'HrEmployee', e.id, `تكليف ${data.title} — ${e.fullName}`, [{ label: 'الساعات', from: old ? String(num(old.hours)) : 'فارغ', to: String(hours) }]);
+    await this.core.audit(actor, old ? 'HR_LOAD_UPDATED' : 'HR_LOAD_CREATED', 'HrEmployee', e.id, `تكليف ${data.title} — ${e.fullName}`, [{ label: 'الساعات', from: old ? String(num(old.hours)) : 'غير محدد', to: String(hours) }]);
     return { ok: true };
   }
   async removeManual(actor: Actor, id: string) {

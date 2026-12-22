@@ -29,7 +29,8 @@ export class HrController {
 
   // ما يملكه المستخدم من الموارد البشرية (لإظهار القائمة). متاح لكل مستخدم مسجّل.
   @Get('access') async access(@Req() r: AuthRequest) {
-    const g = await this.core.grants(r.user); const approver = g.has('hr.leaves.approve') || g.has('requests.director.approve');
+    const g = await this.core.grants(r.user); // من يرى طلبات الإجازات من شاشة الموارد البشرية يقرّر هناك، فلا يحتاج صفحة «ملفي الوظيفي» للاعتماد.
+    const approver = !g.has('hr.leaves.view') && (g.has('hr.leaves.approve') || g.has('requests.director.approve'));
     // «ملفي الوظيفي» تظهر لمن له ملف مرتبط بحسابه أو لمن يعتمد إجازات غيره.
     const mine = r.user.role !== 'STUDENT' && (approver || (await this.prisma.hrEmployee.count({ where: { userId: r.user.id } })) > 0 || (await this.prisma.hrLeaveType.count({ where: { approvalPath: { has: `USER:${r.user.id}` } } })) > 0);
     return { keys: [...g.keys()].filter((k) => k.startsWith('hr.')), mine };
