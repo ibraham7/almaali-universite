@@ -5,7 +5,7 @@ import { detectMedia, type UploadedBinary } from '../site/site-media.service.js'
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_PER_OWNER = 25;
-export const OWNER_TYPES = ['CONTRACT', 'SUPPLIER', 'EXPENSE', 'CUSTODY', 'HR_EMPLOYEE', 'HR_LEAVE', 'HR_CONTRACT', 'LIBRARY_ITEM'] as const;
+export const OWNER_TYPES = ['CONTRACT', 'SUPPLIER', 'EXPENSE', 'CUSTODY', 'HR_EMPLOYEE', 'HR_LEAVE', 'HR_CONTRACT', 'LIBRARY_ITEM', 'LETTER'] as const;
 export type OwnerType = (typeof OWNER_TYPES)[number];
 
 // الأنواع المسموحة: PDF وصور (تُعرَف من المحتوى)، وWord/Excel الحديثة (حاوية zip مع امتداد docx/xlsx).
@@ -28,7 +28,7 @@ export class FinanceAttachmentService {
   private async assertOwner(type: string, id: string) {
     if (!OWNER_TYPES.includes(type as OwnerType)) throw new BadRequestException('نوع المالك غير صالح.');
     const pick = { where: { id }, select: { id: true } } as const;
-    const found = type === 'LIBRARY_ITEM' ? await this.prisma.libraryItem.findUnique(pick) : type === 'HR_EMPLOYEE' ? await this.prisma.hrEmployee.findUnique(pick) : type === 'HR_LEAVE' ? await this.prisma.hrLeaveRequest.findUnique(pick) : type === 'HR_CONTRACT' ? await this.prisma.hrContract.findUnique(pick) : type === 'CONTRACT' ? await this.prisma.contract.findUnique({ where: { id }, select: { id: true } }) : type === 'EXPENSE' ? await this.prisma.expense.findUnique({ where: { id }, select: { id: true } }) : type === 'CUSTODY' ? await this.prisma.custody.findUnique({ where: { id }, select: { id: true } }) : await this.prisma.supplier.findUnique({ where: { id }, select: { id: true } });
+    const found = type === 'LETTER' ? await this.prisma.letter.findUnique(pick) : type === 'LIBRARY_ITEM' ? await this.prisma.libraryItem.findUnique(pick) : type === 'HR_EMPLOYEE' ? await this.prisma.hrEmployee.findUnique(pick) : type === 'HR_LEAVE' ? await this.prisma.hrLeaveRequest.findUnique(pick) : type === 'HR_CONTRACT' ? await this.prisma.hrContract.findUnique(pick) : type === 'CONTRACT' ? await this.prisma.contract.findUnique({ where: { id }, select: { id: true } }) : type === 'EXPENSE' ? await this.prisma.expense.findUnique({ where: { id }, select: { id: true } }) : type === 'CUSTODY' ? await this.prisma.custody.findUnique({ where: { id }, select: { id: true } }) : await this.prisma.supplier.findUnique({ where: { id }, select: { id: true } });
     if (!found) throw new NotFoundException('العنصر غير موجود.');
   }
 

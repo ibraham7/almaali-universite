@@ -1,3 +1,4 @@
+import TodayReminder from '../reminders/TodayReminder';
 import { Box, Button, Chip, CircularProgress, LinearProgress, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -503,6 +504,7 @@ export default function DashboardPage() {
   return (
     <Box dir="rtl" sx={{ width: '100%' }}>
       <WelcomeBanner title={ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} />
+      <TodayReminder />
       {role === 'STUDENT' && <StudentDashboard />}
       {role === 'ADVISOR' && <AdvisorDashboard userId={user?.id} />}
       {role === 'ACADEMIC_AFFAIRS' && <AcademicAffairsDashboard />}
