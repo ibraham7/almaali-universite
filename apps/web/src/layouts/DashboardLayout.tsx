@@ -135,9 +135,12 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests', '/academic-calendar'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/academic-calendar'] },
   { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
-  { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
+  { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources'] },
+  // طلبات الموظف (موارد بشرية ومالية) وملفه: تبويبان مستقلان لكل موظف.
+  { key: 'requests', label: 'الطلبات', paths: ['/my-hr-requests', '/hr-requests'] },
+  { key: 'myfile', label: 'ملفي الوظيفي', paths: ['/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
@@ -151,11 +154,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', requests: '#F29B6B', myfile: '#7DD3FC', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
   advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, requests: <AssignmentRoundedIcon />, myfile: <FolderSharedRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
@@ -308,16 +311,16 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'طلباتي كموظف',
+    label: 'طلباتي',
     path: '/my-hr-requests',
-    icon: <PaymentsRoundedIcon />,
+    icon: <AssignmentRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
     label: 'طلبات الموظفين',
     path: '/hr-requests',
-    icon: <PaymentsRoundedIcon />,
+    icon: <FactCheckRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
@@ -864,7 +867,7 @@ export default function DashboardLayout() {
       </>
     );
   }
-  // مجموعة «الموارد البشرية»: لوحة وأقسام بحسب صلاحيات المستخدم، ثم «ملفي الوظيفي».
+  // مجموعة «الموارد البشرية»: لوحة وأقسام بحسب صلاحيات المستخدم، لمن يعمل بها فقط.
   const hrSectionIcon: Record<string, ReactNode> = {
     staff: <GroupsRoundedIcon />, load: <MenuBookRoundedIcon />, leaves: <EventNoteRoundedIcon />, attendance: <HowToRegRoundedIcon />, payroll: <PaymentsRoundedIcon />, settings: <TuneRoundedIcon />, audit: <HistoryRoundedIcon />,
   };
@@ -1033,7 +1036,7 @@ export default function DashboardLayout() {
       return (
         <>
           {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
-          {visibleItems.filter((item) => item.path === '/my-file').map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
+          {visibleItems.filter((item) => ['/my-hr-requests', '/my-file'].includes(item.path)).map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
           {commonBottom.length > 0 && <Box sx={{ mt: 1 }}>{commonBottom.map(renderItem)}</Box>}
         </>
       );
@@ -1052,8 +1055,8 @@ export default function DashboardLayout() {
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
-          // من لا يملك من الموارد البشرية إلا ملفه: بطاقة «ملفي الوظيفي» تفتح الصفحة مباشرة، وعنوان «الموارد البشرية» لمن يعمل بها فقط.
-          const direct = items.length === 1 && items[0].path === '/my-file' ? items[0] : null;
+          // «طلباتي» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
+          const direct = items.length === 1 && ['requests', 'myfile'].includes(group.key) ? items[0] : null;
           const open = !direct && (groupToggles[group.key] ?? false);
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (

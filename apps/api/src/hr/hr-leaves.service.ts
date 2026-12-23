@@ -170,7 +170,7 @@ export class HrLeavesService {
     const done = await this.prisma.hrLeaveRequest.updateMany({ where: { id, status: own ? { in: OPEN } : { in: [...OPEN, 'APPROVED'] } }, data: { status: 'CANCELLED', history: history as unknown as object } });
     if (!done.count) throw new BadRequestException('لا يمكن إلغاء هذا الطلب.');
     await this.core.audit(actor, 'HR_LEAVE_CANCELLED', 'HrLeaveRequest', id, `${r.type.nameAr} رقم ${r.number} — ${r.employee.fullName}${text(note) ? `: ${text(note, 200)}` : ''}`);
-    if (!own) await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: `أُلغيت إجازتك رقم ${r.number}`, body: text(note, 300), link: '/my-file?tab=leaves' }).catch(() => undefined);
+    if (!own) await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: `أُلغيت إجازتك رقم ${r.number}`, body: text(note, 300), link: '/my-hr-requests' }).catch(() => undefined);
     return { ok: true };
   }
 
@@ -206,7 +206,7 @@ export class HrLeavesService {
       await this.core.audit(actor, `HR_LEAVE_${action === 'APPROVE' ? 'APPROVED' : action === 'REJECT' ? 'REJECTED' : 'RETURNED'}`, 'HrLeaveRequest', id, `${r.type.nameAr} رقم ${r.number} — ${r.employee.fullName}${note ? `: ${note}` : ''}`, [], tx);
     });
     if (status === 'SUBMITTED') await this.notifyStep(steps[currentStep], r.employee, `طلب ${r.type.nameAr} بانتظار اعتمادك`, r.number);
-    else await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: `${LEAVE_STATUS[status as keyof typeof LEAVE_STATUS]}: ${r.type.nameAr} رقم ${r.number}`, body: note, link: '/my-file?tab=leaves' }).catch(() => undefined);
+    else await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: `${LEAVE_STATUS[status as keyof typeof LEAVE_STATUS]}: ${r.type.nameAr} رقم ${r.number}`, body: note, link: '/my-hr-requests' }).catch(() => undefined);
     return { status };
   }
 
