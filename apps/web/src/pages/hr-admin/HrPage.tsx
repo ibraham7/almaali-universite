@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import Alert from '../../components/FeedbackAlert';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Busy } from './HrKit';
@@ -15,7 +16,8 @@ import LoadTab from './LoadTab';
 import LeavesTab, { BalancesTab } from './LeavesTab';
 import { AttendanceDay, AttendanceMonth } from './AttendanceTab';
 import { PayMonthTab, PayRulesTab, SalariesTab } from './SalariesTab';
-import { AuditTab, LeaveTypesTab, ListsTab, SchedulesTab } from './SettingsTabs';
+import AuditTab from './AuditTab';
+import { LeaveTypesTab, ListsTab, SchedulesTab } from './SettingsTabs';
 import HrDashboard from './HrDashboard';
 
 export default function HrPage() {
@@ -39,7 +41,7 @@ export default function HrPage() {
   if (!allowed) return <Alert inline severity="info">لا تملك صلاحية على هذه الصفحة من الموارد البشرية. تُمنح من «الأدوار والصلاحيات».</Alert>;
   return (
     <Box>
-      <PageHeader icon={<BadgeRoundedIcon />}><Box><Typography variant="h4" component="h1">{current?.sub.label ?? 'لوحة الموارد البشرية'}</Typography><Typography color="text.secondary" sx={{ fontSize: 14 }}>{current ? `الموارد البشرية › ${current.section.label}` : 'إحصائيات وتقارير العاملين'}</Typography></Box></PageHeader>
+      <PageHeader icon={id === 'audit' ? <HistoryRoundedIcon /> : <BadgeRoundedIcon />}><Box><Typography variant="h4" component="h1">{current?.sub.label ?? 'لوحة الموارد البشرية'}</Typography><Typography color="text.secondary" sx={{ fontSize: 14 }}>{id === 'audit' ? 'متابعة جميع العمليات والتغييرات على بيانات الموارد البشرية' : current ? `الموارد البشرية › ${current.section.label}` : 'إحصائيات وتقارير العاملين'}</Typography></Box></PageHeader>
       <Box key={id}>{view()}</Box>
     </Box>
   );

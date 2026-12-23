@@ -1,3 +1,5 @@
+import { ACCOUNT_TYPE_LABEL, type AccountType } from '../access-control/account-types.js';
+import { auditActionWhere, auditKind, auditUnit } from './hr-audit.js';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -218,18 +220,27 @@ export class HrSettingsService implements OnModuleInit {
 
   /* ---------- سجل التعديلات ---------- */
 
-  async auditList(q: { page?: string; search?: string; from?: string; to?: string; entityId?: string; pay?: boolean }) {
-    const page = Math.max(1, Number(q.page) || 1); const size = 30; const and: object[] = [{ action: { startsWith: 'HR_' } }];
+  async auditList(q: { page?: string; size?: string; kind?: string; unit?: string; search?: string; from?: string; to?: string; entityId?: string; pay?: boolean }) {
+    const page = Math.max(1, Number(q.page) || 1); const size = [10, 25, 50].includes(Number(q.size)) ? Number(q.size) : 10; const and: object[] = [{ action: { startsWith: 'HR_' } }];
     // تعديلات الرواتب تحمل مبالغ: تظهر لمن يملك عرض الرواتب فقط.
     if (!q.pay) and.push({ NOT: { entity: 'HrPay' } });
     const s = text(q.search, 100);
     if (s) { const users = await this.prisma.user.findMany({ where: { OR: [{ displayName: { contains: s, mode: 'insensitive' } }, { username: { contains: s, mode: 'insensitive' } }] }, select: { id: true }, take: 100 }); and.push({ OR: [{ details: { contains: s, mode: 'insensitive' } }, { userId: { in: users.map((u) => u.id) } }] }); }
     if (q.entityId) and.push({ entityId: q.entityId });
+    const byAction = auditActionWhere(q.kind, q.unit); if (byAction) and.push(byAction);
     if (q.from) and.push({ createdAt: { gte: dateNeed(q.from, 'من تاريخ') } });
     if (q.to) and.push({ createdAt: { lt: new Date(dateNeed(q.to, 'إلى تاريخ').getTime() + 86_400_000) } });
     const where = { AND: and };
     const [total, rows] = await Promise.all([this.prisma.auditLog.count({ where }), this.prisma.auditLog.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * size, take: size })]);
     const users = new Map((await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.userId).filter((x): x is string => !!x) } }, select: { id: true, displayName: true, username: true } })).map((u) => [u.id, u.displayName || u.username || 'مستخدم']));
-    return { total, page, pages: Math.max(1, Math.ceil(total / size)), rows: rows.map((r) => { let d: { summary?: string; changes?: Change[] } = {}; try { d = JSON.parse(r.details ?? '{}'); } catch { /* سجل قديم */ } return { id: r.id, action: r.action, at: r.createdAt, by: r.userId ? users.get(r.userId) ?? 'مستخدم محذوف' : 'النظام', summary: d.summary ?? '', changes: d.changes ?? [] }; }) };
+    const employee = await this.auditEmployees(rows.map((r) => r.entityId).filter((x): x is string => !!x));
+    return { total, page, pages: Math.max(1, Math.ceil(total / size)), rows: rows.map((r) => { let d: { summary?: string; changes?: Change[] } = {}; try { d = JSON.parse(r.details ?? '{}'); } catch { /* سجل قديم */ } return { id: r.id, action: r.action, entity: r.entity, kind: auditKind(r.action), unit: auditUnit(r.action), employee: employee.get(r.entityId ?? '') ?? null, at: r.createdAt, by: r.userId ? users.get(r.userId) ?? 'مستخدم محذوف' : 'النظام', summary: d.summary ?? '', changes: d.changes ?? [] }; }) };
+  }
+
+  // الموظف الذي تخصّه كل عملية (من ملفه أو عقده أو طلب إجازته).
+  private async auditEmployees(ids: string[]) {
+    const select = { fullName: true, number: true, user: { select: { role: { select: { code: true } } } } } as const; const where = { id: { in: ids } };
+    const [own, contracts, leaves] = await Promise.all([this.prisma.hrEmployee.findMany({ where, select: { id: true, ...select } }), this.prisma.hrContract.findMany({ where, select: { id: true, employee: { select } } }), this.prisma.hrLeaveRequest.findMany({ where, select: { id: true, employee: { select } } })]);
+    return new Map([...own.map((e) => ({ id: e.id, employee: e })), ...contracts, ...leaves].map(({ id, employee: e }) => [id, { name: e.fullName, number: e.number, account: e.user ? ACCOUNT_TYPE_LABEL[e.user.role.code as AccountType] ?? null : null }]));
   }
 }

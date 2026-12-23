@@ -122,7 +122,7 @@ export class HrController {
 
   /* ---- التقارير والسجل ---- */
   @Get('reports') @HrPermission('hr.reports.view') report(@Req() r: AuthRequest, @Query() q: Q) { return this.reports.overview(r.user, q); }
-  @Get('audit') @HrPermission('hr.audit.view') async audit(@Req() r: AuthRequest, @Query() q: Q) { return this.settings.auditList({ page: q.page, search: q.search, from: q.from, to: q.to, entityId: q.entityId, pay: await this.core.can(r.user, 'hr.payroll.view') }); }
+  @Get('audit') @HrPermission('hr.audit.view') async audit(@Req() r: AuthRequest, @Query() q: Q) { return this.settings.auditList({ page: q.page, size: q.size, kind: q.kind, unit: q.unit, search: q.search, from: q.from, to: q.to, entityId: q.entityId, pay: await this.core.can(r.user, 'hr.payroll.view') }); }
 
   /* ---- الإعدادات ---- */
   @Post('settings/lookups') @HrPermission('hr.settings.manage') addLookup(@Req() r: AuthRequest, @Body() b: Parameters<HrSettingsService['saveLookup']>[2]) { return this.settings.saveLookup(r.user, null, b); }
