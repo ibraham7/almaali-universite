@@ -20,6 +20,7 @@ export interface UserProfile {
   overrides: Array<{ id: string; effect: 'GRANT' | 'DENY'; permissionKey: string; permissionName: string; scopeLabel: string; reason: string | null; expiresAt: string | null }>;
   delegationsReceived: Array<{ id: string; what: string | null; other: string | null; scopeLabel: string; startsAt: string; endsAt: string; state: string }>;
   delegationsGiven: Array<{ id: string; what: string | null; other: string | null; scopeLabel: string; startsAt: string; endsAt: string; state: string }>;
+  isTeacher?: boolean; // يأتي مع «صلاحياتي» فقط
   effective: EffectivePermission[]; effectiveCount: number; deniedCount: number;
   conflicts: Array<{ id: string; label: string }>;
   audit: Array<{ id: string; action: string; createdAt: string; actor: string; details: string | null }>;

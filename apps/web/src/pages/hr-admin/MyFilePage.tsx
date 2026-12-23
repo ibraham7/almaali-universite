@@ -13,12 +13,12 @@ import { DaysGrid, MonthInfo } from './AttendanceTab';
 import { LoadDetails } from './LoadTab';
 import { DetailLines } from './SalariesTab';
 
-interface Me { profile: Profile | null; inbox: number; balances?: BalanceRow[]; requests?: LeaveRow[]; types?: LeaveType[] }
+interface Me { profile: Profile | null; teaches?: boolean; inbox: number; balances?: BalanceRow[]; requests?: LeaveRow[]; types?: LeaveType[] }
 // صفحة الموظف نفسه: ملفه للاطلاع، وإجازاته، ودوامه، وعبؤه، وقسائم راتبه، وما ينتظر اعتماده.
 export default function MyFilePage() {
   const [params, setParams] = useSearchParams(); const { data: me, err, reload } = useGet<Me>('/me'); const fb = useFeedback(); const [adding, setAdding] = useState(false); const [openId, setOpenId] = useState<string | null>(null); const [again, setAgain] = useState<LeaveRow | null>(null);
   if (err && !me) return <Alert inline severity="error">{err}</Alert>; if (!me) return <Busy />;
-  const p = me.profile; const tabs: Array<[string, string]> = [...(p ? [['info', 'ملفي'], ['leaves', 'إجازاتي'], ['attendance', 'دوامي'], ...(p.category === 'ACADEMIC' ? [['load', 'عبئي التدريسي']] : []), ['slips', 'قسائم الراتب']] as Array<[string, string]> : []), ['approvals', `بانتظار اعتمادي${me.inbox ? ` (${me.inbox})` : ''}`]];
+  const p = me.profile; const tabs: Array<[string, string]> = [...(p ? [['info', 'ملفي'], ['leaves', 'إجازاتي'], ['attendance', 'دوامي'], ...(me.teaches ? [['load', 'عبئي التدريسي']] : []), ['slips', 'قسائم الراتب']] as Array<[string, string]> : []), ['approvals', `بانتظار اعتمادي${me.inbox ? ` (${me.inbox})` : ''}`]];
   const wanted = params.get('tab') ?? ''; const tab = tabs.some(([k]) => k === wanted) ? wanted : tabs[0][0]; const row = me.requests?.find((r) => r.id === openId);
   return (
     <Box>

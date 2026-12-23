@@ -483,6 +483,9 @@ export class AccessControlService implements OnModuleInit {
 
   /* ---------- ملف المستخدم والتعارض والسجل ---------- */
 
+  // هل الحساب مربوط باسم مدرّس؟ (لصفحات التدريس في الواجهة)
+  async isTeacher(userId: string) { return (await this.prisma.teacher.count({ where: { userId } })) > 0; }
+
   async profile(userId: string) {
     const eff = await this.effective(userId);
     const now = this.now();

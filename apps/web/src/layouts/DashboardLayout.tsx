@@ -739,9 +739,10 @@ export default function DashboardLayout() {
 
   // صلاحيات المستخدم الفعلية (لإخفاء البنود التي لا يملك صلاحيتها). null = قيد التحميل.
   const [myPerms, setMyPerms] = useState<Set<string> | null>(null);
+  const [isTeacher, setIsTeacher] = useState(false);
   useEffect(() => {
     let alive = true;
-    accessApi.me().then((p) => { if (alive) setMyPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); }).catch(() => { if (alive) setMyPerms(new Set()); });
+    accessApi.me().then((p) => { if (alive) { setIsTeacher(Boolean(p.isTeacher)); setMyPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); } }).catch(() => { if (alive) setMyPerms(new Set()); });
     return () => { alive = false; };
   }, []);
 
@@ -754,10 +755,10 @@ export default function DashboardLayout() {
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
+            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms, isTeacher)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
             && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
         ),
-      [userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],
+      [userRoles, staffOnly, user, myPerms, isTeacher, financeAccess, hrAccess, hrSections],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
@@ -1051,7 +1052,9 @@ export default function DashboardLayout() {
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
-          const open = groupToggles[group.key] ?? false;
+          // من لا يملك من الموارد البشرية إلا ملفه: بطاقة «ملفي الوظيفي» تفتح الصفحة مباشرة، وعنوان «الموارد البشرية» لمن يعمل بها فقط.
+          const direct = items.length === 1 && items[0].path === '/my-file' ? items[0] : null;
+          const open = !direct && (groupToggles[group.key] ?? false);
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
             <Box
@@ -1064,8 +1067,9 @@ export default function DashboardLayout() {
               }}
             >
               <ListItemButton
-                onClick={() => setGroupToggles((current) => ({ ...current, [group.key]: !open }))}
-                aria-expanded={open}
+                onClick={() => (direct ? handleNavigate(direct.path) : setGroupToggles((current) => ({ ...current, [group.key]: !open })))}
+                aria-expanded={direct ? undefined : open}
+                aria-current={direct && hasActive ? 'page' : undefined}
                 sx={{
                   minHeight: 48, px: NAV_ROW_PX, borderRadius: 0,
                   bgcolor: open ? alpha(accent, 0.16) : 'transparent',
@@ -1073,9 +1077,9 @@ export default function DashboardLayout() {
                   '&:hover': { bgcolor: alpha(accent, 0.2) },
                 }}
               >
-                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{NAV_GROUP_ICON[group.key]}</Box>
-                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{direct?.icon ?? NAV_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={direct?.label ?? group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
+                {direct ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
                 <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => (it.path === HR_PATH ? renderHrGroup() : renderItem(it)))}</Box>
