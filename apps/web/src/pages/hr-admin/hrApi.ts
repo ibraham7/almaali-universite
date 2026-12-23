@@ -43,7 +43,8 @@ export interface Slip { month: string; basic: number; allowances: number; tax: n
 export interface PayRules { monthDays: number; absenceDayPercent: number; deductAbsence: boolean; deductUnpaidLeave: boolean; deductLate: boolean; prorate: boolean }
 export interface Schedule { id: string; nameAr: string; days: Array<{ day: number; start: string; end: string }>; graceMinutes: number; appliesTo: string[]; isDefault: boolean; isActive: boolean; _count: { employees: number } }
 export interface HolidayList { own: Array<{ id: string; nameAr: string; from: string; to: string }>; calendar: Array<{ id: string; nameAr: string; from: string; to: string }> }
-export interface AuditView extends Paged<{ id: string; at: string; by: string; summary: string; changes: Change[]; action: string }> { total: number }
+export interface AuditRow { id: string; at: string; by: string; summary: string; changes: Change[]; action: string; entity: string; kind: string | null; unit: string | null; employee: { name: string; number: string; account: string | null } | null }
+export type AuditView = Paged<AuditRow>;
 export interface FileMeta { id: string; fileName: string; sizeBytes: number; uploadedByName: string | null; createdAt: string }
 type Count = Array<{ label: string; value: number }>;
 export interface Report {

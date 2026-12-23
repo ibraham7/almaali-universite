@@ -16,7 +16,7 @@ export class AccessControlController {
 
   // ملف المستخدم الحالي نفسه (قراءة فقط): متاح لأي حساب مسجّل دخوله دون صلاحية خاصة.
   @Get('me')
-  me(@Req() req: AuthRequest) { return this.access.profile(req.user.id); }
+  async me(@Req() req: AuthRequest) { return { ...(await this.access.profile(req.user.id)), isTeacher: await this.access.isTeacher(req.user.id) }; }
 
   @Get('overview') @RequirePermission('access.roles.view', 'access.permissions.view')
   overview() { return this.access.overview(); }

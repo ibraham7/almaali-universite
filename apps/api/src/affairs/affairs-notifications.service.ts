@@ -12,6 +12,7 @@ const KIND_GROUPS: Record<string, string[]> = {
   decisions: ['DECISION_'],
   requests: ['REQUEST_', 'REFERRAL', 'DOCUMENT_', 'ATTACHMENT_', 'UNASSIGNED', 'OVERDUE', 'WAITING'],
   deadlines: ['DEADLINE_'],
+  hr: ['HR_'],
 };
 
 export interface NotificationFilters { read?: string; group?: string; from?: string; to?: string; pageSize?: number }

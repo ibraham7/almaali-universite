@@ -3,10 +3,9 @@ import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, Dial
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
 import { apiClient } from '../../api/client';
-import { AsyncPick, Bar, Block, Busy, DateInput, FormDialog, Grid, Note, Pager, Pick, Search, type Field } from './HrKit';
+import { AsyncPick, Bar, Block, Busy, DateInput, FormDialog, Grid, Note, Pick, type Field } from './HrKit';
 import { useFeedback } from './useFeedback';
-import { amountText, CATEGORY, query, send, useGet, WEEK, type AuditView, type HolidayList, type HrOptions, type LeaveType, type Lookup, type Schedule, type Values } from './hrApi';
-import { AuditRows } from './EmployeeProfile';
+import { amountText, CATEGORY, query, send, useGet, WEEK, type HolidayList, type HrOptions, type LeaveType, type Lookup, type Schedule, type Values } from './hrApi';
 
 /* ---------- القوائم ---------- */
 export function ListsTab({ o, onChanged }: { o: HrOptions; onChanged: () => void }) {
@@ -114,10 +113,4 @@ function ScheduleDialog({ o, row, onClose, onSaved }: { o: HrOptions; row: Sched
       <DialogActions><Button onClick={onClose}>إلغاء</Button><Button variant="contained" onClick={() => void save()}>حفظ</Button></DialogActions>
     </Dialog>
   );
-}
-
-/* ---------- سجل التعديلات ---------- */
-export function AuditTab() {
-  const [f, setF] = useState({ search: '', from: '', to: '' }); const [page, setPage] = useState(1); const { data, err } = useGet<AuditView>(`/audit${query({ ...f, page })}`); const set = (k: keyof typeof f) => (v: string) => { setF((x) => (x[k] === v ? x : { ...x, [k]: v })); setPage(1); };
-  return <Block>{err && <Alert inline severity="error">{err}</Alert>}<Bar><Search onChange={set('search')} label="بحث باسم الموظف أو المنفّذ أو العملية" /><DateInput label="من" value={f.from} onChange={set('from')} /><DateInput label="إلى" value={f.to} onChange={set('to')} /></Bar><Note>كل تعديل على بيانات الموارد البشرية: من قام به ومتى وماذا تغيّر. السجل للاطلاع ولا يُعدَّل. تعديلات الرواتب تظهر لمن يملك صلاحية الرواتب فقط.</Note>{!data && !err ? <Busy /> : data && <><AuditRows rows={data.rows} /><Pager page={data.page} pages={data.pages} total={data.total} onChange={setPage} /></>}</Block>;
 }

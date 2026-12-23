@@ -6,6 +6,7 @@ import { notifyUsers } from '../notifications/notify.js';
 import { HrCoreService, dateNeed, dateOrNull, day, need, num, numOrNull, text, today, type Change, type Tx } from './hr-core.service.js';
 import { toDate } from './hr-calc.js';
 import { CATEGORIES, RECORD_KINDS } from './hr-defs.js';
+import { UPDATE_TEXT, updateText } from './hr-updates.js';
 
 type Body = Record<string, unknown>;
 const GENDER: Record<string, string> = { MALE: 'ذكر', FEMALE: 'أنثى' };
@@ -95,6 +96,16 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     };
   }
   async get(actor: Actor, id: string) { await this.core.employee(actor, id, 'hr.employees.view'); return this.profile(id); }
+
+  // «أحدث التحديثات» في صفحة الموظف نفسه: ما تغيّر ومتى، دون المنفّذ ولا القيم. الملاحظات الداخلية والقرارات التي لم يحن موعدها لا تظهر له.
+  async updatesOf(id: string) {
+    const [logs, decisions] = await Promise.all([
+      this.prisma.auditLog.findMany({ where: { entity: 'HrEmployee', entityId: id, action: { in: Object.keys(UPDATE_TEXT) } }, orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, action: true, details: true, createdAt: true } }),
+      this.prisma.hrDecision.findMany({ where: { employeeId: id, appliedAt: { not: null }, cancelledAt: null }, orderBy: { appliedAt: 'desc' }, take: 50, select: { id: true, appliedAt: true } }),
+    ]);
+    const rows = logs.flatMap((l) => { const text = updateText(l.action, l.details); return text ? [{ id: l.id, at: l.createdAt, ...text }] : []; });
+    return [...rows, ...decisions.map((d) => ({ id: d.id, at: d.appliedAt!, text: 'تم تحديث بياناتك الوظيفية بقرار', tone: 'JOB' }))].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 50);
+  }
 
   /* ---------- الإنشاء والتعديل ---------- */
 

@@ -13,7 +13,7 @@ const money = (v: unknown) => (v == null ? null : Number(v));
 export class HrRequestsService {
   constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService, private readonly vouchers: FinanceVoucherService) {}
 
-  // من له ملف وظيفي مرتبط بحسابه يقدّم إجازته من «ملفي الوظيفي» (أرصدة ومسار اعتماد)، فلا تظهر له هنا مرتين.
+  // من له ملف وظيفي مرتبط بحسابه يقدّم «طلب إجازة أو إذن» (أرصدة ومسار اعتماد)، فلا يظهر له النموذج العام معه.
   private async hasHrFile(userId: string) { return (await this.prisma.hrEmployee.count({ where: { userId } })) > 0; }
   async types(userId: string) { const linked = await this.hasHrFile(userId); return HR_TYPE_KEYS.filter((k) => k !== 'LEAVE' || !linked).map((k) => ({ type: k, label: HR_TYPES[k].label, help: HR_TYPES[k].help, fields: HR_TYPES[k].fields, amountLabel: HR_TYPES[k].amount?.label ?? null, steps: HR_TYPES[k].steps.map((d) => ({ dept: d, label: HR_DEPT_LABEL[d] })) })); }
 
@@ -36,7 +36,7 @@ export class HrRequestsService {
     if (c.error) throw new BadRequestException(c.error);
     const data: Record<string, string | number> = { ...c.data! };
     if (body.type === 'LEAVE') {
-      if (await this.hasHrFile(actor.id)) throw new BadRequestException('قدّم الإجازة من صفحة «ملفي الوظيفي».');
+      if (await this.hasHrFile(actor.id)) throw new BadRequestException('قدّم الإجازة من «طلب إجازة أو إذن» في صفحة «الخدمات الذاتية».');
       if (data.to < data.from) throw new BadRequestException('تاريخ نهاية الإجازة قبل بدايتها.');
       data.days = leaveDays(data.from as string, data.to as string);
       const mineLeaves = await this.prisma.hrRequest.findMany({ where: { userId: actor.id, type: 'LEAVE', status: { in: ['SUBMITTED', 'APPROVED'] } }, select: { data: true } });
@@ -127,7 +127,7 @@ export class HrRequestsService {
     if (status === 'APPROVED') applied = await this.applyApproval(actor, r, def);
     if (status !== 'SUBMITTED') await this.prisma.hrRequest.update({ where: { id }, data: { status, decidedAt: new Date(), appliedNote: applied } });
     if (status === 'SUBMITTED' && approve) { const next = def.steps[def.steps.indexOf(dept) + 1]; if (next) await this.notifyDept(next, `طلب بانتظار موافقتك: ${def.label}`, `رقم الطلب ${r.number} — ${r.userName}`); }
-    if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: `${status === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${def.label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/my-hr-requests' }).catch(() => undefined);
+    if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: `${status === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${def.label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/my-hr-requests?view=mine' }).catch(() => undefined);
     return { status, applied };
   }
 

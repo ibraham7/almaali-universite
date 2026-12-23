@@ -5,8 +5,8 @@ import { apiClient } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { AsyncPick, Bar, Block, Busy, FormDialog, Grid, HrFiles, Info, Note, type Field } from './HrKit';
 import { useFeedback } from './useFeedback';
-import { active, changeText, CATEGORY, EFFECT_TINT, query, send, useGet, type AuditView, type CareerRecord, type HrOptions, type Profile, type Qualification, type Values, type Hit } from './hrApi';
-import { actionLabel } from '../supervisor/auditLabels';
+import { active, CATEGORY, EFFECT_TINT, query, send, useGet, type CareerRecord, type HrOptions, type Profile, type Qualification, type Values, type Hit } from './hrApi';
+import { EmployeeAudit } from './AuditTab';
 import { cleanEmployee, employeeFields } from './employeeFields';
 import { DecisionsPanel } from './DecisionsTab';
 import { ContractsPanel } from './ContractsTab';
@@ -34,7 +34,7 @@ export function ProfileAcademic({ p, edit }: { p: Profile; edit?: { q: (x: Quali
           {p.qualifications.map((q) => <tr key={q.id}><td>{q.degree ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{[q.institution, q.country].filter(Boolean).join('، ') || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{q.grade ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>تعديل</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>حذف</Button></td>}</tr>)}
         </Grid>
       </Block>
-      <Block title="الخبرات والأبحاث والدورات" action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>إضافة سجل</Button>}>
+      <Block title="الخبرات والمهارات والأبحاث والدورات" action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>إضافة سجل</Button>}>
         <Grid heads={['النوع', 'العنوان', 'الجهة', 'من', 'إلى', 'تفاصيل', ...(edit ? [''] : [])]} count={p.records.length} empty="لا توجد سجلات.">
           {p.records.map((r) => <tr key={r.id}><td>{r.kindLabel}</td><td>{r.title}</td><td>{r.organization ?? '—'}</td><td>{r.fromDate ?? '—'}</td><td>{r.toDate ?? (r.fromDate ? 'مستمر' : '—')}</td><td>{r.details ?? ''}</td>{edit && <td><Button size="small" onClick={() => edit.r(r)}>تعديل</Button><Button size="small" color="error" onClick={() => edit.delR(r)}>حذف</Button></td>}</tr>)}
         </Grid>
@@ -92,23 +92,10 @@ export default function EmployeeProfile({ id, o, can, onBack, onOpen }: { id: st
           )}
         </>
       )}
-      {tab === 'log' && <Log id={id} />}
+      {tab === 'log' && <EmployeeAudit id={id} />}
       {form?.kind === 'edit' && <FormDialog wide title={`تعديل ملف ${p.fullName}`} fields={employeeFields(o, p as Values)} initial={{ ...p, managerIdName: p.manager?.fullName }} onClose={() => setForm(null)} onSave={async (v) => { await send('patch', `/employees/${id}`, cleanEmployee(o, v)); fb.setOk('حُفظ الملف.'); reload(); }} />}
       {form?.kind === 'q' && <FormDialog title={form.row ? 'تعديل مؤهل' : 'إضافة مؤهل'} fields={qFields} initial={{ ...form.row }} onClose={() => setForm(null)} onSave={async (v) => { await send(form.row ? 'put' : 'post', `/employees/${id}/qualifications${form.row ? `/${form.row.id}` : ''}`, v); reload(); }} />}
       {form?.kind === 'r' && <FormDialog title={form.row ? 'تعديل سجل' : 'إضافة سجل'} fields={rFields} initial={form.row ? { ...form.row } : { kind: 'TEACHING' }} onClose={() => setForm(null)} onSave={async (v) => { await send(form.row ? 'put' : 'post', `/employees/${id}/records${form.row ? `/${form.row.id}` : ''}`, v); reload(); }} />}
     </Box>
-  );
-}
-
-function Log({ id }: { id: string }) {
-  const { data, err } = useGet<AuditView>(`/audit${query({ entityId: id })}`);
-  if (err) return <Alert severity="error" inline>{err}</Alert>; if (!data) return <Busy />;
-  return <Block title="من عدّل على هذا الملف"><AuditRows rows={data.rows} /></Block>;
-}
-export function AuditRows({ rows }: { rows: AuditView['rows'] }) {
-  return (
-    <Grid heads={['التاريخ', 'المنفّذ', 'العملية', 'ما الذي تغيّر']} count={rows.length} empty="لا توجد تعديلات مسجّلة.">
-      {rows.map((r) => <tr key={r.id}><td style={{ whiteSpace: 'nowrap' }}>{new Date(r.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td>{r.by}</td><td><b>{actionLabel(r.action)}</b>{r.summary && <Box>{r.summary}</Box>}</td><td>{r.changes.length ? r.changes.map((c, i) => <Box key={i}><b>{c.label}:</b> {changeText(c)}</Box>) : '—'}</td></tr>)}
-    </Grid>
   );
 }

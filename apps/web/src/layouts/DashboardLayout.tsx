@@ -135,9 +135,12 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
   { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
   { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/my-hr-requests', '/hr-requests', '/academic-calendar'] },
+  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/academic-calendar'] },
   { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
-  { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources', '/my-file'] },
+  { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources'] },
+  // طلبات الموظف (موارد بشرية ومالية) وملفه: تبويبان مستقلان لكل موظف.
+  { key: 'requests', label: 'الطلبات', paths: ['/my-hr-requests', '/hr-requests'] },
+  { key: 'myfile', label: 'ملفي الوظيفي', paths: ['/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
@@ -151,11 +154,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', requests: '#F29B6B', myfile: '#7DD3FC', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
   advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
-  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
+  students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, requests: <AssignmentRoundedIcon />, myfile: <FolderSharedRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
   students: <GroupsRoundedIcon />, work: <AssignmentTurnedInRoundedIcon />, oversight: <FactCheckRoundedIcon />, config: <AdminPanelSettingsRoundedIcon />,
@@ -308,16 +311,16 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'طلباتي كموظف',
+    label: 'الخدمات الذاتية',
     path: '/my-hr-requests',
-    icon: <PaymentsRoundedIcon />,
+    icon: <AssignmentRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
     label: 'طلبات الموظفين',
     path: '/hr-requests',
-    icon: <PaymentsRoundedIcon />,
+    icon: <FactCheckRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
@@ -739,9 +742,10 @@ export default function DashboardLayout() {
 
   // صلاحيات المستخدم الفعلية (لإخفاء البنود التي لا يملك صلاحيتها). null = قيد التحميل.
   const [myPerms, setMyPerms] = useState<Set<string> | null>(null);
+  const [isTeacher, setIsTeacher] = useState(false);
   useEffect(() => {
     let alive = true;
-    accessApi.me().then((p) => { if (alive) setMyPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); }).catch(() => { if (alive) setMyPerms(new Set()); });
+    accessApi.me().then((p) => { if (alive) { setIsTeacher(Boolean(p.isTeacher)); setMyPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); } }).catch(() => { if (alive) setMyPerms(new Set()); });
     return () => { alive = false; };
   }, []);
 
@@ -754,10 +758,10 @@ export default function DashboardLayout() {
       () =>
         navigationItems.filter(
           (item) =>
-            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
+            item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms, isTeacher)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
             && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
         ),
-      [userRoles, staffOnly, user, myPerms, financeAccess, hrAccess, hrSections],
+      [userRoles, staffOnly, user, myPerms, isTeacher, financeAccess, hrAccess, hrSections],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
@@ -863,7 +867,7 @@ export default function DashboardLayout() {
       </>
     );
   }
-  // مجموعة «الموارد البشرية»: لوحة وأقسام بحسب صلاحيات المستخدم، ثم «ملفي الوظيفي».
+  // مجموعة «الموارد البشرية»: لوحة وأقسام بحسب صلاحيات المستخدم، لمن يعمل بها فقط.
   const hrSectionIcon: Record<string, ReactNode> = {
     staff: <GroupsRoundedIcon />, load: <MenuBookRoundedIcon />, leaves: <EventNoteRoundedIcon />, attendance: <HowToRegRoundedIcon />, payroll: <PaymentsRoundedIcon />, settings: <TuneRoundedIcon />, audit: <HistoryRoundedIcon />,
   };
@@ -1032,7 +1036,7 @@ export default function DashboardLayout() {
       return (
         <>
           {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
-          {visibleItems.filter((item) => item.path === '/my-file').map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
+          {visibleItems.filter((item) => ['/my-hr-requests', '/my-file'].includes(item.path)).map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
           {commonBottom.length > 0 && <Box sx={{ mt: 1 }}>{commonBottom.map(renderItem)}</Box>}
         </>
       );
@@ -1051,7 +1055,9 @@ export default function DashboardLayout() {
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
-          const open = groupToggles[group.key] ?? false;
+          // «الخدمات الذاتية» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
+          const direct = items.length === 1 && ['requests', 'myfile'].includes(group.key) ? items[0] : null;
+          const open = !direct && (groupToggles[group.key] ?? false);
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
             <Box
@@ -1064,8 +1070,9 @@ export default function DashboardLayout() {
               }}
             >
               <ListItemButton
-                onClick={() => setGroupToggles((current) => ({ ...current, [group.key]: !open }))}
-                aria-expanded={open}
+                onClick={() => (direct ? handleNavigate(direct.path) : setGroupToggles((current) => ({ ...current, [group.key]: !open })))}
+                aria-expanded={direct ? undefined : open}
+                aria-current={direct && hasActive ? 'page' : undefined}
                 sx={{
                   minHeight: 48, px: NAV_ROW_PX, borderRadius: 0,
                   bgcolor: open ? alpha(accent, 0.16) : 'transparent',
@@ -1073,9 +1080,9 @@ export default function DashboardLayout() {
                   '&:hover': { bgcolor: alpha(accent, 0.2) },
                 }}
               >
-                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{NAV_GROUP_ICON[group.key]}</Box>
-                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{direct?.icon ?? NAV_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={direct?.label ?? group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
+                {direct ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
                 <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => (it.path === HR_PATH ? renderHrGroup() : renderItem(it)))}</Box>
@@ -1422,7 +1429,7 @@ export default function DashboardLayout() {
               </Box>
             </Box>
 
-            {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR', 'ACADEMIC_AFFAIRS'].includes(userRole) && <NotificationsBell role={userRole} />}
+            {userRole && <NotificationsBell role={userRole} />}
 
             <Divider
               orientation="vertical"

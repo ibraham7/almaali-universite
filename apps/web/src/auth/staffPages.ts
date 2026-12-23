@@ -37,8 +37,9 @@ export const staffPageOf = (pathname: string): StaffPage | null => {
   return path ? STAFF_PAGES[path] : null;
 };
 
-// perms = null: الصلاحيات قيد التحميل.
-export function canOpenStaffPage(user: AuthUser | null | undefined, page: StaffPage, perms: Set<string> | null) {
+// perms = null: الصلاحيات قيد التحميل. isTeacher: الحساب مربوط باسم مدرّس.
+// المرشد الأكاديمي نوع حسابه «عضو هيئة تدريسية»، لكنه لا يدرّس ما لم يُربط بمدرّس أو يُمنح صلاحية التدريس.
+export function canOpenStaffPage(user: AuthUser | null | undefined, page: StaffPage, perms: Set<string> | null, isTeacher: boolean) {
   const roles = user?.roles?.length ? user.roles : [user?.role ?? ''];
-  return (!page.own && roles.includes('SYSTEM_ADMIN')) || Boolean(page.roles?.some((r) => roles.includes(r))) || Boolean(perms && !(page.own && roles.includes('SYSTEM_ADMIN')) && page.perms.some((k) => perms.has(k)));
+  return (!page.own && roles.includes('SYSTEM_ADMIN')) || Boolean(page.roles?.some((r) => roles.includes(r) && (r !== 'FACULTY_STAFF' || isTeacher || !roles.includes('ADVISOR')))) || Boolean(perms && !(page.own && roles.includes('SYSTEM_ADMIN')) && page.perms.some((k) => perms.has(k)));
 }

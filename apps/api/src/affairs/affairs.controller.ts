@@ -9,6 +9,7 @@ import { AffairsDocumentsService } from './affairs-documents.service.js';
 import { AffairsSettingsService } from './affairs-settings.service.js';
 import { AffairsReportsService } from './affairs-reports.service.js';
 import { AffairsNotificationsService } from './affairs-notifications.service.js';
+import { STAFF_ACCOUNT_TYPES } from '../access-control/account-types.js';
 import { NotificationsHubService } from '../notifications/notifications-hub.service.js';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
@@ -27,6 +28,8 @@ interface AuthenticatedRequest extends Request {
 
 // الأدوار التي تدخل مسارات الموظفين. المشرف الأكاديمي لا يدخلها: له مسارات مستقلة محصورة بكليته (advisor-affairs).
 const STAFF = ['REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF'] as const;
+// كل صاحب حساب يقرأ إشعاراته هو فقط (الموظف تصله نتائج إجازاته وطلباته).
+const NOTIFIED = ['STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', 'REGISTRAR', 'AFFAIRS_STAFF', ...STAFF_ACCOUNT_TYPES];
 
 @Controller('affairs')
 @UseGuards(JwtGuard, RolesGuard)
@@ -139,20 +142,20 @@ export class AffairsController {
   me(@Req() req: AuthenticatedRequest) { return this.affairs.me(req.user); }
 
   // ----- notifications (everyone reads only their own) -----
-  @Get('notifications') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
+  @Get('notifications') @Roles(...NOTIFIED)
   listNotifications(@Query() query: ListNotificationsQueryDto, @Req() req: AuthenticatedRequest) { return this.notifications.list(req.user, query.unread === 'true', query.page ?? 1, { read: query.read, group: query.group, from: query.from, to: query.to, pageSize: query.pageSize }); }
 
   // بث لحظي (SSE) لإشعارات المستخدم نفسه. التوثيق بنفس ترويسة Authorization (بلا توكن في الرابط).
-  @Get('notifications/stream') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF) @SkipThrottle()
+  @Get('notifications/stream') @Roles(...NOTIFIED) @SkipThrottle()
   notificationsStream(@Req() req: AuthenticatedRequest, @Res() res: Response) { this.hub.attach(req.user.id, req, res); }
 
-  @Get('notifications/unread-count') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
+  @Get('notifications/unread-count') @Roles(...NOTIFIED)
   unreadCount(@Req() req: AuthenticatedRequest) { return this.notifications.unreadCount(req.user); }
 
-  @Post('notifications/read-all') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
+  @Post('notifications/read-all') @Roles(...NOTIFIED)
   readAll(@Req() req: AuthenticatedRequest) { return this.notifications.markAllRead(req.user); }
 
-  @Post('notifications/:id/read') @Roles('STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', ...STAFF)
+  @Post('notifications/:id/read') @Roles(...NOTIFIED)
   readOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.notifications.markRead(id, req.user); }
 
   // ----- reports -----
