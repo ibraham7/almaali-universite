@@ -9,15 +9,17 @@ import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import WorkRoundedIcon from '@mui/icons-material/WorkRounded';
 import Alert from '../../components/FeedbackAlert';
+import SceneBanner from '../../components/SceneBanner';
 import { Block, Busy, DateInput, Grid, Info, Note } from './HrKit';
 import { useFeedback } from './useFeedback';
 import { fmt, localDay, query, useGet, type BalanceRow, type LeaveRow, type LoadRow, type LoadView, type MonthRow, type Profile, type Slip, termName } from './hrApi';
-import { DegreesCard, FileBanner, FileTabs, FileTiles, JobCard, JobsCard, PersonalCard, RecordsCard, UpdatesCard } from './MyFileCards';
+import { DegreesCard, FileTabs, FileTiles, JobCard, JobsCard, PersonalCard, RecordsCard, UpdatesCard } from './MyFileCards';
 import { BalanceGrid, LeaveDialog, LeaveGrid } from './LeavesTab';
 import { DaysGrid, MonthInfo } from './AttendanceTab';
 import { LoadDetails } from './LoadTab';
@@ -35,7 +37,7 @@ export default function MyFilePage() {
   const wanted = params.get('tab') ?? ''; const tab = [...file, ...extra].some(([k]) => k === wanted) ? wanted : [...file, ...extra][0][0]; const go = (t: string) => setParams({ tab: t }, { replace: true });
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      <FileBanner subtitle={p ? 'بياناتك المهنية والشخصية في مكان واحد' : 'لا يوجد ملف وظيفي مرتبط بحسابك'} />
+      <SceneBanner title="ملفي الوظيفي" subtitle={p ? 'بياناتك المهنية والشخصية في مكان واحد' : 'لا يوجد ملف وظيفي مرتبط بحسابك'} image="/my-file-banner.webp" icon={<><PersonOutlineRoundedIcon /><WorkRoundedIcon sx={{ bottom: 2, left: -6 }} /></>} />
       {!p && <Alert inline severity="info">لا يوجد ملف وظيفي مرتبط بحسابك. إن كنت موظفاً راجع الموارد البشرية لربطه.</Alert>}
       {p && <FileTiles p={p} onOpen={go} />}
       <FileTabs file={file} extra={extra} tab={tab} onChange={go} />
@@ -46,7 +48,7 @@ export default function MyFilePage() {
       {p && tab === 'skills' && <RecordsCard p={p} kinds={['SKILL']} title="المهارات والكفاءات" icon={<StarRoundedIcon />} always />}
       {p && tab === 'courses' && <RecordsCard p={p} kinds={['TRAINING']} title="الدورات التدريبية" icon={<MenuBookRoundedIcon />} always />}
       {p && file.some(([k]) => k === tab) && <Note>لتصحيح أي معلومة أو إضافتها راجع الموارد البشرية.</Note>}
-      {tab === 'leaves' && p && <Block title={`رصيدي ${new Date().getFullYear()}`} action={<Button variant="contained" onClick={() => navigate('/my-hr-requests?new=leave')}>طلب إجازة أو إذن</Button>}><BalanceGrid rows={me.balances ?? []} /><Note>تقديم الإجازات ومتابعتها من صفحة «طلباتي».</Note></Block>}
+      {tab === 'leaves' && p && <Block title={`رصيدي ${new Date().getFullYear()}`} action={<Button variant="contained" onClick={() => navigate('/my-hr-requests?view=hr&new=leave')}>طلب إجازة أو إذن</Button>}><BalanceGrid rows={me.balances ?? []} /><Note>تقديم الإجازات ومتابعتها من صفحة «الخدمات الذاتية».</Note></Block>}
       {tab === 'attendance' && p && <MyAttendance />}{tab === 'load' && p && <MyLoad />}{tab === 'slips' && p && <MySlips />}{tab === 'approvals' && <Inbox onChanged={reload} />}
     </Box>
   );

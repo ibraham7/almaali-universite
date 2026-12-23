@@ -397,7 +397,7 @@ export class ListNotificationsQueryDto {
   @IsOptional() @IsIn(['read'])
   read?: string;
 
-  @IsOptional() @IsIn(['registration', 'messages', 'tickets', 'decisions', 'requests', 'deadlines'])
+  @IsOptional() @IsIn(['registration', 'messages', 'tickets', 'decisions', 'requests', 'deadlines', 'hr'])
   group?: string;
 
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/)

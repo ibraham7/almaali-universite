@@ -311,7 +311,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'طلباتي',
+    label: 'الخدمات الذاتية',
     path: '/my-hr-requests',
     icon: <AssignmentRoundedIcon />,
     roles: STAFF_ROLES,
@@ -1055,7 +1055,7 @@ export default function DashboardLayout() {
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
-          // «طلباتي» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
+          // «الخدمات الذاتية» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
           const direct = items.length === 1 && ['requests', 'myfile'].includes(group.key) ? items[0] : null;
           const open = !direct && (groupToggles[group.key] ?? false);
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
@@ -1429,7 +1429,7 @@ export default function DashboardLayout() {
               </Box>
             </Box>
 
-            {['STUDENT', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'ADVISOR', 'ACADEMIC_AFFAIRS'].includes(userRole) && <NotificationsBell role={userRole} />}
+            {userRole && <NotificationsBell role={userRole} />}
 
             <Divider
               orientation="vertical"

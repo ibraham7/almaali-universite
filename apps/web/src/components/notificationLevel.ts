@@ -22,6 +22,7 @@ export const NOTIFICATION_GROUPS: { value: string; label: string }[] = [
   { value: 'messages', label: 'الرسائل' },
   { value: 'tickets', label: 'التذاكر' },
   { value: 'decisions', label: 'القرارات' },
+  { value: 'hr', label: 'طلباتي وإجازاتي' },
   { value: 'deadlines', label: 'تنبيهات المهل' },
 ];
 

@@ -60,6 +60,10 @@ describe('student affairs: roles and access', () => {
     }
   });
 
+  it('an ordinary employee reads their own notifications and nothing else', () => {
+    for (const role of ['EMPLOYEE', 'FACULTY_STAFF']) expect(staffRoutes.filter((r) => allowed(r, role)).map((r) => r.name).sort(), role).toEqual(['listNotifications', 'notificationsStream', 'readAll', 'readOne', 'unreadCount']);
+  });
+
   it('adding and editing student services is for affairs staff and the unit manager only, not the system admin', () => {
     for (const name of ['createService', 'updateService']) {
       expect(allowed(byName(name), 'REGISTRAR'), name).toBe(true);

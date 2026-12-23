@@ -36,7 +36,7 @@ export class HrRequestsService {
     if (c.error) throw new BadRequestException(c.error);
     const data: Record<string, string | number> = { ...c.data! };
     if (body.type === 'LEAVE') {
-      if (await this.hasHrFile(actor.id)) throw new BadRequestException('قدّم الإجازة من «طلب إجازة أو إذن» في صفحة «طلباتي».');
+      if (await this.hasHrFile(actor.id)) throw new BadRequestException('قدّم الإجازة من «طلب إجازة أو إذن» في صفحة «الخدمات الذاتية».');
       if (data.to < data.from) throw new BadRequestException('تاريخ نهاية الإجازة قبل بدايتها.');
       data.days = leaveDays(data.from as string, data.to as string);
       const mineLeaves = await this.prisma.hrRequest.findMany({ where: { userId: actor.id, type: 'LEAVE', status: { in: ['SUBMITTED', 'APPROVED'] } }, select: { data: true } });
@@ -127,7 +127,7 @@ export class HrRequestsService {
     if (status === 'APPROVED') applied = await this.applyApproval(actor, r, def);
     if (status !== 'SUBMITTED') await this.prisma.hrRequest.update({ where: { id }, data: { status, decidedAt: new Date(), appliedNote: applied } });
     if (status === 'SUBMITTED' && approve) { const next = def.steps[def.steps.indexOf(dept) + 1]; if (next) await this.notifyDept(next, `طلب بانتظار موافقتك: ${def.label}`, `رقم الطلب ${r.number} — ${r.userName}`); }
-    if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: `${status === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${def.label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/my-hr-requests' }).catch(() => undefined);
+    if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: `${status === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${def.label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/my-hr-requests?view=mine' }).catch(() => undefined);
     return { status, applied };
   }
 

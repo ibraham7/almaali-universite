@@ -7,14 +7,12 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import EmailRoundedIcon from '@mui/icons-material/EmailRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import MilitaryTechRoundedIcon from '@mui/icons-material/MilitaryTechRounded';
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import LocationOnRoundedIcon from '@mui/icons-material/LocationOnRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import PhoneInTalkRoundedIcon from '@mui/icons-material/PhoneInTalkRounded';
 import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
-import WorkRoundedIcon from '@mui/icons-material/WorkRounded';
 import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
@@ -28,20 +26,7 @@ const GENDER: Record<string, string> = { MALE: 'ذكر', FEMALE: 'أنثى' }; c
 const s = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const CARD = { bgcolor: '#FFFFFF', border: '1px solid #DCE6F2', borderRadius: '16px', boxShadow: '0 4px 16px rgba(5, 39, 70, 0.05)', minWidth: 0 } as const;
 
-/* ---------- الرأس والمؤشرات والتبويبات ---------- */
-export function FileBanner({ subtitle }: { subtitle: string }) {
-  return (
-    <Box sx={{ ...CARD, position: 'relative', overflow: 'hidden', minHeight: { xs: 92, md: 122 }, display: 'flex', alignItems: 'center', background: 'linear-gradient(270deg, #F4F8FE 0%, #E3EDFB 45%, #CFE0F7 100%)' }}>
-      <Box aria-hidden sx={{ display: { xs: 'none', sm: 'block' }, position: 'absolute', insetBlock: 0, left: 0, width: { sm: '38%', lg: 480 }, backgroundImage: 'url(/my-file-banner.webp)', backgroundSize: 'cover', backgroundPosition: 'left center', maskImage: 'linear-gradient(to right, #000 72%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to right, #000 72%, transparent 100%)' }} />
-      <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 2.25 }, px: { xs: 2, md: 2.5 }, py: 2 }}>
-        <Box aria-hidden sx={{ position: 'relative', color: C.navy, display: 'grid', '& > svg:first-of-type': { fontSize: { xs: 44, md: 60 } }, '& > svg:last-of-type': { fontSize: { xs: 20, md: 27 }, position: 'absolute', bottom: 2, left: -6 } }}><PersonOutlineRoundedIcon /><WorkRoundedIcon /></Box>
-        <Box sx={{ width: 3, alignSelf: 'stretch', borderRadius: '2px', bgcolor: C.gold }} />
-        <Box><Typography component="h1" sx={{ fontSize: { xs: 20, md: 28 }, fontWeight: 800, color: C.navyDark, lineHeight: 1.45 }}>ملفي الوظيفي</Typography><Typography sx={{ fontSize: { xs: 12.5, md: 15 }, color: C.text }}>{subtitle}</Typography></Box>
-      </Box>
-    </Box>
-  );
-}
-
+/* ---------- المؤشرات والتبويبات ---------- */
 export function FileTiles({ p, onOpen }: { p: Profile; onOpen: (tab: string) => void }) {
   const years = yearsOf(jobsOf(p)); const courses = p.records.filter((r) => r.kind === 'TRAINING').length; const degrees = p.qualifications.length;
   const tiles: Array<{ tab: string; label: string; icon: ReactNode; color: string; bg: string; n?: number; text: string }> = [
