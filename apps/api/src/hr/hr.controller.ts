@@ -47,6 +47,7 @@ export class HrController {
     const advisorOnly = (r.user.roles ?? [r.user.role]).includes('ADVISOR') && !e.teacherId && !(await this.prisma.teacher.count({ where: { userId: r.user.id } })) && !(await this.prisma.hrLoadAssignment.count({ where: { employeeId: e.id } }));
     return { profile, teaches: e.category === 'ACADEMIC' && !advisorOnly, inbox: inbox.length, balances: await this.leaves.balancesOf(e, new Date().getFullYear()), requests: await this.leaves.mine(e.id), types };
   }
+  @Get('me/updates') async myUpdates(@Req() r: AuthRequest) { const e = await this.self(r); return e ? this.employees.updatesOf(e.id) : []; }
   @Get('me/inbox') async inbox(@Req() r: AuthRequest) { await this.self(r); return this.leaves.inbox(r.user); }
   @Get('me/attendance') async myAttendance(@Req() r: AuthRequest, @Query('month') month?: string) { return this.attendance.selfMonth((await this.selfNeed(r)).id, month); }
   @Get('me/load') async myLoad(@Req() r: AuthRequest, @Query('termId') termId?: string) { const e = await this.selfNeed(r); const x = await this.load.forEmployee(e.id, termId || undefined); return { term: x.term, row: x.rows[0] ?? null }; }

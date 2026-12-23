@@ -1,35 +1,53 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Button, Tab, Tabs, Typography } from '@mui/material';
-import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import { Box, Button } from '@mui/material';
+import ArticleRoundedIcon from '@mui/icons-material/ArticleRounded';
+import BusinessCenterRoundedIcon from '@mui/icons-material/BusinessCenterRounded';
+import CastForEducationRoundedIcon from '@mui/icons-material/CastForEducationRounded';
+import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded';
+import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
+import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
+import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
+import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
+import WorkRoundedIcon from '@mui/icons-material/WorkRounded';
 import Alert from '../../components/FeedbackAlert';
-import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Block, Busy, DateInput, Grid, Info, Note } from './HrKit';
 import { useFeedback } from './useFeedback';
 import { fmt, localDay, query, useGet, type BalanceRow, type LeaveRow, type LoadRow, type LoadView, type MonthRow, type Profile, type Slip, termName } from './hrApi';
-import { ProfileAcademic, ProfileInfo } from './EmployeeProfile';
+import { DegreesCard, FileBanner, FileTabs, FileTiles, JobCard, JobsCard, PersonalCard, RecordsCard, UpdatesCard } from './MyFileCards';
 import { BalanceGrid, LeaveDialog, LeaveGrid } from './LeavesTab';
 import { DaysGrid, MonthInfo } from './AttendanceTab';
 import { LoadDetails } from './LoadTab';
 import { DetailLines } from './SalariesTab';
 
-interface Me { profile: Profile | null; teaches?: boolean; inbox: number; balances?: BalanceRow[]; }
-// صفحة الموظف نفسه: ملفه للاطلاع، وإجازاته، ودوامه، وعبؤه، وقسائم راتبه، وما ينتظر اعتماده.
+interface Me { profile: Profile | null; teaches?: boolean; inbox: number; balances?: BalanceRow[] }
+type TabDef = [key: string, label: string, icon: ReactNode];
+// صفحة الموظف نفسه: ملفه للاطلاع، وأرصدة إجازاته، ودوامه، وعبؤه، وقسائم راتبه، وما ينتظر اعتماده.
 export default function MyFilePage() {
   const [params, setParams] = useSearchParams(); const { data: me, err, reload } = useGet<Me>('/me'); const navigate = useNavigate();
   if (err && !me) return <Alert inline severity="error">{err}</Alert>; if (!me) return <Busy />;
-  const p = me.profile; const tabs: Array<[string, string]> = [...(p ? [['info', 'ملفي'], ['leaves', 'أرصدة إجازاتي'], ['attendance', 'دوامي'], ...(me.teaches ? [['load', 'عبئي التدريسي']] : []), ['slips', 'قسائم الراتب']] as Array<[string, string]> : []), ['approvals', `بانتظار اعتمادي${me.inbox ? ` (${me.inbox})` : ''}`]];
-  const wanted = params.get('tab') ?? ''; const tab = tabs.some(([k]) => k === wanted) ? wanted : tabs[0][0];
+  const p = me.profile;
+  const file: TabDef[] = p ? [['info', 'البيانات الشخصية', <PersonRoundedIcon key="i" />], ['job', 'البيانات الوظيفية', <WorkRoundedIcon key="i" />], ['degrees', 'المؤهلات والشهادات', <SchoolRoundedIcon key="i" />], ['experience', 'الخبرات العملية', <BusinessCenterRoundedIcon key="i" />], ['skills', 'المهارات والكفاءات', <StarRoundedIcon key="i" />], ['courses', 'الدورات التدريبية', <MenuBookRoundedIcon key="i" />]] : [];
+  const extra: TabDef[] = [...(p ? [['leaves', 'أرصدة إجازاتي', <EventNoteRoundedIcon key="i" />], ['attendance', 'دوامي', <HowToRegRoundedIcon key="i" />], ...(me.teaches ? [['load', 'عبئي التدريسي', <CastForEducationRoundedIcon key="i" />]] : []), ['slips', 'قسائم الراتب', <PaymentsRoundedIcon key="i" />]] as TabDef[] : []), ['approvals', `بانتظار اعتمادي${me.inbox ? ` (${me.inbox})` : ''}`, <FactCheckRoundedIcon key="i" />]];
+  const wanted = params.get('tab') ?? ''; const tab = [...file, ...extra].some(([k]) => k === wanted) ? wanted : [...file, ...extra][0][0]; const go = (t: string) => setParams({ tab: t }, { replace: true });
   return (
-    <Box>
-      <PageHeader icon={<BadgeRoundedIcon />}><Box><Typography variant="h4" component="h1">ملفي الوظيفي</Typography><Typography color="text.secondary" sx={{ fontSize: 14 }}>{p ? [p.fullName, p.number, p.names.jobTitle ?? p.names.classification].filter(Boolean).join(' — ') : 'لا يوجد ملف وظيفي مرتبط بحسابك'}</Typography></Box></PageHeader>
-      {!p && <Box sx={{ mb: 2 }}><Alert inline severity="info">لا يوجد ملف وظيفي مرتبط بحسابك. إن كنت موظفاً راجع الموارد البشرية لربطه.</Alert></Box>}
-      <Box sx={{ mb: 2 }}><Tabs value={tab} onChange={(_, v: string) => setParams({ tab: v })} variant="scrollable" allowScrollButtonsMobile>{tabs.map(([k, l]) => <Tab key={k} value={k} label={l} />)}</Tabs></Box>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-        {tab === 'info' && p && <><Note>لتصحيح أي معلومة راجع الموارد البشرية.</Note><ProfileInfo p={p} /><ProfileAcademic p={p} /></>}
-        {tab === 'leaves' && p && <Block title={`رصيدي ${new Date().getFullYear()}`} action={<Button variant="contained" onClick={() => navigate('/my-hr-requests?new=leave')}>طلب إجازة أو إذن</Button>}><BalanceGrid rows={me.balances ?? []} /><Note>تقديم الإجازات ومتابعتها من صفحة «طلباتي».</Note></Block>}
-        {tab === 'attendance' && p && <MyAttendance />}{tab === 'load' && p && <MyLoad />}{tab === 'slips' && p && <MySlips />}{tab === 'approvals' && <Inbox onChanged={reload} />}
-      </Box>
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+      <FileBanner subtitle={p ? 'بياناتك المهنية والشخصية في مكان واحد' : 'لا يوجد ملف وظيفي مرتبط بحسابك'} />
+      {!p && <Alert inline severity="info">لا يوجد ملف وظيفي مرتبط بحسابك. إن كنت موظفاً راجع الموارد البشرية لربطه.</Alert>}
+      {p && <FileTiles p={p} onOpen={go} />}
+      <FileTabs file={file} extra={extra} tab={tab} onChange={go} />
+      {p && tab === 'info' && <><PersonalCard p={p} /><Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' } }}><JobsCard p={p} brief onAll={() => go('experience')} /><UpdatesCard /></Box></>}
+      {p && tab === 'job' && <JobCard p={p} />}
+      {p && tab === 'degrees' && <DegreesCard p={p} />}
+      {p && tab === 'experience' && <><JobsCard p={p} /><RecordsCard p={p} kinds={['RESEARCH', 'MEMBERSHIP']} title="الأبحاث والعضويات" icon={<ArticleRoundedIcon />} /></>}
+      {p && tab === 'skills' && <RecordsCard p={p} kinds={['SKILL']} title="المهارات والكفاءات" icon={<StarRoundedIcon />} always />}
+      {p && tab === 'courses' && <RecordsCard p={p} kinds={['TRAINING']} title="الدورات التدريبية" icon={<MenuBookRoundedIcon />} always />}
+      {p && file.some(([k]) => k === tab) && <Note>لتصحيح أي معلومة أو إضافتها راجع الموارد البشرية.</Note>}
+      {tab === 'leaves' && p && <Block title={`رصيدي ${new Date().getFullYear()}`} action={<Button variant="contained" onClick={() => navigate('/my-hr-requests?new=leave')}>طلب إجازة أو إذن</Button>}><BalanceGrid rows={me.balances ?? []} /><Note>تقديم الإجازات ومتابعتها من صفحة «طلباتي».</Note></Block>}
+      {tab === 'attendance' && p && <MyAttendance />}{tab === 'load' && p && <MyLoad />}{tab === 'slips' && p && <MySlips />}{tab === 'approvals' && <Inbox onChanged={reload} />}
     </Box>
   );
 }

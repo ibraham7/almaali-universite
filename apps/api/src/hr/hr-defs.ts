@@ -27,7 +27,7 @@ export const LOOKUP_KINDS: Record<string, LookupKind> = {
 };
 
 export const RECORD_KINDS: Record<string, string> = {
-  TEACHING: 'خبرة تدريسية', PROFESSIONAL: 'خبرة مهنية', RESEARCH: 'بحث أو منشور', TRAINING: 'دورة تدريبية', MEMBERSHIP: 'عضوية أو لجنة',
+  TEACHING: 'خبرة تدريسية', PROFESSIONAL: 'خبرة مهنية', RESEARCH: 'بحث أو منشور', TRAINING: 'دورة تدريبية', SKILL: 'مهارة أو كفاءة', MEMBERSHIP: 'عضوية أو لجنة',
 };
 
 type Seed = [name: string, meta?: Record<string, unknown>];

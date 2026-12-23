@@ -34,7 +34,7 @@ export function ProfileAcademic({ p, edit }: { p: Profile; edit?: { q: (x: Quali
           {p.qualifications.map((q) => <tr key={q.id}><td>{q.degree ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{[q.institution, q.country].filter(Boolean).join('، ') || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{q.grade ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>تعديل</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>حذف</Button></td>}</tr>)}
         </Grid>
       </Block>
-      <Block title="الخبرات والأبحاث والدورات" action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>إضافة سجل</Button>}>
+      <Block title="الخبرات والمهارات والأبحاث والدورات" action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>إضافة سجل</Button>}>
         <Grid heads={['النوع', 'العنوان', 'الجهة', 'من', 'إلى', 'تفاصيل', ...(edit ? [''] : [])]} count={p.records.length} empty="لا توجد سجلات.">
           {p.records.map((r) => <tr key={r.id}><td>{r.kindLabel}</td><td>{r.title}</td><td>{r.organization ?? '—'}</td><td>{r.fromDate ?? '—'}</td><td>{r.toDate ?? (r.fromDate ? 'مستمر' : '—')}</td><td>{r.details ?? ''}</td>{edit && <td><Button size="small" onClick={() => edit.r(r)}>تعديل</Button><Button size="small" color="error" onClick={() => edit.delR(r)}>حذف</Button></td>}</tr>)}
         </Grid>
