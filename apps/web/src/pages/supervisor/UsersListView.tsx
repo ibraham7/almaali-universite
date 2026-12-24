@@ -70,7 +70,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
   return (
     <Box>
       {view === 'cards' ? (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' } }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' } }}>
           {slice.map((user) => (
             <Paper key={user.id} elevation={0} sx={{ p: 2.25, borderRadius: '16px', border: `1px solid ${universityColors.border}`, boxShadow: '0 4px 14px rgba(5,39,70,0.05)', transition: '150ms', '&:hover': { boxShadow: '0 10px 28px rgba(5,39,70,0.1)' } }}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
@@ -84,7 +84,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
                     </Box>
                     <StatusChip status={user.status} />
                   </Box>
-                  <Chip size="small" icon={<VerifiedUserRoundedIcon />} label={`المسؤولية: ${accountLabel(user)}`} sx={{ mt: 1.25, fontWeight: 700, bgcolor: TONES.gold.soft, color: TONES.gold.main, '& .MuiChip-icon': { color: 'inherit' } }} />
+                  <Chip size="small" icon={<VerifiedUserRoundedIcon />} label={`المسؤولية: ${accountLabel(user)}`} sx={{ mt: 1.25, maxWidth: '100%', fontWeight: 700, bgcolor: TONES.gold.soft, color: TONES.gold.main, '& .MuiChip-icon': { color: 'inherit' } }} />
                 </Box>
               </Box>
               <Box sx={{ mt: 1.75, pt: 1.5, borderTop: `1px solid ${universityColors.border}`, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
