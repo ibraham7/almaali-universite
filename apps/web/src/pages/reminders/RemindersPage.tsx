@@ -15,7 +15,7 @@ export default function RemindersPage() {
   const fb = useFeedback(); const { data, err, reload } = useApi<Item[]>('/reminders'); const [form, setForm] = useState<Values | null>(null);
   return (
     <Box>
-      <PageHead icon={<NotificationsActiveRoundedIcon />} title="الأذكار والتذكيرات" note="تظهر في الصفحة الرئيسية: ذكر يتبدّل كل ساعة، والتذكيرات السارية" />
+      <PageHead icon={<NotificationsActiveRoundedIcon />} title="الأذكار والتذكيرات" note="تظهر في الصفحة الرئيسية: ذكر يتبدّل كل عشر دقائق، والتذكيرات السارية" />
       <Block title="القائمة" action={<><Button size="small" variant="contained" onClick={() => setForm({ kind: 'REMINDER', audience: 'ALL', period: 'ANY', isActive: true })}>إضافة تذكير</Button><Button size="small" variant="outlined" onClick={() => setForm({ kind: 'DHIKR', audience: 'ALL', period: 'ANY', isActive: true })}>إضافة ذكر</Button></>}>
         {fb.node}{err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
         {data && <Grid heads={['النوع', 'النص', 'لمن', 'متى', 'الحالة', '']} count={data.length} empty="القائمة فارغة.">{data.map((r) => <tr key={r.id}><td>{KIND[r.kind]}</td><td><b>{r.text}</b>{r.source && <Note>{r.source}</Note>}</td><td>{WHO[r.audience]}</td><td>{r.kind === 'DHIKR' ? WHEN[r.period] : ''}{(r.startsOn || r.endsOn) && <Note>{r.startsOn && `من ${r.startsOn} `}{r.endsOn && `إلى ${r.endsOn}`}</Note>}</td><td>{r.isActive ? 'ظاهر' : 'موقوف'}</td><td><Bar><Button size="small" onClick={() => setForm({ ...r })}>تعديل</Button><Button size="small" color="error" onClick={() => { if (window.confirm('حذف هذا العنصر؟')) void fb.run(() => call('delete', `/reminders/${r.id}`), 'حُذف.').then(reload); }}>حذف</Button></Bar></td></tr>)}</Grid>}

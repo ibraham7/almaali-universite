@@ -3,6 +3,9 @@ import { apiClient } from '../../api/client';
 
 // ما يملكه المستخدم من الموارد البشرية، وهل تظهر له «ملفي الوظيفي». يُجلب مرة واحدة لكل جلسة.
 export interface HrAccess { keys: Set<string>; mine: boolean }
+// حسابات لها لوحة خاصة بها في الرئيسية. غيرها من العاملين بالموارد البشرية: إحصائياتها في رئيسيته وأقسامها مباشرة في القائمة.
+const OWN_DASHBOARD = ['STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', 'REGISTRAR', 'SYSTEM_ADMIN'];
+export const hrOnHome = (role: string) => !OWN_DASHBOARD.includes(role);
 const NONE: HrAccess = { keys: new Set(), mine: false };
 let cache: { token: string | null; promise: Promise<HrAccess> } | null = null;
 function load(): Promise<HrAccess> {

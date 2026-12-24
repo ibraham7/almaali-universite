@@ -1,7 +1,7 @@
 import TodayReminder from '../reminders/TodayReminder';
 import { Box, Button, Chip, CircularProgress, LinearProgress, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
@@ -36,6 +36,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 
 import { useAuth } from '../../auth/AuthContext';
+import { hrOnHome, useHrAccess } from '../hr-admin/useHrAccess';
 import { universityColors } from '../../theme/theme';
 import {
   getDashboardCourses,
@@ -57,6 +58,8 @@ import { ModuleCard, ModuleGrid, Panel, PanelGrid, StatRow, StatTile, WelcomeBan
 import { AnnouncementsPanel, RecentActivityPanel } from '../../components/dashboard/DashboardPanels';
 
 // عنوان لوحة كل دور ووصفها (البانر الترحيبي).
+const HrHome = lazy(() => import('../hr-admin/HrHome'));
+const HR_HEAD = { title: 'لوحة الموارد البشرية', description: 'إحصائيات العاملين والعقود والإجازات والدوام، وما ينتظر متابعتك.' };
 const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
   STUDENT: { title: 'لوحة الطالب', description: 'تابع تسجيلك الأكاديمي ومقرراتك وجدولك الدراسي وطلباتك من مكان واحد.' },
   ADVISOR: { title: 'لوحة المرشد الأكاديمي', description: 'تابع طلبات تسجيل طلابك وخططهم الدراسية والمعاملات المحالة إليك.' },
@@ -499,16 +502,18 @@ function AdministrationDashboard({ role }: { role: string }) {
 export default function DashboardPage() {
   const { user } = useAuth();
   const role = user?.role ?? '';
-  const head = ROLE_DASHBOARD[role] ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
+  const hrKeys = useHrAccess(hrOnHome(role))?.keys; const hr = !!hrKeys?.has('hr.reports.view');
+  const head = (hr ? HR_HEAD : ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
 
   return (
     <Box dir="rtl" sx={{ width: '100%' }}>
-      <WelcomeBanner title={ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} />
+      <WelcomeBanner title={hr || ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} />
       <TodayReminder />
       {role === 'STUDENT' && <StudentDashboard />}
       {role === 'ADVISOR' && <AdvisorDashboard userId={user?.id} />}
       {role === 'ACADEMIC_AFFAIRS' && <AcademicAffairsDashboard />}
       {(role === 'REGISTRAR' || role === 'SYSTEM_ADMIN') && <AdministrationDashboard role={role} />}
+      {hr && <Suspense fallback={<DashboardLoading />}><HrHome keys={hrKeys!} /></Suspense>}
     </Box>
   );
 }

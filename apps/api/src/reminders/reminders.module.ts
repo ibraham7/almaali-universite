@@ -10,6 +10,9 @@ import { localToday } from '../teaching/attendance-calc.js';
 
 type B = Record<string, unknown>;
 const KEY = 'reminders.items.manage'; const pick = (v: unknown, list: string[], label: string) => { const s = String(v ?? list[0]); if (!list.includes(s)) throw new BadRequestException(`${label} غير صالح.`); return s; };
+// كم دقيقة يبقى الذكر قبل أن يتبدّل (تقابلها مهلة التحديث في TodayReminder بالواجهة).
+const DHIKR_MINUTES = 10;
+export const dhikrAt = <T>(list: T[], now = Date.now()): T | null => (list.length ? list[Math.floor(now / (DHIKR_MINUTES * 60_000)) % list.length] : null);
 export const damascusHour = (now = new Date()) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Damascus', hour: '2-digit', hourCycle: 'h23' }).format(now));
 
 @Injectable()
@@ -22,11 +25,11 @@ export class RemindersService {
     if (id && !(await this.prisma.reminder.count({ where: { id } }))) throw new NotFoundException('العنصر غير موجود.'); return id ? this.prisma.reminder.update({ where: { id }, data }) : this.prisma.reminder.create({ data });
   }
   async remove(id: string) { await this.prisma.reminder.deleteMany({ where: { id } }); return { ok: true }; }
-  // ما يظهر الآن لهذا المستخدم: ذكر واحد يتبدّل كل ساعة، وكل التذكيرات السارية.
+  // ما يظهر الآن لهذا المستخدم: ذكر واحد يتبدّل كل عشر دقائق، وكل التذكيرات السارية.
   async today(a: Actor) {
     const d = new Date(`${localToday()}T00:00:00Z`); const h = damascusHour(); const part = h >= 4 && h < 12 ? 'MORNING' : h >= 15 ? 'EVENING' : 'ANY';
-    const rows = await this.prisma.reminder.findMany({ where: { isActive: true, audience: { in: ['ALL', a.role === 'STUDENT' ? 'STUDENTS' : 'STAFF'] }, period: { in: ['ANY', part] }, AND: [{ OR: [{ startsOn: null }, { startsOn: { lte: d } }] }, { OR: [{ endsOn: null }, { endsOn: { gte: d } }] }] }, orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, text: true, source: true } });
-    const dhikr = rows.filter((r) => r.kind === 'DHIKR'); return { dhikr: dhikr.length ? dhikr[(Math.floor(d.getTime() / 86_400_000) * 24 + h) % dhikr.length] : null, reminders: rows.filter((r) => r.kind === 'REMINDER') };
+    const rows = await this.prisma.reminder.findMany({ where: { isActive: true, audience: { in: ['ALL', a.role === 'STUDENT' ? 'STUDENTS' : 'STAFF'] }, period: { in: ['ANY', part] }, AND: [{ OR: [{ startsOn: null }, { startsOn: { lte: d } }] }, { OR: [{ endsOn: null }, { endsOn: { gte: d } }] }] }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true, kind: true, text: true, source: true } });
+    return { dhikr: dhikrAt(rows.filter((r) => r.kind === 'DHIKR')), reminders: rows.filter((r) => r.kind === 'REMINDER') };
   }
 }
 

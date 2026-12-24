@@ -33,6 +33,12 @@ import {
   useTheme,
 } from '@mui/material';
 
+import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
+import CalculateRoundedIcon from '@mui/icons-material/CalculateRounded';
+import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
+import RuleRoundedIcon from '@mui/icons-material/RuleRounded';
+import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
+import TodayRoundedIcon from '@mui/icons-material/TodayRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
@@ -105,7 +111,7 @@ import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/aff
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
 import { financeHref, financeSectionsFor, resolveFinancePath } from '../pages/finance/financeSections';
 import { HR_PATH, hrHref, hrSectionsFor, resolveHrPath } from '../pages/hr-admin/hrSections';
-import { useHrAccess } from '../pages/hr-admin/useHrAccess';
+import { hrOnHome, useHrAccess } from '../pages/hr-admin/useHrAccess';
 import { canOpenDashboard, useFinanceAccess } from '../pages/finance/useFinanceAccess';
 
 import { STAFF_PAGES, STAFF_ROLES, canOpenStaffPage } from '../auth/staffPages';
@@ -176,6 +182,8 @@ const NAV_HOVER_BG = 'rgba(255,255,255,0.06)';
 // عمود أيقونات موحّد لكل المستويات: الأيقونات والعناوين تبدأ من نفس الحافة اليمنى.
 const NAV_ICON_COL = 36;
 const NAV_ROW_PX = '10px';
+// رأس البطاقة: إطارها اليميني 4px وأيقونتها 34px، فتقع أيقونتها ونصها على نفس عمود البنود العادية.
+const CARD_HEAD_PAD = { pr: '7px', pl: NAV_ROW_PX };
 const navIconSx = (size: number, color: string) => ({ minWidth: NAV_ICON_COL, width: NAV_ICON_COL, justifyContent: 'center', mr: 0, ml: 1, color, '& svg': { fontSize: size } });
 // مستوى ٣: صف فرعي (أقسام شؤون الطلاب ولوحة الموقع).
 const subRowSx = (active: boolean) => ({
@@ -822,6 +830,7 @@ export default function DashboardLayout() {
     key: string;
     sections: ReadonlyArray<NestedSection>;
     icons: Record<string, ReactNode>;
+    subIcons?: Record<string, ReactNode>;
     current: { sectionId: string; subId: string } | null;
     standalone: boolean;
     groupLabel?: string;
@@ -871,10 +880,23 @@ export default function DashboardLayout() {
   const hrSectionIcon: Record<string, ReactNode> = {
     staff: <GroupsRoundedIcon />, load: <MenuBookRoundedIcon />, leaves: <EventNoteRoundedIcon />, attendance: <HowToRegRoundedIcon />, payroll: <PaymentsRoundedIcon />, settings: <TuneRoundedIcon />, audit: <HistoryRoundedIcon />,
   };
+  const hrSubIcon: Record<string, ReactNode> = {
+    employees: <FolderSharedRoundedIcon />, decisions: <GavelRoundedIcon />, contracts: <DescriptionRoundedIcon />, load: <MenuBookRoundedIcon />, leaves: <AssignmentRoundedIcon />, balances: <EventAvailableRoundedIcon />,
+    attendance: <TodayRoundedIcon />, 'attendance-month': <CalendarMonthRoundedIcon />, salaries: <AccountBalanceWalletRoundedIcon />, 'pay-month': <CalculateRoundedIcon />, 'pay-rules': <RuleRoundedIcon />,
+    lists: <ViewListRoundedIcon />, 'leave-types': <EventNoteRoundedIcon />, schedules: <ScheduleRoundedIcon />, audit: <HistoryRoundedIcon />,
+  };
+  // العامل بالموارد البشرية: أقسامها مباشرة في قائمته بلا عنوان وسيط، وإحصائياتها في الرئيسية. ومدير النظام: مجموعة واحدة مع لوحتها.
+  const hrStandalone = hrOnHome(userRole) && !visibleItems.some((item) => ['/users', '/access'].includes(item.path));
+  const hrFound = location.pathname.startsWith(HR_PATH) ? resolveHrPath(currentTab) : null;
+  function renderHrSections() {
+    return renderNestedSections(location.pathname.startsWith(HR_PATH), {
+      key: 'hr', sections: hrStandalone ? hrSections.map((s) => (s.id === 'settings' ? { ...s, label: 'الإعدادات' } : s)) : hrSections, icons: hrSectionIcon, subIcons: hrSubIcon,
+      current: hrFound ? { sectionId: hrFound.section.id, subId: hrFound.sub.id } : null, standalone: hrStandalone,
+      sectionHref: (s) => hrHref(s.subs[0]?.id ?? ''), subHref: (_s, subId) => hrHref(subId),
+    });
+  }
   function renderHrGroup() {
-    const onPath = location.pathname.startsWith(HR_PATH);
-    const found = resolveHrPath(currentTab);
-    const dashActive = onPath && !found;
+    const dashActive = location.pathname.startsWith(HR_PATH) && !hrFound;
     return (
       <Box key={HR_PATH}>
         {hrAccess?.keys.has('hr.reports.view') && (
@@ -884,10 +906,7 @@ export default function DashboardLayout() {
             <Box sx={{ width: 18, flexShrink: 0 }} />
           </ListItemButton>
         )}
-        {renderNestedSections(onPath, {
-          key: 'hr', sections: hrSections, icons: hrSectionIcon, current: found ? { sectionId: found.section.id, subId: found.sub.id } : null, standalone: false,
-          sectionHref: (s) => hrHref(s.subs[0]?.id ?? ''), subHref: (_s, subId) => hrHref(subId),
-        })}
+        {renderHrSections()}
       </Box>
     );
   }
@@ -917,7 +936,7 @@ export default function DashboardLayout() {
                 onClick={() => handleNavigate(cfg.subHref(section, sub.id))}
                 sx={{ ...subRowSx(subActive), minHeight: 34 }}
               >
-                <ListItemIcon sx={navIconSx(19, subIconColor(subActive))}><SubDot active={subActive} /></ListItemIcon>
+                <ListItemIcon sx={navIconSx(18, subIconColor(subActive))}>{cfg.subIcons?.[sub.id] ?? <SubDot active={subActive} />}</ListItemIcon>
                 <ListItemText primary={sub.label} sx={{ ...subTextSx(subActive), '& .MuiListItemText-primary': { ...subTextSx(subActive)['& .MuiListItemText-primary'], fontSize: 12.5 } }} />
               </ListItemButton>
             );
@@ -933,10 +952,10 @@ export default function DashboardLayout() {
                 aria-expanded={single ? undefined : expanded}
                 aria-current={single && active ? 'page' : undefined}
                 onClick={toggle}
-                sx={{ minHeight: 48, px: NAV_ROW_PX, borderRadius: 0, bgcolor: expanded ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
+                sx={{ ...CARD_HEAD_PAD, minHeight: 48, borderRadius: 0, bgcolor: expanded ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
               >
-                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{cfg.icons[section.id]}</Box>
-                <ListItemText primary={section.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, color: active ? accent : '#FFFFFF' } }} />
+                <Box sx={{ width: 34, height: 34, ml: '9px', mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{cfg.icons[section.id]}</Box>
+                <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, color: active ? accent : '#FFFFFF' } }} />
                 {single ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
@@ -999,7 +1018,7 @@ export default function DashboardLayout() {
             <Box
               key={group.key}
               sx={{
-                mt: 1.75, borderRadius: '16px', overflow: 'hidden',
+                mt: 1.25, borderRadius: '16px', overflow: 'hidden',
                 border: `1px solid ${alpha(accent, open || hasActive ? 0.45 : 0.22)}`,
                 borderInlineStart: `4px solid ${accent}`,
                 bgcolor: open || hasActive ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)',
@@ -1008,10 +1027,10 @@ export default function DashboardLayout() {
               <ListItemButton
                 onClick={() => setAffairsGroupToggles((current) => ({ ...current, [group.key]: !open }))}
                 aria-expanded={open}
-                sx={{ minHeight: 48, px: NAV_ROW_PX, borderRadius: 0, bgcolor: open ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
+                sx={{ ...CARD_HEAD_PAD, minHeight: 48, borderRadius: 0, bgcolor: open ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
               >
-                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{AFFAIRS_GROUP_ICON[group.key]}</Box>
-                <ListItemText primary={group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
+                <Box sx={{ width: 34, height: 34, ml: '9px', mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{AFFAIRS_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
                 <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
@@ -1054,6 +1073,7 @@ export default function DashboardLayout() {
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
+          if (group.key === 'hr' && hrStandalone) return <Box key={group.key}>{renderHrSections()}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           // «الخدمات الذاتية» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
           const direct = items.length === 1 && ['requests', 'myfile'].includes(group.key) ? items[0] : null;
@@ -1063,7 +1083,7 @@ export default function DashboardLayout() {
             <Box
               key={group.key}
               sx={{
-                mt: 1.75, borderRadius: '16px', overflow: 'hidden',
+                mt: 1.25, borderRadius: '16px', overflow: 'hidden',
                 border: `1px solid ${alpha(accent, open || hasActive ? 0.45 : 0.22)}`,
                 borderInlineStart: `4px solid ${accent}`,
                 bgcolor: open || hasActive ? alpha(accent, 0.07) : 'rgba(255,255,255,0.03)',
@@ -1074,14 +1094,14 @@ export default function DashboardLayout() {
                 aria-expanded={direct ? undefined : open}
                 aria-current={direct && hasActive ? 'page' : undefined}
                 sx={{
-                  minHeight: 48, px: NAV_ROW_PX, borderRadius: 0,
+                  ...CARD_HEAD_PAD, minHeight: 48, borderRadius: 0,
                   bgcolor: open ? alpha(accent, 0.16) : 'transparent',
                   color: '#FFFFFF',
                   '&:hover': { bgcolor: alpha(accent, 0.2) },
                 }}
               >
-                <Box sx={{ width: 34, height: 34, ml: 1, mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{direct?.icon ?? NAV_GROUP_ICON[group.key]}</Box>
-                <ListItemText primary={direct?.label ?? group.label} sx={{ mx: 1.25, '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
+                <Box sx={{ width: 34, height: 34, ml: '9px', mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{direct?.icon ?? NAV_GROUP_ICON[group.key]}</Box>
+                <ListItemText primary={direct?.label ?? group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
                 {direct ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
@@ -1099,10 +1119,10 @@ export default function DashboardLayout() {
   const onDashboard = location.pathname === '/dashboard';
   const pageTitle = onDashboard
     ? (DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
-    : getPageTitle(location.pathname);
+    : hrStandalone && hrFound ? hrFound.sub.label : getPageTitle(location.pathname);
   const pageIcon = onDashboard
     ? <HomeRoundedIcon />
-    : (navigationItems.find((item) => item.path !== '/dashboard' && location.pathname.startsWith(item.path))?.icon ?? <DashboardRoundedIcon />);
+    : hrStandalone && hrFound ? hrSubIcon[hrFound.sub.id] : (navigationItems.find((item) => item.path !== '/dashboard' && location.pathname.startsWith(item.path))?.icon ?? <DashboardRoundedIcon />);
 
   function handleNavigate(
     path: string,
@@ -1138,6 +1158,9 @@ export default function DashboardLayout() {
           universityColors.navyDark,
 
         color: '#FFFFFF',
+
+        // زر القائمة في المكتبة يجعل النص يساراً: نعيده بجانب أيقونته.
+        '& .MuiListItemText-root': { textAlign: 'right' },
       }}
     >
       <Box

@@ -4,6 +4,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -16,6 +17,8 @@ import {
 import type { Request } from 'express';
 
 import { UsersService } from './users.service.js';
+import { UserDeletionService } from './user-deletion.service.js';
+import { UserIdsDto } from './dto/user-ids.dto.js';
 import { CreateStaffUserDto } from './dto/create-staff-user.dto.js';
 
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
@@ -49,6 +52,7 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly access: AccessControlService,
+    private readonly deletion: UserDeletionService,
   ) { }
 
   // صفحة المستخدمين مُرحَّلة لنظام الصلاحيات (مثال حي): يدخلها من يملك الصلاحية بأي دور أو تفويض، ومدير النظام دائماً.
@@ -79,6 +83,21 @@ export class UsersController {
   ) {
     await this.access.assertCanTouchUser(request.user, undefined, body.roleCode);
     return this.usersService.createStaffUser(body, request.user.id);
+  }
+
+  // حذف الحسابات غير المرتبطة بأي سجل: الفحص أولاً (ما يُحذف وما يمنع غيره)، ثم الحذف.
+  @Post('deletion-check')
+  @HttpCode(200)
+  @RequirePermission('users.accounts.delete')
+  deletionCheck(@Req() request: AuthenticatedRequest, @Body() body: UserIdsDto) {
+    return this.deletion.check(body.ids, request.user);
+  }
+
+  @Post('delete')
+  @HttpCode(200)
+  @RequirePermission('users.accounts.delete')
+  deleteUnlinked(@Req() request: AuthenticatedRequest, @Body() body: UserIdsDto) {
+    return this.deletion.remove(body.ids, request.user);
   }
 
   @Get('roles')

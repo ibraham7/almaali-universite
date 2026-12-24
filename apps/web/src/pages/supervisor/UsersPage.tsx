@@ -1,5 +1,6 @@
 import { PageHeader, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
 import UsersListView from './UsersListView';
+import DeleteUsersDialog from './DeleteUsersDialog';
 import { roleLabel, statusLabel, studentName } from './usersLabels';
 import StudentFormDialog from './StudentFormDialog';
 import Alert from '../../components/FeedbackAlert';
@@ -34,6 +35,7 @@ import {
 } from '@mui/material';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import TableRowsRoundedIcon from '@mui/icons-material/TableRowsRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
 import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -118,6 +120,8 @@ function getErrorMessage(
 
 
 
+// أقصى عدد حسابات تُحذف في المرة (كحد الخادم).
+const MAX_DELETE = 100;
 const WHOLE_UNIVERSITY: ScopeValue = { scopeType: 'UNIVERSITY', scopeId: '' };
 // رئيس القسم والعميد: نطاقهما الطبيعي قسم أو كلية، حتى لا يعتمدا علامات كل الجامعة بالخطأ.
 const defaultScopeOf = (code?: string): ScopeValue['scopeType'] => (code === 'DEPARTMENT_HEAD' ? 'DEPARTMENT' : code === 'DEAN' ? 'COLLEGE' : 'UNIVERSITY');
@@ -145,6 +149,15 @@ export default function UsersPage() {
 
     const [success, setSuccess] =
         useState('');
+    // حذف الحسابات غير المرتبطة: من قائمة الحساب، أو بتحديد عدة حسابات معاً.
+    const [canDelete, setCanDelete] = useState(isSystemAdmin);
+    const [picked, setPicked] = useState<Set<string> | null>(null);
+    const [deleting, setDeleting] = useState<SystemUser[] | null>(null);
+    useEffect(() => {
+        if (isSystemAdmin) return;
+        accessApi.me().then((p) => setCanDelete(p.effective.some((e) => e.key === 'users.accounts.delete' && !e.denied))).catch(() => undefined);
+    }, [isSystemAdmin]);
+    const togglePick = (id: string) => setPicked((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
     const [attemptDialogOpen, setAttemptDialogOpen] = useState(false);
     const [createStaffDialogOpen, setCreateStaffDialogOpen] = useState(false);
     const [staffName, setStaffName] = useState('');
@@ -612,8 +625,20 @@ export default function UsersPage() {
                 </FormControl>
                 <TextField size="small" type="date" label="أُنشئ من" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
                 <TextField size="small" type="date" label="إلى" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+                {canDelete && !picked && <Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => setPicked(new Set())}>تحديد للحذف</Button>}
                 <Chip label={`${filteredUsers.length} مستخدم`} sx={{ marginInlineStart: 'auto' }} />
             </Box>
+
+            {picked && (
+                <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center', p: 1.5, mb: 2, borderRadius: '14px', bgcolor: '#FFF5F5', border: '1px solid', borderColor: 'error.light' }}>
+                    <Typography sx={{ fontWeight: 700, flex: '1 1 260px', fontSize: 14 }}>حدّد الحسابات ثم اضغط حذف. يُحذف غير المرتبط فقط، ويظهر لك سبب بقاء غيره.</Typography>
+                    <Button size="small" onClick={() => setPicked(new Set(filteredUsers.slice(0, MAX_DELETE).map((u) => u.id)))}>{filteredUsers.length > MAX_DELETE ? `تحديد أول ${MAX_DELETE}` : `تحديد كل المعروضين (${filteredUsers.length})`}</Button>
+                    <Button size="small" color="error" variant="contained" disabled={!picked.size || picked.size > MAX_DELETE} onClick={() => setDeleting(users.filter((u) => picked.has(u.id)))}>{`حذف المحدد (${picked.size})`}</Button>
+                    <Button size="small" onClick={() => setPicked(null)}>إلغاء</Button>
+                </Box>
+            )}
+
+            {deleting && <DeleteUsersDialog users={deleting} onClose={() => setDeleting(null)} onDone={(message) => { setDeleting(null); setPicked(null); setSuccess(message); void loadData(); }} />}
 
             {filteredUsers.length === 0 ? (
                 <Card>
@@ -634,7 +659,9 @@ export default function UsersPage() {
                         onRoles: isSystemAdmin ? (user) => navigate(`/access/users/${user.id}`) : undefined,
                         onScopes: (user) => void openAdvisorScopes(user),
                         onHistory: (user) => void openAssignmentHistory(user),
+                        onDelete: canDelete ? (user) => setDeleting([user]) : undefined,
                     }}
+                    selection={picked && { ids: picked, toggle: togglePick }}
                 />
             )}
 

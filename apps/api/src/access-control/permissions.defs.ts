@@ -59,6 +59,7 @@ export const PERMISSIONS: PermissionDef[] = [
   d('users', 'accounts', 'VIEW', 'عرض الحسابات', 'استعراض حسابات المستخدمين وحالاتها.', { sensitive: true, enforced: true }),
   d('users', 'accounts', 'CREATE', 'إنشاء حساب إداري', 'إنشاء حسابات الموظفين والإداريين.', { sensitive: true, enforced: true }),
   d('users', 'accounts', 'UPDATE', 'تعديل الحسابات', 'تفعيل الحسابات وإيقافها وتغيير دور الدخول.', { sensitive: true, enforced: true }),
+  d('users', 'accounts', 'DELETE', 'حذف الحسابات غير المرتبطة', 'حذف نهائي لحسابات غير مرتبطة بأي سجل في النظام. الحسابات المرتبطة تُعطَّل ولا تُحذف.', { sensitive: true, enforced: true }),
   d('users', 'import', 'MANAGE', 'استيراد بيانات الطلاب', 'إدارة بيانات الطلاب واستيرادها.', { sensitive: true }),
 
   // --- التدريس وحضور المحاضرات ---
