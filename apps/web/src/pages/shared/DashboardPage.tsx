@@ -36,7 +36,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 
 import { useAuth } from '../../auth/AuthContext';
-import { useHrAccess } from '../hr-admin/useHrAccess';
+import { hrOnHome, useHrAccess } from '../hr-admin/useHrAccess';
 import { universityColors } from '../../theme/theme';
 import {
   getDashboardCourses,
@@ -59,8 +59,6 @@ import { AnnouncementsPanel, RecentActivityPanel } from '../../components/dashbo
 
 // عنوان لوحة كل دور ووصفها (البانر الترحيبي).
 const HrHome = lazy(() => import('../hr-admin/HrHome'));
-// حسابات لها لوحة خاصة بها في الرئيسية.
-const OWN_DASHBOARD = ['STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', 'REGISTRAR', 'SYSTEM_ADMIN'];
 const HR_HEAD = { title: 'لوحة الموارد البشرية', description: 'إحصائيات العاملين والعقود والإجازات والدوام، وما ينتظر متابعتك.' };
 const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
   STUDENT: { title: 'لوحة الطالب', description: 'تابع تسجيلك الأكاديمي ومقرراتك وجدولك الدراسي وطلباتك من مكان واحد.' },
@@ -504,7 +502,7 @@ function AdministrationDashboard({ role }: { role: string }) {
 export default function DashboardPage() {
   const { user } = useAuth();
   const role = user?.role ?? '';
-  const hrKeys = useHrAccess(!OWN_DASHBOARD.includes(role))?.keys; const hr = !!hrKeys?.has('hr.reports.view');
+  const hrKeys = useHrAccess(hrOnHome(role))?.keys; const hr = !!hrKeys?.has('hr.reports.view');
   const head = (hr ? HR_HEAD : ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
 
   return (
