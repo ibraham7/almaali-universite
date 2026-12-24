@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react';
-import { Avatar, Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
+import { Avatar, Box, Button, Checkbox, Chip, IconButton, Menu, MenuItem, Paper, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
@@ -49,11 +49,14 @@ export interface UsersListActions {
   onRoles?: (user: SystemUser) => void;
   onScopes: (user: SystemUser) => void;
   onHistory: (user: SystemUser) => void;
+  onDelete?: (user: SystemUser) => void;
 }
+// وضع «تحديد للحذف»: null = مغلق.
+export interface UsersSelection { ids: Set<string>; toggle: (id: string) => void }
 
 // قائمة المستخدمين: بطاقات أو جدول، مع ترقيم صفحات.
-export default function UsersListView({ users, view, page, pageSize, onPage, onPageSize, actions }: {
-  users: SystemUser[]; view: 'cards' | 'table'; page: number; pageSize: number; onPage: (p: number) => void; onPageSize: (n: number) => void; actions: UsersListActions;
+export default function UsersListView({ users, view, page, pageSize, onPage, onPageSize, actions, selection = null }: {
+  users: SystemUser[]; view: 'cards' | 'table'; page: number; pageSize: number; onPage: (p: number) => void; onPageSize: (n: number) => void; actions: UsersListActions; selection?: UsersSelection | null;
 }) {
   const [menu, setMenu] = useState<{ el: HTMLElement; user: SystemUser } | null>(null);
   const openMenu = (event: MouseEvent<HTMLElement>, user: SystemUser) => { event.stopPropagation(); setMenu({ el: event.currentTarget, user }); };
@@ -61,6 +64,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
   const safePage = Math.min(page, maxPage);
   const slice = users.slice(safePage * pageSize, safePage * pageSize + pageSize);
   const [now] = useState(() => Date.now());
+  const checkbox = (user: SystemUser) => selection && <Checkbox checked={selection.ids.has(user.id)} onChange={() => selection.toggle(user.id)} slotProps={{ input: { 'aria-label': `تحديد ${userDisplayName(user)}` } }} />;
   const moreItems = Boolean(menu && isAdvisorUser(menu.user));
 
   return (
@@ -70,6 +74,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
           {slice.map((user) => (
             <Paper key={user.id} elevation={0} sx={{ p: 2.25, borderRadius: '16px', border: `1px solid ${universityColors.border}`, boxShadow: '0 4px 14px rgba(5,39,70,0.05)', transition: '150ms', '&:hover': { boxShadow: '0 10px 28px rgba(5,39,70,0.1)' } }}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+                {checkbox(user)}
                 <UserAvatar user={user} size={64} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -106,6 +111,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
                 <TableRow key={user.id} hover>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                      {checkbox(user)}
                       <UserAvatar user={user} size={36} />
                       <Box><Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>{userDisplayName(user)}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{user.email}</Typography></Box>
                     </Box>
@@ -135,6 +141,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
         <MenuItem onClick={() => { if (menu) actions.onDetails(menu.user); setMenu(null); }}>عرض التفاصيل وتعديل الحساب</MenuItem>
         {moreItems && <MenuItem onClick={() => { if (menu) actions.onScopes(menu.user); setMenu(null); }}>تعيين الكليات والاختصاصات</MenuItem>}
         {moreItems && <MenuItem onClick={() => { if (menu) actions.onHistory(menu.user); setMenu(null); }}>سجل تعيين الصلاحيات</MenuItem>}
+        {actions.onDelete && <MenuItem sx={{ color: 'error.main' }} onClick={() => { if (menu) actions.onDelete?.(menu.user); setMenu(null); }}>حذف الحساب</MenuItem>}
       </Menu>
     </Box>
   );

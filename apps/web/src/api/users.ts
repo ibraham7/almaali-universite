@@ -171,3 +171,8 @@ export async function updateUserRole(
 
     return response.data;
 }
+
+// حذف الحسابات غير المرتبطة: blockers فارغة = يمكن حذفه.
+export interface DeletionCheck { id: string; name: string; blockers: string[] }
+export const checkUsersDeletion = async (ids: string[]) => (await apiClient.post<DeletionCheck[]>('/users/deletion-check', { ids })).data;
+export const deleteUnlinkedUsers = async (ids: string[]) => (await apiClient.post<{ deleted: string[]; skipped: DeletionCheck[] }>('/users/delete', { ids })).data;
