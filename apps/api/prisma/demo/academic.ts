@@ -1,7 +1,8 @@
 // الجانب الأكاديمي: الفصول والتقويم والشعب والبرنامج الأسبوعي والطلاب والتسجيل والحضور والنتائج.
+import { rng } from '../../src/scheduling/scheduling.engine.js';
 import { norm, teacherKey } from '../../src/timetable/timetable-parse.js';
 import { pad, type Row, type Store, type Tx } from './lib.js';
-import type { CourseCtx, Names, People, ProgramCtx } from './people.js';
+import { Names, type CourseCtx, type People, type ProgramCtx } from './people.js';
 
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
 const SLOTS = [{ start: '08:00', end: '09:40' }, { start: '10:00', end: '11:40' }, { start: '12:00', end: '13:40' }, { start: '14:00', end: '15:40' }];
@@ -79,7 +80,7 @@ export interface StudentCtx { id: string; userId: string; no: string; name: stri
 export interface SectionCtx { id: string; course: CourseCtx; program: ProgramCtx; level: number; semesterId: string; teacher: People['teachers'][number]; room: Row; schedule: Array<{ day: string; start: string; end: string }>; items: Array<{ id: string; student: StudentCtx }>; past: boolean }
 export interface Academic { term: { id: string; nameAr: string; yearLabel: string }; pastTerm: { id: string; nameAr: string; yearLabel: string }; students: StudentCtx[]; sections: SectionCtx[]; rooms: Row[]; scale: Array<{ id: string; label: string; min: number; max: number; point: number; passed: boolean }>; components: Array<{ id: string; nameAr: string; maxScore: number }>; previous: Array<{ sheetId: string; section: SectionCtx }> }
 
-export async function buildAcademic(s: Store, tx: Tx, programs: ProgramCtx[], people: People, names: Names, passwordHash: string, studentRoleId: string): Promise<Academic> {
+export async function buildAcademic(s: Store, tx: Tx, programs: ProgramCtx[], people: People, passwordHash: string, studentRoleId: string): Promise<Academic> {
   const university = await tx.university.findFirstOrThrow(); const actor = people.get('academic.head'); const registrar = people.get('registrar');
   const y = s.today.getUTCMonth() >= 7 ? s.today.getUTCFullYear() : s.today.getUTCFullYear() - 1; const label = `${y}/${y + 1}`; const lastLabel = `${y - 1}/${y}`;
 
@@ -139,10 +140,12 @@ export async function buildAcademic(s: Store, tx: Tx, programs: ProgramCtx[], pe
   const students: StudentCtx[] = []; const numbers = new Set((await tx.student.findMany({ where: { universityId: { startsWith: '99' } }, select: { universityId: true } })).map((x) => x.universityId)); let serial = 0;
   const number = (admission: number) => { let v: string; do { serial += 1; v = `99${pad(admission % 100, 2)}${pad(serial, 5)}`; } while (numbers.has(v)); return v; };
   const odd = ['PENDING_REGISTRATION', 'DEFERRED', 'WITHDRAWN', 'DISMISSED', 'DEREGISTERED'];
+  // أسماء الطلاب بمولّد مستقل، فتبقى ثابتة مهما اختلفت بيانات الموقع.
+  const random = rng(4242); const own = { int: (min: number, max: number) => min + Math.floor(random() * (max - min + 1)), pick: <T>(l: readonly T[]) => l[Math.floor(random() * l.length)] }; const names = new Names(own);
   programs.forEach((p, pi) => {
     const advisor = people.get(`advisor${pi + 1}`);
     for (const lv of p.levels) for (let k = 0; k < 14; k += 1) {
-      const gender = s.chance(0.5) ? 'MALE' as const : 'FEMALE' as const; const nm = names.next(gender); const status = k < 11 ? 'CONTINUING' : k === 11 && lv.level === 4 ? 'GRADUATED' : odd[(lv.level * 2 + k + pi) % odd.length]; const no = number(y - lv.level + 1); const admitted = s.at(-90 - (lv.level - 1) * 365 - s.int(0, 25));
+      const gender = own.int(0, 1) ? 'MALE' as const : 'FEMALE' as const; const nm = names.next(gender); const status = k < 11 ? 'CONTINUING' : k === 11 && lv.level === 4 ? 'GRADUATED' : odd[(lv.level * 2 + k + pi) % odd.length]; const no = number(y - lv.level + 1); const admitted = s.at(-90 - (lv.level - 1) * 365 - s.int(0, 25));
       const user = s.add('User', { email: `${no}@students.local`, displayName: nm.full, passwordHash, status: 'ACTIVE', roleId: studentRoleId, createdAt: admitted, lastLoginAt: s.at(-s.int(0, 20), s.int(8, 20)) });
       const row = s.add('Student', { universityId: no, firstName: nm.first, middleName: nm.father, familyName: nm.family, fullName: nm.full, motherName: names.next('FEMALE').first, nationalId: `9911${pad(serial, 7)}`, applicationNumber: `A${pad(serial, 5)}`, birthPlace: s.pick(['دمشق', 'حلب', 'حمص', 'حماة', 'إدلب']), gender: gender === 'MALE' ? 'ذكر' : 'أنثى', dateOfBirth: s.day(-(18 + lv.level) * 365 - s.int(0, 360)), nationality: 'سوري', universityEmail: `${no}@students.local`, phone: `09922${pad(serial, 5)}`, collegeId: p.collegeId, departmentId: p.departmentId, programId: p.id, studyPlanId: p.planId, academicYearId: lv.yearId, semesterId: lv.semesters[0].id, status, advisorId: advisor.id, admissionDate: admitted, deferredUntil: status === 'DEFERRED' ? s.day(60) : null, userId: user.id, createdAt: admitted });
       students.push({ id: row.id, userId: user.id, no, name: nm.full, program: p, level: lv.level, status, items: [], past: [], enrollmentStatus: null, semesterId: lv.semesters[0].id, row, show: k === 0 });

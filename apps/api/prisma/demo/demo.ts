@@ -27,6 +27,7 @@ const LABEL: Record<string, string> = { User: 'حسابات', HrEmployee: 'مل�
 const label = (t: string) => (LABEL[t] ? `${LABEL[t]} (${t})` : t);
 const show = (plan: Plan) => { for (const [t, ids] of [...plan.rows].sort((a, b) => b[1].size - a[1].size)) if (ids.size) say(`  - ${label(t)}: ${ids.size}`); };
 
+const STATE: Record<string, string> = { CONFIRMED: 'مسجّل بالفصل الحالي', APPROVED: 'وافق المرشد وبقي تأكيده', PENDING: 'بانتظار المرشد', REJECTED: 'أعاده المرشد للتعديل', NONE: 'لم يسجّل بعد', GRADUATED: 'متخرج', PENDING_REGISTRATION: 'قيد استكمال التسجيل', DEFERRED: 'مؤجل', WITHDRAWN: 'منسحب', DISMISSED: 'مفصول', DEREGISTERED: 'ترقين قيد' };
 async function accountSeeds(tx: Tx) {
   const users = await tx.user.findMany({ select: { id: true } }); // الملف الوظيفي بلا حساب دخول (كملفات المدرّسين) لا يُحذف.
   const employees = await tx.hrEmployee.findMany({ where: { userId: { not: null } }, select: { id: true, partyId: true } });
@@ -40,7 +41,7 @@ async function seed(tx: Tx, passwordHash: string) {
   const refs: Refs = { roles: new Map(roles.map((r) => [r.code, r.id])), jobs: new Map(jobs.map((j) => [j.code, j.id])), permissions: new Map(permissions.map((p) => [p.key, p.id])), lookup: (kind, name) => { const own = lookups.filter((l) => l.kind === kind); return (own.find((l) => l.nameAr === name) ?? own[0])?.id ?? null; }, lookups: (kind) => lookups.filter((l) => l.kind === kind).map((l) => ({ id: l.id, name: l.nameAr })) };
   const programs = await loadPrograms(s, tx); if (!programs.length) throw new Error('لا توجد خطة دراسية معتمدة فيها مقررات كافية، فلا يمكن بناء البيانات التجريبية.');
   const employeeNo = await s.numbers('HrEmployee', 'E', 4); const people = buildPeople(s, refs, programs, passwordHash, employeeNo, names);
-  const academic = await buildAcademic(s, tx, programs, people, names, passwordHash, refs.roles.get('STUDENT')!);
+  const academic = await buildAcademic(s, tx, programs, people, passwordHash, refs.roles.get('STUDENT')!);
   await buildExams(s, tx, academic, people); await buildAffairs(s, tx, academic, people); const { madeYears } = await buildFinance(s, tx, academic, people); await buildHr(s, tx, academic, people, refs, names, employeeNo); await buildOffice(s, tx, academic, people, refs);
   await s.flush();
   await tx.auditLog.create({ data: { action: APPLIED, entity: 'System', details: JSON.stringify({ summary: 'إضافة البيانات التجريبية واستبدال الحسابات', budgetYears: madeYears }) } });
@@ -62,7 +63,8 @@ async function run(mode: string) {
       say(); say('سيُضاف:'); for (const [t, n] of [...s.totals].filter(([t]) => LABEL[t]).sort((a, b) => b[1] - a[1])) say(`  - ${label(t)}: ${n}`); say(`  المجموع: ${[...s.totals.values()].reduce((a, b) => a + b, 0)} سجل في ${s.totals.size} جدولاً.`);
       if (mode === 'preview') throw new DryRun();
       say(); say('الحسابات (كلمة السر واحدة للجميع):'); for (const p of people.list) say(`${p.username.padEnd(18)} ${p.short} — ${p.title}`);
-      say(); say('طلاب للتجربة (الدخول بالرقم الجامعي):'); for (const p of programs) for (const st of academic.students.filter((x) => x.program === p && x.enrollmentStatus === 'CONFIRMED').filter((x, i, l) => l.findIndex((o) => o.level === x.level) === i)) say(`${st.no}  ${st.name} — ${p.name}، السنة ${st.level}`);
+      say(); say('حسابات الطلاب (الدخول بالرقم الجامعي من بوابة الطالب):');
+      for (const p of programs) for (const x of academic.students.filter((y) => y.program === p)) say(`${x.no}  ${x.name} — ${p.name}، السنة ${x.level} — ${STATE[x.status === 'CONTINUING' ? x.enrollmentStatus ?? 'NONE' : x.status] ?? x.status}`);
     }, { timeout: 900_000, maxWait: 20_000 });
     say(); say('تم التطبيق.');
   } else if (mode === 'remove') {

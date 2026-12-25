@@ -8,7 +8,7 @@ export type Gender = 'MALE' | 'FEMALE';
 
 export class Names {
   private readonly used = new Set<string>(); private i = 0;
-  constructor(private readonly s: Store) {}
+  constructor(private readonly s: Pick<Store, 'pick' | 'int'>) {}
   next(gender: Gender): { first: string; father: string; family: string; full: string } {
     for (;;) {
       this.i += 1; const first = this.s.pick(gender === 'MALE' ? MALE : FEMALE); const father = this.s.pick(MALE); const family = FAMILY[(this.i * 7 + this.s.int(0, 5)) % FAMILY.length];
