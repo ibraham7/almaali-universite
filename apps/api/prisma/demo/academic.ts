@@ -8,9 +8,31 @@ const SLOTS = [{ start: '08:00', end: '09:40' }, { start: '10:00', end: '11:40' 
 const LEVEL_NAMES = ['السنة الأولى', 'السنة الثانية', 'السنة الثالثة', 'السنة الرابعة'];
 
 /* ---------- البنية الموجودة على الموقع (يُستكمل الناقص منها فقط) ---------- */
+// خطة حقيقية مقرراتها كلها في فصل واحد لا تُلمس: تُنسخ إلى خطة تجريبية موزّعة على أربع سنوات، وتُزال مع الديمو.
+type SourcePlan = { id: string; programId: string; graduationCredits: number | null; academicYears: Array<{ semesters: Array<{ planCourses: Array<{ course: SourceCourse; requirement: string; category: string | null }> }> }>; curriculumEntries: Array<{ course: SourceCourse; requirement: string; category: string }> };
+type SourceCourse = { id: string; code: string; nameAr: string; credits: number };
+function splitPlan(s: Store, plan: SourcePlan, collegeId: string, yearOf: Map<string, number>): { id: string; levels: ProgramCtx['levels'] } {
+  const seen = new Set<string>(); const list = [...plan.curriculumEntries, ...plan.academicYears.flatMap((x) => x.semesters.flatMap((m) => m.planCourses))].filter((x) => x.course.credits > 0 && !seen.has(x.course.id) && !!seen.add(x.course.id));
+  const size = Math.ceil(list.length / 8); const years: (typeof list)[] = [[], [], [], []]; const rest: typeof list = [];
+  for (const x of list) { const at = yearOf.get(`${collegeId}|${norm(x.course.nameAr)}`); if (at && years[at - 1].length < size * 2) years[at - 1].push(x); else rest.push(x); }
+  for (const x of rest) years.reduce((a, b) => (b.length < a.length ? b : a)).push(x);
+  // أقدم من الخطة الحقيقية حتى لا تُقترح للطلاب الجدد بدلاً منها.
+  const old = new Date(Date.UTC(2020, 0, 1)); const id = s.add('StudyPlan', { programId: plan.programId, nameAr: 'خطة تجريبية موزّعة على السنوات', graduationCredits: plan.graduationCredits, status: 'APPROVED', planKey: s.id('PlanKey'), versionNumber: 1, approvedAt: old, createdAt: old }).id;
+  const levels = years.map((courses, i) => {
+    const yearId = s.add('AcademicYear', { studyPlanId: id, nameAr: LEVEL_NAMES[i], levelNumber: i + 1 }).id;
+    const semesters = [1, 2].map((no) => {
+      const name = no === 1 ? 'الفصل الأول' : 'الفصل الثاني'; const semesterId = s.add('Semester', { academicYearId: yearId, nameAr: name, semesterNumber: no }).id; const mine = courses.filter((_, k) => k % 2 === no - 1);
+      mine.forEach((x, k) => s.add('StudyPlanCourse', { studyPlanId: id, academicYearId: yearId, semesterId, courseId: x.course.id, priority: k + 1, requirement: x.requirement, category: x.category, creditsInPlan: x.course.credits }));
+      return { id: semesterId, no, name, courses: mine.slice(0, 6).map(({ course: c }) => ({ id: c.id, code: c.code, name: c.nameAr, credits: c.credits })) };
+    });
+    return { level: i + 1, yearId, semesters };
+  });
+  return { id, levels };
+}
+
 export async function loadPrograms(s: Store, tx: Tx, max = 6): Promise<ProgramCtx[]> {
   const plans = await tx.studyPlan.findMany({
-    where: { status: 'APPROVED', program: { isActive: true } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    where: { status: { in: ['APPROVED', 'SUPERSEDED'] }, program: { isActive: true } }, orderBy: [{ status: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     include: {
       program: { include: { college: true, department: { include: { college: true } } } },
       academicYears: { include: { semesters: { include: { planCourses: { where: { status: 'ACTIVE' }, include: { course: true }, orderBy: { priority: 'asc' } } } } } },
@@ -20,17 +42,25 @@ export async function loadPrograms(s: Store, tx: Tx, max = 6): Promise<ProgramCt
   // خطة واحدة لكل برنامج، ونبدأ ببرنامج من كل كلية ثم الباقي.
   const usable = plans.filter((p, i) => plans.findIndex((x) => x.programId === p.programId) === i && (p.program.college ?? p.program.department?.college) && p.curriculumEntries.length + p.academicYears.flatMap((y) => y.semesters).reduce((a, x) => a + x.planCourses.length, 0) >= 16);
   const collegeOf = (p: (typeof usable)[number]) => (p.program.college ?? p.program.department!.college);
-  const first = usable.filter((p, i) => usable.findIndex((x) => collegeOf(x).id === collegeOf(p).id) === i); const chosen = [...first, ...usable.filter((p) => !first.includes(p))].slice(0, max);
+  const first = usable.filter((p, i) => usable.findIndex((x) => collegeOf(x).id === collegeOf(p).id) === i); const ordered = [...first, ...usable.filter((p) => !first.includes(p))];
+  // برنامج بلا خطة معتمدة حالياً يأتي أخيراً حتى لا تتغير أسماء حسابات غيره.
+  const chosen = [...ordered.filter((p) => p.status === 'APPROVED'), ...ordered.filter((p) => p.status !== 'APPROVED')].slice(0, max);
+  // سنة كل مقرر كما في البرنامج الأسبوعي المعتمد، لتوزيع الخطط التي لم تُوزّع مقرراتها على السنوات.
+  const yearOf = new Map<string, number>(); for (const e of await tx.timetableEntry.findMany({ where: { batch: { isActive: true } }, distinct: ['collegeId', 'courseName', 'yearLevel'], select: { collegeId: true, courseName: true, yearLevel: true }, orderBy: [{ collegeId: 'asc' }, { courseName: 'asc' }, { yearLevel: 'asc' }] })) { const k = `${e.collegeId}|${norm(e.courseName)}`; if (e.yearLevel >= 1 && e.yearLevel <= 4 && !yearOf.has(k)) yearOf.set(k, e.yearLevel); }
   const departments = await tx.department.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' } }); const made = new Map<string, Row>(); const out: ProgramCtx[] = [];
   for (const plan of chosen) {
     const college = collegeOf(plan); const own = plan.program.department;
+    // اسم البرنامج قد يكون نوعه فقط (بكالوريوس)، فيُعرض باسم قسمه.
+    const name = /^(بكالوريوس|دبلوم|ماجستير|دكتوراه)$/.test(plan.program.nameAr.trim()) ? (own?.nameAr ?? college.nameAr).replace(/^(قسم|كلية)\s+/, '') : plan.program.nameAr;
     const taken = new Set(out.map((o) => o.departmentId)); const spare = own ?? departments.find((d) => d.collegeId === college.id && (norm(plan.program.nameAr).includes(norm(d.nameAr).replace(/^قسم /, '')) || !taken.has(d.id))) ?? null;
     let dep = spare ? { id: spare.id, name: spare.nameAr } : null;
-    if (!dep) { const nameAr = `قسم ${plan.program.nameAr.replace(/^(برنامج|قسم)\s+/, '')}`; const row = made.get(`${college.id}|${nameAr}`) ?? s.add('Department', { collegeId: college.id, nameAr }); made.set(`${college.id}|${nameAr}`, row); dep = { id: row.id, name: nameAr }; }
+    if (!dep) { const nameAr = `قسم ${name.replace(/^(برنامج|قسم)\s+/, '')}`; const row = made.get(`${college.id}|${nameAr}`) ?? s.add('Department', { collegeId: college.id, nameAr }); made.set(`${college.id}|${nameAr}`, row); dep = { id: row.id, name: nameAr }; }
     const placed = new Set(plan.planCourses.map((c) => c.courseId)); const course = (c: { id: string; code: string; nameAr: string; credits: number }): CourseCtx => ({ id: c.id, code: c.code, name: c.nameAr, credits: c.credits });
     const spareCourses = plan.curriculumEntries.filter((c, i, l) => c.course.credits > 0 && !placed.has(c.courseId) && l.findIndex((x) => x.courseId === c.courseId) === i);
-    const levels: ProgramCtx['levels'] = [];
-    for (let level = 1; level <= 4; level += 1) {
+    const levels: ProgramCtx['levels'] = []; const extra = plan.status !== 'APPROVED'; let planId = plan.id;
+    const empty = [1, 2, 3, 4].flatMap((l) => [1, 2].filter((no) => !plan.academicYears.find((y) => y.levelNumber === l)?.semesters.find((x) => x.semesterNumber === no)?.planCourses.length)).length;
+    if (extra || empty * 5 > spareCourses.length + 5) { const own = splitPlan(s, plan, college.id, yearOf); planId = own.id; levels.push(...own.levels); }
+    else for (let level = 1; level <= 4; level += 1) {
       const year = plan.academicYears.find((y) => y.levelNumber === level); const yearId = year?.id ?? s.add('AcademicYear', { studyPlanId: plan.id, nameAr: LEVEL_NAMES[level - 1], levelNumber: level }).id;
       const semesters = [1, 2].map((no) => {
         const sem = year?.semesters.find((x) => x.semesterNumber === no); const name = sem?.nameAr ?? (no === 1 ? 'الفصل الأول' : 'الفصل الثاني'); const id = sem?.id ?? s.add('Semester', { academicYearId: yearId, nameAr: name, semesterNumber: no }).id;
@@ -40,9 +70,7 @@ export async function loadPrograms(s: Store, tx: Tx, max = 6): Promise<ProgramCt
       });
       levels.push({ level, yearId, semesters });
     }
-    // اسم البرنامج قد يكون نوعه فقط (بكالوريوس)، فيُعرض باسم قسمه.
-    const name = /^(بكالوريوس|دبلوم|ماجستير|دكتوراه)$/.test(plan.program.nameAr.trim()) ? (own?.nameAr ?? college.nameAr).replace(/^(قسم|كلية)\s+/, '') : plan.program.nameAr;
-    out.push({ id: plan.programId, name, planId: plan.id, collegeId: college.id, collegeName: college.nameAr, departmentId: dep.id, departmentName: dep.name, ownDepartment: own ? { id: own.id, name: own.nameAr } : null, levels });
+    out.push({ id: plan.programId, name, planId, extra, collegeId: college.id, collegeName: college.nameAr, departmentId: dep.id, departmentName: dep.name, ownDepartment: own ? { id: own.id, name: own.nameAr } : null, levels });
   }
   return out;
 }
@@ -59,7 +87,8 @@ export async function buildAcademic(s: Store, tx: Tx, programs: ProgramCtx[], pe
   let scale = (await tx.gradeScale.findMany({ where: { universityId: university.id, isActive: true } })).map((g) => ({ id: g.id, label: g.label, min: Number(g.minScore), max: Number(g.maxScore), point: Number(g.gradePoint), passed: g.passed }));
   if (!scale.length) scale = ([['ممتاز', 90, 100, 4], ['جيد جداً', 80, 89.99, 3.5], ['جيد', 70, 79.99, 3], ['مقبول', 60, 69.99, 2], ['راسب', 0, 59.99, 0]] as const).map(([lab, min, max, point]) => ({ id: s.add('GradeScale', { universityId: university.id, label: lab, minScore: min, maxScore: max, gradePoint: point, passed: point > 0 }).id, label: lab, min, max, point, passed: point > 0 }));
   const grade = (score: number) => scale.find((g) => score >= g.min && score <= g.max) ?? scale.find((g) => !g.passed) ?? scale[0];
-  const used = new Set((await tx.classroom.findMany({ select: { name: true } })).map((c) => c.name.trim())); const rooms: Row[] = [];
+  // رقم قاعة مستعمل في البرنامج الحقيقي لا يُعاد حتى لا يظهر تعارض.
+  const real = (await tx.timetableEntry.findMany({ distinct: ['roomName'], select: { roomName: true } })).map((e) => (e.roomName ?? '').trim()).filter(Boolean); const used = new Set([...(await tx.classroom.findMany({ select: { name: true } })).map((c) => c.name.trim()), ...real, ...real.map((n) => `قاعة ${n.replace(/\D/g, '')}`)]); const rooms: Row[] = [];
   for (let i = 1; rooms.length < 14; i += 1) { const name = i <= 11 ? `قاعة ${pad(100 + i, 3)}` : i <= 13 ? `مخبر ${i - 11}` : `مدرج ${i - 13}`; if (used.has(name)) { rooms.push(s.add('Classroom', { name: `${name} (ديمو)`, capacity: 40, examCapacity: 24, roomType: 'قاعة' })); continue; } rooms.push(s.add('Classroom', { name, capacity: i > 13 ? 120 : 40, examCapacity: i > 13 ? 60 : 24, roomType: i > 13 ? 'مدرج' : i > 11 ? 'مخبر' : 'قاعة', features: i > 11 ? ['حواسيب', 'جهاز عرض'] : ['جهاز عرض'] })); }
 
   /* الفصول الجامعية والتقويم */

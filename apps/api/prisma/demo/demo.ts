@@ -28,7 +28,8 @@ const label = (t: string) => (LABEL[t] ? `${LABEL[t]} (${t})` : t);
 const show = (plan: Plan) => { for (const [t, ids] of [...plan.rows].sort((a, b) => b[1].size - a[1].size)) if (ids.size) say(`  - ${label(t)}: ${ids.size}`); };
 
 async function accountSeeds(tx: Tx) {
-  const users = await tx.user.findMany({ select: { id: true } }); const employees = await tx.hrEmployee.findMany({ select: { id: true, partyId: true } });
+  const users = await tx.user.findMany({ select: { id: true } }); // الملف الوظيفي بلا حساب دخول (كملفات المدرّسين) لا يُحذف.
+  const employees = await tx.hrEmployee.findMany({ where: { userId: { not: null } }, select: { id: true, partyId: true } });
   const ids = users.map((u) => u.id); const parties = await tx.financeParty.findMany({ where: { OR: [{ refId: { in: ids } }, { id: { in: employees.map((e) => e.partyId).filter((x): x is string => !!x) } }] }, select: { id: true } });
   return { User: ids, HrEmployee: employees.map((e) => e.id), FinanceParty: parties.map((p) => p.id) };
 }
