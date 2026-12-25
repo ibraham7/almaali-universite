@@ -151,7 +151,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'requests', label: 'الطلبات', paths: ['/my-hr-requests', '/hr-requests'] },
   { key: 'myfile', label: 'ملفي الوظيفي', paths: ['/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
-  { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/teachers', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
+  { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/teachers', '/exams/letters', '/exams/tracking', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
   { key: 'help', label: 'مركز التوثيق', paths: ['/help-center'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
@@ -539,6 +539,8 @@ const navigationItems: NavigationItem[] = [
     roles: STAFF_ROLES,
   },
   { label: 'المدرّسون والمقررات', path: '/exams/teachers', icon: <GroupsRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'خطابات التكليف', path: '/exams/letters', icon: <DescriptionRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'سجل متابعة العمليات', path: '/exams/tracking', icon: <FactCheckRoundedIcon />, roles: STAFF_ROLES },
   {
     label: 'تقارير النتائج',
     path: '/exams/reports',

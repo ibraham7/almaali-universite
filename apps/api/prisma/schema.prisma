@@ -3783,3 +3783,109 @@ model HelpUpdateRequest {
   @@index([status, createdAt])
   @@index([createdById])
 }
+
+// ===== خطابات التكليف وسجل متابعة العمليات الامتحانية =====
+// كل رفع نسخة جديدة لا تُحذف: الخطاب القديم يُولَّد دائماً من النسخة التي صدر بها.
+model ExamLetterTemplate {
+  id             String   @id @default(uuid())
+  fileName       String
+  data           Bytes
+  uploadedById   String?
+  uploadedByName String?
+  createdAt      DateTime @default(now())
+
+  letters ExamLetter[]
+}
+
+model ExamLetter {
+  id              String    @id @default(uuid())
+  termId          String
+  termName        String
+  yearLabel       String
+  number          Int
+  teacherName     String
+  teacherKey      String
+  collegeId       String?
+  collegeName     String?
+  // المواد المكلَّف بها وقت الإصدار (لقطة ثابتة)
+  courses         Json
+  dueDate         DateTime  @db.Date
+  // فارغ = القالب المبدئي المدمج بالنظام
+  templateId      String?
+  status          String    @default("ISSUED")
+  onPaper         Boolean   @default(false)
+  issuedAt        DateTime  @default(now())
+  issuedById      String?
+  issuedByName    String?
+  sentAt          DateTime?
+  sentByName      String?
+  receivedAt      DateTime?
+  receivedByName  String?
+  cancelledAt     DateTime?
+  cancelledByName String?
+  cancelReason    String?
+
+  template ExamLetterTemplate? @relation(fields: [templateId], references: [id])
+  tracks   ExamTrack[]
+
+  @@unique([yearLabel, number])
+  @@index([termId, status])
+}
+
+// سجل مستقل لكل مادة ومدرّسها واختصاصها في الفصل.
+model ExamTrack {
+  id            String   @id @default(uuid())
+  termId        String
+  rowKey        String
+  collegeId     String?
+  collegeName   String?
+  departmentId  String?
+  specialty     String?
+  yearLevel     Int?
+  studyTrack    String?
+  teacherName   String
+  courseName    String
+  courseCode    String?
+  courseId      String?
+  letterId      String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  letter ExamLetter?     @relation(fields: [letterId], references: [id])
+  steps  ExamTrackStep[]
+  logs   ExamTrackLog[]
+
+  @@unique([termId, rowKey])
+}
+
+model ExamTrackStep {
+  id       String    @id @default(uuid())
+  trackId  String
+  kind     String
+  dueDate  DateTime? @db.Date
+  doneDate DateTime? @db.Date
+  skipped  Boolean   @default(false)
+  note     String?
+
+  track ExamTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([trackId, kind])
+}
+
+// سجل التعديلات: إضافة فقط.
+model ExamTrackLog {
+  id        String   @id @default(uuid())
+  trackId   String
+  kind      String
+  field     String
+  oldValue  String?
+  newValue  String?
+  reason    String?
+  byId      String?
+  byName    String?
+  createdAt DateTime @default(now())
+
+  track ExamTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([trackId, createdAt])
+}
