@@ -24,6 +24,7 @@ import {
   type AdvisorApproval,
   type AdvisorAvailableCourse,
 } from '../../api/advisorApprovals';
+import { courseLabel } from '../../api/courseCode';
 
 type Decision = 'APPROVED' | 'REJECTED';
 
@@ -350,7 +351,7 @@ export default function AdvisorRegistrationsPage() {
                       >
                         <Box>
                           <Typography sx={{ fontWeight: 700 }}>
-                            {item.course.code} — {item.course.nameAr}
+                            {courseLabel(item.course.code, item.course.nameAr)}
                           </Typography>
                           <Typography color="text.secondary" sx={{ fontSize: 13 }}>
                             الشعبة {item.section.sectionNumber}
@@ -463,7 +464,7 @@ export default function AdvisorRegistrationsPage() {
                 >
                   {availableCourses.map((course) => (
                     <MenuItem key={course.id} value={course.id}>
-                      {course.code} — {course.nameAr} — {course.academicYear.nameAr} — {course.semester.nameAr}
+                      {courseLabel(course.code, course.nameAr)} — {course.academicYear.nameAr} — {course.semester.nameAr}
                     </MenuItem>
                   ))}
                 </Select>

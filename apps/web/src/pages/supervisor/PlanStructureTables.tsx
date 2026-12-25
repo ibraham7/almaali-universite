@@ -1,5 +1,6 @@
 import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { PLAN_CATEGORY_LABEL, type PlanStructure } from '../../api/studyPlan';
+import { shownCode } from '../../api/courseCode';
 
 // جداول هيكل الخطة (مستوى ← فصل ← مقررات بنوع المتطلب والساعات والمتطلبات السابقة). للمراجعة والعرض فقط.
 export default function PlanStructureTables({ structure }: { structure: PlanStructure }) {
@@ -14,7 +15,7 @@ export default function PlanStructureTables({ structure }: { structure: PlanStru
               <TableBody>
                 {semester.courses.map((course) => (
                   <TableRow key={course.id}>
-                    <TableCell>{course.code}</TableCell><TableCell>{course.nameAr}</TableCell>
+                    <TableCell>{shownCode(course.code) || '—'}</TableCell><TableCell>{course.nameAr}</TableCell>
                     <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : '—'}</TableCell>
                     <TableCell>{course.requirement === 'MANDATORY' ? 'إجباري' : 'اختياري'}</TableCell>
                     <TableCell>{course.credits}</TableCell>

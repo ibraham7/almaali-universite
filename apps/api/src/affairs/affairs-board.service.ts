@@ -78,7 +78,7 @@ export class AffairsBoardService {
     const { by, points } = trendPoints(terms, now);
     const values = await Promise.all(points.map((p) => (p.current ? total : this.prisma.student.count({ where: joinedBy(p.until) }))));
 
-    const all = sum(requests); const cancelled = of(requests, 'CANCELLED'); const done = of(requests, 'COMPLETED');
+    const all = sum(requests); const cancelled = of(requests, 'CANCELLED'); const closed = of(requests, 'COMPLETED') + of(requests, 'REJECTED'); // المرفوض أُنجز بقرار، والملغى لا يُحسب.
     const timed = completed.filter((r) => r.dueAt); const onTime = timed.filter((r) => r.closedAt! <= r.dueAt!).length;
     const days = completed.map((r) => daysBetween(r.createdAt, r.closedAt!));
     return {
@@ -88,7 +88,7 @@ export class AffairsBoardService {
       trend: { by, points: points.map((p, i) => ({ label: p.label, sub: p.sub, current: p.current, count: values[i] })) },
       requests: {
         month: monthNew, prevMonth, total: all, open: requests.filter((r) => OPEN_STATUSES.includes(r.status as never)).reduce((a, r) => a + r._count._all, 0),
-        completed: done, counted: all - cancelled, rate: all - cancelled ? Math.round((done / (all - cancelled)) * 100) : null,
+        closed, counted: all - cancelled, rate: all - cancelled ? Math.round((closed / (all - cancelled)) * 100) : null,
         avgDays: days.length ? Math.round((days.reduce((a, b) => a + b, 0) / days.length) * 10) / 10 : null, onTime: timed.length ? Math.round((onTime / timed.length) * 100) : null,
       },
     };

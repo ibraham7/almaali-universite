@@ -67,6 +67,7 @@ import {
     createStaffUser,
     getRoles,
     getUsers,
+    updateUserName,
     updateUserRole,
     updateUserStatus,
     getSignupAttempts,
@@ -179,6 +180,7 @@ export default function UsersPage() {
     const [selectedCollegeIds, setSelectedCollegeIds] = useState<string[]>([]);
     const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
     const [historyEntries, setHistoryEntries] = useState<AuditLogEntry[]>([]);
+    const [accountName, setAccountName] = useState('');
     const [historyUser, setHistoryUser] = useState<SystemUser | null>(null);
 
     const [search, setSearch] =
@@ -404,6 +406,7 @@ export default function UsersPage() {
         setJobRoles({ userId: user.id, items: null });
         accessApi.profile(user.id).then((profile) => setJobRoles({ userId: user.id, items: profile.assignments.filter((a) => a.active) })).catch(() => setJobRoles({ userId: user.id, items: [] }));
 
+        setAccountName(user.displayName ?? '');
         setSelectedStatus(
             user.status,
         );
@@ -428,6 +431,8 @@ export default function UsersPage() {
             setError('');
 
             setSuccess('');
+
+            if (!selectedUser.student && accountName.trim() !== (selectedUser.displayName ?? '')) await updateUserName(selectedUser.id, accountName);
 
             if (
                 selectedStatus !==
@@ -792,6 +797,8 @@ export default function UsersPage() {
                                     آخر دخول: {selectedUser.lastLoginAt ? new Date(selectedUser.lastLoginAt).toLocaleString('ar') : 'لم يسجل دخولًا بعد'}
                                 </Typography>
                             </Box>
+
+                            {!selectedUser.student && <TextField label="الاسم الكامل" value={accountName} onChange={(event) => setAccountName(event.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 100 } }} helperText="هكذا يظهر صاحب الحساب في الطلبات والتقارير." />}
 
                             <FormControl fullWidth>
                                 <InputLabel>

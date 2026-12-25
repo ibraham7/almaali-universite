@@ -181,7 +181,7 @@ export function RequestStats({ b }: { b: AffairsBoard }) {
         <Stat value={nf.format(r.month)} label="طلب جديد هذا الشهر" hint={`الشهر الماضي: ${nf.format(r.prevMonth)}`} bar={(r.month / Math.max(1, r.month, r.prevMonth)) * 100} tone="blue" icon={<CalendarMonthRoundedIcon />} to={`/affairs?tab=requests&from=${monthStart}`} />
         <Stat value={nf.format(r.open)} label="طلبات قيد المعالجة" hint={`من ${nf.format(r.total)} طلب`} bar={(r.open / Math.max(1, r.total)) * 100} tone="gold" icon={<HourglassBottomRoundedIcon />} to="/affairs?tab=requests&view=open" />
         <Stat value={r.avgDays === null ? '—' : `${r.avgDays} يوم`} label="متوسط وقت الإنجاز" hint={r.onTime === null ? 'لا توجد طلبات مكتملة' : <>ضمن المهلة: <bdi dir="ltr">{r.onTime}%</bdi></>} bar={r.onTime} tone="green" icon={<TaskAltRoundedIcon />} to="/affairs?tab=reports" />
-        <Stat value={r.rate === null ? '—' : `${r.rate}%`} label="معدل إنجاز الطلبات" hint={`اكتمل ${nf.format(r.completed)} من ${nf.format(r.counted)}`} bar={r.rate} tone="navy" icon={<DescriptionRoundedIcon />} to="/affairs?tab=reports" />
+        <Stat value={r.rate === null ? '—' : `${r.rate}%`} label="معدل إنجاز الطلبات" hint={`أُنجز ${nf.format(r.closed)} من ${nf.format(r.counted)}`} bar={r.rate} tone="navy" icon={<DescriptionRoundedIcon />} to="/affairs?tab=reports" />
       </Box>
     </BoardPanel>
   );

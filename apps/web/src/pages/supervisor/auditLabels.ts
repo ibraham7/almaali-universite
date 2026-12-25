@@ -12,7 +12,7 @@ const EXACT: Record<string, string> = {
   STUDENT_SIGNUP: 'إنشاء حساب طالب', STUDENT_SIGNUP_RESET: 'إعادة تهيئة تسجيل طالب', STUDENT_DEFERRAL_ENDED: 'انتهاء تأجيل طالب وعودته', STUDENT_ADVISOR_AUTO_ASSIGNED: 'تعيين مرشد تلقائيًا لطالب',
   STUDENTS_IMPORTED: 'استيراد طلاب', STUDENTS_REGISTRATION_APPROVED: 'اعتماد تسجيل طلاب', STUDENTS_REGISTRATION_APPROVED_AUTO: 'اعتماد تسجيل طلاب تلقائيًا',
   COURSES_IMPORTED: 'استيراد مقررات', COURSE_RESULTS_IMPORTED: 'استيراد نتائج مقررات', SECTIONS_BULK_CREATED: 'إنشاء شعب دراسية دفعة واحدة',
-  STAFF_USER_CREATED: 'إنشاء حساب موظف', USER_ROLE_UPDATED: 'تغيير صلاحية مستخدم', USER_STATUS_UPDATED: 'تغيير حالة حساب مستخدم', USER_DELETED: 'حذف حساب مستخدم',
+  STAFF_USER_CREATED: 'إنشاء حساب موظف', USER_ROLE_UPDATED: 'تغيير صلاحية مستخدم', USER_STATUS_UPDATED: 'تغيير حالة حساب مستخدم', USER_NAME_UPDATED: 'تعديل اسم صاحب حساب', USER_DELETED: 'حذف حساب مستخدم',
   REGISTRATION_PERIOD_UPDATED: 'تعديل فترة التسجيل', UNIVERSITY_SETTINGS_UPDATED: 'تعديل إعدادات الجامعة', STUDY_PLAN_VERSION_CREATED: 'إنشاء نسخة جديدة من خطة دراسية',
   ADVISOR_COLLEGE_ASSIGNMENTS_UPDATED: 'تعديل كليات المرشد', ADVISOR_PROGRAM_ASSIGNMENTS_UPDATED: 'تعديل برامج المرشد',
   AFFAIRS_REQUEST_CREATED: 'تقديم طلب خدمة طلابية', AFFAIRS_REQUEST_ASSIGNED: 'إسناد طلب لموظف', AFFAIRS_REQUEST_REASSIGNED: 'تحويل طلب لموظف آخر', AFFAIRS_REQUEST_STATUS_CHANGED: 'تغيير حالة طلب',

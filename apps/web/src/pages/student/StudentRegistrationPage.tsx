@@ -33,6 +33,7 @@ import {
   type PlanCourse,
   type RegistrationContext,
 } from '../../api/studentRegistration';
+import { courseLabel, shownCode } from '../../api/courseCode';
 
 function getErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -296,7 +297,7 @@ export default function StudentRegistrationPage() {
               .includes(
                 normalizedSearch,
               ) ||
-            course.code
+            shownCode(course.code)
               .toLowerCase()
               .includes(
                 normalizedSearch,
@@ -1147,10 +1148,7 @@ export default function StudentRegistrationPage() {
                                         flexWrap: 'wrap',
                                       }}
                                     >
-                                      <Chip
-                                        size="small"
-                                        label={course.code}
-                                      />
+                                      {shownCode(course.code) && <Chip size="small" label={course.code} />}
 
                                       <Chip
                                         size="small"
@@ -1269,9 +1267,7 @@ export default function StudentRegistrationPage() {
                                             (
                                               prerequisite,
                                             ) =>
-                                              prerequisite
-                                                .prerequisite
-                                                .code + ' — ' + prerequisite.prerequisite.nameAr,
+                                              courseLabel(prerequisite.prerequisite.code, prerequisite.prerequisite.nameAr),
                                           )
                                           .join('، ')}
                                       </Typography>
@@ -1662,12 +1658,8 @@ export default function StudentRegistrationPage() {
                             color="text.secondary"
                             sx={{ fontSize: 12 }}
                           >
-                            {
-                              item
-                                .course
-                                .code
-                            }{' '}
-                            • الشعبة{' '}
+                            {shownCode(item.course.code) && `${item.course.code} • `}
+                            الشعبة{' '}
                             {
                               item
                                 .section

@@ -11,6 +11,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
 import { findSoleAdvisorForStudent, isProgramAllowedForAdvisor } from '../advisors/advisor-scope.js';
 import { advisorStudentWhere } from '../affairs/advisor-scope.js';
 import { effectiveCredits, effectivePrerequisites } from '../study-plans/plan-course-rules.js';
+import { nameWithCode } from '../courses/course-code.js';
 
 @Injectable()
 export class StudentEnrollmentsService {
@@ -1484,7 +1485,7 @@ export class StudentEnrollmentsService {
         return {
           kind: 'REGISTRATION_COURSE_DROPPED',
           title: 'حُذفت مادة من تسجيلك',
-          body: [course ? `${course.nameAr} (${course.code})` : null, reason].filter(Boolean).join(' — ') || null,
+          body: [course ? nameWithCode(course) : null, reason].filter(Boolean).join(' — ') || null,
           link: LINKS.studentRegistration,
         };
       });

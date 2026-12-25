@@ -13,6 +13,7 @@ import { PERMISSIONS } from '../access-control/permissions.defs.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { STUDENT_GROUPS, STUDENT_GROUP_LABEL, type StudentGroup } from '../registration-periods/student-group.js';
 import { resolveRoles } from '../access-control/account-types.js';
+import { shownCode } from '../courses/course-code.js';
 
 export const TERM_LABEL: Record<string, string> = { FIRST: 'الفصل الأول', SECOND: 'الفصل الثاني', SUMMER: 'الفصل الصيفي' };
 const TERM_NUMBER: Record<string, number> = { FIRST: 1, SECOND: 2, SUMMER: 3 };
@@ -545,7 +546,7 @@ export class CalendarService {
     const [enrollments, sections, results] = await Promise.all([
       this.prisma.studentEnrollment.findMany({
         where: where.length ? { OR: where } : none,
-        select: { status: true, studentId: true, semesterId: true, student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } }, items: { where: { status: 'ACTIVE' }, select: { course: { select: { code: true, credits: true } } } } },
+        select: { status: true, studentId: true, semesterId: true, student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } }, items: { where: { status: 'ACTIVE' }, select: { course: { select: { code: true, nameAr: true, credits: true } } } } },
         orderBy: { student: { universityId: 'asc' } },
       }),
       this.prisma.courseSection.findMany({
@@ -582,7 +583,7 @@ export class CalendarService {
       enrollments: enrollments.map((e) => ({
         semester: semName.get(e.semesterId) ?? '', universityId: e.student.universityId,
         studentName: e.student.fullName || [e.student.firstName, e.student.middleName, e.student.familyName].filter(Boolean).join(' '),
-        status: e.status, courses: e.items.map((i) => i.course.code).join('، '), credits: e.items.reduce((n, i) => n + i.course.credits, 0),
+        status: e.status, courses: e.items.map((i) => shownCode(i.course.code) ?? i.course.nameAr).join('، '), credits: e.items.reduce((n, i) => n + i.course.credits, 0),
       })),
       sections: sections.map((s) => ({ semester: semName.get(s.semesterId) ?? '', courseCode: s.course.code, courseName: s.course.nameAr, credits: s.course.credits, section: s.sectionNumber, teacher: s.teacher?.name ?? '', students: s._count.enrollmentItems, capacity: s.maxCapacity, sheetStatus: s.gradeSheet?.status ?? null })),
       results: results.map((r) => ({ semester: semName.get(r.semesterId) ?? '', universityId: r.student.universityId, studentName: r.student.fullName ?? '', courseCode: r.course.code, courseName: r.course.nameAr, credits: r.course.credits, score: Number(r.score), gradeLabel: r.gradeLabel, gradePoint: Number(r.gradePoint), passed: r.passed })),

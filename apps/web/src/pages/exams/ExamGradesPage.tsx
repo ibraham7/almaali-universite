@@ -10,6 +10,7 @@ import { examsApi, type ExamType, type SemesterOption, type SheetList, type Teac
 import { UserPicker } from '../access/accessParts';
 import { fmtDate } from '../access/accessFormat';
 import { StatusChip } from './examParts';
+import { shownCode } from '../../api/courseCode';
 
 function ExamTypesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [rows, setRows] = useState<ExamType[]>([]);
@@ -165,7 +166,7 @@ export default function ExamGradesPage() {
                 <TableBody>
                   {data?.rows.map((r) => (
                     <TableRow key={r.sectionId} hover>
-                      <TableCell>{r.courseName} <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 12 }}>({r.courseCode})</Typography></TableCell>
+                      <TableCell>{r.courseName} {shownCode(r.courseCode) && <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 12 }}>({r.courseCode})</Typography>}</TableCell>
                       <TableCell>{r.sectionNumber}</TableCell>
                       <TableCell>{r.teacherName ?? '—'}{r.isMine && <Chip size="small" label="شعبتي" sx={{ ms: 1, mr: 1 }} />}</TableCell>
                       <TableCell sx={{ minWidth: 120 }}>

@@ -17,6 +17,7 @@ import {
 } from '../../api/studyPlan';
 import { useAuth } from '../../auth/AuthContext';
 import PlanStructureTables from './PlanStructureTables';
+import { courseLabel, shownCode } from '../../api/courseCode';
 
 // كل حقول النموذج بنفس العرض والارتفاع: ثلاثة أعمدة متساوية على الشاشات الواسعة، وعمود واحد على الصغيرة.
 const FIELD_GRID = { display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' } as const;
@@ -416,7 +417,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
           <TableBody>
             {current?.semester.courses.map((course) => (
               <TableRow key={course.id}>
-                <TableCell>{course.code}</TableCell>
+                <TableCell>{shownCode(course.code) || '—'}</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>{course.nameAr}</TableCell>
                 <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : <Chip size="small" color="warning" label="غير محدد" />}</TableCell>
                 <TableCell>{course.requirement === 'MANDATORY' ? 'إجباري' : 'اختياري'}</TableCell>
@@ -439,10 +440,10 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
           {dialog && (
             <Stack spacing={2} sx={{ pt: 1 }}>
               {dialogError && <Alert severity="error">{dialogError}</Alert>}
-              {dialog.editing ? <Typography sx={{ fontWeight: 700 }}>{dialog.editing.code} — {dialog.editing.nameAr}</Typography> : (
+              {dialog.editing ? <Typography sx={{ fontWeight: 700 }}>{courseLabel(dialog.editing.code, dialog.editing.nameAr)}</Typography> : (
                 <Autocomplete
                   options={catalog.filter((course) => course.status === 'ACTIVE' && !used.has(course.id))}
-                  getOptionLabel={(course) => `${course.code} — ${course.nameAr}`}
+                  getOptionLabel={(course) => courseLabel(course.code, course.nameAr)}
                   value={selectedCourse ?? null}
                   onChange={(_, value) => setDialog({ ...dialog, form: { ...dialog.form, courseId: value?.id ?? '', credits: '' } })}
                   renderInput={(params) => <TextField {...params} required label="المقرر" helperText="المقررات المضافة لأي فصل من الخطة لا تظهر هنا" />}
@@ -460,7 +461,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
               <Autocomplete
                 multiple
                 options={earlier(dialog.editing?.courseId ?? dialog.form.courseId)}
-                getOptionLabel={(course) => `${course.code} — ${course.nameAr}`}
+                getOptionLabel={(course) => courseLabel(course.code, course.nameAr)}
                 value={earlier(dialog.editing?.courseId ?? dialog.form.courseId).filter((course) => dialog.form.prerequisiteIds.includes(course.courseId))}
                 onChange={(_, value) => setDialog({ ...dialog, form: { ...dialog.form, prerequisiteIds: value.map((course) => course.courseId) } })}
                 renderInput={(params) => <TextField {...params} label="المتطلبات السابقة (اختياري)" helperText="مقررات من هذه الخطة في فصول أبكر" />}
@@ -479,7 +480,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
         <DialogTitle>إزالة مقرر من الخطة</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <Typography>{removing?.code} — {removing?.nameAr}</Typography>
+            <Typography>{removing && courseLabel(removing.code, removing.nameAr)}</Typography>
             <TextField required label="سبب الإزالة" value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2} />
           </Stack>
         </DialogContent>

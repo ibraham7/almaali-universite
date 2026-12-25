@@ -157,6 +157,8 @@ export async function updateUserStatus(
     return response.data;
 }
 
+export const updateUserName = async (id: string, displayName: string) => (await apiClient.patch<{ id: string; displayName: string }>(`/users/${id}/name`, { displayName })).data;
+
 export async function updateUserRole(
     id: string,
     roleCode: RoleCode,

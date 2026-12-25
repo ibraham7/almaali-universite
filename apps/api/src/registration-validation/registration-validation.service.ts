@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { REGISTER_BLOCKED_MESSAGE, canRegisterCourses } from '../students/student-status.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UNPAID_MESSAGE, missingRequiredInstallments } from '../finance/finance-gate.js';
+import { nameWithCode } from '../courses/course-code.js';
 
 @Injectable()
 export class RegistrationValidationService {
@@ -545,7 +546,7 @@ export class RegistrationValidationService {
         )
         .map(
           (item) =>
-            `${item.prerequisite.code} — ${item.prerequisite.nameAr}`,
+            nameWithCode(item.prerequisite),
         );
 
     if (missingPrerequisites.length > 0) {
@@ -680,12 +681,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          `Mandatory courses are required for this semester: ${missingMandatoryCourses
-            .map(
-              (item) =>
-                item.course.code,
-            )
-            .join(', ')}`,
+          `مقررات إجبارية لازمة في هذا الفصل: ${missingMandatoryCourses.map((item) => nameWithCode(item.course)).join('، ')}`,
         ],
       };
     }

@@ -12,6 +12,7 @@ import { ENTRY_STATUS_LABELS, EVENT_LABELS, SHEET_STATUS_LABELS, examsApi, type 
 import { fmtDate, fmtDateTime } from '../access/accessFormat';
 import { StatusChip } from './examParts';
 import { safeLabel } from '../../api/safeLabel';
+import { shownCode } from '../../api/courseCode';
 
 interface Draft { status: EntryStatus; scores: Record<string, string> }
 
@@ -115,7 +116,7 @@ export default function ExamSheetPage() {
         <Box>
           <Typography variant="h5">{data.course.name} — شعبة {data.course.sectionNumber}</Typography>
           <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>
-            {data.course.code} · {data.programName ?? ''} · {data.semesterLabel} · الأستاذ: {data.teacherName ?? '—'}
+            {shownCode(data.course.code) && `${data.course.code} · `}{data.programName ?? ''} · {data.semesterLabel} · الأستاذ: {data.teacherName ?? '—'}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

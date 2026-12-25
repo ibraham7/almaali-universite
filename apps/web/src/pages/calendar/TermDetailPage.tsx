@@ -25,6 +25,7 @@ import { universityColors } from '../../theme/theme';
 import { CalPanel, StatusChip } from './calendarUi';
 import NotificationLogTab from './NotificationLogTab';
 import { EVENT_COLOR, downloadCsv, fmtDate, fmtDateTime, toLocalInput } from './calendarFormat';
+import { courseLabel, shownCode } from '../../api/courseCode';
 
 const SHEET_LABEL: Record<string, string> = { NONE: 'بلا كشف', DRAFT: 'قيد الإدخال', RETURNED: 'معاد للتعديل', SUBMITTED: 'مرفوع', DEPT_APPROVED: 'معتمد من القسم', DEAN_APPROVED: 'معتمد من العمادة', FINAL_APPROVED: 'معتمد نهائيًا', PUBLISHED: 'منشور' };
 const ENROLL_LABEL: Record<string, string> = { DRAFT: 'مسودة', PENDING: 'بانتظار الموافقة', APPROVED: 'موافق عليه', REJECTED: 'مرفوض', CONFIRMED: 'مثبّت', DROPPED: 'منسحب', CANCELLED: 'ملغى' };
@@ -373,12 +374,12 @@ function ArchiveTab({ term }: { term: TermDetail }) {
   if (!data) return <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
   const s = data.summary;
   const term_ = q.trim();
-  const results = data.results.filter((r) => !term_ || r.universityId.includes(term_) || r.studentName.includes(term_) || r.courseCode.includes(term_) || r.courseName.includes(term_));
-  const sections = data.sections.filter((r) => !term_ || r.courseCode.includes(term_) || r.courseName.includes(term_) || r.teacher.includes(term_));
+  const results = data.results.filter((r) => !term_ || r.universityId.includes(term_) || r.studentName.includes(term_) || shownCode(r.courseCode).includes(term_) || r.courseName.includes(term_));
+  const sections = data.sections.filter((r) => !term_ || shownCode(r.courseCode).includes(term_) || r.courseName.includes(term_) || r.teacher.includes(term_));
   const enrollments = (data.enrollments ?? []).filter((r) => !term_ || r.universityId.includes(term_) || r.studentName.includes(term_) || r.courses.includes(term_));
   const exportView = () => {
-    if (view === 'results') downloadCsv(`نتائج ${data.term.nameAr}`, ['الفصل', 'الرقم الجامعي', 'الطالب', 'رمز المقرر', 'المقرر', 'الساعات', 'العلامة', 'التقدير', 'النقاط', 'النتيجة'], results.map((r) => [r.semester, r.universityId, r.studentName, r.courseCode, r.courseName, r.credits, r.score, r.gradeLabel, r.gradePoint, r.passed ? 'ناجح' : 'راسب']));
-    else if (view === 'sections') downloadCsv(`شعب ${data.term.nameAr}`, ['الفصل', 'رمز المقرر', 'المقرر', 'الشعبة', 'المدرّس', 'الطلاب', 'السعة', 'كشف العلامات'], sections.map((r) => [r.semester, r.courseCode, r.courseName, r.section, r.teacher, r.students, r.capacity, SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? '']));
+    if (view === 'results') downloadCsv(`نتائج ${data.term.nameAr}`, ['الفصل', 'الرقم الجامعي', 'الطالب', 'رمز المقرر', 'المقرر', 'الساعات', 'العلامة', 'التقدير', 'النقاط', 'النتيجة'], results.map((r) => [r.semester, r.universityId, r.studentName, shownCode(r.courseCode), r.courseName, r.credits, r.score, r.gradeLabel, r.gradePoint, r.passed ? 'ناجح' : 'راسب']));
+    else if (view === 'sections') downloadCsv(`شعب ${data.term.nameAr}`, ['الفصل', 'رمز المقرر', 'المقرر', 'الشعبة', 'المدرّس', 'الطلاب', 'السعة', 'كشف العلامات'], sections.map((r) => [r.semester, shownCode(r.courseCode), r.courseName, r.section, r.teacher, r.students, r.capacity, SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? '']));
     else downloadCsv(`تسجيل ${data.term.nameAr}`, ['الفصل', 'الرقم الجامعي', 'الطالب', 'حالة التسجيل', 'المقررات', 'الساعات'], enrollments.map((r) => [r.semester, r.universityId, r.studentName, ENROLL_LABEL[r.status] ?? '', r.courses, r.credits]));
   };
   return (
@@ -404,7 +405,7 @@ function ArchiveTab({ term }: { term: TermDetail }) {
             <TableHead><TableRow><TableCell>الرقم الجامعي</TableCell><TableCell>الطالب</TableCell><TableCell>المقرر</TableCell><TableCell align="center">العلامة</TableCell><TableCell align="center">التقدير</TableCell><TableCell align="center">النتيجة</TableCell></TableRow></TableHead>
             <TableBody>
               {results.slice(0, 500).map((r, i) => (
-                <TableRow key={i}><TableCell><bdi dir="ltr">{r.universityId}</bdi></TableCell><TableCell>{r.studentName}</TableCell><TableCell>{r.courseCode} — {r.courseName}</TableCell><TableCell align="center">{r.score}</TableCell><TableCell align="center">{r.gradeLabel}</TableCell><TableCell align="center">{r.passed ? 'ناجح' : 'راسب'}</TableCell></TableRow>
+                <TableRow key={i}><TableCell><bdi dir="ltr">{r.universityId}</bdi></TableCell><TableCell>{r.studentName}</TableCell><TableCell>{courseLabel(r.courseCode, r.courseName)}</TableCell><TableCell align="center">{r.score}</TableCell><TableCell align="center">{r.gradeLabel}</TableCell><TableCell align="center">{r.passed ? 'ناجح' : 'راسب'}</TableCell></TableRow>
               ))}
               {results.length === 0 && <TableRow><TableCell colSpan={6}><PanelEmpty text="لا توجد نتائج." /></TableCell></TableRow>}
             </TableBody>
@@ -424,7 +425,7 @@ function ArchiveTab({ term }: { term: TermDetail }) {
             <TableHead><TableRow><TableCell>المقرر</TableCell><TableCell>الشعبة</TableCell><TableCell>المدرّس</TableCell><TableCell align="center">الطلاب</TableCell><TableCell>كشف العلامات</TableCell></TableRow></TableHead>
             <TableBody>
               {sections.map((r, i) => (
-                <TableRow key={i}><TableCell>{r.courseCode} — {r.courseName}</TableCell><TableCell>{r.section}</TableCell><TableCell>{r.teacher || '—'}</TableCell><TableCell align="center">{r.students}</TableCell><TableCell>{SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? ''}</TableCell></TableRow>
+                <TableRow key={i}><TableCell>{courseLabel(r.courseCode, r.courseName)}</TableCell><TableCell>{r.section}</TableCell><TableCell>{r.teacher || '—'}</TableCell><TableCell align="center">{r.students}</TableCell><TableCell>{SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? ''}</TableCell></TableRow>
               ))}
               {sections.length === 0 && <TableRow><TableCell colSpan={5}><PanelEmpty text="لا توجد شعب." /></TableCell></TableRow>}
             </TableBody>

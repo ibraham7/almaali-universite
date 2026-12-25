@@ -7,6 +7,7 @@ import { accessError } from '../../api/access';
 import { requestsApi, STATUS_TEXT, type ReqRow } from '../../api/requests';
 import { printRequestForm } from './printForm';
 import { StepChips } from './StudentRequestsPage';
+import { courseLabel } from '../../api/courseCode';
 
 const TYPE_OPTS = [['', 'كل الأنواع'], ['SUPPLEMENTARY_EXAM', 'دورة تكميلية'], ['PRACTICAL_RETAKE', 'إعادة عملي'], ['GRADUATION_CEREMONY', 'حفل التخرج'], ['COURSE_DROP', 'تنزيل مواد'], ['CLEARANCE', 'براءة ذمة']];
 
@@ -39,7 +40,7 @@ export default function RequestsQueuePage() {
               <Typography sx={{ fontWeight: 800 }}>{r.typeLabel} — {r.studentName} <Typography component="span" variant="caption" color="text.secondary">({r.universityId} — {r.number})</Typography></Typography>
               <Chip size="small" label={STATUS_TEXT[r.status]} color={r.status === 'APPROVED' ? 'success' : r.status === 'REJECTED' ? 'error' : 'warning'} />
             </Box>
-            {r.data.courses?.length ? <Typography variant="body2" sx={{ my: 0.5 }}>{r.data.kindLabel ? `${r.data.kindLabel} — ` : ''}{r.data.courses.map((c) => `${c.code} ${c.name}`).join('، ')}</Typography> : null}
+            {r.data.courses?.length ? <Typography variant="body2" sx={{ my: 0.5 }}>{r.data.kindLabel ? `${r.data.kindLabel} — ` : ''}{r.data.courses.map((c) => courseLabel(c.code, c.name, ' ')).join('، ')}</Typography> : null}
             {r.note && <Typography variant="body2" color="text.secondary">ملاحظة الطالب: {r.note}</Typography>}
             <Box sx={{ my: 0.7 }}><StepChips r={r} /></Box>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

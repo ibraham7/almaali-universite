@@ -39,4 +39,18 @@ describe('UsersService', () => {
       },
     });
   });
+
+  it('renames a staff account with an audit entry, and refuses students and empty names', async () => {
+    const update = vi.fn(); const create = vi.fn();
+    const prisma = { user: { findUnique: user.findUnique, update }, auditLog: { create }, $transaction: vi.fn(async (x: unknown[]) => x) };
+    const s = new UsersService(prisma as never);
+    user.findUnique.mockResolvedValue({ displayName: 'omar', student: null });
+    await expect(s.updateName('u1', '  عمر   الأحمد ', 'admin')).resolves.toEqual({ id: 'u1', displayName: 'عمر الأحمد' });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { displayName: 'عمر الأحمد' } });
+    expect(create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: 'USER_NAME_UPDATED', entityId: 'u1', userId: 'admin' }) });
+    await expect(s.updateName('u1', ' ', 'admin')).rejects.toThrow('الاسم');
+    user.findUnique.mockResolvedValue({ displayName: null, student: { id: 's1' } });
+    await expect(s.updateName('u2', 'اسم جديد', 'admin')).rejects.toThrow('الطالب');
+    expect(update).toHaveBeenCalledTimes(1);
+  });
 });

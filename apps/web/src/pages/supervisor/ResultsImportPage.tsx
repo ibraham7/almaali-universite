@@ -25,6 +25,7 @@ import {
   type CourseResult,
   type ResultSemester,
 } from '../../api/courseResults';
+import { courseLabel } from '../../api/courseCode';
 
 function getErrorMessage(
   error: unknown,
@@ -732,17 +733,7 @@ export default function ResultsImportPage() {
                             600,
                         }}
                       >
-                        {
-                          result
-                            .course
-                            .code
-                        }
-                        {' — '}
-                        {
-                          result
-                            .course
-                            .nameAr
-                        }
+                        {courseLabel(result.course.code, result.course.nameAr)}
                       </Typography>
                     </Box>
 

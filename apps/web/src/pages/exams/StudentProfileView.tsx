@@ -12,6 +12,7 @@ import { TONES, universityColors } from '../../theme/theme';
 import { STUDENT_STATUS_LABEL } from '../../api/students';
 import type { StudentProfile } from '../../api/exams';
 import { safeLabel } from '../../api/safeLabel';
+import { shownCode } from '../../api/courseCode';
 
 const GENDER: Record<string, string> = { '1': 'ذكر', '2': 'أنثى', MALE: 'ذكر', FEMALE: 'أنثى', M: 'ذكر', F: 'أنثى' };
 const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('ar') : '');
@@ -98,7 +99,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
               <TableBody>
                 {p.currentCourses.map((r) => (
                   <TableRow key={`${r.code}-${r.section}`}>
-                    <TableCell>{r.name}</TableCell><TableCell>{r.code}</TableCell><TableCell>{r.credits}</TableCell><TableCell>{r.section}</TableCell><TableCell>{r.teacher ?? '—'}</TableCell>
+                    <TableCell>{r.name}</TableCell><TableCell>{shownCode(r.code) || '—'}</TableCell><TableCell>{r.credits}</TableCell><TableCell>{r.section}</TableCell><TableCell>{r.teacher ?? '—'}</TableCell>
                     <TableCell><Chip size="small" label="مسجّل" sx={{ fontWeight: 700, bgcolor: TONES.green.soft, color: TONES.green.main }} /></TableCell>
                   </TableRow>
                 ))}
@@ -150,7 +151,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
                     <TableBody>
                       {picked.courses.map((x) => (
                         <TableRow key={x.code}>
-                          <TableCell>{x.code}</TableCell><TableCell>{x.name}</TableCell><TableCell>{x.credits}</TableCell><TableCell>{x.score}</TableCell><TableCell>{x.label}</TableCell>
+                          <TableCell>{shownCode(x.code) || '—'}</TableCell><TableCell>{x.name}</TableCell><TableCell>{x.credits}</TableCell><TableCell>{x.score}</TableCell><TableCell>{x.label}</TableCell>
                           <TableCell sx={{ color: x.passed ? TONES.green.main : TONES.red.main, fontWeight: 700 }}>{x.passed ? 'ناجح' : 'راسب'}</TableCell>
                         </TableRow>
                       ))}

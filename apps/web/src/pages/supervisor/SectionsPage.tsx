@@ -45,6 +45,7 @@ import {
   type Semester,
   type StudyPlan,
 } from '../../api/studyPlan';
+import { courseLabel } from '../../api/courseCode';
 
 type ScheduleForm = {
   day: string;
@@ -801,12 +802,7 @@ export default function SectionsPage() {
                             fontWeight: 700,
                           }}
                         >
-                          {section.course.code}
-                          {' — '}
-                          {
-                            section.course
-                              .nameAr
-                          }
+                          {courseLabel(section.course.code, section.course.nameAr)}
                         </Typography>
 
                         <Chip
@@ -1025,8 +1021,7 @@ export default function SectionsPage() {
                         key={course.id}
                         value={course.id}
                       >
-                        {course.code} —{' '}
-                        {course.nameAr}
+                        {courseLabel(course.code, course.nameAr)}
                       </MenuItem>
                     ),
                   )}

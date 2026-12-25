@@ -2,6 +2,7 @@ import { Box, Chip, Table, TableBody, TableCell, TableHead, TableRow, Typography
 import { Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { STANDING_LABELS, type Transcript } from '../../api/exams';
+import { shownCode } from '../../api/courseCode';
 
 const fmt = (n: number | null) => (n == null ? '—' : n.toFixed(2));
 
@@ -26,7 +27,7 @@ export default function TranscriptView({ t }: { t: Transcript }) {
               <TableBody>
                 {s.courses.map((c) => (
                   <TableRow key={c.code}>
-                    <TableCell>{c.code}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.credits}</TableCell><TableCell>{c.score}</TableCell><TableCell>{c.label}</TableCell>
+                    <TableCell>{shownCode(c.code) || '—'}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.credits}</TableCell><TableCell>{c.score}</TableCell><TableCell>{c.label}</TableCell>
                     <TableCell sx={{ color: c.passed ? TONES.green.main : TONES.red.main, fontWeight: 700 }}>{c.passed ? 'ناجح' : 'راسب'}</TableCell>
                   </TableRow>
                 ))}

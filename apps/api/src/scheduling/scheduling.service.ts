@@ -5,6 +5,7 @@ import { norm, repairTimeRange, teacherKey } from '../timetable/timetable-parse.
 import { notifyUsers } from '../notifications/notify.js';
 import { analyze, checkHard, reschedule, scenarios, solve } from './scheduling.engine.js';
 import type { Placement, Problem, Weights } from './scheduling.types.js';
+import { shownCode } from '../courses/course-code.js';
 
 const MAX_EVENTS = 2000;
 const MAX_SLOTS = 400;
@@ -356,7 +357,7 @@ export class SchedulingService {
     const classrooms = await this.prisma.classroom.findMany({ where: { OR: [{ capacity: { not: null } }, { examCapacity: { not: null } }] }, select: { id: true, name: true, capacity: true, examCapacity: true, roomType: true, features: true } });
     if (!classrooms.length) throw new BadRequestException('أضف قاعات بسعاتها أولاً.');
     const slots = dates.flatMap((d) => periods.map((p, order) => ({ id: `${d}|${p.start}-${p.end}`, dayKey: d, order, label: `${d} ${p.start}–${p.end}`, start: p.start, end: p.end })));
-    const events = [...byCourse.entries()].map(([courseId, c]) => ({ id: courseId, title: `${c.code} ${c.name}`, audience: [...c.students], size: c.students.size, allowSplitRooms: true, meta: { courseId, title } }));
+    const events = [...byCourse.entries()].map(([courseId, c]) => ({ id: courseId, title: [shownCode(c.code), c.name].filter(Boolean).join(' '), audience: [...c.students], size: c.students.size, allowSplitRooms: true, meta: { courseId, title } }));
     const problem: Problem = {
       slots, rooms: classrooms.map((r) => ({ id: r.id, name: r.name, capacity: r.examCapacity ?? r.capacity ?? 0, type: r.roomType ?? undefined, features: r.features })), events,
       rules: { dayOrder: dates, maxPerDayAudience: Math.max(1, Math.min(body.maxPerDay ?? 1, 5)), minDaysBetweenAudience: Math.max(0, Math.min(body.minDaysBetween ?? 0, 5)) || undefined },
