@@ -35,6 +35,9 @@ const EXACT: Record<string, string> = {
   HR_QUALIFICATION_DELETED: 'حذف مؤهل', HR_QUALIFICATION_UPDATED: 'تعديل مؤهل', HR_RECORD_CREATED: 'إضافة خبرة أو نشاط', HR_RECORD_DELETED: 'حذف خبرة أو نشاط',
   HR_RECORD_UPDATED: 'تعديل خبرة أو نشاط', HR_SALARY_UPDATED: 'تعديل راتب', HR_SCHEDULE_CREATED: 'إضافة نظام دوام', HR_SCHEDULE_UPDATED: 'تعديل نظام دوام',
   HR_TEACHER_LINKED: 'ربط موظف بسجل مدرّس',
+  HELP_CATEGORY_CREATED: 'إضافة تصنيف أدلة', HELP_CATEGORY_UPDATED: 'تعديل تصنيف أدلة', HELP_CATEGORY_DELETED: 'حذف تصنيف أدلة', HELP_GUIDE_CREATED: 'إضافة دليل استخدام', HELP_GUIDE_UPDATED: 'تعديل دليل استخدام', HELP_GUIDE_DELETED: 'حذف دليل استخدام', HELP_GUIDE_PUBLISHED: 'نشر دليل استخدام',
+  HELP_GUIDE_ARCHIVED: 'أرشفة دليل استخدام', HELP_GUIDE_RESTORED: 'إلغاء أرشفة دليل استخدام', HELP_VERSION_RESTORED: 'استعادة إصدار من دليل استخدام', HELP_TOPIC_CREATED: 'إضافة موضوع إلى دليل', HELP_TOPIC_UPDATED: 'تعديل موضوع في دليل', HELP_TOPIC_DELETED: 'حذف موضوع من دليل',
+  HELP_MEDIA_UPLOADED: 'رفع صورة إلى الأدلة', HELP_MEDIA_DELETED: 'حذف صورة من الأدلة', HELP_PANEL_UPDATED: 'تعديل حالة توثيق لوحة', HELP_REQUEST_HANDLED: 'معالجة طلب تحديث دليل',
   SITE_MESSAGE_REPLY: 'رد على رسالة تواصل', SITE_MESSAGE_STATUS: 'تغيير حالة رسالة تواصل',
 };
 
@@ -63,6 +66,7 @@ const ENTITY: Record<string, string> = {
   StudentEnrollment: 'تسجيل طالب', EnrollmentItem: 'مقرر مسجل', AdvisorApproval: 'موافقة مرشد', Student: 'طالب', College: 'كلية', Department: 'قسم', Program: 'برنامج', Course: 'مقرر',
   User: 'مستخدم', StudentRequest: 'طلب خدمة طلابية', DocumentType: 'نوع وثيقة', IssuedDocument: 'وثيقة', AffairsStaff: 'موظف شؤون', AffairsSetting: 'إعدادات شؤون الطلاب', AffairsService: 'خدمة طلابية',
   GradeScale: 'سلّم الدرجات', RegistrationPeriod: 'فترة التسجيل', UniversityTerm: 'فصل أكاديمي', CalendarEvent: 'موعد في التقويم', CalendarEventPolicy: 'صلاحيات المواعيد', CalendarNotificationRule: 'قاعدة إشعار', Semester: 'فصل دراسي', StudyPlan: 'خطة دراسية', StudyPlanCourse: 'مقرر ضمن خطة', SiteMedia: 'ملف وسائط بالموقع',
+  HelpGuide: 'دليل استخدام', HelpTopic: 'موضوع في دليل', HelpCategory: 'تصنيف أدلة', HelpMedia: 'صورة في الأدلة', HelpPanel: 'لوحة في مركز التوثيق', HelpUpdateRequest: 'طلب تحديث دليل',
   SiteContentItem: 'عنصر محتوى بالموقع', SiteEntry: 'مدخل بالموقع', SiteNews: 'خبر أو إعلان بالموقع', SiteTestimonial: 'شهادة بالموقع', SiteContactMessage: 'رسالة تواصل', SiteSetting: 'إعدادات الموقع',
   HrEmployee: 'ملف وظيفي', HrEmployees: 'ملفات وظيفية', HrContract: 'عقد موظف', HrAttendance: 'دوام الموظفين', HrLeaveRequest: 'طلب إجازة', HrLeaveBalance: 'رصيد إجازة', HrLeaveType: 'نوع إجازة', HrLookup: 'قوائم الموارد البشرية', HrPay: 'رواتب العاملين', HrHoliday: 'عطلة رسمية', HrWorkSchedule: 'نظام دوام', HrSetting: 'إعدادات الموارد البشرية', HrSettings: 'إعدادات الموارد البشرية',
 };

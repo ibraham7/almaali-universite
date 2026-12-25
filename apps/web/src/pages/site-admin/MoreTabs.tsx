@@ -14,10 +14,10 @@ import { errorText, useMediaList } from './adminHelpers';
 const chipColor = (status: SiteStatus) => (status === 'PUBLISHED' ? 'success' : status === 'DRAFT' ? 'warning' : 'default');
 
 // الأخبار والإعلانات: تبدأ مسودة، النشر يضع التاريخ، والأرشفة تخفيها دون حذف.
-export function NewsTab({ type }: { type?: 'NEWS' | 'ANNOUNCEMENT' } = {}) {
+export function NewsTab({ type, startNew }: { type?: 'NEWS' | 'ANNOUNCEMENT'; startNew?: boolean } = {}) {
   const [allRows, setRows] = useState<SiteNewsRow[]>([]);
   const rows = type ? allRows.filter((row) => row.type === type) : allRows;
-  const [form, setForm] = useState<{ id?: string; type: string; category: string; title: string; summary: string; body: string; coverMediaId: string | null } | null>(null);
+  const [form, setForm] = useState<{ id?: string; type: string; category: string; title: string; summary: string; body: string; coverMediaId: string | null } | null>(startNew ? { type: type ?? 'NEWS', category: '', title: '', summary: '', body: '', coverMediaId: null } : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { images } = useMediaList();

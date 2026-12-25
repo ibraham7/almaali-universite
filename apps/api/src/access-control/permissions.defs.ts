@@ -36,6 +36,7 @@ export const MODULE_LABELS: Record<string, string> = {
   settings: 'الإعدادات',
   site: 'الموقع الإلكتروني',
   oversight: 'المتابعة والرقابة',
+  help: 'مركز التوثيق والمساعدة',
 };
 
 const d = (module: string, page: string, action: PermissionAction, nameAr: string, description: string, opts: { sensitive?: boolean; enforced?: boolean } = {}): PermissionDef => ({
@@ -226,6 +227,11 @@ export const PERMISSIONS: PermissionDef[] = [
   d('quality', 'results', 'VIEW', 'عرض نتائج الاستبيانات', 'النتائج المجمّعة دون أسماء المشاركين، ضمن النطاق.', { sensitive: true, enforced: true }),
   d('reminders', 'items', 'MANAGE', 'إدارة الأذكار والتذكيرات', 'إضافة الأذكار والتذكيرات الظاهرة في الصفحة الرئيسية.', { enforced: true }),
 
+  // --- مركز التوثيق والمساعدة ---
+  d('help', 'guides', 'UPDATE', 'إدارة أدلة الاستخدام', 'إنشاء الأدلة وتصنيفها وإضافة الشروحات والصور والفيديوهات ومراجعتها.', { enforced: true }),
+  d('help', 'publishing', 'APPROVE', 'نشر الأدلة وإدارة إصداراتها', 'نشر الدليل للمستخدمين وأرشفته واستعادة إصدار سابق.', { enforced: true }),
+  d('help', 'requests', 'MANAGE', 'متابعة طلبات تحديث الأدلة', 'استقبال طلبات التحديث من الوحدات والرد عليها.', { enforced: true }),
+
   // --- الموقع الإلكتروني ---
   d('site', 'content', 'MANAGE', 'إدارة محتوى الموقع', 'تحرير الأخبار والصفحات وسلايدر الرئيسية.'),
   d('site', 'media', 'MANAGE', 'إدارة وسائط الموقع', 'رفع الصور والملفات وإدارتها.'),
@@ -289,6 +295,7 @@ export const SEEDED_ROLES = [
   { code: 'DIWAN_OFFICER', nameAr: 'موظف ديوان', description: 'تسجيل الصادر والوارد وإحالتها وأرشفتها، دون السرّي.', keys: ['correspondence.letters.view', 'correspondence.letters.create'] },
   { code: 'DIWAN_HEAD', nameAr: 'رئيس الديوان', description: 'كل صلاحيات المراسلات بما فيها السرّية.', keys: [...keysOf('correspondence')] },
   { code: 'QUALITY_OFFICER', nameAr: 'مسؤول الجودة', description: 'الاستبيانات ونتائجها ومؤشرات الأداء.', keys: [...keysOf('quality'), 'oversight.kpi.view'] },
+  { code: 'DOCUMENTATION_MANAGER', nameAr: 'مسؤول التوثيق المركزي', description: 'اكتشاف اللوحات والوحدات الجديدة، وإنشاء أدلة الاستخدام ومراجعتها ونشرها وإدارة إصداراتها، ومتابعة طلبات التحديث.', keys: [...keysOf('help')] },
   { code: 'INVIGILATOR', nameAr: 'مراقب امتحانات', description: 'يرى المواعيد المعيَّن لها ويسجّل حضور طلاب قاعته والوقائع. (التعيين نفسه يحدّد القاعة.)', keys: ['results.exam_day.update'] },
 ];
 

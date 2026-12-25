@@ -17,7 +17,7 @@ const LABELS: Array<[RegExp, string]> = [
   [/^Delegation/, 'تفويضات صلاحيات'], [/^(RoleAssignment|UserPermissionOverride)/, 'صلاحيات منحها لغيره'],
   [/^Hr|^SalaryProfile|^PayrollLine/, 'معاملات موارد بشرية'], [/^Library/, 'المكتبة'], [/^(Store|Custody|Asset)/, 'المستودعات والعهد'], [/^Letter/, 'مراسلات'], [/^Survey/, 'استبيانات'],
   [/^(Expense|Finance|Financial|Payment|Credit|StudentCharge|StudentPayment|Supplier|Budget)/, 'معاملات مالية'], [/^(Exam|Grade|CourseResult|StudentFinancialHold)/, 'امتحانات وعلامات'],
-  [/^(StudentRequest|RequestReferral|StudentForm|StudentDataChange|IssuedDocument|Affairs)/, 'طلبات وشؤون الطلاب'], [/^SupportTicket/, 'تذاكر الدعم'], [/^(Enrollment|AdvisorApproval)/, 'تسجيل المقررات'],
+  [/^(StudentRequest|RequestReferral|StudentForm|StudentDataChange|IssuedDocument|Affairs)/, 'طلبات وشؤون الطلاب'], [/^Help/, 'أدلة الاستخدام'], [/^SupportTicket/, 'تذاكر الدعم'], [/^(Enrollment|AdvisorApproval)/, 'تسجيل المقررات'],
   [/^(Calendar|UniversityTerm)/, 'التقويم الجامعي'], [/^(Timetable|Scheduling|Lecture)/, 'الجداول والمحاضرات'], [/^StudyPlan/, 'الخطط الدراسية'], [/^Site/, 'محتوى الموقع'], [/^Academic/, 'الإعدادات الأكاديمية'], [/^Student/, 'بيانات الطلاب'], [/^Attachment/, 'مرفقات'],
 ];
 export const linkLabel = (t: string, c: string) => LABELS.find(([re]) => re.test(`${t}.${c}`))?.[1] ?? 'سجلات أخرى في النظام';

@@ -3675,3 +3675,111 @@ model Reminder {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
+
+// ===== مركز التوثيق والمساعدة =====
+
+enum HelpGuideStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum HelpRequestStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+  REJECTED
+}
+
+// لوحة أو وحدة في المنظومة. تعريفها في help.panels.ts، وهنا ما رآه مسؤول التوثيق من صفحاتها وهل تُستثنى من التوثيق.
+model HelpPanel {
+  key           String   @id
+  reviewedPages String[] @default([])
+  isExcluded    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model HelpCategory {
+  id        String      @id @default(uuid())
+  nameAr    String
+  sortOrder Int         @default(0)
+  guides    HelpGuide[]
+}
+
+// ما يراه المستخدمون هو نسخة الإصدار المنشور (HelpGuideVersion)، والتعديلات تبقى مسودة حتى النشر.
+model HelpGuide {
+  id            String              @id @default(uuid())
+  panelKey      String
+  categoryId    String?
+  title         String
+  summary       String              @default("")
+  audience      String[]            @default([])
+  status        HelpGuideStatus     @default(DRAFT)
+  version       Int                 @default(0)
+  hasChanges    Boolean             @default(true)
+  publishedAt   DateTime?
+  updatedByName String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  category      HelpCategory?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  topics        HelpTopic[]
+  versions      HelpGuideVersion[]
+  requests      HelpUpdateRequest[]
+
+  @@index([panelKey, status])
+}
+
+model HelpTopic {
+  id        String    @id @default(uuid())
+  guideId   String
+  title     String
+  body      String    @default("")
+  videoUrl  String?
+  mediaIds  String[]  @default([])
+  sortOrder Int       @default(0)
+  updatedAt DateTime  @updatedAt
+  guide     HelpGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@index([guideId, sortOrder])
+}
+
+model HelpGuideVersion {
+  id              String    @id @default(uuid())
+  guideId         String
+  version         Int
+  note            String    @default("")
+  snapshot        Json
+  publishedByName String?
+  createdAt       DateTime  @default(now())
+  guide           HelpGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([guideId, version])
+}
+
+model HelpMedia {
+  id             String   @id @default(uuid())
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  uploadedByName String?
+  createdAt      DateTime @default(now())
+}
+
+model HelpUpdateRequest {
+  id            String            @id @default(uuid())
+  panelKey      String
+  guideId       String?
+  text          String
+  status        HelpRequestStatus @default(NEW)
+  reply         String?
+  createdById   String
+  createdByName String?
+  handledByName String?
+  handledAt     DateTime?
+  createdAt     DateTime          @default(now())
+  guide         HelpGuide?        @relation(fields: [guideId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([createdById])
+}

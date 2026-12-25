@@ -15,6 +15,7 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/stores': { perms: ['stores.stock.view', 'stores.items.manage', 'stores.vouchers.create', 'stores.requests.approve'] },
   '/store-requests': { perms: [], roles: STAFF_ROLES },
   '/correspondence': { perms: [], roles: STAFF_ROLES },
+  '/help-center': { perms: ['help.guides.update', 'help.publishing.approve', 'help.requests.manage'] },
   '/quality': { perms: ['quality.surveys.manage', 'quality.results.view'] },
   '/surveys': { perms: [], roles: STAFF_ROLES },
   '/reminders': { perms: ['reminders.items.manage'] },

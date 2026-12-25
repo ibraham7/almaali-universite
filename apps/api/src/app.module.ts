@@ -24,6 +24,7 @@ import { TeachingModule } from './teaching/teaching.module.js';
 import { LettersModule } from './letters/letters.module.js';
 import { SurveysModule } from './surveys/surveys.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
+import { HelpModule } from './help/help.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { StoresModule } from './stores/stores.module.js';
 import { InsightsModule } from './insights/insights.module.js';
@@ -79,6 +80,7 @@ import { AccountModule } from './account/account.module.js';
     LettersModule,
     SurveysModule,
     RemindersModule,
+    HelpModule,
     LibraryModule,
     StoresModule,
     InsightsModule,

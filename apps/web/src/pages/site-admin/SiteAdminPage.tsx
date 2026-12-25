@@ -63,14 +63,17 @@ export default function SiteAdminPage() {
   const [params] = useSearchParams();
   const { section, sub } = resolveSiteAdminPath(params.get('tab'), params.get('sub'));
 
+  // new=1: من «إضافة» في رئيسية المحرر، فيُفتح النموذج مباشرة.
+  const startNew = params.get('new') === '1';
+
   const content = (() => {
     switch (section.id) {
       case 'settings': return <SettingsTab groups={SETTINGS_GROUPS[sub.id]} />;
-      case 'items': return <ItemsTab kind={ITEM_KIND[sub.id]} />;
+      case 'items': return <ItemsTab kind={ITEM_KIND[sub.id]} startNew={startNew} />;
       case 'academic': return <AcademicTab only={sub.id === 'colleges' ? 'COLLEGE' : sub.id === 'departments' ? 'DEPARTMENT' : 'PROGRAM'} />;
-      case 'news': return sub.id === 'categories' ? <ItemsTab kind="NEWS_CATEGORY" /> : <NewsTab type={sub.id === 'announcements' ? 'ANNOUNCEMENT' : 'NEWS'} />;
-      case 'graduates': return sub.id === 'content' ? <SettingsTab keys={['graduatesIntro']} title="محتوى قسم الخريجين (التعريف بالخريجين)" /> : <EntriesTab {...ENTRY_VIEWS.graduates.stories} />;
-      case 'events': case 'research': case 'campus': return <EntriesTab {...ENTRY_VIEWS[section.id][sub.id]} />;
+      case 'news': return sub.id === 'categories' ? <ItemsTab kind="NEWS_CATEGORY" /> : <NewsTab type={sub.id === 'announcements' ? 'ANNOUNCEMENT' : 'NEWS'} startNew={startNew} />;
+      case 'graduates': return sub.id === 'content' ? <SettingsTab keys={['graduatesIntro']} title="محتوى قسم الخريجين (التعريف بالخريجين)" /> : <EntriesTab {...ENTRY_VIEWS.graduates.stories} startNew={startNew} />;
+      case 'events': case 'research': case 'campus': return <EntriesTab {...ENTRY_VIEWS[section.id][sub.id]} startNew={startNew} />;
       case 'testimonials': return <TestimonialsTab mode={sub.id as 'add' | 'edit' | 'publish'} />;
       case 'media': return <MediaTab view={sub.id as 'images' | 'files' | 'used'} />;
       case 'messages': return <MessagesTab view={sub.id as 'inbox' | 'details' | 'status'} />;
@@ -87,7 +90,7 @@ export default function SiteAdminPage() {
         </Box>
       </PageHeader>
       {/* key: كل قسم فرعي يبدأ بحالة نظيفة (فلاتر، نماذج مفتوحة) */}
-      <Box key={`${section.id}-${sub.id}`}>{content}</Box>
+      <Box key={`${section.id}-${sub.id}-${startNew}`}>{content}</Box>
     </Box>
   );
 }

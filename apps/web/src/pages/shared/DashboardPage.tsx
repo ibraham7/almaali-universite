@@ -1,3 +1,4 @@
+import { HELP_PERMS, useHelpPerms } from '../help/helpApi';
 import TodayReminder from '../reminders/TodayReminder';
 import { Box, Button, Chip, CircularProgress, LinearProgress, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -58,6 +59,8 @@ import { ModuleCard, ModuleGrid, Panel, PanelGrid, StatRow, StatTile, WelcomeBan
 import { AnnouncementsPanel, RecentActivityPanel } from '../../components/dashboard/DashboardPanels';
 
 // عنوان لوحة كل دور ووصفها (البانر الترحيبي).
+const HelpHome = lazy(() => import('../help/HelpHome'));
+const SiteHome = lazy(() => import('../site-admin/SiteHome'));
 const HrHome = lazy(() => import('../hr-admin/HrHome'));
 const HR_HEAD = { title: 'لوحة الموارد البشرية', description: 'إحصائيات العاملين والعقود والإجازات والدوام، وما ينتظر متابعتك.' };
 const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
@@ -66,6 +69,7 @@ const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
   REGISTRAR: { title: 'لوحة مسجّل الجامعة', description: 'أدر المقررات والشعب والفترات وبيانات الطلاب، وتابع التسجيل الأكاديمي.' },
   SYSTEM_ADMIN: { title: 'لوحة إدارة النظام', description: 'تابع النظام الأكاديمي والمستخدمين والإعدادات والعمليات الإدارية.' },
   ACADEMIC_AFFAIRS: { title: 'لوحة الشؤون العلمية والأكاديمية', description: 'يمكنك من خلالها متابعة الخطط الدراسية والمقررات والتقويم الأكاديمي والتسجيل والقرارات الأكاديمية.' },
+  SITE_EDITOR: { title: 'لوحة تحكم موقع الجامعة', description: 'أدر محتوى موقع الجامعة بكل سهولة واحترافية.' },
   FINANCE_STAFF: { title: 'لوحة موظف مالية', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
   HR_STAFF: { title: 'لوحة موارد بشرية', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
   LIBRARY_STAFF: { title: 'لوحة المكتبة', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
@@ -503,12 +507,16 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const role = user?.role ?? '';
   const hrKeys = useHrAccess(hrOnHome(role))?.keys; const hr = !!hrKeys?.has('hr.reports.view');
+  // مسؤول التوثيق: رئيسيته هي مركز التوثيق.
+  const help = Boolean(useHelpPerms(hrOnHome(role))?.has(HELP_PERMS.edit));
   const head = (hr ? HR_HEAD : ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
 
+  if (help && !hr && role !== 'SITE_EDITOR') return <Suspense fallback={<DashboardLoading />}><HelpHome><TodayReminder /></HelpHome></Suspense>;
   return (
     <Box dir="rtl" sx={{ width: '100%' }}>
-      <WelcomeBanner title={hr || ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} />
+      <WelcomeBanner title={hr || ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} icon={role === 'SITE_EDITOR' && !hr ? <PublicRoundedIcon /> : undefined} />
       <TodayReminder />
+      {role === 'SITE_EDITOR' && <Suspense fallback={<DashboardLoading />}><SiteHome /></Suspense>}
       {role === 'STUDENT' && <StudentDashboard />}
       {role === 'ADVISOR' && <AdvisorDashboard userId={user?.id} />}
       {role === 'ACADEMIC_AFFAIRS' && <AcademicAffairsDashboard />}

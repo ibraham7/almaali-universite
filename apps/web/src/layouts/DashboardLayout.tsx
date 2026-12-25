@@ -1,3 +1,6 @@
+import { HELP_PERMS } from '../pages/help/helpApi';
+import { HELP_PATH, helpSectionsFor } from '../pages/help/helpSections';
+import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded';
 import { canSeeAffairs, isAffairsOnly, isPathAllowedForAffairsOnly } from '../auth/affairsStaff';
 import {
   useEffect,
@@ -132,7 +135,7 @@ interface NavigationItem {
   roles: string[];
 }
 
-const COMMON_BOTTOM = ['/account'];
+const COMMON_BOTTOM = ['/guide', '/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
@@ -150,6 +153,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
   { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
+  { key: 'help', label: 'مركز التوثيق', paths: ['/help-center'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/audit-logs'] },
@@ -160,10 +164,10 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
-  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', requests: '#F29B6B', myfile: '#7DD3FC', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
+  students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', requests: '#F29B6B', myfile: '#7DD3FC', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', help: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
-  advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
+  help: <AutoStoriesRoundedIcon />, advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
   students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, requests: <AssignmentRoundedIcon />, myfile: <FolderSharedRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
 const AFFAIRS_GROUP_ICON: Record<string, ReactNode> = {
@@ -220,8 +224,11 @@ const navigationItems: NavigationItem[] = [
       'FACULTY_STAFF',
       'SYSTEM_SUPERVISOR',
       'EMPLOYEE',
+      'SITE_EDITOR',
     ],
   },
+  { label: 'مركز التوثيق', path: '/help-center', icon: <AutoStoriesRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'دليل الاستخدام', path: '/guide', icon: <MenuBookRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
 
   {
     label: 'تسجيل المقررات',
@@ -677,6 +684,7 @@ const DASHBOARD_TITLES: Record<string, string> = {
   FACULTY_STAFF: 'لوحة عضو هيئة تدريسية',
   SYSTEM_SUPERVISOR: 'لوحة مشرف النظام',
   EMPLOYEE: 'لوحة الموظف',
+  SITE_EDITOR: 'لوحة الموقع',
 };
 
 // صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).
@@ -743,7 +751,6 @@ export default function DashboardLayout() {
   // كل أدوار المستخدم (نوع الحساب + الأدوار الوظيفية): يرى صفحات أيٍّ منها.
   const userRoles = useMemo(() => (user?.roles?.length ? user.roles : [userRole]), [user, userRole]);
   // مدير النظام الأعلى يظهر باسمه، وبقية الحسابات بدورها الأساسي.
-  const roleTitle = getRoleLabel(user?.accountType === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : user?.role);
 
   // موظف شؤون الطلاب: قائمته بنود الشؤون فقط (بلا بنود المسجّل أو الأكاديمية أو إدارة النظام)، بلا مجموعات.
   const staffOnly = isAffairsOnly(user);
@@ -756,6 +763,8 @@ export default function DashboardLayout() {
     accessApi.me().then((p) => { if (alive) { setIsTeacher(Boolean(p.isTeacher)); setMyPerms(new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))); } }).catch(() => { if (alive) setMyPerms(new Set()); });
     return () => { alive = false; };
   }, []);
+
+  const roleTitle = userRole === 'EMPLOYEE' && [HELP_PERMS.edit, HELP_PERMS.publish, HELP_PERMS.requests].every((k) => myPerms?.has(k)) ? 'مسؤول التوثيق' : getRoleLabel(user?.accountType === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : user?.role);
 
   // الشؤون المالية: موظف المالية بصلاحياته، وغيره بالمنح أو التفويض الصريح، ومدير النظام للمؤشرات العامة.
   const financeAccess = useFinanceAccess(userRole !== 'STUDENT');
@@ -885,6 +894,33 @@ export default function DashboardLayout() {
     attendance: <TodayRoundedIcon />, 'attendance-month': <CalendarMonthRoundedIcon />, salaries: <AccountBalanceWalletRoundedIcon />, 'pay-month': <CalculateRoundedIcon />, 'pay-rules': <RuleRoundedIcon />,
     lists: <ViewListRoundedIcon />, 'leave-types': <EventNoteRoundedIcon />, schedules: <ScheduleRoundedIcon />, audit: <HistoryRoundedIcon />,
   };
+  // مسؤول التوثيق: أقسام مركزه مباشرة في قائمته ولوحته في الرئيسية. ومدير النظام: مجموعة واحدة مع لوحتها.
+  const isHelpAdmin = visibleItems.some((item) => ['/users', '/access'].includes(item.path));
+  const helpSections = useMemo(() => helpSectionsFor(isHelpAdmin ? new Set(Object.values(HELP_PERMS)) : myPerms), [isHelpAdmin, myPerms]);
+  const helpStandalone = hrOnHome(userRole) && !isHelpAdmin && Boolean(myPerms?.has(HELP_PERMS.edit));
+  const helpFound = location.pathname === HELP_PATH ? helpSections.find((s) => s.id === currentTab) : undefined;
+  const helpIcon: Record<string, ReactNode> = {
+    guides: <MenuBookRoundedIcon />, categories: <ViewListRoundedIcon />, topics: <LibraryBooksRoundedIcon />, media: <PermMediaRoundedIcon />, panels: <ApartmentRoundedIcon />, requests: <ForumRoundedIcon />, versions: <HistoryRoundedIcon />,
+  };
+  function renderHelpSections() {
+    return renderNestedSections(location.pathname === HELP_PATH, {
+      key: 'help', sections: helpSections.map((s) => ({ id: s.id, label: s.label, subs: [s] })), icons: helpIcon, current: helpFound ? { sectionId: helpFound.id, subId: helpFound.id } : null, standalone: helpStandalone,
+      sectionHref: (s) => `${HELP_PATH}?tab=${s.id}`, subHref: (_s, subId) => `${HELP_PATH}?tab=${subId}`,
+    });
+  }
+  function renderHelpGroup() {
+    const homeActive = location.pathname === HELP_PATH && !helpFound;
+    return (
+      <Box key={HELP_PATH}>
+        <ListItemButton selected={homeActive} aria-current={homeActive ? 'page' : undefined} onClick={() => handleNavigate(HELP_PATH)} sx={subRowSx(homeActive)}>
+          <ListItemIcon sx={navIconSx(19, subIconColor(homeActive))}><DashboardRoundedIcon /></ListItemIcon>
+          <ListItemText primary="لوحة مركز التوثيق" sx={subTextSx(homeActive)} />
+          <Box sx={{ width: 18, flexShrink: 0 }} />
+        </ListItemButton>
+        {renderHelpSections()}
+      </Box>
+    );
+  }
   // العامل بالموارد البشرية: أقسامها مباشرة في قائمته بلا عنوان وسيط، وإحصائياتها في الرئيسية. ومدير النظام: مجموعة واحدة مع لوحتها.
   const hrStandalone = hrOnHome(userRole) && !visibleItems.some((item) => ['/users', '/access'].includes(item.path));
   const hrFound = location.pathname.startsWith(HR_PATH) ? resolveHrPath(currentTab) : null;
@@ -1055,7 +1091,7 @@ export default function DashboardLayout() {
       return (
         <>
           {renderAffairsSections(affairsSectionsFor(canManageAffairs, userRole, isAffairsMember), true, false)}
-          {visibleItems.filter((item) => ['/my-hr-requests', '/my-file'].includes(item.path)).map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
+          {visibleItems.filter((item) => ['/my-hr-requests', '/my-file', '/help-center'].includes(item.path)).map((item) => <Box key={item.path} sx={{ mt: 1 }}>{renderItem(item)}</Box>)}
           {commonBottom.length > 0 && <Box sx={{ mt: 1 }}>{commonBottom.map(renderItem)}</Box>}
         </>
       );
@@ -1066,6 +1102,7 @@ export default function DashboardLayout() {
       <>
         {commonTop && renderItem(commonTop)}
         {loose.map(renderItem)}
+        {helpStandalone && renderHelpSections()}
         {NAV_GROUPS.map((group) => {
           const items = group.paths
             .map((path) => visibleItems.find((item) => item.path === path))
@@ -1073,6 +1110,7 @@ export default function DashboardLayout() {
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
+          if (group.key === 'help' && helpStandalone) return null;
           if (group.key === 'hr' && hrStandalone) return <Box key={group.key}>{renderHrSections()}</Box>;
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           // «الخدمات الذاتية» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
@@ -1105,7 +1143,7 @@ export default function DashboardLayout() {
                 {direct ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
-                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => (it.path === HR_PATH ? renderHrGroup() : renderItem(it)))}</Box>
+                <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => (it.path === HR_PATH ? renderHrGroup() : it.path === HELP_PATH ? renderHelpGroup() : renderItem(it)))}</Box>
               </Collapse>
             </Box>
           );
@@ -1117,10 +1155,14 @@ export default function DashboardLayout() {
 
   // الرئيسية: «لوحة <الدور>» بأيقونة بيت؛ وباقي الصفحات: اسم الصفحة بأيقونتها من القائمة.
   const onDashboard = location.pathname === '/dashboard';
-  const pageTitle = onDashboard
+  const hrStandaloneHome = hrStandalone && Boolean(hrAccess?.keys.has('hr.reports.view'));
+  const pageTitle = onDashboard && helpStandalone && !hrStandaloneHome
+    ? 'مركز المساعدة'
+    : helpFound ? helpFound.label
+    : onDashboard
     ? (DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
     : hrStandalone && hrFound ? hrFound.sub.label : getPageTitle(location.pathname);
-  const pageIcon = onDashboard
+  const pageIcon = helpFound ? helpIcon[helpFound.id] : onDashboard
     ? <HomeRoundedIcon />
     : hrStandalone && hrFound ? hrSubIcon[hrFound.sub.id] : (navigationItems.find((item) => item.path !== '/dashboard' && location.pathname.startsWith(item.path))?.icon ?? <DashboardRoundedIcon />);
 

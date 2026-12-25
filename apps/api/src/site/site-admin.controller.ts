@@ -21,6 +21,8 @@ type AdminRequest = Request & { user: { id: string; role: string } };
 export class SiteAdminController {
   constructor(private readonly admin: SiteAdminService, private readonly media: SiteMediaService) {}
 
+  @Get('overview') overview(@Query('edits') edits?: string) { return this.admin.overview(edits === 'all' ? 60 : 5); }
+
   @Get('settings') settings() { return this.admin.getSettings(); }
   @Put('settings') updateSettings(@Body() body: UpdateSettingsDto, @Req() req: AdminRequest) { return this.admin.updateSettings(body.values, req.user.id); }
 

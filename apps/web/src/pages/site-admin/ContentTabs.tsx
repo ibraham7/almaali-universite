@@ -60,11 +60,11 @@ export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?:
 type ItemForm = { id?: string; title: string; text: string; extra: string; sortOrder: string };
 
 // العناصر المتكررة: أرقام، قيم، أهداف، مراحل تاريخية، خطوات تقديم، أسئلة شائعة. الأرشفة بدل الحذف.
-export function ItemsTab({ kind: fixedKind }: { kind?: SiteItemKind } = {}) {
+export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; startNew?: boolean } = {}) {
   const [pickedKind, setKind] = useState<SiteItemKind>('STAT');
   const kind = fixedKind ?? pickedKind;
   const [items, setItems] = useState<SiteItemRow[]>([]);
-  const [form, setForm] = useState<ItemForm | null>(null);
+  const [form, setForm] = useState<ItemForm | null>(startNew ? { title: '', text: '', extra: '', sortOrder: '0' } : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
