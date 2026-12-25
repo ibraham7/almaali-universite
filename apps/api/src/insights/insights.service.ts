@@ -73,11 +73,12 @@ export class InsightsService {
     const progBySem = new Map((await this.prisma.semester.findMany({ where: { id: { in: c.semesterIds } }, select: { id: true, academicYear: { select: { studyPlan: { select: { programId: true } } } } } })).map((s) => [s.id, s.academicYear.studyPlan.programId]));
     const live = sections.filter((s) => s._count.enrollmentItems > 0); const studentProg = new Map(c.students.map((s) => [s.id, s.programId]));
     const attended = (list: typeof c.marks) => pct(list.filter((m) => m.status === 'PRESENT' || m.status === 'LATE').length, list.filter((m) => m.status !== 'EXCUSED').length);
+    // الشعبة التي نُشرت نتيجتها انتهت، فلا تُحسب ناقصة مدرّس أو محاضرات.
     const slice = (test: (programId: string | null | undefined) => boolean) => {
-      const res = c.results.filter((r) => test(studentProg.get(r.studentId))); const secs = live.filter((s) => test(progBySem.get(s.semesterId))); const marks = c.marks.filter((m) => test(studentProg.get(m.item.enrollment.studentId)));
+      const res = c.results.filter((r) => test(studentProg.get(r.studentId))); const secs = live.filter((s) => test(progBySem.get(s.semesterId))); const running = secs.filter((s) => s.gradeSheet?.status !== 'PUBLISHED'); const marks = c.marks.filter((m) => test(studentProg.get(m.item.enrollment.studentId)));
       return {
         students: c.active.filter((s) => test(s.programId)).length, passRate: pct(res.filter((r) => r.passed).length, res.length), attendance: attended(marks), atRisk: c.risky.filter((r) => test(r.student.programId)).length, high: c.risky.filter((r) => test(r.student.programId) && r.risks.some((x) => x.high)).length,
-        sections: secs.length, noTeacher: secs.filter((s) => !s.teacherId).length, noLectures: secs.filter((s) => !s.lectures.length).length,
+        sections: secs.length, noTeacher: running.filter((s) => !s.teacherId).length, noLectures: running.filter((s) => !s.lectures.length).length,
         sheetsPublished: secs.filter((s) => s.gradeSheet?.status === 'PUBLISHED').length, sheetsLate: secs.filter((s) => s.gradeSheet?.entryDeadline && s.gradeSheet.entryDeadline < now && ['DRAFT', 'RETURNED'].includes(s.gradeSheet.status)).length,
       };
     };
