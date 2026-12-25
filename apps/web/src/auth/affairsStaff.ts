@@ -17,5 +17,5 @@ export function canSeeAffairs(user: AuthUser | null | undefined) {
 // المسارات المسموحة لموظف الشؤون: لوحة الشؤون، وحسابه الشخصي، وطباعة الوثائق الصادرة منها، وصفحة الدخول الرئيسية التي توجّهه.
 export function isPathAllowedForAffairsOnly(pathname: string) {
   // صفحات الموظفين المشتركة (امتحانات، تدريس، تقويم...) تفتح له فقط إن مُنح صلاحيتها (StaffPageGate).
-  return Boolean(staffPageOf(pathname)) || pathname === '/my-hr-requests' || pathname === '/notifications' || pathname === '/dashboard' || pathname === '/affairs' || pathname === '/account' || pathname === '/my-file' || pathname === '/security' || pathname.startsWith('/affairs/') || pathname.startsWith('/documents/');
+  return Boolean(staffPageOf(pathname)) || pathname === '/my-hr-requests' || pathname === '/notifications' || pathname === '/dashboard' || pathname === '/affairs' || pathname === '/account' || pathname === '/guide' || pathname === '/my-file' || pathname === '/security' || pathname.startsWith('/affairs/') || pathname.startsWith('/documents/');
 }

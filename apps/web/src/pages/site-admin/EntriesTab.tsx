@@ -34,15 +34,16 @@ export interface EntriesTabProps {
   match?: (row: SiteEntryRow) => boolean;
   presetCategory?: string;
   heading?: string;
+  startNew?: boolean;
 }
 const ALL_KINDS = Object.keys(ENTRY_KIND_LABEL) as EntryKind[];
 
-export default function EntriesTab({ kinds = ALL_KINDS, categories: allowedCategories, includeUncategorized, match, presetCategory, heading }: EntriesTabProps = {}) {
+export default function EntriesTab({ kinds = ALL_KINDS, categories: allowedCategories, includeUncategorized, match, presetCategory, heading, startNew }: EntriesTabProps = {}) {
   const [kind, setKind] = useState<EntryKind>(kinds[0]);
   const [allRows, setRows] = useState<SiteEntryRow[]>([]);
   const rows = allRows.filter((row) => (allowedCategories ? allowedCategories.includes(row.category) || (Boolean(includeUncategorized) && !row.category) : true) && (match ? match(row) : true));
   const kindLabel = heading ?? ENTRY_KIND_LABEL[kind];
-  const [form, setForm] = useState<Form | null>(null);
+  const [form, setForm] = useState<Form | null>(startNew ? { ...empty(0), category: presetCategory ?? '' } : null);
   const [confirmDelete, setConfirmDelete] = useState<SiteEntryRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

@@ -17,6 +17,55 @@ export class SiteAdminService {
     return tx.auditLog.create({ data: { action, entity, entityId, userId, details: details ? JSON.stringify(details) : undefined } });
   }
 
+  // ---------- رئيسية محرر الموقع ----------
+  // أعداد حقيقية، وآخر التعديلات من سجل العمليات، وتنبيهات بما يحتاج إلى متابعة.
+  async overview(edits: number) {
+    const week = new Date(Date.now() - 7 * 86400000); const count = { _all: true as const };
+    const oldDraft = { status: 'DRAFT' as const, updatedAt: { lt: week } }; const noCover = { status: 'PUBLISHED' as const, coverMediaId: null };
+    const [news, entries, items, testimonials, media, uploads, noAlt, messages, oldNews, oldEntries, oldQuotes, newsNoCover, soon, logs] = await Promise.all([
+      this.prisma.siteNews.groupBy({ by: ['type', 'status'], _count: count }), this.prisma.siteEntry.groupBy({ by: ['kind', 'status'], _count: count }), this.prisma.siteContentItem.groupBy({ by: ['status'], _count: count }), this.prisma.siteTestimonial.groupBy({ by: ['status'], _count: count }),
+      this.prisma.siteMedia.count({ where: { isArchived: false } }), this.prisma.siteMedia.count({ where: { isArchived: false, createdAt: { gte: week } } }), this.prisma.siteMedia.count({ where: { isArchived: false, mimeType: { startsWith: 'image/' }, altText: null } }),
+      this.prisma.siteContactMessage.count({ where: { status: 'NEW' } }),
+      this.prisma.siteNews.count({ where: oldDraft }), this.prisma.siteEntry.groupBy({ by: ['kind'], where: oldDraft, _count: { _all: true } }), this.prisma.siteTestimonial.count({ where: oldDraft }),
+      this.prisma.siteNews.count({ where: noCover }), this.prisma.siteEntry.count({ where: { kind: 'EVENT', status: 'PUBLISHED', startsAt: { gte: new Date(), lt: new Date(Date.now() + 7 * 86400000) } } }),
+      this.prisma.auditLog.findMany({ where: { entity: { startsWith: 'Site' } }, orderBy: { createdAt: 'desc' }, take: edits, select: { id: true, action: true, entity: true, entityId: true, userId: true, details: true, createdAt: true } }),
+    ]);
+    const n = (rows: Array<{ status: string; _count: { _all: number } }>, status: string) => rows.reduce((sum, r) => sum + (r.status === status ? r._count._all : 0), 0);
+    const oldBy = new Map(oldEntries.map((r) => [r.kind as string, r._count._all]));
+    const alerts = [
+      { code: 'MESSAGES', count: messages }, { code: 'OLD_NEWS', count: oldNews }, { code: 'OLD_EVENT', count: oldBy.get('EVENT') ?? 0 }, { code: 'OLD_RESEARCH', count: oldBy.get('RESEARCH') ?? 0 },
+      { code: 'OLD_GRADUATES', count: (oldBy.get('GRADUATE_STORY') ?? 0) + (oldBy.get('GRADUATE_NEWS') ?? 0) }, { code: 'OLD_CAMPUS', count: oldBy.get('CAMPUS') ?? 0 }, { code: 'OLD_TESTIMONIAL', count: oldQuotes },
+      { code: 'EVENTS_SOON', count: soon }, { code: 'NEWS_NO_COVER', count: newsNoCover }, { code: 'NO_ALT', count: noAlt }, { code: 'UPLOADS', count: uploads },
+    ].filter((a) => a.count > 0);
+    return {
+      stats: { published: n(news, 'PUBLISHED') + n(entries, 'PUBLISHED'), drafts: n(news, 'DRAFT') + n(entries, 'DRAFT') + n(testimonials, 'DRAFT') + n(items, 'DRAFT'), items: n(items, 'PUBLISHED'), media },
+      // توزيع المنشور والمسودات على أقسام اللوحة.
+      sections: [
+        { code: 'NEWS', rows: news.filter((r) => r.type === 'NEWS') }, { code: 'ANNOUNCEMENT', rows: news.filter((r) => r.type !== 'NEWS') }, { code: 'EVENT', rows: entries.filter((r) => r.kind === 'EVENT') }, { code: 'RESEARCH', rows: entries.filter((r) => r.kind === 'RESEARCH') },
+        { code: 'GRADUATES', rows: entries.filter((r) => r.kind === 'GRADUATE_STORY' || r.kind === 'GRADUATE_NEWS') }, { code: 'CAMPUS', rows: entries.filter((r) => r.kind === 'CAMPUS') }, { code: 'TESTIMONIAL', rows: testimonials }, { code: 'ITEM', rows: items },
+      ].map((x) => ({ code: x.code, published: n(x.rows, 'PUBLISHED'), drafts: n(x.rows, 'DRAFT') })),
+      alerts, edits: await this.namedEdits(logs),
+    };
+  }
+
+  // سجل العمليات يحفظ رقم العنصر، والمحرر يحتاج اسمه: نجلب الأسماء دفعة واحدة، وما حُذف يبقى اسمه من تفاصيل العملية.
+  private async namedEdits(logs: Array<{ id: string; action: string; entity: string; entityId: string | null; userId: string | null; details: string | null; createdAt: Date }>) {
+    const ids = (entity: string) => ({ where: { id: { in: logs.filter((l) => l.entity === entity && l.entityId).map((l) => l.entityId!) } } });
+    const [news, entries, items, quotes, media, messages, profiles, users] = await Promise.all([
+      this.prisma.siteNews.findMany({ ...ids('SiteNews'), select: { id: true, title: true } }), this.prisma.siteEntry.findMany({ ...ids('SiteEntry'), select: { id: true, title: true } }), this.prisma.siteContentItem.findMany({ ...ids('SiteContentItem'), select: { id: true, title: true } }),
+      this.prisma.siteTestimonial.findMany({ ...ids('SiteTestimonial'), select: { id: true, name: true } }), this.prisma.siteMedia.findMany({ ...ids('SiteMedia'), select: { id: true, fileName: true } }), this.prisma.siteContactMessage.findMany({ ...ids('SiteContactMessage'), select: { id: true, name: true } }),
+      this.prisma.siteAcademicProfile.findMany({ ...ids('SiteAcademicProfile'), select: { id: true, refId: true } }), this.prisma.user.findMany({ where: { id: { in: [...new Set(logs.flatMap((l) => (l.userId ? [l.userId] : [])))] } }, select: { id: true, displayName: true, username: true } }),
+    ]);
+    const refs = { where: { id: { in: profiles.map((p) => p.refId) } }, select: { id: true, nameAr: true } };
+    const units = new Map((await Promise.all([this.prisma.college.findMany(refs), this.prisma.department.findMany(refs), this.prisma.program.findMany(refs)])).flat().map((x) => [x.id, x.nameAr]));
+    const names = new Map<string, string>([...news, ...entries, ...items].map((x): [string, string] => [x.id, x.title]).concat([...quotes, ...messages].map((x) => [x.id, x.name]), media.map((x) => [x.id, x.fileName]), profiles.map((x) => [x.id, units.get(x.refId) ?? ''])));
+    const people = new Map(users.map((u) => [u.id, u.displayName || u.username || '']));
+    return logs.map((l) => {
+      let saved: { title?: string; to?: string } = {}; try { saved = JSON.parse(l.details ?? '{}') ?? {}; } catch { /* تفاصيل نصية قديمة */ }
+      return { id: l.id, action: l.action, entity: l.entity, to: typeof saved.to === 'string' ? saved.to : null, name: (l.entityId && names.get(l.entityId)) || (typeof saved.title === 'string' ? saved.title : '') || null, by: (l.userId && people.get(l.userId)) || null, createdAt: l.createdAt };
+    });
+  }
+
   // ---------- النصوص المفردة ----------
   async getSettings() {
     const rows = await this.prisma.siteSetting.findMany();

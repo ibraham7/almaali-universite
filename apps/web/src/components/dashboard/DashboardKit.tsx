@@ -16,7 +16,7 @@ const cardShadow = '0 4px 16px rgba(5, 39, 70, 0.05)';
 /* ---------------- بانر الترحيب ---------------- */
 
 // صورة البانر: صورة خلفية الموقع العام (heroImageId من لوحة الموقع) إن وُجدت، وإلا بلا صورة.
-export function WelcomeBanner({ title, description, icon }: { title: string; description: string; icon?: ReactNode }) {
+export function WelcomeBanner({ title, description, icon, children }: { title: string; description: string; icon?: ReactNode; children?: ReactNode }) {
   const { content } = useSiteContent();
   const image = siteMediaUrl(content?.settings?.heroImageId);
   return (
@@ -34,9 +34,10 @@ export function WelcomeBanner({ title, description, icon }: { title: string; des
           {icon ?? <SchoolRoundedIcon />}
         </Box>
         <Box sx={{ alignSelf: 'stretch', width: 3, borderRadius: '2px', bgcolor: universityColors.gold, my: { xs: 0.5, md: 1 }, flexShrink: 0 }} />
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography component="h1" sx={{ fontSize: { xs: 18, md: 24 }, fontWeight: 800, color: universityColors.navyDark, lineHeight: 1.45 }}>{title}</Typography>
           <Typography sx={{ mt: 0.5, fontSize: { xs: 12, md: 13.5 }, color: universityColors.textSecondary, maxWidth: 720 }}>{description}</Typography>
+          {children && <Box sx={{ mt: 1.25, maxWidth: 560 }}>{children}</Box>}
         </Box>
       </Box>
       {!image && (

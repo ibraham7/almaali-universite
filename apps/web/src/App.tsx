@@ -103,11 +103,12 @@ const ExamDayRoomPage = lazy(() => import('./pages/exams/ExamDayPage'));
 const ExamDayMinePage = lazy(() => import('./pages/exams/ExamDayPage').then((m) => ({ default: m.ExamDayMinePage })));
 const ExamAppealsPage = lazy(() => import('./pages/exams/ExamAppealsPage'));
 const StudentAppealsPage = lazy(() => import('./pages/exams/StudentAppealsPage'));
+const GuidePage = lazy(() => import('./pages/help/GuidePage'));
+const HelpCenterPage = lazy(() => import('./pages/help/HelpCenterPage'));
 const AuditLogsPage = lazy(() => import('./pages/supervisor/AuditLogsPage'));
 
 function DashboardHome() {
   const { user } = useAuth();
-  if (user?.role === 'SITE_EDITOR') return <Navigate to="/site-admin" replace />;
   if (isAffairsOnly(user)) return <Navigate to="/affairs" replace />;
   if (user?.role === 'FINANCE_STAFF') return <Navigate to="/finance" replace />;
   return <DashboardPage />;
@@ -158,6 +159,7 @@ function App() {
             <Route path="/my-library" element={<MyLibraryPage />} />
             <Route path="/surveys" element={<MySurveysPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/guide" element={<GuidePage />} />
             <Route path="/security" element={<Navigate to="/account?tab=security" replace />} />
           </Route>
         </Route>
@@ -170,6 +172,7 @@ function App() {
             <Route path="/store-requests" element={<StoreRequestsPage />} />
             <Route path="/correspondence" element={<LettersPage />} />
             <Route path="/quality" element={<QualityPage />} />
+            <Route path="/help-center" element={<HelpCenterPage />} />
             <Route path="/reminders" element={<RemindersPage />} />
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/teaching/sections" element={<TeachingSectionsPage />} />
