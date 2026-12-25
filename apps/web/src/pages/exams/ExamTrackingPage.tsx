@@ -1,24 +1,30 @@
 import { useMemo, useState } from 'react';
-import { Box, Button, Checkbox, Chip, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Tab, Tabs } from '@mui/material';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
+import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
+import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
+import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
 import HourglassBottomRoundedIcon from '@mui/icons-material/HourglassBottomRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
-import PercentRoundedIcon from '@mui/icons-material/PercentRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Alert from '../../components/FeedbackAlert';
+import { apiClient } from '../../api/client';
 import { call, useApi } from '../../api/useApi';
-import { StatTile, WelcomeBanner } from '../../components/dashboard/DashboardKit';
-import { TONES } from '../../theme/theme';
 import { matches } from '../help/helpApi';
-import { Bar, Block, Busy, Export, FormDialog, Grid, Note, Pager, Pick, Search } from '../hr-admin/HrKit';
+import { Block, Busy, Export, FormDialog, Grid, Note, Pager, Pick, Search } from '../hr-admin/HrKit';
 import { useFeedback } from '../hr-admin/useFeedback';
+import { BoardBanner, BoardCard, BoardTable, BoardTile, PhaseLine, RingBox, StageCell, YearChip } from './followup/board';
+import { exportReport } from './followup/reportExport';
 import ReportTab from './followup/ReportTab';
 import TermPick from './followup/TermPick';
-import { Ring, StateChip, StepCell, Timeline } from './followup/trackParts';
-import { BASE, dmy, stateText, yearName, type Term, type Track, type TrackList } from './followup/followupApi';
+import { StateChip } from './followup/trackParts';
+import { BASE, dmy, stateText, yearName, type Report, type Term, type Track, type TrackList } from './followup/followupApi';
 
 const PAGE = 25;
 const STATES: Array<[string, string]> = [['LATE', 'متأخرة'], ['FOLLOW', 'قيد المتابعة'], ['WAITING', 'لم يحن موعدها'], ['NO_DATE', 'بلا مواعيد'], ['DONE', 'منجزة في الموعد'], ['DONE_LATE', 'أُنجزت بتأخير']];
@@ -45,31 +51,35 @@ export default function ExamTrackingPage() {
   const add = async () => { setBusy(true); await fb.run(async () => { const r = await call<{ added: number; existing: number; withoutTeacher: number }>('post', `${BASE}/tracks/import`, { termId, collegeId: college || undefined }); fb.setOk(`المواد المضافة: ${r.added}${r.existing ? `، والموجودة سابقاً: ${r.existing}` : ''}.${r.withoutTeacher ? ` لم تُضَف مواد بلا مدرّس عددها ${r.withoutTeacher}.` : ''}`); refresh(); }); setBusy(false); };
   const cell = (t: Track, k: string) => t.steps.find((s) => s.kind === k)!; const query = `${scopeQuery}${college ? `&collegeId=${college}` : ''}${specialty ? `&specialty=${encodeURIComponent(specialty)}` : ''}${level ? `&yearLevel=${level}` : ''}`;
   const colleges = [...new Map(all.filter((t) => t.collegeId).map((t) => [t.collegeId!, t.collegeName ?? '—']))]; const scope = [term?.label ?? `العام الدراسي ${year}`, colleges.find(([k]) => k === college)?.[1], specialty, level && `السنة ${yearName(Number(level))}`].filter(Boolean).join('، ');
+  const exportAll = async () => { setBusy(true); await fb.run(async () => exportReport((await apiClient.get<Report>(`${BASE}/report?${query}`)).data, scope)); setBusy(false); };
   return (
     <Box dir="rtl">
-      <WelcomeBanner title="سجل متابعة العمليات الامتحانية" description="متابعة دقيقة لمراحل إعداد الأسئلة وتصحيحها ورصد النتائج." icon={<FactCheckRoundedIcon />} />
+      <BoardBanner title="سجل متابعة العمليات الامتحانية" description="متابعة دقيقة لمراحل إعداد الأسئلة وتصحيحها ورصد النتائج." icon={<FactCheckRoundedIcon />} />
       {(termErr || err) && <Alert inline severity="error">{termErr || err}</Alert>}{fb.node}
       {terms && !first && <Alert inline severity="info">لا يوجد فصل جامعي بعد. يُنشأ الفصل من «التقويم الجامعي».</Alert>}
       {!termErr && !err && (!terms || (first && !d)) && <Busy />}
       {terms && first && d && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-          <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(5, minmax(0, 1fr))' } }}>
-            <StatTile label="إجمالي المواد" value={base.length} icon={<MenuBookRoundedIcon />} tone="navy" onClick={() => put({ state: '' })} />
-            <StatTile label="منجزة في الموعد" value={n('DONE')} icon={<CheckCircleRoundedIcon />} tone="green" onClick={() => toggleState('DONE')} />
-            <StatTile label="متأخرة" value={n('LATE')} icon={<AccessTimeRoundedIcon />} tone="red" onClick={() => toggleState('LATE')} />
-            <StatTile label="قيد المتابعة" value={n('FOLLOW')} icon={<HourglassBottomRoundedIcon />} tone="gold" onClick={() => toggleState('FOLLOW')} />
-            <StatTile label="نسبة الالتزام" value={rate === null ? '—' : `${rate}%`} hint={rate === null ? 'لم يحن موعد أي عملية بعد' : undefined} icon={<PercentRoundedIcon />} tone="blue" />
+          <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 1.5 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' } }}>
+            <BoardTile label="نسبة الالتزام" value={rate === null ? '—' : `${rate}%`} hint={rate === null ? 'لم يحن موعد أي عملية بعد' : undefined} icon={<EventAvailableRoundedIcon />} tone="blue" />
+            <BoardTile label="قيد المتابعة" value={n('FOLLOW')} icon={<HourglassBottomRoundedIcon />} tone="gold" active={state === 'FOLLOW'} onClick={() => toggleState('FOLLOW')} />
+            <BoardTile label="متأخرة" value={n('LATE')} icon={<AccessTimeRoundedIcon />} tone="red" active={state === 'LATE'} onClick={() => toggleState('LATE')} />
+            <BoardTile label="منجزة في الموعد" value={n('DONE')} icon={<CheckCircleRoundedIcon />} tone="green" active={state === 'DONE'} onClick={() => toggleState('DONE')} />
+            <BoardTile label="إجمالي المواد" value={base.length} icon={<MenuBookRoundedIcon />} tone="navy" onClick={() => put({ state: '' })} />
           </Box>
           <Block>
-            <Tabs value={tab} onChange={(_, v: string) => put({ tab: v === 'list' ? '' : v })}><Tab value="list" label="سجل المواد" sx={{ fontWeight: 700 }} /><Tab value="reports" label="التقارير والإحصائيات" sx={{ fontWeight: 700 }} /></Tabs>
-            <Bar>
+            <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Tabs value={tab} onChange={(_, v: string) => put({ tab: v === 'list' ? '' : v })} sx={{ flex: 1, minWidth: 260 }}><Tab value="list" label="سجل المواد" sx={{ fontWeight: 700 }} /><Tab value="reports" label="التقارير والإحصائيات" sx={{ fontWeight: 700 }} /></Tabs>
               <TermPick whole terms={terms} year={year} termId={termId} onChange={(y, t) => { put({ year: y, term: t, college: '', specialty: '', level: '' }); setPicked(new Set()); }} />
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap', '& > .MuiTextField-root': { flex: '1 1 150px', minWidth: 140 } }}>
+              {tab === 'list' && <Search label="بحث بالمدرّس أو المادة" onChange={(v) => { if (v !== q) { setQ(v); put({}); } }} />}
               <Pick label="الكلية" value={college} onChange={(v) => put({ college: v, specialty: '' })} options={colleges} />
-              <Pick label="السنة الدراسية" width={140} value={level} onChange={(v) => put({ level: v })} options={[...new Set(all.map((t) => t.yearLevel).filter((y): y is number => Boolean(y)))].sort((a, b) => a - b).map((y) => [String(y), yearName(y)])} />
+              <Pick label="السنة الدراسية" value={level} onChange={(v) => put({ level: v })} options={[...new Set(all.map((t) => t.yearLevel).filter((y): y is number => Boolean(y)))].sort((a, b) => a - b).map((y) => [String(y), yearName(y)])} />
               <Pick label="الاختصاص" value={specialty} onChange={(v) => put({ specialty: v })} options={texts(all.filter((t) => !college || t.collegeId === college).map((t) => t.specialty))} />
-              {tab === 'list' && <><Pick label="الحالة" value={state} onChange={(v) => put({ state: v })} options={STATES} /><Search label="بحث بالمدرّس أو المادة" onChange={(v) => { if (v !== q) { setQ(v); put({}); } }} /></>}
+              {tab === 'list' && <Pick label="الحالة" value={state} onChange={(v) => put({ state: v })} options={STATES} />}
               <Button variant="contained" startIcon={<RefreshRoundedIcon />} onClick={refresh}>تحديث</Button>
-            </Bar>
+            </Box>
           </Block>
           {tab === 'reports' ? <ReportTab query={query} scope={scope} version={version} /> : (
             <>
@@ -78,30 +88,32 @@ export default function ExamTrackingPage() {
                 {chosen.length > 0 && <Button size="small" variant="contained" onClick={() => setBulk(true)}>تحديد لعدة مواد ({chosen.length})</Button>}
                 <Export title={`سجل متابعة العمليات الامتحانية - ${scope}`} heads={['الكلية', 'السنة', 'الاختصاص', 'المدرّس', 'المادة', ...defs.flatMap((f) => [`${f.label}: الموعد`, `${f.label}: التنفيذ`]), 'الحالة']} rows={() => rows.map((t) => [t.collegeName ?? '', yearName(t.yearLevel), t.specialty ?? '', t.teacherName, t.courseName, ...t.steps.flatMap((s) => (s.skipped ? ['غير مطلوبة', '—'] : [dmy(s.dueDate), dmy(s.doneDate)])), stateText(t)])} />
               </>}>
-                <Grid heads={[...(editable.length ? [<Checkbox key="all" size="small" slotProps={{ input: { 'aria-label': 'اختيار كل المواد الظاهرة في النتائج' } }} checked={chosen.length === editable.length} indeterminate={chosen.length > 0 && chosen.length < editable.length} onChange={(e) => setPicked(new Set(e.target.checked ? editable.map((t) => t.id) : []))} />] : []), 'م', 'الكلية', 'السنة', 'الاختصاص', 'المدرّس', 'المادة', ...[['نموذج', 'الأسئلة 1'], ['نموذج', 'الأسئلة 2'], ['سلم', 'التصحيح 1'], ['سلم', 'التصحيح 2']].map(([x, y]) => <Box key={y} sx={{ textAlign: 'center' }}>{x}<br />{y}</Box>), 'الأوراق', 'الاعتراضات', 'لجنة الرصد', 'الحالة', '']} count={shown.length} empty={all.length ? 'لا توجد مواد مطابقة.' : d.canImport ? 'لا توجد مواد بعد. اضغط «إضافة مواد الفصل» لتُستحضر من بيانات المنظومة.' : 'لا توجد مواد في سجل هذا الفصل بعد.'}>
+                <BoardTable>
+                <Grid heads={[...(editable.length ? [<Checkbox key="all" size="small" slotProps={{ input: { 'aria-label': 'اختيار كل المواد الظاهرة في النتائج' } }} checked={chosen.length === editable.length} indeterminate={chosen.length > 0 && chosen.length < editable.length} onChange={(e) => setPicked(new Set(e.target.checked ? editable.map((t) => t.id) : []))} />] : []), 'م', 'الكلية', 'السنة', 'الاختصاص', 'المدرّس', 'المادة', ...[['نموذج', 'الأسئلة 1'], ['نموذج', 'الأسئلة 2'], ['سلم', 'التصحيح 1'], ['سلم', 'التصحيح 2']].map(([x, y]) => <span key={y}>{x}<br />{y}</span>), 'الأوراق', 'الاعتراضات', 'لجنة الرصد', 'الحالة', 'إجراءات']} count={shown.length} empty={all.length ? 'لا توجد مواد مطابقة.' : d.canImport ? 'لا توجد مواد بعد. اضغط «إضافة مواد الفصل» لتُستحضر من بيانات المنظومة.' : 'لا توجد مواد في سجل هذا الفصل بعد.'}>
                   {shown.map((t, i) => (
                     <tr key={t.id} onClick={() => setFocusId(t.id)} style={{ cursor: 'pointer', background: focus?.id === t.id ? '#F3F7FC' : undefined }}>
                       {editable.length > 0 && <td onClick={(e) => e.stopPropagation()}><Checkbox size="small" slotProps={{ input: { 'aria-label': `اختيار ${t.courseName} ${t.teacherName}` } }} disabled={!t.canUpdate} checked={picked.has(t.id)} onChange={(e) => setPicked((o) => { const s = new Set(o); if (e.target.checked) s.add(t.id); else s.delete(t.id); return s; })} /></td>}
-                      <td>{(at - 1) * PAGE + i + 1}</td><td>{t.collegeName ?? '—'}</td><td><Chip size="small" label={yearName(t.yearLevel)} sx={{ fontWeight: 700, bgcolor: TONES.blue.soft, color: TONES.blue.main }} /></td><td>{[t.specialty, t.studyTrack].filter(Boolean).join('، ') || '—'}</td><td>{t.teacherName}</td><td><b>{t.courseName}</b></td>
-                      {['QUESTIONS_1', 'QUESTIONS_2', 'KEY_1', 'KEY_2'].map((k) => <td key={k}><StepCell step={cell(t, k)} /></td>)}
-                      <td><StepCell label="تسليم" step={cell(t, 'PAPERS_OUT')} /><StepCell label="استلام" step={cell(t, 'PAPERS_IN')} /></td><td><StepCell step={cell(t, 'OBJECTIONS')} /></td><td><StepCell label="تسليم" step={cell(t, 'COMMITTEE_IN')} /><StepCell label="استلام" step={cell(t, 'COMMITTEE_OUT')} /></td>
-                      <td><StateChip track={t} /></td><td style={{ position: 'sticky', left: 0, background: focus?.id === t.id ? '#F3F7FC' : '#fff' }}><Button size="small" variant="contained" onClick={(e) => { e.stopPropagation(); openTrack(t); }}>تفاصيل</Button></td>
+                      <td>{(at - 1) * PAGE + i + 1}</td><td>{t.collegeName ?? '—'}</td><td><YearChip year={t.yearLevel} /></td><td>{[t.specialty, t.studyTrack].filter(Boolean).join('، ') || '—'}</td><td>{t.teacherName}</td><td><b>{t.courseName}</b></td>
+                      {['QUESTIONS_1', 'QUESTIONS_2', 'KEY_1', 'KEY_2'].map((k) => <td key={k}><StageCell step={cell(t, k)} /></td>)}
+                      <td><StageCell label="تسليم" step={cell(t, 'PAPERS_OUT')} /><StageCell label="استلام" step={cell(t, 'PAPERS_IN')} /></td><td><StageCell step={cell(t, 'OBJECTIONS')} /></td><td><StageCell label="تسليم" step={cell(t, 'COMMITTEE_IN')} /><StageCell label="استلام" step={cell(t, 'COMMITTEE_OUT')} /></td>
+                      <td><StateChip track={t} /></td><td style={{ position: 'sticky', left: 0, background: focus?.id === t.id ? '#F3F7FC' : '#fff' }}><Button size="small" variant="contained" startIcon={<VisibilityRoundedIcon />} onClick={(e) => { e.stopPropagation(); openTrack(t); }}>تفاصيل</Button></td>
                     </tr>
                   ))}
                 </Grid>
+                </BoardTable>
                 <Pager page={at} pages={pages} total={rows.length} onChange={(p) => put({ page: String(p) })} />
                 <Note>التاريخ مع علامة الصح هو تاريخ التنفيذ، وبدونها هو الموعد المحدد. الأحمر تجاوز موعده ولم يُنجز.</Note>
               </Block>
               {base.length > 0 && (
-                <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' } }}>
-                  <Box sx={{ gridColumn: '1 / -1', minWidth: 0 }}><Block title={focus ? `تفاصيل متابعة مادة: ${focus.courseName}` : 'تفاصيل المتابعة'} action={focus && <Typography color="text.secondary" sx={{ fontSize: 12.5 }}>{focus.teacherName}</Typography>}>{focus ? <Timeline track={focus} defs={defs} /> : <Note>اختر مادة من الجدول.</Note>}</Block></Box>
-                  <Block title="ملاحظات مهمة">
-                    <Box component="ul" sx={{ m: 0, pr: 2.5, pl: 0, display: 'grid', gap: 0.75, fontSize: 13, alignContent: 'start' }}>
+                <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1.9fr)' } }}>
+                  <BoardCard title="ملاحظات مهمة" tone="gold" icon={<ErrorRoundedIcon />} foot={<Button fullWidth variant="contained" startIcon={<FileDownloadRoundedIcon />} disabled={busy} onClick={() => void exportAll()}>تصدير التقرير</Button>}>
+                    <Box component="ul" sx={{ m: 0, pr: 2, pl: 0, display: 'grid', gap: 0.75, fontSize: 13 }}>
                       {lateBy.slice(0, 4).map((x) => <li key={x.label}>{x.count === 1 ? 'مادة واحدة متأخرة' : x.count === 2 ? 'مادتان متأخرتان' : `${x.count} مواد متأخرة`} في «{x.label}».</li>)}
                       {avg > 0 && <li>متوسط التأخير العام: {avg} يوم.</li>}{n('NO_DATE') > 0 && <li>مواد لم تُحدَّد مواعيدها بعد: {n('NO_DATE')}.</li>}{!lateBy.length && <li>لا توجد عمليات متأخرة.</li>}
                     </Box>
-                  </Block>
-                  <Block title="إحصائيات سريعة"><Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 1 }}><Ring value={100} text={base.length} label="إجمالي المواد" color={TONES.navy.main} /><Ring value={share(n('FOLLOW'))} text={n('FOLLOW')} label="قيد المتابعة" color={TONES.blue.main} /><Ring value={share(n('LATE'))} text={`${share(n('LATE'))}%`} label="متأخرة" color={TONES.red.main} /><Ring value={rate ?? 0} text={rate === null ? '—' : `${rate}%`} label="الالتزام العام" color={TONES.green.main} /></Box></Block>
+                  </BoardCard>
+                  <BoardCard title={focus ? `تفاصيل متابعة مادة: ${focus.courseName}` : 'تفاصيل المتابعة'} icon={<DescriptionRoundedIcon />}>{focus ? <PhaseLine track={focus} /> : <Note>اختر مادة من الجدول.</Note>}</BoardCard>
+                  <BoardCard title="إحصائيات سريعة" icon={<BarChartRoundedIcon />}><Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 1 }}><RingBox value={100} text={base.length} label="إجمالي المواد" tone="navy" /><RingBox value={share(n('FOLLOW'))} text={n('FOLLOW')} label="قيد المتابعة" tone="blue" /><RingBox value={share(n('LATE'))} text={`${share(n('LATE'))}%`} label="متأخرة" tone="red" /><RingBox value={rate ?? 0} text={rate === null ? '—' : `${rate}%`} label="الالتزام العام" tone="green" /></Box></BoardCard>
                 </Box>
               )}
             </>

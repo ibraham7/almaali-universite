@@ -43,6 +43,21 @@ export const currentKinds = (t: { steps: Step[] }) => { const w = t.steps.filter
 export const stamp = (v: string) => new Date(v).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 export const stepText = (s: Step, current = false) => (current ? 'قيد المتابعة' : ({ SKIPPED: 'غير مطلوبة', NO_DATE: 'بلا موعد', WAITING: 'لم يحن موعدها', DONE: 'تمت في الموعد', LATE: `متأخرة ${days(s.lateDays)}`, DONE_LATE: `تمت بتأخير ${days(s.lateDays)}` })[s.state]);
 
+// محطات المادة المختصرة: كل محطة تجمع عملياتها، وحالتها حالة أسوأ عملية فيها.
+const PHASES: Array<[string, string[]]> = [['إعداد الأسئلة', ['QUESTIONS_1', 'QUESTIONS_2']], ['سلم التصحيح', ['KEY_1', 'KEY_2']], ['أوراق الامتحان', ['PAPERS_OUT', 'PAPERS_IN']], ['الاعتراضات', ['OBJECTIONS']], ['لجنة الرصد', ['COMMITTEE_IN', 'COMMITTEE_OUT']]];
+export interface Phase { label: string; state: StepState; lateDays: number; date: string | null; done: boolean; part: string | null; current: boolean }
+export function phasesOf(t: { steps: Step[] }): Phase[] {
+  const now = currentKinds(t);
+  return PHASES.map(([label, kinds]) => {
+    const all = t.steps.filter((s) => kinds.includes(s.kind)); const on = all.filter((s) => !s.skipped); const open = on.filter((s) => !s.doneDate); const late = open.filter((s) => s.state === 'LATE'); const done = on.length - open.length; const max = (l: Step[]) => Math.max(0, ...l.map((s) => s.lateDays)); const base = { label, done: on.length > 0 && !open.length, current: open.some((s) => now.has(s.kind)), part: done && open.length ? `${done} من ${on.length}` : null };
+    if (!on.length) return { ...base, state: 'SKIPPED' as const, lateDays: 0, date: null };
+    if (!open.length) return { ...base, state: max(on) ? 'DONE_LATE' as const : 'DONE' as const, lateDays: max(on), date: on.map((s) => s.doneDate!).sort().at(-1)! };
+    const list = late.length ? late : open; const date = list.map((s) => s.dueDate).filter((x): x is string => Boolean(x)).sort()[0] ?? null;
+    return { ...base, state: late.length ? 'LATE' as const : date ? 'WAITING' as const : 'NO_DATE' as const, lateDays: max(late), date };
+  });
+}
+export const phaseText = (p: Phase) => { const s = p.state === 'LATE' ? `متأخرة ${days(p.lateDays)}` : p.state === 'DONE_LATE' ? `تمت بتأخير ${days(p.lateDays)}` : p.current ? 'قيد المتابعة' : { DONE: 'تم في الموعد', WAITING: 'لم يحن موعدها', NO_DATE: 'بلا موعد', SKIPPED: 'غير مطلوبة' }[p.state]; return p.part ? `${s} (تم ${p.part})` : s; };
+
 // عند طلب ملف، يصل نص الخطأ من الخادم كملف أيضاً؛ نقرؤه ليظهر السبب الحقيقي للمستخدم.
 export async function fetchFile(method: 'get' | 'post', url: string, data?: unknown): Promise<Blob> {
   try { return (await apiClient.request<Blob>({ method, url: `${BASE}${url}`, data, responseType: 'blob' })).data; }

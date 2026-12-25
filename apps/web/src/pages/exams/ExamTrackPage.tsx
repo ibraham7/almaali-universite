@@ -24,6 +24,7 @@ import { StatTile } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { Block, Busy, Export, Grid, Info, Note } from '../hr-admin/HrKit';
 import { useFeedback } from '../hr-admin/useFeedback';
+import { BoardTable } from './followup/board';
 import DocxPreview from './followup/DocxPreview';
 import StepDialog from './followup/StepDialog';
 import StepsEditor from './followup/StepsEditor';
@@ -90,9 +91,11 @@ export default function ExamTrackPage() {
             <Block title="تفاصيل متابعة العمليات الامتحانية" action={<>{t.canUpdate && !edit && <Button size="small" variant="contained" onClick={() => setEdit(true)}>تعديل المواعيد والتنفيذ</Button>}<Export title={`متابعة مادة ${t.courseName} - ${t.teacherName} - ${t.term}`} heads={['العملية', 'الجهة المسؤولة', 'الموعد المحدد', 'تاريخ التنفيذ', 'التأخير', 'الحالة', 'الملاحظات']} rows={() => t.steps.map((s) => [label(s.kind), defs.find((x) => x.key === s.kind)?.party ?? '', dmy(s.dueDate), dmy(s.doneDate), lateText(s), stepText(s, now.has(s.kind)), s.note ?? '—'])} /></>}>
               {t.canUpdate && !edit && !t.steps.some((s) => s.dueDate) && <Alert inline severity="info">لم تُحدَّد مواعيد لهذه المادة بعد. اضغط «تعديل المواعيد والتنفيذ» لتحديدها.</Alert>}
               {edit ? <StepsEditor track={t} defs={defs} today={d.today} onSaved={reload} onCancel={() => setEdit(false)} /> : (
+                <BoardTable>
                 <Grid heads={['العملية', 'الموعد المحدد', 'تاريخ التنفيذ الفعلي', 'التأخير', 'الحالة', 'الملاحظات', 'الإجراءات']} count={t.steps.length}>
                   {t.steps.map((s) => <tr key={s.kind}><td><b>{label(s.kind)}</b></td><td>{dmy(s.dueDate)}</td><td>{dmy(s.doneDate)}</td><td style={{ color: s.lateDays ? TONES.red.main : undefined, fontWeight: s.lateDays ? 700 : undefined }}>{lateText(s)}</td><td><StepChip step={s} current={now.has(s.kind)} /></td><td style={{ overflowWrap: 'anywhere' }}>{s.note ?? '—'}</td><td><Button size="small" variant="outlined" aria-label={`عرض ${label(s.kind)}`} onClick={() => setStep(s.kind)}>عرض</Button></td></tr>)}
                 </Grid>
+                </BoardTable>
               )}
             </Block>
           </Box>
