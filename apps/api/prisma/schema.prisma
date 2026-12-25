@@ -3854,6 +3854,7 @@ model ExamTrack {
   letter ExamLetter?     @relation(fields: [letterId], references: [id])
   steps  ExamTrackStep[]
   logs   ExamTrackLog[]
+  files  ExamTrackFile[]
 
   @@unique([termId, rowKey])
 }
@@ -3888,4 +3889,22 @@ model ExamTrackLog {
   track ExamTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
   @@index([trackId, createdAt])
+}
+
+// وثائق المادة (الأسئلة والسلالم وغيرها). kind: المرحلة أو OTHER. سرية: تُقرأ بصلاحية مستقلة ويُسجَّل كل تنزيل.
+model ExamTrackFile {
+  id             String   @id @default(uuid())
+  trackId        String
+  kind           String
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  uploadedById   String?
+  uploadedByName String?
+  createdAt      DateTime @default(now())
+
+  track ExamTrack @relation(fields: [trackId], references: [id])
+
+  @@index([trackId])
 }

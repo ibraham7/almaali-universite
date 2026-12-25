@@ -36,7 +36,7 @@ const EXACT: Record<string, string> = {
   HR_RECORD_UPDATED: 'تعديل خبرة أو نشاط', HR_SALARY_UPDATED: 'تعديل راتب', HR_SCHEDULE_CREATED: 'إضافة نظام دوام', HR_SCHEDULE_UPDATED: 'تعديل نظام دوام',
   HR_TEACHER_LINKED: 'ربط موظف بسجل مدرّس',
   EXAM_LETTER_TEMPLATE_UPLOADED: 'رفع قالب خطاب التكليف', EXAM_LETTERS_ISSUED: 'إصدار خطابات تكليف', EXAM_LETTERS_SEND: 'إرسال خطابات تكليف للعمادة', EXAM_LETTERS_SEND_PAPER: 'إرسال خطابات تكليف ورقياً', EXAM_LETTERS_RECEIVE: 'استلام خطابات تكليف', EXAM_LETTERS_CANCEL: 'إلغاء خطاب تكليف',
-  EXAM_TRACKS_ADDED: 'إضافة مواد إلى سجل المتابعة الامتحانية', EXAM_TRACK_UPDATED: 'تحديث سجل المتابعة الامتحانية', EXAM_TRACK_REMOVED: 'حذف مادة من سجل المتابعة الامتحانية',
+  EXAM_TRACKS_ADDED: 'إضافة مواد إلى سجل المتابعة الامتحانية', EXAM_TRACK_UPDATED: 'تحديث سجل المتابعة الامتحانية', EXAM_TRACK_REMOVED: 'حذف مادة من سجل المتابعة الامتحانية', EXAM_FILE_ADDED: 'رفع وثيقة امتحانية', EXAM_FILE_DOWNLOADED: 'تنزيل وثيقة امتحانية', EXAM_FILE_REMOVED: 'حذف وثيقة امتحانية',
   HELP_CATEGORY_CREATED: 'إضافة تصنيف أدلة', HELP_CATEGORY_UPDATED: 'تعديل تصنيف أدلة', HELP_CATEGORY_DELETED: 'حذف تصنيف أدلة', HELP_GUIDE_CREATED: 'إضافة دليل استخدام', HELP_GUIDE_UPDATED: 'تعديل دليل استخدام', HELP_GUIDE_DELETED: 'حذف دليل استخدام', HELP_GUIDE_PUBLISHED: 'نشر دليل استخدام',
   HELP_GUIDE_ARCHIVED: 'أرشفة دليل استخدام', HELP_GUIDE_RESTORED: 'إلغاء أرشفة دليل استخدام', HELP_VERSION_RESTORED: 'استعادة إصدار من دليل استخدام', HELP_TOPIC_CREATED: 'إضافة موضوع إلى دليل', HELP_TOPIC_UPDATED: 'تعديل موضوع في دليل', HELP_TOPIC_DELETED: 'حذف موضوع من دليل',
   HELP_MEDIA_UPLOADED: 'رفع صورة إلى الأدلة', HELP_MEDIA_DELETED: 'حذف صورة من الأدلة', HELP_PANEL_UPDATED: 'تعديل حالة توثيق لوحة', HELP_REQUEST_HANDLED: 'معالجة طلب تحديث دليل',

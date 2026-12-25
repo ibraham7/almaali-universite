@@ -7,7 +7,7 @@ import HourglassBottomRoundedIcon from '@mui/icons-material/HourglassBottomRound
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PercentRoundedIcon from '@mui/icons-material/PercentRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Alert from '../../components/FeedbackAlert';
 import { call, useApi } from '../../api/useApi';
 import { StatTile, WelcomeBanner } from '../../components/dashboard/DashboardKit';
@@ -17,7 +17,6 @@ import { Bar, Block, Busy, Export, FormDialog, Grid, Note, Pager, Pick, Search }
 import { useFeedback } from '../hr-admin/useFeedback';
 import ReportTab from './followup/ReportTab';
 import TermPick from './followup/TermPick';
-import TrackDialog from './followup/TrackDialog';
 import { Ring, StateChip, StepCell, Timeline } from './followup/trackParts';
 import { BASE, dmy, stateText, yearName, type Term, type Track, type TrackList } from './followup/followupApi';
 
@@ -27,10 +26,12 @@ const texts = (v: Array<string | null>): Array<[string, string]> => [...new Set(
 
 // رحلة كل مادة امتحانياً: من تسليم الأسئلة حتى الرصد والاعتراضات. الحالة والتأخير يحسبهما الخادم من المواعيد.
 export default function ExamTrackingPage() {
-  const [params, setParams] = useSearchParams(); const tab = params.get('tab') === 'reports' ? 'reports' : 'list'; const { data: terms, err: termErr } = useApi<Term[]>(`${BASE}/terms`); const [pick, setPick] = useState<{ year: string; termId: string } | null>(null); const [version, setVersion] = useState(0); const fb = useFeedback();
-  const first = terms?.find((t) => t.current) ?? terms?.[0]; const year = pick?.year ?? first?.yearLabel ?? ''; const termId = pick ? pick.termId : first?.id ?? ''; const term = terms?.find((t) => t.id === termId);
+  const [params, setParams] = useSearchParams(); const tab = params.get('tab') === 'reports' ? 'reports' : 'list'; const { data: terms, err: termErr } = useApi<Term[]>(`${BASE}/terms`); const navigate = useNavigate(); const [version, setVersion] = useState(0); const fb = useFeedback();
+  const first = terms?.find((t) => t.current) ?? terms?.[0]; const year = params.get('year') ?? first?.yearLabel ?? ''; const termId = params.has('year') ? params.get('term') ?? '' : first?.id ?? ''; const term = terms?.find((t) => t.id === termId);
   const scopeQuery = termId ? `termId=${termId}` : `year=${encodeURIComponent(year)}`; const { data: d, err, reload } = useApi<TrackList>(first ? `${BASE}/tracks?${scopeQuery}` : null);
-  const [q, setQ] = useState(''); const [college, setCollege] = useState(''); const [specialty, setSpecialty] = useState(''); const [level, setLevel] = useState(''); const [state, setState] = useState(''); const [page, setPage] = useState(1); const [picked, setPicked] = useState<Set<string>>(new Set()); const [openId, setOpenId] = useState<string | null>(null); const [focusId, setFocusId] = useState<string | null>(null); const [bulk, setBulk] = useState(false); const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState(''); const get = (k: string) => params.get(k) ?? ''; const college = get('college'); const specialty = get('specialty'); const level = get('level'); const state = get('state'); const page = Number(get('page')) || 1; const [picked, setPicked] = useState<Set<string>>(new Set()); const [focusId, setFocusId] = useState<string | null>(null); const [bulk, setBulk] = useState(false); const [busy, setBusy] = useState(false);
+  // المرشحات محفوظة في عنوان الصفحة، فتبقى عند الرجوع من صفحة المادة. تغيير أي مرشح يعيد إلى الصفحة الأولى.
+  const put = (c: Record<string, string>) => setParams((o) => { const n = new URLSearchParams(o); if (!('page' in c)) n.delete('page'); for (const [k, v] of Object.entries(c)) if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const all = useMemo(() => d?.rows ?? [], [d]); const defs = d?.steps ?? [];
   // المؤشرات تتبع مرشحات الكلية والسنة والاختصاص، لا مرشح الحالة نفسه.
   const base = useMemo(() => all.filter((t) => (!college || t.collegeId === college) && (!specialty || t.specialty === specialty) && (!level || String(t.yearLevel) === level)), [all, college, specialty, level]);
@@ -39,8 +40,8 @@ export default function ExamTrackingPage() {
   const steps = base.flatMap((t) => t.steps); const n = (s: string) => base.filter((t) => t.state === s).length; const ops = (s: string) => steps.filter((x) => x.state === s).length; const due = ops('DONE') + ops('DONE_LATE') + ops('LATE'); const rate = due ? Math.round((ops('DONE') / due) * 100) : null;
   const late = steps.filter((s) => s.lateDays > 0); const avg = late.length ? Math.round((late.reduce((a, s) => a + s.lateDays, 0) / late.length) * 10) / 10 : 0; const share = (x: number) => (base.length ? Math.round((x / base.length) * 100) : 0);
   const lateBy = defs.map((f) => ({ label: f.label, count: base.filter((t) => t.steps.some((s) => s.kind === f.key && s.state === 'LATE')).length })).filter((x) => x.count).sort((a, b) => b.count - a.count);
-  const refresh = () => { reload(); setVersion((x) => x + 1); }; const focus = rows.find((t) => t.id === focusId) ?? shown[0]; const open = all.find((t) => t.id === openId); const editable = rows.filter((t) => t.canUpdate); const chosen = editable.filter((t) => picked.has(t.id));
-  const filter = (fn: () => void) => { fn(); setPage(1); }; const toggleState = (s: string) => filter(() => setState(state === s ? '' : s));
+  const refresh = () => { reload(); setVersion((x) => x + 1); }; const focus = rows.find((t) => t.id === focusId) ?? shown[0]; const editable = rows.filter((t) => t.canUpdate); const chosen = editable.filter((t) => picked.has(t.id));
+  const toggleState = (s: string) => put({ state: state === s ? '' : s }); const openTrack = (t: Track) => navigate(`/exams/tracking/${t.id}`, { state: { back: `?${params}` } });
   const add = async () => { setBusy(true); await fb.run(async () => { const r = await call<{ added: number; existing: number; withoutTeacher: number }>('post', `${BASE}/tracks/import`, { termId, collegeId: college || undefined }); fb.setOk(`المواد المضافة: ${r.added}${r.existing ? `، والموجودة سابقاً: ${r.existing}` : ''}.${r.withoutTeacher ? ` لم تُضَف مواد بلا مدرّس عددها ${r.withoutTeacher}.` : ''}`); refresh(); }); setBusy(false); };
   const cell = (t: Track, k: string) => t.steps.find((s) => s.kind === k)!; const query = `${scopeQuery}${college ? `&collegeId=${college}` : ''}${specialty ? `&specialty=${encodeURIComponent(specialty)}` : ''}${level ? `&yearLevel=${level}` : ''}`;
   const colleges = [...new Map(all.filter((t) => t.collegeId).map((t) => [t.collegeId!, t.collegeName ?? '—']))]; const scope = [term?.label ?? `العام الدراسي ${year}`, colleges.find(([k]) => k === college)?.[1], specialty, level && `السنة ${yearName(Number(level))}`].filter(Boolean).join('، ');
@@ -53,20 +54,20 @@ export default function ExamTrackingPage() {
       {terms && first && d && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
           <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(5, minmax(0, 1fr))' } }}>
-            <StatTile label="إجمالي المواد" value={base.length} icon={<MenuBookRoundedIcon />} tone="navy" onClick={() => filter(() => setState(''))} />
+            <StatTile label="إجمالي المواد" value={base.length} icon={<MenuBookRoundedIcon />} tone="navy" onClick={() => put({ state: '' })} />
             <StatTile label="منجزة في الموعد" value={n('DONE')} icon={<CheckCircleRoundedIcon />} tone="green" onClick={() => toggleState('DONE')} />
             <StatTile label="متأخرة" value={n('LATE')} icon={<AccessTimeRoundedIcon />} tone="red" onClick={() => toggleState('LATE')} />
             <StatTile label="قيد المتابعة" value={n('FOLLOW')} icon={<HourglassBottomRoundedIcon />} tone="gold" onClick={() => toggleState('FOLLOW')} />
             <StatTile label="نسبة الالتزام" value={rate === null ? '—' : `${rate}%`} hint={rate === null ? 'لم يحن موعد أي عملية بعد' : undefined} icon={<PercentRoundedIcon />} tone="blue" />
           </Box>
           <Block>
-            <Tabs value={tab} onChange={(_, v: string) => setParams(v === 'list' ? {} : { tab: v }, { replace: true })}><Tab value="list" label="سجل المواد" sx={{ fontWeight: 700 }} /><Tab value="reports" label="التقارير والإحصائيات" sx={{ fontWeight: 700 }} /></Tabs>
+            <Tabs value={tab} onChange={(_, v: string) => put({ tab: v === 'list' ? '' : v })}><Tab value="list" label="سجل المواد" sx={{ fontWeight: 700 }} /><Tab value="reports" label="التقارير والإحصائيات" sx={{ fontWeight: 700 }} /></Tabs>
             <Bar>
-              <TermPick whole terms={terms} year={year} termId={termId} onChange={(y, t) => { setPick({ year: y, termId: t }); setCollege(''); setSpecialty(''); setLevel(''); setPicked(new Set()); setPage(1); }} />
-              <Pick label="الكلية" value={college} onChange={(v) => filter(() => { setCollege(v); setSpecialty(''); })} options={colleges} />
-              <Pick label="السنة الدراسية" width={140} value={level} onChange={(v) => filter(() => setLevel(v))} options={[...new Set(all.map((t) => t.yearLevel).filter((y): y is number => Boolean(y)))].sort((a, b) => a - b).map((y) => [String(y), yearName(y)])} />
-              <Pick label="الاختصاص" value={specialty} onChange={(v) => filter(() => setSpecialty(v))} options={texts(all.filter((t) => !college || t.collegeId === college).map((t) => t.specialty))} />
-              {tab === 'list' && <><Pick label="الحالة" value={state} onChange={(v) => filter(() => setState(v))} options={STATES} /><Search label="بحث بالمدرّس أو المادة" onChange={(v) => filter(() => setQ(v))} /></>}
+              <TermPick whole terms={terms} year={year} termId={termId} onChange={(y, t) => { put({ year: y, term: t, college: '', specialty: '', level: '' }); setPicked(new Set()); }} />
+              <Pick label="الكلية" value={college} onChange={(v) => put({ college: v, specialty: '' })} options={colleges} />
+              <Pick label="السنة الدراسية" width={140} value={level} onChange={(v) => put({ level: v })} options={[...new Set(all.map((t) => t.yearLevel).filter((y): y is number => Boolean(y)))].sort((a, b) => a - b).map((y) => [String(y), yearName(y)])} />
+              <Pick label="الاختصاص" value={specialty} onChange={(v) => put({ specialty: v })} options={texts(all.filter((t) => !college || t.collegeId === college).map((t) => t.specialty))} />
+              {tab === 'list' && <><Pick label="الحالة" value={state} onChange={(v) => put({ state: v })} options={STATES} /><Search label="بحث بالمدرّس أو المادة" onChange={(v) => { if (v !== q) { setQ(v); put({}); } }} /></>}
               <Button variant="contained" startIcon={<RefreshRoundedIcon />} onClick={refresh}>تحديث</Button>
             </Bar>
           </Block>
@@ -84,11 +85,11 @@ export default function ExamTrackingPage() {
                       <td>{(at - 1) * PAGE + i + 1}</td><td>{t.collegeName ?? '—'}</td><td><Chip size="small" label={yearName(t.yearLevel)} sx={{ fontWeight: 700, bgcolor: TONES.blue.soft, color: TONES.blue.main }} /></td><td>{[t.specialty, t.studyTrack].filter(Boolean).join('، ') || '—'}</td><td>{t.teacherName}</td><td><b>{t.courseName}</b></td>
                       {['QUESTIONS_1', 'QUESTIONS_2', 'KEY_1', 'KEY_2'].map((k) => <td key={k}><StepCell step={cell(t, k)} /></td>)}
                       <td><StepCell label="تسليم" step={cell(t, 'PAPERS_OUT')} /><StepCell label="استلام" step={cell(t, 'PAPERS_IN')} /></td><td><StepCell step={cell(t, 'OBJECTIONS')} /></td><td><StepCell label="تسليم" step={cell(t, 'COMMITTEE_IN')} /><StepCell label="استلام" step={cell(t, 'COMMITTEE_OUT')} /></td>
-                      <td><StateChip track={t} /></td><td style={{ position: 'sticky', left: 0, background: focus?.id === t.id ? '#F3F7FC' : '#fff' }}><Button size="small" variant="contained" onClick={(e) => { e.stopPropagation(); setFocusId(t.id); setOpenId(t.id); }}>تفاصيل</Button></td>
+                      <td><StateChip track={t} /></td><td style={{ position: 'sticky', left: 0, background: focus?.id === t.id ? '#F3F7FC' : '#fff' }}><Button size="small" variant="contained" onClick={(e) => { e.stopPropagation(); openTrack(t); }}>تفاصيل</Button></td>
                     </tr>
                   ))}
                 </Grid>
-                <Pager page={at} pages={pages} total={rows.length} onChange={setPage} />
+                <Pager page={at} pages={pages} total={rows.length} onChange={(p) => put({ page: String(p) })} />
                 <Note>التاريخ مع علامة الصح هو تاريخ التنفيذ، وبدونها هو الموعد المحدد. الأحمر تجاوز موعده ولم يُنجز.</Note>
               </Block>
               {base.length > 0 && (
@@ -107,7 +108,6 @@ export default function ExamTrackingPage() {
           )}
         </Box>
       )}
-      {open && d && <TrackDialog key={open.id} track={open} defs={defs} today={d.today} onClose={() => setOpenId(null)} onChanged={refresh} />}
       {bulk && d && <FormDialog title={`تحديد لعدة مواد (${chosen.length})`} note="يُطبَّق على كل المواد المختارة، ويُسجَّل في سجل تعديلات كل مادة. السبب مطلوب إذا كان لإحدى المواد تاريخ سابق."
         fields={[{ key: 'kind', label: 'العملية', type: 'select', none: null, options: defs.map((f) => [f.key, f.label]) }, { key: 'what', label: 'ماذا تحدد؟', type: 'select', none: null, options: [['dueDate', 'الموعد المحدد'], ['doneDate', 'تاريخ التنفيذ'], ['skipped', 'العملية غير مطلوبة']] }, { key: 'date', label: 'التاريخ', type: 'date', show: (v) => v.what !== 'skipped' }, { key: 'reason', label: 'السبب', type: 'area' }]}
         initial={{ kind: defs[0]?.key ?? '', what: 'dueDate', date: '', reason: '' }} onClose={() => setBulk(false)} saveLabel="تطبيق"

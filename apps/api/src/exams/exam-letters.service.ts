@@ -87,7 +87,7 @@ export class ExamLettersService {
   /* ---------- الأرشيف والحالة ---------- */
   async list(actor: Actor, q: Record<string, string>) {
     const gate = scopeGate(this.access, actor, ALL); const create = scopeGate(this.access, actor, [LETTER.create]); const receive = scopeGate(this.access, actor, [LETTER.receive]); const viewer = await this.access.has(actor, [LETTER.view]);
-    const rows = await this.prisma.examLetter.findMany({ where: q.termId ? { termId: q.termId } : {}, include: { tracks: { select: { steps: { where: { kind: { in: ['QUESTIONS_1', 'QUESTIONS_2'] } }, select: { doneDate: true, skipped: true } } } } }, orderBy: [{ yearLabel: 'desc' }, { number: 'desc' }] });
+    const rows = await this.prisma.examLetter.findMany({ where: { ...(q.termId ? { termId: q.termId } : {}), ...(q.id ? { id: q.id } : {}) }, include: { tracks: { select: { steps: { where: { kind: { in: ['QUESTIONS_1', 'QUESTIONS_2'] } }, select: { doneDate: true, skipped: true } } } } }, orderBy: [{ yearLabel: 'desc' }, { number: 'desc' }] });
     const out = [];
     for (const { tracks, templateId, teacherKey: _k, issuedById: _i, ...l } of rows) {
       if (!(await gate(null, l.collegeId))) continue; const canCreate = await create(null, l.collegeId); const canReceive = await receive(null, l.collegeId);
@@ -98,6 +98,9 @@ export class ExamLettersService {
     }
     return out;
   }
+
+  // خطاب مادة واحدة في صفحتها، بقواعد ظهور الأرشيف نفسها.
+  async brief(actor: Actor, id: string | null) { const l = id ? (await this.list(actor, { id }))[0] : null; return l ? { id: l.id, number: l.number, yearLabel: l.yearLabel, status: l.status, dueDate: l.dueDate, issuedAt: l.issuedAt, sentAt: l.sentAt, receivedAt: l.receivedAt, onPaper: l.onPaper } : null; }
 
   private async open(actor: Actor, ids: unknown) {
     const list = (Array.isArray(ids) ? ids : []).map(String).slice(0, 500); if (!list.length) throw new BadRequestException('اختر خطاباً واحداً على الأقل.');

@@ -22,7 +22,10 @@ export interface Step { kind: string; dueDate: string | null; doneDate: string |
 export interface StepDef { key: string; label: string; party: string }
 export interface Track { id: string; termId: string; term: string; collegeId: string | null; collegeName: string | null; specialty: string | null; yearLevel: number | null; studyTrack: string | null; teacherName: string; courseName: string; courseCode: string | null; letter: number | null; steps: Step[]; state: TrackState; lateDays: number; canUpdate: boolean }
 export interface TrackList { steps: StepDef[]; canImport: boolean; today: string; rows: Track[] }
-export interface TrackHistory { appeals: { total: number; open: number }; linked: boolean; logs: Array<{ id: string; step: string; field: string; oldValue: string | null; newValue: string | null; reason: string | null; byName: string | null; createdAt: string }> }
+export interface TrackLog { id: string; kind: string; step: string; field: string; oldValue: string | null; newValue: string | null; reason: string | null; byName: string | null; createdAt: string }
+export interface TrackFile { id: string; kind: string; fileName: string; sizeBytes: number; uploadedByName: string | null; createdAt: string }
+export interface TrackLetter { id: string; number: number; yearLabel: string; status: LetterStatus; dueDate: string; issuedAt: string; sentAt: string | null; receivedAt: string | null; onPaper: boolean }
+export interface TrackDetail { track: Track; steps: StepDef[]; today: string; linked: boolean; appeals: Array<{ id: string; status: string; createdAt: string; decidedAt: string | null }>; previous: { term: string; rate: number } | null; canFiles: boolean; canEditFiles: boolean; files: TrackFile[]; fileCount: number; logs: TrackLog[]; letter: TrackLetter | null }
 export interface Rate { label: string; total: number; onTime: number; doneLate: number; overdue: number; waiting: number; rate: number | null; avgLate: number | null }
 export interface Report {
   total: Rate & { tracks: number }; tracks: Record<TrackState, number>; byStep: Rate[]; byParty: Rate[]; byCollege: Rate[]; byTeacher: Rate[]; byCourse: Rate[]; byTerm: Rate[];
@@ -35,7 +38,10 @@ export const yearName = (y: number | null) => (y ? YEARS[y] ?? String(y) : '—'
 export const dmy = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '—');
 export const days = (n: number) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`);
 export const stateText = (t: { state: TrackState; lateDays: number }) => ({ NO_DATE: 'بلا مواعيد', WAITING: 'لم يحن موعدها', FOLLOW: 'قيد المتابعة', DONE: 'منجزة في الموعد', LATE: `متأخرة (${days(t.lateDays)})`, DONE_LATE: `أُنجزت بتأخير (${days(t.lateDays)})` })[t.state];
-export const stepText = (s: Step) => ({ SKIPPED: 'غير مطلوبة', NO_DATE: 'بلا موعد', WAITING: 'لم يحن موعدها', DONE: 'تمت في الموعد', LATE: `متأخرة ${days(s.lateDays)}`, DONE_LATE: `تمت بتأخير ${days(s.lateDays)}` })[s.state];
+// ما ننتظره الآن: المراحل غير المنجزة ذات أقرب موعد. وما بعدها «لم يحن موعدها».
+export const currentKinds = (t: { steps: Step[] }) => { const w = t.steps.filter((s) => s.state === 'WAITING' && s.dueDate); const next = w.map((s) => s.dueDate!).sort()[0]; return new Set(w.filter((s) => s.dueDate === next).map((s) => s.kind)); };
+export const stamp = (v: string) => new Date(v).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+export const stepText = (s: Step, current = false) => (current ? 'قيد المتابعة' : ({ SKIPPED: 'غير مطلوبة', NO_DATE: 'بلا موعد', WAITING: 'لم يحن موعدها', DONE: 'تمت في الموعد', LATE: `متأخرة ${days(s.lateDays)}`, DONE_LATE: `تمت بتأخير ${days(s.lateDays)}` })[s.state]);
 
 // عند طلب ملف، يصل نص الخطأ من الخادم كملف أيضاً؛ نقرؤه ليظهر السبب الحقيقي للمستخدم.
 export async function fetchFile(method: 'get' | 'post', url: string, data?: unknown): Promise<Blob> {
