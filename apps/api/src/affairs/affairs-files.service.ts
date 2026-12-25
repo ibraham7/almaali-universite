@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { TRANSFER_ACTION } from './affairs-board.service.js';
 
 const PAGE_SIZE = 20;
 
@@ -12,6 +13,18 @@ function displayName(s: { fullName: string | null; firstName: string; middleName
 @Injectable()
 export class AffairsFilesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // قائمة الملفات مع مرشحات اللوحة: الحالة والكلية والمحوّلون بين الكليات.
+  async listFiltered(q: { search?: string; page?: number; status?: string; collegeId?: string; transferred?: string }) {
+    const and: object[] = [];
+    if (q.status) and.push({ status: q.status });
+    if (q.collegeId) and.push({ collegeId: q.collegeId === 'none' ? null : q.collegeId });
+    if (q.transferred) {
+      const moved = await this.prisma.auditLog.findMany({ where: { action: TRANSFER_ACTION, entityId: { not: null } }, distinct: ['entityId'], select: { entityId: true } });
+      and.push({ id: { in: moved.map((m) => m.entityId!) } });
+    }
+    return this.list(q.search, q.page ?? 1, and.length ? { AND: and } : undefined);
+  }
 
   // Search by name, current or previous university number, or national ID.
   // scope: شرط إضافي يحصر الطلاب (للمشرف: طلاب كليته فقط).

@@ -59,6 +59,14 @@ export interface AffairsSummary {
   staffLoad?: { id: string; name: string; open: number; done: number }[];
   students: { total: number; active: number };
 }
+export interface BoardCount { value: number; delta: number }
+export interface AffairsBoard {
+  recentDays: number;
+  students: { total: BoardCount; active: BoardCount; deferred: BoardCount; transferred: BoardCount };
+  colleges: { id: string | null; name: string; count: number }[];
+  trend: { by: 'term' | 'month'; points: { label: string; sub: string; current: boolean; count: number }[] };
+  requests: { month: number; prevMonth: number; total: number; open: number; completed: number; counted: number; rate: number | null; avgDays: number | null; onTime: number | null };
+}
 export interface OperationItem extends RequestEvent { actor: string | null; requestId: string; requestNumber: string; serviceName: string }
 export interface StudentMyRequest { id: string; number: string; status: RequestStatus; subject: string | null; createdAt: string; closedAt: string | null; service: { nameAr: string; code?: string } }
 export interface StudentMyRequestDetails extends StudentMyRequest { details: string | null; decisionReason: string | null; dueAt: string | null; events: RequestEvent[]; attachments: AttachmentItem[]; channel: RequestChannel; documents: RequestDocument[] }
@@ -85,6 +93,7 @@ const post = async <T,>(url: string, body: object) => (await apiClient.post<T>(u
 const patch = async <T,>(url: string, body: object) => (await apiClient.patch<T>(url, body)).data;
 
 export const getAffairsSummary = (params?: object) => get<AffairsSummary>('/affairs/summary', params);
+export const getAffairsBoard = () => get<AffairsBoard>('/affairs/board');
 export const getAffairsOperations = (page: number) => get<{ items: OperationItem[]; hasMore: boolean; page: number }>('/affairs/operations', { page });
 export const getAffairsServices = () => get<AffairsServiceItem[]>('/affairs/services');
 export const createAffairsService = (body: object) => post<AffairsServiceItem>('/affairs/services', body);

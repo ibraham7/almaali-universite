@@ -15,7 +15,7 @@ import AffairsSettingsTab from './AffairsSettingsTab';
 import AffairsStuckTab from './AffairsStuckTab';
 import { getAffairsMe } from '../../api/affairs';
 import { AFFAIRS_SECTION_DESCRIPTIONS, affairsSectionsFor } from './affairsSections';
-import { PageHeader, WelcomeBanner } from '../../components/dashboard/DashboardKit';
+import { PageHeader } from '../../components/dashboard/DashboardKit';
 import type { Tone } from '../../theme/theme';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import FolderSharedRoundedIcon from '@mui/icons-material/FolderSharedRounded';
@@ -54,13 +54,7 @@ export default function AffairsPage() {
   return (
     <Stack spacing={2}>
       {/* التنقل بين الأقسام صار من القائمة الجانبية (تحت «شؤون الطلاب»)، فالعنوان هنا اسم القسم الحالي */}
-      {current.id === 'home' ? (
-        <WelcomeBanner
-          icon={<SupportAgentRoundedIcon />}
-          title="مرحبًا بك في لوحة شؤون الطلاب"
-          description={role === 'SYSTEM_ADMIN' && AFFAIRS_SECTION_DESCRIPTIONS.home ? AFFAIRS_SECTION_DESCRIPTIONS.home : 'تابع طلبات الطلاب ومعاملاتهم ووثائقهم من مكان واحد.'}
-        />
-      ) : (
+      {current.id !== 'home' && (
         <PageHeader icon={SECTION_ICON[current.id] ?? <SupportAgentRoundedIcon />} tone={SECTION_TONE[current.id] ?? 'blue'} sx={{ mb: 0 }}>
           <Box>
             <Typography variant="h5" component="h1" sx={{ fontWeight: 800 }}>{current.label}</Typography>
