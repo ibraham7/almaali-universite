@@ -57,19 +57,20 @@ export class ScheduleService {
     if (!view && !update && !manage && !invigilation) throw new ForbiddenException('لا تملك صلاحية على جدول هذا الفصل.');
     const [sessions, sections] = await Promise.all([
       this.prisma.examSession.findMany({ where: { semesterId, status: { not: 'CANCELLED' } }, include: { rooms: { include: { classroom: true } }, _count: { select: { seats: true } } }, orderBy: [{ date: 'asc' }, { startTime: 'asc' }] }),
-      this.prisma.courseSection.findMany({ where: { semesterId }, select: { course: { select: { id: true, code: true, nameAr: true } } } }),
+      this.prisma.courseSection.findMany({ where: { semesterId }, select: { course: { select: { id: true, code: true, nameAr: true } }, teacher: { select: { name: true } } } }),
     ]);
     const courses = new Map(sections.map((s) => [s.course.id, s.course]));
+    const teachersOf = (courseId: string) => [...new Set(sections.flatMap((s) => (s.course.id === courseId && s.teacher ? [s.teacher.name] : [])))];
     const counts = await this.prisma.enrollmentItem.groupBy({ by: ['courseId'], _count: { _all: true }, where: { status: 'ACTIVE', section: { semesterId }, enrollment: { status: { in: [...ACTIVE_ENROLLMENT] } } } });
     const cmap = new Map(counts.map((c) => [c.courseId, c._count._all]));
     const scheduled = new Set(sessions.map((s) => s.courseId));
     return {
       caps: { canUpdate: update, canManage: manage },
       sessions: sessions.map((s) => ({
-        id: s.id, courseId: s.courseId, courseCode: courses.get(s.courseId)?.code ?? '', courseName: courses.get(s.courseId)?.nameAr ?? '—', title: s.title, date: iso(s.date), startTime: s.startTime, endTime: s.endTime,
+        id: s.id, courseId: s.courseId, courseCode: courses.get(s.courseId)?.code ?? '', courseName: courses.get(s.courseId)?.nameAr ?? '—', teachers: teachersOf(s.courseId), title: s.title, date: iso(s.date), startTime: s.startTime, endTime: s.endTime,
         status: s.status, note: s.note, students: cmap.get(s.courseId) ?? 0, seated: s._count.seats, rooms: s.rooms.map((r) => ({ id: r.classroomId, name: r.classroom.name, capacity: r.classroom.capacity })),
       })),
-      unscheduled: [...courses.values()].filter((c) => !scheduled.has(c.id)).map((c) => ({ courseId: c.id, code: c.code, name: c.nameAr, students: cmap.get(c.id) ?? 0 })),
+      unscheduled: [...courses.values()].filter((c) => !scheduled.has(c.id)).map((c) => ({ courseId: c.id, code: c.code, name: c.nameAr, teachers: teachersOf(c.id), students: cmap.get(c.id) ?? 0 })),
     };
   }
 

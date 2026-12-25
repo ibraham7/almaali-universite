@@ -7,6 +7,7 @@ import { AffairsReferralsService } from './affairs-referrals.service.js';
 import { AffairsFilesService } from './affairs-files.service.js';
 import { AffairsDocumentsService } from './affairs-documents.service.js';
 import { AffairsSettingsService } from './affairs-settings.service.js';
+import { AffairsBoardService } from './affairs-board.service.js';
 import { AffairsReportsService } from './affairs-reports.service.js';
 import { AffairsNotificationsService } from './affairs-notifications.service.js';
 import { STAFF_ACCOUNT_TYPES } from '../access-control/account-types.js';
@@ -44,6 +45,7 @@ export class AffairsController {
     private readonly reports: AffairsReportsService,
     private readonly notifications: AffairsNotificationsService,
     private readonly hub: NotificationsHubService,
+    private readonly boards: AffairsBoardService,
   ) {}
 
   private send(res: Response, att: { fileName: string; mimeType: string; data: Uint8Array }) {
@@ -57,6 +59,10 @@ export class AffairsController {
   // ----- staff side (REGISTRAR, SYSTEM_ADMIN) -----
   @Get('summary') @Roles(...STAFF)
   summary(@Query() query: SummaryQueryDto, @Req() req: AuthenticatedRequest) { return this.affairs.summary(req.user, query); }
+
+  // أرقام اللوحة الرئيسية: أعداد الطلاب وتوزعهم وتطورهم ومؤشرات الطلبات.
+  @Get('board') @Roles(...STAFF)
+  board() { return this.boards.board(); }
 
   @Get('operations') @Roles(...STAFF)
   operations(@Req() req: AuthenticatedRequest, @Query('page') page?: string) {
@@ -116,7 +122,7 @@ export class AffairsController {
 
   // ----- student files (read only) -----
   @Get('students') @Roles(...STAFF)
-  listStudents(@Query() query: ListStudentsQueryDto) { return this.files.list(query.search, query.page ?? 1); }
+  listStudents(@Query() query: ListStudentsQueryDto) { return this.files.listFiltered(query); }
 
   @Get('students/:id/file') @Roles(...STAFF)
   studentFile(@Param('id') id: string) { return this.files.get(id); }

@@ -1,3 +1,4 @@
+import { STUDENT_STATUSES } from '../../students/student-status.js';
 import { Type } from 'class-transformer';
 import { ALL_COLUMN_IDS, ALL_DIMENSION_IDS, ALL_STATUS_IDS } from '../affairs-reports.catalog.js';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
@@ -246,6 +247,16 @@ export class ListReferralsQueryDto {
 export class ListStudentsQueryDto {
   @IsOptional() @IsString() @MaxLength(100)
   search?: string;
+
+  @IsOptional() @IsIn(STUDENT_STATUSES)
+  status?: string;
+
+  // معرّف كلية، أو «none» للطلاب بلا كلية.
+  @IsOptional() @IsString() @MaxLength(64)
+  collegeId?: string;
+
+  @IsOptional() @IsIn(['true'])
+  transferred?: string;
 
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100000)
   page?: number;

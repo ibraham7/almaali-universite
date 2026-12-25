@@ -93,6 +93,10 @@ const StudentAttendancePage = lazy(() => import('./pages/teaching/TeachingPages'
 const ExamGradesPage = lazy(() => import('./pages/exams/ExamGradesPage'));
 const ExamSheetPage = lazy(() => import('./pages/exams/ExamSheetPage'));
 const ExamEligibilityPage = lazy(() => import('./pages/exams/ExamEligibilityPage'));
+const ExamLettersPage = lazy(() => import('./pages/exams/ExamLettersPage'));
+const ExamTrackingPage = lazy(() => import('./pages/exams/ExamTrackingPage'));
+const ExamTrackPage = lazy(() => import('./pages/exams/ExamTrackPage'));
+const ExamTeachersPage = lazy(() => import('./pages/exams/ExamTeachersPage'));
 const ExamReportsPage = lazy(() => import('./pages/exams/ExamReportsPage'));
 const StaffTranscriptPage = lazy(() => import('./pages/exams/TranscriptPages'));
 const StudentTranscriptPage = lazy(() => import('./pages/exams/TranscriptPages').then((m) => ({ default: m.StudentTranscriptPage })));
@@ -182,6 +186,10 @@ function App() {
             <Route path="/exams/appeals" element={<ExamAppealsPage />} />
             <Route path="/exams/schedule" element={<ExamSchedulePage />} />
             <Route path="/exams/invigilation" element={<ExamInvigilationPage />} />
+            <Route path="/exams/letters" element={<ExamLettersPage />} />
+            <Route path="/exams/tracking" element={<ExamTrackingPage />} />
+            <Route path="/exams/tracking/:id" element={<ExamTrackPage />} />
+            <Route path="/exams/teachers" element={<ExamTeachersPage />} />
             <Route path="/exams/reports" element={<ExamReportsPage />} />
             <Route path="/exams/transcript" element={<StaffTranscriptPage />} />
             <Route path="/exams/exam-day" element={<ExamDayMinePage />} />
