@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { LINKS, notifyAfter, notifyUsers } from '../notifications/notify.js';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service.js';
 import { UpdateAdvisorApprovalDto } from './dto/update-advisor-approval.dto.js';
+import { nameWithCode } from '../courses/course-code.js';
 
 @Injectable()
 export class AdvisorApprovalsService {
@@ -408,7 +409,7 @@ export class AdvisorApprovalsService {
 
       await notifyAfter(this.prisma, [approval.enrollment.student.userId], async () => {
         const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { nameAr: true, code: true } });
-        return { kind: 'REGISTRATION_COURSE_ADDED', title: 'أضاف مرشدك مادة إلى تسجيلك', body: course ? `${course.nameAr} (${course.code})` : null, link: LINKS.studentRegistration };
+        return { kind: 'REGISTRATION_COURSE_ADDED', title: 'أضاف مرشدك مادة إلى تسجيلك', body: course ? nameWithCode(course) : null, link: LINKS.studentRegistration };
       });
 
       return this.findOneForAdvisor(approvalId, advisorId);

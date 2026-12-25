@@ -1,6 +1,7 @@
 import type { ReqRow } from '../../api/requests';
 import { STATUS_TEXT } from '../../api/requests';
 import { safeLabel } from '../../api/safeLabel';
+import { courseLabel } from '../../api/courseCode';
 
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 const STEP = { PENDING: 'بانتظار التوقيع', APPROVED: 'موافَق', REJECTED: 'مرفوض' } as const;
@@ -10,7 +11,7 @@ export function printRequestForm(r: ReqRow) {
   const w = window.open('', '_blank', 'width=760,height=950');
   if (!w) return false;
   const row = (k: string, v: string) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
-  const courses = (r.data.courses ?? []).map((c) => `${c.code} — ${c.name}`).join('، ');
+  const courses = (r.data.courses ?? []).map((c) => courseLabel(c.code, c.name)).join('، ');
   w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(r.number)}</title>
 <style>body{font-family:Tahoma,Arial,sans-serif;padding:32px;color:#0b2540}h1{text-align:center;margin:0}h2{text-align:center;margin:4px 0 20px;font-weight:600}
 table{width:100%;border-collapse:collapse;margin-bottom:18px}th,td{border:1px solid #999;padding:9px;text-align:right}th{width:30%;background:#f1f4f8}

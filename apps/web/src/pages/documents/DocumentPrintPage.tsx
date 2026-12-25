@@ -5,6 +5,7 @@ import { Box, Button, GlobalStyles, Stack, Table, TableBody, TableCell, TableHea
 import Alert from '../../components/FeedbackAlert';
 import { getDocument, type DocumentView } from '../../api/affairs';
 import { errorText, formatDate } from '../affairs/affairsUi';
+import { shownCode } from '../../api/courseCode';
 
 // The official template: the same layout for every document type. The wording comes from the issued
 // document's own snapshot, so it never changes after issue. "Print / save as PDF" uses the browser.
@@ -105,7 +106,7 @@ export default function DocumentPrintPage() {
                   <Typography sx={{ fontWeight: 700, mb: 0.5 }}>{semester}</Typography>
                   <Table size="small" sx={{ '& td, & th': { border: '1px solid #c9d3de', color: '#12263a', py: 0.5 } }}>
                     <TableHead><TableRow><TableCell>رمز المقرر</TableCell><TableCell>المقرر</TableCell><TableCell>الساعات</TableCell><TableCell>العلامة</TableCell><TableCell>التقدير</TableCell><TableCell>النتيجة</TableCell></TableRow></TableHead>
-                    <TableBody>{rows.map((r) => (<TableRow key={r.code}><TableCell>{r.code}</TableCell><TableCell>{r.name}</TableCell><TableCell>{r.credits}</TableCell><TableCell>{r.score}</TableCell><TableCell>{r.grade}</TableCell><TableCell>{r.passed ? 'ناجح' : 'راسب'}</TableCell></TableRow>))}</TableBody>
+                    <TableBody>{rows.map((r) => (<TableRow key={r.code}><TableCell>{shownCode(r.code) || '—'}</TableCell><TableCell>{r.name}</TableCell><TableCell>{r.credits}</TableCell><TableCell>{r.score}</TableCell><TableCell>{r.grade}</TableCell><TableCell>{r.passed ? 'ناجح' : 'راسب'}</TableCell></TableRow>))}</TableBody>
                   </Table>
                 </Box>
               ))}

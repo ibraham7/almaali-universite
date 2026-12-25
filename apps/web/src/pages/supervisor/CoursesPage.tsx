@@ -47,6 +47,7 @@ import {
 import CourseImportDialog from './CourseImportDialog';
 import { useAuth } from '../../auth/AuthContext';
 import { isAcademicReadOnly } from '../../auth/academicAccess';
+import { courseLabel, shownCode } from '../../api/courseCode';
 
 interface CourseForm {
   code: string;
@@ -277,7 +278,7 @@ export default function CoursesPage() {
   function openEdit(course: Course) {
     setEditingCourse(course);
     setForm({
-      code: course.code,
+      code: shownCode(course.code),
       nameAr: course.nameAr,
       nameEn: course.nameEn ?? '',
       credits: String(course.credits),
@@ -310,7 +311,8 @@ export default function CoursesPage() {
     const credits = Number(form.credits);
     const ects = Number(form.ects);
 
-    if (!form.code.trim() || !form.nameAr.trim()) {
+    const keepsCode = Boolean(editingCourse && !shownCode(editingCourse.code));
+    if ((!form.code.trim() && !keepsCode) || !form.nameAr.trim()) {
       setError('رمز المقرر والاسم العربي مطلوبان.');
       return;
     }
@@ -338,7 +340,7 @@ export default function CoursesPage() {
     }
 
     const payload: CoursePayload = {
-      code: form.code.trim(),
+      code: form.code.trim() || editingCourse?.code || '',
       nameAr: form.nameAr.trim(),
       nameEn: form.nameEn.trim() || undefined,
       credits,
@@ -566,7 +568,7 @@ export default function CoursesPage() {
                   <Stack direction="row" useFlexGap sx={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2, mb: 2 }}>
                     <Box>
                       <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 0.7 }}>
-                        <Chip label={course.code} size="small" />
+                        {shownCode(course.code) && <Chip label={course.code} size="small" />}
                         <Chip label={statusLabel(course.status)} size="small" color={course.status === 'ACTIVE' ? 'success' : 'default'} />
                       </Stack>
                       <Typography variant="h6" sx={{ fontWeight: 700 }}>{course.nameAr}</Typography>
@@ -621,7 +623,7 @@ export default function CoursesPage() {
                         <Typography color="text.secondary" sx={{ fontSize: 12 }}>لا يوجد</Typography>
                       ) : (
                         course.prerequisites.map((relation) => (
-                          <Chip key={relation.id} size="small" label={`${relation.prerequisite.code} — ${relation.prerequisite.nameAr}`} />
+                          <Chip key={relation.id} size="small" label={courseLabel(relation.prerequisite.code, relation.prerequisite.nameAr)} />
                         ))
                       )}
                     </Stack>
@@ -806,7 +808,8 @@ export default function CoursesPage() {
               value={form.code}
               onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))}
               fullWidth
-              required
+              required={!editingCourse || Boolean(shownCode(editingCourse.code))}
+              helperText={editingCourse && !shownCode(editingCourse.code) ? 'لا رمز معتمد لهذا المقرر بعد. اكتبه هنا متى توفر.' : undefined}
             />
 
             <TextField
@@ -914,7 +917,7 @@ export default function CoursesPage() {
           {prerequisiteCourse && (
             <Stack spacing={3}>
               <Typography sx={{ fontWeight: 700 }}>
-                {prerequisiteCourse.code} — {prerequisiteCourse.nameAr}
+                {courseLabel(prerequisiteCourse.code, prerequisiteCourse.nameAr)}
               </Typography>
 
               {!readOnly && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
@@ -928,7 +931,7 @@ export default function CoursesPage() {
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {(selected as string[]).map((id) => {
                           const course = prerequisiteOptions.find((item) => item.id === id);
-                          return <Chip key={id} size="small" label={course ? `${course.code} — ${course.nameAr}` : id} />;
+                          return <Chip key={id} size="small" label={course ? courseLabel(course.code, course.nameAr) : id} />;
                         })}
                       </Box>
                     )}
@@ -936,7 +939,7 @@ export default function CoursesPage() {
                   >
                     {prerequisiteOptions.map((course) => (
                       <MenuItem key={course.id} value={course.id}>
-                        {course.code} — {course.nameAr}
+                        {courseLabel(course.code, course.nameAr)}
                       </MenuItem>
                     ))}
                   </Select>
@@ -974,7 +977,7 @@ export default function CoursesPage() {
                         }}
                       >
                         <Box>
-                          <Typography sx={{ fontWeight: 700 }}>{relation.prerequisite.code}</Typography>
+                          {shownCode(relation.prerequisite.code) && <Typography sx={{ fontWeight: 700 }}>{relation.prerequisite.code}</Typography>}
                           <Typography color="text.secondary" sx={{ fontSize: 12 }}>
                             {relation.prerequisite.nameAr}
                           </Typography>

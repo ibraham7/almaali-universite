@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { requestsApi, STATUS_TEXT, type CourseOptions, type ReqRow, type ReqType } from '../../api/requests';
 import { printRequestForm } from './printForm';
+import { courseLabel } from '../../api/courseCode';
 
 const COLOR = { SUBMITTED: 'warning', APPROVED: 'success', REJECTED: 'error', CANCELLED: 'default' } as const;
 const SRC: Record<string, keyof CourseOptions> = { SUPPLEMENTARY_EXAM: 'failed', PRACTICAL_RETAKE: 'taken', COURSE_DROP: 'active' };
@@ -73,7 +74,7 @@ export default function StudentRequestsPage() {
           <Stack spacing={1.5} sx={{ pt: 1 }}>
             <Typography variant="body2" color="text.secondary">{sel?.help}</Typography>
             {sel?.kinds && <TextField select label="نوع الدورة" value={kind} onChange={(e) => setKind(e.target.value)}>{sel.kinds.map((k) => <MenuItem key={k.value} value={k.value}>{k.label}</MenuItem>)}</TextField>}
-            {sel?.needsCourses && (list.length ? <Box>{list.map((c) => <FormControlLabel key={c.id} sx={{ display: 'flex' }} control={<Checkbox checked={courseIds.includes(c.id)} onChange={(e) => setCourseIds(e.target.checked ? [...courseIds, c.id] : courseIds.filter((x) => x !== c.id))} />} label={`${c.code} — ${c.name} (${c.semester}${c.score != null ? ` — ${c.score}` : ''})`} />)}</Box> : <Alert severity="info">لا توجد مقررات مؤهلة لهذا الطلب في سجلك.</Alert>)}
+            {sel?.needsCourses && (list.length ? <Box>{list.map((c) => <FormControlLabel key={c.id} sx={{ display: 'flex' }} control={<Checkbox checked={courseIds.includes(c.id)} onChange={(e) => setCourseIds(e.target.checked ? [...courseIds, c.id] : courseIds.filter((x) => x !== c.id))} />} label={`${courseLabel(c.code, c.name)} (${c.semester}${c.score != null ? ` — ${c.score}` : ''})`} />)}</Box> : <Alert severity="info">لا توجد مقررات مؤهلة لهذا الطلب في سجلك.</Alert>)}
             <TextField label="ملاحظات (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} />
           </Stack>
         </DialogContent>

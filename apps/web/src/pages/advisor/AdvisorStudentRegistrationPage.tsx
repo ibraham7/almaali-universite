@@ -6,6 +6,7 @@ import { Box, Button, Card, CardContent, Checkbox, CircularProgress, Dialog, Dia
 import Alert from '../../components/FeedbackAlert';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { apiClient } from '../../api/client';
+import { courseLabel } from '../../api/courseCode';
 
 type Section = { id: string; sectionNumber: string; status: string; enrolledCount: number; maxCapacity: number; teacher?: { name: string } | null };
 type Catalog = {
@@ -123,7 +124,7 @@ export default function AdvisorStudentRegistrationPage() {
               });
             }} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 700 }}>{placement.course.code} · {placement.course.nameAr}</Typography>
+              <Typography sx={{ fontWeight: 700 }}>{courseLabel(placement.course.code, placement.course.nameAr, ' · ')}</Typography>
               <Typography variant="caption" color="text.secondary">{placement.academicYear.nameAr} · {placement.semester.nameAr} · {placement.course.credits} ساعات</Typography>
             </Box>
             <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 220 } }} disabled={!checked}>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Box, Card, CardContent, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { getMyAcademicStatus, type StudentAcademicStatus } from '../../api/students';
+import { shownCode } from '../../api/courseCode';
 
 const levelLabels: Record<number, string> = {
   1: 'السنة الأولى',
@@ -89,7 +90,7 @@ export default function StudentAcademicStatusPage() {
                   <TableRow key={course.id} hover>
                     <TableCell>{course.academicYear || levelLabels[course.levelNumber] || course.levelNumber}</TableCell>
                     <TableCell>{course.semester}</TableCell>
-                    <TableCell>{course.code}</TableCell>
+                    <TableCell>{shownCode(course.code) || '—'}</TableCell>
                     <TableCell><Stack><Typography variant="body2">{course.nameAr}</Typography>{course.nameEn && <Typography variant="caption" color="text.secondary">{course.nameEn}</Typography>}</Stack></TableCell>
                     <TableCell>{course.credits}</TableCell>
                     <TableCell><Chip size="small" color={statusColors[course.status]} label={statusLabels[course.status]} /></TableCell>

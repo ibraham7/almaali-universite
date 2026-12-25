@@ -89,6 +89,20 @@ export class UsersService {
     });
   }
 
+  async updateName(id: string, value: unknown, actingUserId: string) {
+    const displayName = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+    if (displayName.length < 2 || displayName.length > 100) throw new BadRequestException('اكتب الاسم الكامل (حرفان على الأقل).');
+    const user = await this.prisma.user.findUnique({ where: { id }, select: { displayName: true, student: { select: { id: true } } } });
+    if (!user) throw new NotFoundException('الحساب غير موجود.');
+    if (user.student) throw new BadRequestException('اسم الطالب يُعدّل من سجله في «الطلاب».');
+    if (user.displayName === displayName) return { id, displayName };
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id }, data: { displayName } }),
+      this.prisma.auditLog.create({ data: { action: 'USER_NAME_UPDATED', entity: 'User', entityId: id, userId: actingUserId, details: JSON.stringify({ from: user.displayName, to: displayName }) } }),
+    ]);
+    return { id, displayName };
+  }
+
   async createStaffUser(input: CreateStaffUserDto, actingUserId: string) {
     const username = input.username.trim().toLowerCase();
     const displayName = input.displayName.trim();

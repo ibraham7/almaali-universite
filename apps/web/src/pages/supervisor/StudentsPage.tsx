@@ -34,6 +34,7 @@ import TransferCollegeDialog from './TransferCollegeDialog';
 import { STUDENT_STATUS_LABEL, bulkDeleteStudents, getStudentCapabilities, studentStatusColor, studentStatusLabel } from '../../api/students';
 import ChangeStudentStatusDialog from './ChangeStudentStatusDialog';
 import { getColleges, getDepartments, getPrograms, type College, type Department, type Program } from '../../api/academicStructure';
+import { shownCode } from '../../api/courseCode';
 
 function getErrorMessage(
     error: unknown,
@@ -1178,12 +1179,7 @@ export default function StudentsPage() {
                                                                                         12,
                                                                                 }}
                                                                             >
-                                                                                {
-                                                                                    item
-                                                                                        .course
-                                                                                        .code
-                                                                                }
-                                                                                {' • '}
+                                                                                {shownCode(item.course.code) && `${item.course.code} • `}
                                                                                 الشعبة{' '}
                                                                                 {
                                                                                     item

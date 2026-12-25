@@ -17,6 +17,7 @@ import {
     type EnrollmentItem,
     type RegistrationContext,
 } from '../../api/studentRegistration';
+import { shownCode } from '../../api/courseCode';
 
 const DAYS = [
     'SUNDAY',
@@ -742,15 +743,7 @@ export default function StudentSchedulePage() {
                                                                         mb: 0.7,
                                                                     }}
                                                                 >
-                                                                    <Chip
-                                                                        size="small"
-                                                                        label={
-                                                                            entry
-                                                                                .item
-                                                                                .course
-                                                                                .code
-                                                                        }
-                                                                    />
+                                                                    {shownCode(entry.item.course.code) && <Chip size="small" label={entry.item.course.code} />}
 
                                                                     <Chip
                                                                         size="small"
@@ -925,13 +918,7 @@ export default function StudentSchedulePage() {
                                                 }
                                             </Typography>
 
-                                            <Chip
-                                                size="small"
-                                                label={
-                                                    item.course
-                                                        .code
-                                                }
-                                            />
+                                            {shownCode(item.course.code) && <Chip size="small" label={item.course.code} />}
                                         </Stack>
 
                                         <Typography

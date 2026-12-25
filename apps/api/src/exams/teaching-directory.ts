@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
 import { norm, teacherKey } from '../timetable/timetable-parse.js';
+import { shownCode } from '../courses/course-code.js';
 
 export const DIRECTORY_KEYS = ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.sheets.view', 'results.sheets.update', 'results.reports.view'];
 export interface DirectoryItem { teacher: string | null; course: string; code: string | null; college: string | null; specialty: string | null; year: number | null; track: string | null; collegeId: string | null; departmentId: string | null; courseId: string | null }
@@ -70,14 +71,14 @@ export class TeachingDirectoryService {
     const items: DirectoryItem[] = [];
     for (const e of entries) {
       if (!(await scope(e.departmentId, e.collegeId))) continue;
-      const known = byName.get(norm(e.courseName)); const base = { course: e.courseName, code: known?.code ?? null, courseId: known?.id ?? null, collegeId: e.collegeId, departmentId: e.departmentId, college: e.collegeId ? college.get(e.collegeId) ?? null : null, specialty: e.departmentId ? department.get(e.departmentId)?.nameAr ?? e.groupLabel : e.groupLabel, year: e.yearLevel, track: e.track };
+      const known = byName.get(norm(e.courseName)); const base = { course: e.courseName, code: shownCode(known?.code), courseId: known?.id ?? null, collegeId: e.collegeId, departmentId: e.departmentId, college: e.collegeId ? college.get(e.collegeId) ?? null : null, specialty: e.departmentId ? department.get(e.departmentId)?.nameAr ?? e.groupLabel : e.groupLabel, year: e.yearLevel, track: e.track };
       for (const teacher of e.teacherNames.length ? e.teacherNames : [null]) items.push({ ...base, teacher });
     }
     for (const s of sections) {
       const y = term.years.get(s.semesterId)!; const p = y.studyPlan.program; const col = p.department?.collegeId ?? p.collegeId;
       if (!(await scope(p.department?.id, col))) continue;
       const name = col ? college.get(col) ?? null : null;
-      items.push({ teacher: s.teacher?.name ?? null, course: s.course.nameAr, code: s.course.code, courseId: s.course.id, collegeId: col ?? null, departmentId: p.department?.id ?? null, college: name, specialty: p.department?.nameAr ?? name ?? p.nameAr, year: y.levelNumber, track: null });
+      items.push({ teacher: s.teacher?.name ?? null, course: s.course.nameAr, code: shownCode(s.course.code), courseId: s.course.id, collegeId: col ?? null, departmentId: p.department?.id ?? null, college: name, specialty: p.department?.nameAr ?? name ?? p.nameAr, year: y.levelNumber, track: null });
     }
     const merged = mergeDirectory(items, teachers.map((t) => ({ name: t.name, specialty: t.specialization || t.hrEmployee?.fineSpecialty || t.hrEmployee?.generalSpecialty || null })));
     // قائمة «بلا مقررات» تخص الجامعة كلها، فلا تُعرض لمن نطاقه كلية أو قسم.

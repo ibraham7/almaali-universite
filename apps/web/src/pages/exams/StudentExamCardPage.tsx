@@ -7,6 +7,7 @@ import { PageHeader, Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { accessError } from '../../api/access';
 import { examsApi, type ExamCard } from '../../api/exams';
+import { shownCode } from '../../api/courseCode';
 
 export default function StudentExamCardPage() {
   const [card, setCard] = useState<ExamCard | null>(null);
@@ -37,7 +38,7 @@ export default function StudentExamCardPage() {
                 <TableBody>
                   {card.courses.map((c) => (
                     <TableRow key={`${c.code}-${c.section}`}>
-                      <TableCell>{c.name} <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({c.code})</Typography></TableCell>
+                      <TableCell>{c.name} {shownCode(c.code) && <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({c.code})</Typography>}</TableCell>
                       <TableCell>{c.section}</TableCell><TableCell>{c.semester}</TableCell>
                       <TableCell>{c.exam ? `${c.exam.title}: ${new Date(c.exam.date).toLocaleDateString('ar')} ${c.exam.startTime}–${c.exam.endTime}` : 'لم يُنشر بعد'}</TableCell>
                       <TableCell>{c.exam?.room ? `${c.exam.room} / ${c.exam.seat}` : '—'}</TableCell>

@@ -162,6 +162,14 @@ export class UsersController {
     );
   }
 
+  // اسم صاحب الحساب كما يظهر في الموقع. اسم الطالب من سجله فلا يُعدّل من هنا.
+  @Patch(':id/name')
+  @RequirePermission('users.accounts.update')
+  async updateName(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: { displayName?: unknown }) {
+    await this.access.assertCanTouchUser(request.user, id);
+    return this.usersService.updateName(id, body.displayName, request.user.id);
+  }
+
   @Patch(':id/role')
   @RequirePermission('users.accounts.update')
   async updateRole(

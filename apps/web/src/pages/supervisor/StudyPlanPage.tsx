@@ -37,6 +37,7 @@ import {
   type StudyPlan,
 } from '../../api/studyPlan';
 import { useNavigate } from 'react-router-dom';
+import { courseLabel, shownCode } from '../../api/courseCode';
 
 function getErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -1129,17 +1130,14 @@ export default function StudyPlanPage() {
                             flexWrap: 'wrap',
                           }}
                         >
-                          <Typography
+                          {shownCode(item.course.code) && <Typography
                             sx={{
                               fontWeight:
                                 700,
                             }}
                           >
-                            {
-                              item.course
-                                .code
-                            }
-                          </Typography>
+                            {item.course.code}
+                          </Typography>}
 
                           <Chip
                             size="small"
@@ -1355,8 +1353,7 @@ export default function StudyPlanPage() {
                       key={course.id}
                       value={course.id}
                     >
-                      {course.code} —{' '}
-                      {course.nameAr} —{' '}
+                      {courseLabel(course.code, course.nameAr)} —{' '}
                       {course.credits}{' '}
                       ساعات
                     </MenuItem>
@@ -1446,7 +1443,7 @@ export default function StudyPlanPage() {
           <Stack spacing={2} sx={{ mt: 1 }}>
             {removeTarget && (
               <Typography>
-                المقرر: {removeTarget.course.code} — {removeTarget.course.nameAr}
+                المقرر: {courseLabel(removeTarget.course.code, removeTarget.course.nameAr)}
               </Typography>
             )}
 
@@ -1508,8 +1505,7 @@ export default function StudyPlanPage() {
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {prerequisiteDialogCourse && (
               <Alert severity="info">
-                المقرر: {prerequisiteDialogCourse.course.code} —{' '}
-                {prerequisiteDialogCourse.course.nameAr}
+                المقرر: {courseLabel(prerequisiteDialogCourse.course.code, prerequisiteDialogCourse.course.nameAr)}
               </Alert>
             )}
 
@@ -1522,7 +1518,7 @@ export default function StudyPlanPage() {
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                     {(selected as string[]).map((id) => {
                       const course = courses.find((item) => item.id === id);
-                      return <Chip key={id} size="small" label={course ? `${course.code} — ${course.nameAr}` : id} />;
+                      return <Chip key={id} size="small" label={course ? courseLabel(course.code, course.nameAr) : id} />;
                     })}
                   </Box>
                 )}
@@ -1549,7 +1545,7 @@ export default function StudyPlanPage() {
                   })
                   .map((course) => (
                     <MenuItem key={course.id} value={course.id}>
-                      {course.code} — {course.nameAr}
+                      {courseLabel(course.code, course.nameAr)}
                     </MenuItem>
                   ))}
               </Select>

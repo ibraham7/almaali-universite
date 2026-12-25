@@ -65,7 +65,7 @@ export interface AffairsBoard {
   students: { total: BoardCount; active: BoardCount; deferred: BoardCount; transferred: BoardCount };
   colleges: { id: string | null; name: string; count: number }[];
   trend: { by: 'term' | 'month'; points: { label: string; sub: string; current: boolean; count: number }[] };
-  requests: { month: number; prevMonth: number; total: number; open: number; completed: number; counted: number; rate: number | null; avgDays: number | null; onTime: number | null };
+  requests: { month: number; prevMonth: number; total: number; open: number; closed: number; counted: number; rate: number | null; avgDays: number | null; onTime: number | null };
 }
 export interface OperationItem extends RequestEvent { actor: string | null; requestId: string; requestNumber: string; serviceName: string }
 export interface StudentMyRequest { id: string; number: string; status: RequestStatus; subject: string | null; createdAt: string; closedAt: string | null; service: { nameAr: string; code?: string } }

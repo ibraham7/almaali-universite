@@ -7,6 +7,7 @@ import { PageHeader, Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { accessError } from '../../api/access';
 import { examsApi, STANDING_LABELS, type CourseStat, type SemesterOption, type StandingRow } from '../../api/exams';
+import { shownCode } from '../../api/courseCode';
 
 const fmt = (n: number | null) => (n == null ? '—' : n.toFixed(2));
 
@@ -43,7 +44,7 @@ export default function ExamReportsPage() {
         </TextField>
         <Button variant="outlined" startIcon={<DownloadRoundedIcon />} disabled={!semesterId}
           onClick={() => tab === 0
-            ? downloadCsv('course-stats.csv', [['الرمز', 'المقرر', 'المسجلون', 'المنشور', 'الناجحون', 'نسبة النجاح %', 'المتوسط', 'الأدنى', 'الأعلى'], ...stats.map((r) => [r.code, r.name, r.enrolled, r.published, r.passed, r.passRate, r.average, r.min, r.max])])
+            ? downloadCsv('course-stats.csv', [['الرمز', 'المقرر', 'المسجلون', 'المنشور', 'الناجحون', 'نسبة النجاح %', 'المتوسط', 'الأدنى', 'الأعلى'], ...stats.map((r) => [shownCode(r.code), r.name, r.enrolled, r.published, r.passed, r.passRate, r.average, r.min, r.max])])
             : downloadCsv('standing.csv', [['الرقم الجامعي', 'الاسم', 'معدل الفصل', 'المعدل التراكمي', 'ساعات الفصل', 'الساعات المنجزة', 'الوضع'], ...(standing?.rows ?? []).map((r) => [r.universityId, r.name, r.semesterGpa, r.cumGpa, r.semesterCredits, r.earnedCredits, STANDING_LABELS[r.standing]])])}>
           تصدير CSV
         </Button>
@@ -58,7 +59,7 @@ export default function ExamReportsPage() {
               <TableBody>
                 {stats.map((r) => (
                   <TableRow key={r.courseId}>
-                    <TableCell>{r.name} <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({r.code})</Typography></TableCell>
+                    <TableCell>{r.name} {shownCode(r.code) && <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({r.code})</Typography>}</TableCell>
                     <TableCell>{r.enrolled}</TableCell><TableCell>{r.published}</TableCell><TableCell>{r.passed}</TableCell>
                     <TableCell>{r.passRate == null ? '—' : `${r.passRate}%`}</TableCell><TableCell>{fmt(r.average)}</TableCell>
                     <TableCell>{r.min ?? '—'} / {r.max ?? '—'}</TableCell><TableCell sx={{ fontSize: 12 }}>{dist(r.distribution)}</TableCell>
