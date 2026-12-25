@@ -105,11 +105,11 @@ export default function ExamSchedulePage() {
             <>
               <Box sx={{ overflowX: 'auto' }}>
                 <Table size="small">
-                  <TableHead><TableRow><TableCell>المقرر</TableCell><TableCell>الامتحان</TableCell><TableCell>التاريخ</TableCell><TableCell>الوقت</TableCell><TableCell>القاعات</TableCell><TableCell>الطلاب / المقاعد</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
+                  <TableHead><TableRow><TableCell>المقرر</TableCell><TableCell>المدرّس</TableCell><TableCell>الامتحان</TableCell><TableCell>التاريخ</TableCell><TableCell>الوقت</TableCell><TableCell>القاعات</TableCell><TableCell>الطلاب / المقاعد</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
                   <TableBody>
                     {data.sessions.map((s) => (
                       <TableRow key={s.id} hover>
-                        <TableCell>{s.courseName}</TableCell><TableCell>{s.title}</TableCell><TableCell>{fmtDate(s.date)}</TableCell><TableCell sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.startTime} - {s.endTime}</TableCell>
+                        <TableCell>{s.courseName}</TableCell><TableCell>{s.teachers.join('، ') || '—'}</TableCell><TableCell>{s.title}</TableCell><TableCell>{fmtDate(s.date)}</TableCell><TableCell sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.startTime} - {s.endTime}</TableCell>
                         <TableCell>{s.rooms.map((r) => r.name).join('، ')}</TableCell>
                         <TableCell>{s.students} / {s.seated}</TableCell>
                         <TableCell><Chip size="small" label={SESSION_LABELS[s.status]} sx={{ fontWeight: 700, bgcolor: tone(s).soft, color: tone(s).main }} /></TableCell>
@@ -125,7 +125,7 @@ export default function ExamSchedulePage() {
                         </TableCell>
                       </TableRow>
                     ))}
-                    {!data.sessions.length && <TableRow><TableCell colSpan={8} sx={{ textAlign: 'center', py: 3, color: universityColors.textSecondary }}>لا توجد مواعيد بعد.</TableCell></TableRow>}
+                    {!data.sessions.length && <TableRow><TableCell colSpan={9} sx={{ textAlign: 'center', py: 3, color: universityColors.textSecondary }}>لا توجد مواعيد بعد.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </Box>
@@ -133,7 +133,7 @@ export default function ExamSchedulePage() {
                 <Box sx={{ mt: 3 }}>
                   <Typography sx={{ fontWeight: 700, mb: 1 }}>مقررات بلا موعد ({data.unscheduled.length})</Typography>
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                    {data.unscheduled.map((c) => <Chip key={c.courseId} label={`${c.name} (${c.students})`} onClick={() => openNew(c.courseId, c.name)} />)}
+                    {data.unscheduled.map((c) => <Chip key={c.courseId} label={`${c.name}${c.teachers.length ? `، ${c.teachers.join('، ')}` : ''} (${c.students})`} onClick={() => openNew(c.courseId, c.name)} />)}
                   </Stack>
                 </Box>
               )}

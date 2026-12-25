@@ -9,6 +9,7 @@ import { AppealsService } from './appeals.service.js';
 import { EligibilityService } from './eligibility.service.js';
 import { ScheduleService } from './schedule.service.js';
 import { ExamDayService } from './exam-day.service.js';
+import { DIRECTORY_KEYS, TeachingDirectoryService } from './teaching-directory.js';
 import { ReportsService } from './reports.service.js';
 
 interface AuthRequest extends Request { user: { id: string; email: string; role: string } }
@@ -19,7 +20,10 @@ const ANY = ['results.sheets.view', 'results.grades.create', 'results.sheets.upd
 @Controller('exams')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard)
 export class ExamsController {
-  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService, private readonly reports: ReportsService, private readonly access: AccessControlService) {}
+  constructor(private readonly sheets: GradeSheetsService, private readonly appeals: AppealsService, private readonly eligibility: EligibilityService, private readonly schedule: ScheduleService, private readonly day: ExamDayService, private readonly reports: ReportsService, private readonly directory: TeachingDirectoryService, private readonly access: AccessControlService) {}
+
+  @Get('teaching-directory') @RequirePermission(...DIRECTORY_KEYS)
+  teachingDirectory(@Req() req: AuthRequest) { return this.directory.list(req.user); }
 
   @Get('reports/stats/:semesterId') @RequirePermission('results.reports.view')
   repStats(@Param('semesterId') id: string, @Req() req: AuthRequest) { return this.reports.semesterStats(req.user, id); }

@@ -21,6 +21,7 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/reminders': { perms: ['reminders.items.manage'] },
   '/insights': { perms: ['oversight.kpi.view'] },
   '/exams/schedule': { perms: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage'] },
+  '/exams/teachers': { perms: ['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage', 'results.sheets.view', 'results.sheets.update', 'results.reports.view'] },
   '/exams/reports': { perms: ['results.reports.view'] },
   '/exams/transcript': { perms: ['results.reports.view'] },
   '/exams/invigilation': { perms: ['results.invigilation.manage'] },

@@ -66,8 +66,8 @@ export interface ExamCard { student: { universityId: string; name: string }; cou
 export interface Room { id: string; name: string; capacity: number | null }
 export type SessionStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
 export const SESSION_LABELS: Record<SessionStatus, string> = { DRAFT: 'مسودة', PUBLISHED: 'منشور', CANCELLED: 'ملغى' };
-export interface ExamSessionRow { id: string; courseId: string; courseCode: string; courseName: string; title: string; date: string; startTime: string; endTime: string; status: SessionStatus; note: string | null; students: number; seated: number; rooms: Room[] }
-export interface ScheduleList { caps: { canUpdate: boolean; canManage: boolean }; sessions: ExamSessionRow[]; unscheduled: Array<{ courseId: string; code: string; name: string; students: number }> }
+export interface ExamSessionRow { id: string; courseId: string; courseCode: string; courseName: string; teachers: string[]; title: string; date: string; startTime: string; endTime: string; status: SessionStatus; note: string | null; students: number; seated: number; rooms: Room[] }
+export interface ScheduleList { caps: { canUpdate: boolean; canManage: boolean }; sessions: ExamSessionRow[]; unscheduled: Array<{ courseId: string; code: string; name: string; teachers: string[]; students: number }> }
 export interface SessionForm { courseId?: string; semesterId?: string; title: string; date: string; startTime: string; endTime: string; roomIds: string[]; note?: string; allowStudentConflicts?: boolean }
 
 export interface InvRoom { classroomId: string; name: string; seated: number; suggested: number; isMine: boolean; invigilators: Array<{ id: string; teacherId: string; name: string; role: 'HEAD' | 'INVIGILATOR' }> }
