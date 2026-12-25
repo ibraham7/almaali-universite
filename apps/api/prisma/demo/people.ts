@@ -8,7 +8,7 @@ export type Gender = 'MALE' | 'FEMALE';
 
 export class Names {
   private readonly used = new Set<string>(); private i = 0;
-  constructor(private readonly s: Store) {}
+  constructor(private readonly s: Pick<Store, 'pick' | 'int'>) {}
   next(gender: Gender): { first: string; father: string; family: string; full: string } {
     for (;;) {
       this.i += 1; const first = this.s.pick(gender === 'MALE' ? MALE : FEMALE); const father = this.s.pick(MALE); const family = FAMILY[(this.i * 7 + this.s.int(0, 5)) % FAMILY.length];
@@ -20,7 +20,7 @@ export class Names {
 }
 
 export interface ProgramCtx {
-  id: string; name: string; planId: string; collegeId: string; collegeName: string; departmentId: string; departmentName: string;
+  id: string; name: string; planId: string; extra: boolean; collegeId: string; collegeName: string; departmentId: string; departmentName: string;
   // قسم البرنامج كما هو في النظام (قد لا يكون مربوطاً بقسم).
   ownDepartment: { id: string; name: string } | null;
   levels: Array<{ level: number; yearId: string; semesters: Array<{ id: string; no: number; name: string; courses: CourseCtx[] }> }>;
@@ -88,7 +88,8 @@ function specs(programs: ProgramCtx[]): Spec[] {
     out.push({ username: `advisor${i + 1}`, gender: i % 2 ? 'MALE' : 'FEMALE', title: `مرشد أكاديمي — ${p.name}`, type: 'EMPLOYEE', jobs: ['ADVISOR'], jobTitle: 'موظف', category: 'ADMIN', classification: 'إداري', collegeId: p.collegeId, departmentId: p.departmentId, scope: { type: 'PROGRAM', id: p.id }, programs: [p.id], note: 'موافقات تسجيل طلابه ومتابعتهم', manager: deanOf(p.collegeId), basic: 700 });
     for (let k = 0; k < 4; k += 1) out.push({ username: `teacher${i * 4 + k + 1}`, gender: k % 2 ? 'FEMALE' : 'MALE', honorific: k === 3 ? 'أ. ' : 'د. ', title: `مدرّس — ${p.name}`, type: 'FACULTY_STAFF', jobs: k < 2 ? ['FACULTY_MEMBER', 'INVIGILATOR'] : ['FACULTY_MEMBER'], jobTitle: 'أستاذ مقرر', category: 'ACADEMIC', classification: k === 3 ? 'معيد' : 'مدرّس', collegeId: p.collegeId, departmentId: p.departmentId, scope: { type: 'COLLEGE', id: p.collegeId }, teacher: p.id, note: k < 2 ? 'مقرراته وحضوره وعلاماته ومراقبة الامتحانات' : 'مقرراته وحضوره وعلاماته', manager: `head${departments.findIndex((d) => d.departmentId === p.departmentId) + 1}`, basic: k === 3 ? 800 : 1000 });
   });
-  return out;
+  // حسابات البرامج المضافة أخيراً بعد غيرها، فتبقى الأسماء السابقة كما هي.
+  const late = new Set(programs.filter((p) => p.extra && !programs.some((q) => !q.extra && q.collegeId === p.collegeId)).map((p) => p.collegeId)); return [...out.filter((x) => !late.has(x.collegeId ?? '')), ...out.filter((x) => late.has(x.collegeId ?? ''))];
 }
 
 export interface Refs { roles: Map<string, string>; jobs: Map<string, string>; permissions: Map<string, string>; lookup(kind: string, name: string): string | null; lookups(kind: string): Array<{ id: string; name: string }> }
