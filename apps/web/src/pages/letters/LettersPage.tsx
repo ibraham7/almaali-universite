@@ -4,7 +4,7 @@ import MarkunreadMailboxRoundedIcon from '@mui/icons-material/MarkunreadMailboxR
 import { useSearchParams } from 'react-router-dom';
 import Alert from '../../components/FeedbackAlert';
 import { PageHead } from '../../components/PageHead';
-import { call, useApi } from '../../api/useApi';
+import { allRows, call, useApi } from '../../api/useApi';
 import { query, type Values } from '../hr-admin/hrApi';
 import { Bar, Block, Busy, DateInput, Export, FormDialog, Grid, Note, Pager, Pick, Search, Tag } from '../hr-admin/HrKit';
 import { letterFields } from './letterFields';
@@ -36,7 +36,7 @@ function Register({ canCreate, secret, onOpen }: { canCreate: boolean; secret: b
   const { data, err } = useApi<{ page: number; pages: number; total: number; rows: LetterRow[] }>(`/letters${query(f)}`);
   const save = async (v: Values) => { onOpen((await call<{ id: string }>('post', '/letters', { ...v, direction: form })).id); };
   return (
-    <Block title="سجل المراسلات" action={<>{canCreate && <><Button size="small" variant="contained" onClick={() => setForm('IN')}>قيد وارد</Button><Button size="small" variant="contained" onClick={() => setForm('OUT')}>قيد صادر</Button><Button size="small" variant="outlined" onClick={() => setForm('INTERNAL')}>كتاب داخلي</Button></>}<Export title="سجل المراسلات" heads={['الرقم', 'النوع', 'التاريخ', 'الجهة', 'الموضوع', 'رقم الجهة', 'الحالة', 'بانتظار']} rows={() => (data?.rows ?? []).map((r) => [r.number, DIRECTION[r.direction][0], r.date, r.party, r.subject, r.externalNo ?? '', STATUS[r.status][0], r.waiting.join('، ')])} /></>}>
+    <Block title="سجل المراسلات" action={<>{canCreate && <><Button size="small" variant="contained" onClick={() => setForm('IN')}>قيد وارد</Button><Button size="small" variant="contained" onClick={() => setForm('OUT')}>قيد صادر</Button><Button size="small" variant="outlined" onClick={() => setForm('INTERNAL')}>كتاب داخلي</Button></>}<Export title="سجل المراسلات" heads={['الرقم', 'النوع', 'التاريخ', 'الجهة', 'الموضوع', 'رقم الجهة', 'الحالة', 'بانتظار']} rows={async () => (await allRows<LetterRow>((page) => `/letters${query({ ...f, page })}`)).map((r) => [r.number, DIRECTION[r.direction][0], r.date, r.party, r.subject, r.externalNo ?? '', STATUS[r.status][0], r.waiting.join('، ')])} /></>}>
       {err && <Alert inline severity="error">{err}</Alert>}
       <Bar><Search label="بحث بالموضوع أو الجهة أو الرقم" onChange={(search) => setF((o) => ({ ...o, search, page: 1 }))} /><Pick label="النوع" value={f.direction} onChange={(direction) => setF({ ...f, direction, page: 1 })} options={Object.entries(DIRECTION).map(([k, v]) => [k, v[0]])} /><Pick label="الحالة" value={f.status} onChange={(status) => setF({ ...f, status, page: 1 })} options={Object.entries(STATUS).map(([k, v]) => [k, v[0]])} /><DateInput label="من" value={f.from} onChange={(from) => setF({ ...f, from, page: 1 })} /><DateInput label="إلى" value={f.to} onChange={(to) => setF({ ...f, to, page: 1 })} /></Bar>
       {!data && !err && <Busy />}

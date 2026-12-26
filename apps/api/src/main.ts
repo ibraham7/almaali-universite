@@ -66,6 +66,8 @@ async function bootstrap() {
     },
 
     credentials: true,
+    // المتصفح يستأذن قبل كل طلب لأن الـ API على نطاق آخر. يُحفظ الإذن ساعتين فلا تتضاعف الرحلات.
+    maxAge: 7200,
   });
 
   app.useGlobalPipes(

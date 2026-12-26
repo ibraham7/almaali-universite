@@ -3,7 +3,7 @@ import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, F
 import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded';
 import Alert from '../../components/FeedbackAlert';
 import { PageHead, Tile, Tiles } from '../../components/PageHead';
-import { call, useApi } from '../../api/useApi';
+import { allRows, call, useApi } from '../../api/useApi';
 import { usePerms } from '../../routes/usePerms';
 import { printTable } from '../finance/tablePrint';
 import { query, type Values } from '../hr-admin/hrApi';
@@ -52,7 +52,7 @@ function Vouchers({ data, canEdit, onChange }: P) {
   const fb = useFeedback(); const [f, setF] = useState({ kind: '', warehouseId: '', from: '', to: '', page: 1 }); const [form, setForm] = useState(false); const [rev, setRev] = useState<Voucher | null>(null); const v = useApi<{ page: number; pages: number; total: number; rows: Voucher[] }>(`/stores/vouchers${query(f)}`); const done = () => { v.reload(); onChange(); };
   const print = (x: Voucher) => { if (!printTable(`مذكرة ${VOUCHER[x.kind][0]} رقم ${x.number} — ${x.date}`, ['الرمز', 'المادة', 'الوحدة', x.kind === 'COUNT' ? 'المعدود' : 'الكمية'], [...x.lines.map((l) => [l.code, l.name, l.unit, x.kind === 'COUNT' ? l.counted ?? Math.abs(l.qty) : Math.abs(l.qty)]), ['', `المستودع: ${x.warehouse}${x.toWarehouse ? ` إلى ${x.toWarehouse}` : ''}`, '', x.party ? `الجهة: ${x.party}` : '']], undefined, ['أمين المستودع', 'المستلم', 'المدير'])) fb.setErr('اسمح بالنوافذ المنبثقة للطباعة.'); };
   return (
-    <Block title="المذكرات" action={<>{canEdit && <Button size="small" variant="contained" onClick={() => setForm(true)}>مذكرة جديدة</Button>}<Export title="مذكرات المستودعات" heads={['الرقم', 'النوع', 'التاريخ', 'المستودع', 'الجهة', 'المواد']} rows={() => (v.data?.rows ?? []).map((x) => [x.number, VOUCHER[x.kind][0], x.date, x.warehouse, x.party ?? '', linesText(x.lines)])} /></>}>
+    <Block title="المذكرات" action={<>{canEdit && <Button size="small" variant="contained" onClick={() => setForm(true)}>مذكرة جديدة</Button>}<Export title="مذكرات المستودعات" heads={['الرقم', 'النوع', 'التاريخ', 'المستودع', 'الجهة', 'المواد']} rows={async () => (await allRows<Voucher>((page) => `/stores/vouchers${query({ ...f, page })}`)).map((x) => [x.number, VOUCHER[x.kind][0], x.date, x.warehouse, x.party ?? '', linesText(x.lines)])} /></>}>
       {fb.node}{v.err && <Alert inline severity="error">{v.err}</Alert>}
       <Bar><Pick label="النوع" value={f.kind} onChange={(kind) => setF({ ...f, kind, page: 1 })} options={Object.entries(VOUCHER).map(([k, x]) => [k, x[0]])} /><Pick label="المستودع" value={f.warehouseId} onChange={(warehouseId) => setF({ ...f, warehouseId, page: 1 })} options={data.warehouses.map((w) => [w.id, w.nameAr])} /><DateInput label="من" value={f.from} onChange={(from) => setF({ ...f, from, page: 1 })} /><DateInput label="إلى" value={f.to} onChange={(to) => setF({ ...f, to, page: 1 })} /></Bar>
       {!v.data && !v.err && <Busy />}

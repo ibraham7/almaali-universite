@@ -15,3 +15,10 @@ export function useApi<T>(url: string | null) {
 }
 
 export const call = async <T = unknown>(method: 'post' | 'put' | 'patch' | 'delete', url: string, data?: unknown): Promise<T> => (await apiClient.request<T>({ method, url, data })).data;
+
+// كل صفحات القائمة لا الظاهرة وحدها، للطباعة والتصدير. `path` يبني عنوان الصفحة المطلوبة.
+export async function allRows<T>(path: (page: number) => string): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1, pages = 1; page <= pages; page += 1) { const { data } = await apiClient.get<{ pages: number; rows: T[] }>(path(page)); rows.push(...data.rows); pages = data.pages; }
+  return rows;
+}

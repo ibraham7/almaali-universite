@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Autocomplete, Box, Button, Card, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { accessError } from '../../api/access';
-import { printTable } from '../finance/tablePrint';
+import { openPrint, printTable } from '../finance/tablePrint';
 import { downloadFile, findEmployees, send, uploadTo, useGet, type FileMeta, type Hit, type Tint, type Values } from './hrApi';
 import { downloadXlsx, type Cell } from './xlsxFile';
 import { useFeedback } from './useFeedback';
@@ -104,9 +104,13 @@ export function HrFiles({ kind, id, canEdit, onChange }: { kind: 'employees' | '
 }
 
 /* ---------- طباعة وتصدير ---------- */
-export const Export = ({ title, heads, rows, foot, sign }: { title: string; heads: string[]; rows: () => Cell[][]; foot?: Cell[]; sign?: string[] }) => (
-  <Box sx={{ display: 'flex', gap: 0.5 }}><Button size="small" onClick={() => printTable(title, heads, rows(), foot, sign)}>طباعة</Button><Button size="small" onClick={() => downloadXlsx(title, heads, foot ? [...rows(), foot] : rows())}>تصدير Excel</Button></Box>
-);
+// rows قد تجلب كل الصفحات من الخادم (allRows) قبل الطباعة أو التصدير.
+export function Export({ title, heads, rows, foot, sign }: { title: string; heads: string[]; rows: () => Cell[][] | Promise<Cell[][]>; foot?: Cell[]; sign?: string[] }) {
+  const fb = useFeedback(); const [busy, setBusy] = useState(false);
+  const run = async (use: (data: Cell[][]) => unknown) => { setBusy(true); const ok = await fb.run(async () => { await use(await rows()); }); setBusy(false); return ok; };
+  const print = async () => { const w = openPrint(); if (!w) return fb.setErr('اسمح بالنوافذ المنبثقة للطباعة.'); if (!(await run((data) => printTable(title, heads, data, foot, sign, w)))) w.close(); };
+  return <Box sx={{ display: 'flex', gap: 0.5 }}>{fb.node}<Button size="small" disabled={busy} onClick={() => void print()}>طباعة</Button><Button size="small" disabled={busy} onClick={() => void run((data) => downloadXlsx(title, heads, foot ? [...data, foot] : data))}>تصدير Excel</Button></Box>;
+}
 export const Pager = ({ page, pages, total, onChange }: { page: number; pages: number; total: number; onChange: (p: number) => void }) => (
   <Bar><Note>العدد: {total}</Note><Box sx={{ flex: 1 }} />{pages > 1 && <><Button size="small" disabled={page <= 1} onClick={() => onChange(page - 1)}>السابق</Button><Note>صفحة {page} من {pages}</Note><Button size="small" disabled={page >= pages} onClick={() => onChange(page + 1)}>التالي</Button></>}</Bar>
 );
