@@ -9,7 +9,7 @@ import { sheet } from './central-sheet.js';
 
 export type Q = Record<string, string | undefined>;
 const PAGE = 25; const DAY = 86_400_000;
-export const MODULE_NAME: Record<ModuleKey, string> = { finance: 'المالية', exams: 'الامتحانات', affairs: 'شؤون الطلاب', academic: 'الشؤون الأكاديمية', hr: 'الموارد البشرية', stores: 'المكتبة والمستودعات', letters: 'المراسلات', support: 'الدعم والتواصل', system: 'إدارة النظام' };
+export const MODULE_NAME: Record<ModuleKey, string> = { finance: 'المالية', exams: 'الامتحانات', affairs: 'شؤون الطلاب', academic: 'الشؤون الأكاديمية', hr: 'الموارد البشرية', stores: 'المكتبة والمستودعات', letters: 'المراسلات', support: 'الدعم والتواصل', quality: 'ضمان الجودة', system: 'إدارة النظام' };
 const STATS_HEAD = ['المعاملات', 'المنجز', 'المتبقي', 'نسبة الإنجاز %', 'المتأخر', 'متوسط أيام الإنجاز', 'ضمن المهلة %'];
 
 // متابعة الوحدات والتقارير المقارنة: قراءة فقط من سجلات الوحدات، بلا أي تعديل عليها.

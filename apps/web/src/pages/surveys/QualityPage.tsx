@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Box, Button, Chip } from '@mui/material';
-import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import Alert from '../../components/FeedbackAlert';
-import { PageHead } from '../../components/PageHead';
 import { apiClient } from '../../api/client';
 import { call, useApi } from '../../api/useApi';
 import { Bar, Block, Busy, FormDialog, Grid, Note, Tag } from '../hr-admin/HrKit';
@@ -21,7 +19,6 @@ export default function QualityPage() {
   const load = (s: SurveyRow, copy: boolean) => void fb.run(async () => { const d = (await apiClient.get<Draft>(`/surveys/${s.id}`)).data; setEdit({ id: copy ? undefined : s.id, title: copy ? `${d.title} (نسخة)` : d.title, intro: d.intro ?? '', kind: d.kind, audience: d.audience, collegeId: d.collegeId ?? '', opensOn: copy ? '' : d.opensOn ?? '', closesOn: copy ? '' : d.closesOn ?? '', questions: d.questions.map((q) => ({ type: q.type, text: q.text, options: q.options, required: q.required })) }); });
   return (
     <Box>
-      <PageHead icon={<VerifiedRoundedIcon />} title="الجودة ونتائج الاستبيانات" note="استبيانات مجهولة الهوية وتقييم المقررات والمدرّسين" />
       <Block title="الاستبيانات" action={data?.canCreate && <><Button size="small" variant="contained" onClick={() => setEdit(blank(true))}>تقييم مقررات (نموذج جاهز)</Button><Button size="small" variant="outlined" onClick={() => setEdit(blank(false))}>استبيان عام</Button></>}>
         {fb.node}{err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
         {data && <Grid heads={['الاستبيان', 'لمن', 'المدة', 'الحالة', 'المشاركات', '']} count={data.rows.length} empty="لا توجد استبيانات بعد.">

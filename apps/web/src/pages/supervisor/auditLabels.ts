@@ -22,6 +22,20 @@ const EXACT: Record<string, string> = {
   AFFAIRS_SERVICE_CREATED: 'إنشاء خدمة طلابية', AFFAIRS_SERVICE_UPDATED: 'تعديل خدمة طلابية', AFFAIRS_SETTINGS_UPDATED: 'تعديل إعدادات شؤون الطلاب',
   AFFAIRS_STAFF_CREATED: 'إضافة موظف لشؤون الطلاب', AFFAIRS_STAFF_UPDATED: 'تعديل بيانات موظف شؤون',
   ACADEMIC_SETTING_PROPOSED: 'اقتراح تعديل إعداد أكاديمي', ACADEMIC_SETTING_APPROVED: 'اعتماد تعديل إعداد أكاديمي', ACADEMIC_SETTING_REJECTED: 'رفض اقتراح إعداد أكاديمي', ACADEMIC_SETTING_REFERRED: 'إحالة قرار إعداد أكاديمي للجهة المختصة', ACADEMIC_APPROVAL_RULE_SET: 'تعديل جهة اعتماد فئة إعدادات',
+  // مكتب ضمان الجودة
+  QA_UNIT_CREATED: 'إضافة وحدة للتقييم', QA_UNIT_UPDATED: 'تعديل وحدة أو مسؤوليها', QA_STANDARD_CREATED: 'إضافة إلى معايير الجودة', QA_STANDARD_UPDATED: 'تعديل معايير الجودة',
+  QA_STANDARD_ENABLED: 'تفعيل بند من المعايير', QA_STANDARD_DISABLED: 'إيقاف بند من المعايير', QA_STANDARD_DELETED: 'حذف بند من المعايير', QA_GOAL_CREATED: 'إضافة هدف',
+  QA_GOAL_UPDATED: 'تعديل هدف', QA_GOAL_DELETED: 'حذف هدف', QA_KPI_CREATED: 'إضافة مؤشر أداء', QA_KPI_UPDATED: 'تعديل مؤشر أداء',
+  QA_KPI_READING: 'تسجيل قياس مؤشر', QA_KPI_DELETED: 'حذف مؤشر أداء', QA_CYCLE_CREATED: 'إنشاء دورة تقييم', QA_CYCLE_UPDATED: 'تعديل دورة تقييم',
+  QA_CYCLE_DELETED: 'حذف مسودة دورة تقييم', QA_CYCLE_LAUNCHED: 'إطلاق دورة تقييم', QA_CYCLE_CLOSED: 'إغلاق دورة تقييم', QA_ANSWERS_SAVED: 'حفظ استجابات التقييم',
+  QA_SENT_TO_MANAGER: 'إرسال التقييم إلى مدير الوحدة', QA_MANAGER_RETURNED: 'إعادة التقييم من مدير الوحدة', QA_SUBMITTED: 'إرسال التقييم إلى مكتب الجودة', QA_RATED: 'تقدير متطلبات التقييم',
+  QA_RETURNED: 'إعادة التقييم لاستكمال النواقص', QA_REVIEWED: 'إنهاء مراجعة التقييم', QA_REVIEW_REOPENED: 'إعادة التقييم إلى المراجعة', QA_APPROVED: 'اعتماد التقييم',
+  QA_EXTENDED: 'تمديد موعد وحدة', QA_DOCUMENT_ADDED: 'رفع وثيقة جودة', QA_DOCUMENT_VERSION: 'إصدار جديد من وثيقة', QA_DOCUMENT_REVIEWED: 'مراجعة وثيقة',
+  QA_DOCUMENT_APPROVED: 'اعتماد وثيقة', QA_DOCUMENT_REJECTED: 'رفض وثيقة', QA_DOCUMENT_DELETED: 'حذف وثيقة جودة', QA_FINDING_CREATED: 'تسجيل ملاحظة جودة',
+  QA_FINDING_UPDATED: 'تعديل ملاحظة جودة', QA_FINDING_CLOSED: 'إغلاق ملاحظة جودة', QA_ACTION_CREATED: 'إضافة إجراء تحسين', QA_ACTION_UPDATED: 'تعديل إجراء تحسين',
+  QA_ACTION_PROGRESS: 'تحديث إنجاز إجراء تحسين', QA_ACTION_DONE: 'إنجاز إجراء تحسين', QA_ACTION_VERIFIED: 'التحقق من فاعلية إجراء', QA_ACTION_DELETED: 'حذف إجراء تحسين',
+  QA_COMPLAINT_SENT: 'تقديم شكوى أو مقترح', QA_COMPLAINT_CLASSIFIED: 'تصنيف شكوى', QA_COMPLAINT_NOTE: 'ملاحظة داخلية على شكوى', QA_COMPLAINT_MESSAGE: 'رسالة لصاحب شكوى',
+  QA_COMPLAINT_REFERRED: 'إحالة شكوى إلى وحدة', QA_COMPLAINT_UNIT_REPLY: 'رد وحدة على شكوى', QA_COMPLAINT_ANSWERED: 'الرد على شكوى', QA_COMPLAINT_CLOSED: 'إغلاق شكوى',
   // الموارد البشرية
   HR_ABSENCE_MARKED: 'تسجيل غياب جماعي', HR_ACCOUNT_LINKED: 'ربط موظف بحساب دخول', HR_ACCOUNT_UNLINKED: 'فك ربط موظف عن حسابه', HR_ATTENDANCE_IMPORTED: 'استيراد الدوام',
   HR_ATTENDANCE_UPDATED: 'تعديل الدوام', HR_BALANCES_CARRIED: 'ترحيل أرصدة الإجازات', HR_BALANCE_UPDATED: 'تعديل رصيد إجازة', HR_CONTRACT_CREATED: 'إضافة عقد موظف',
@@ -67,6 +81,7 @@ export function actionLabel(action: string) {
 }
 
 const ENTITY: Record<string, string> = {
+  QaCycle: 'دورة تقييم', QaAssessment: 'تقييم وحدة', QaDocument: 'وثيقة جودة', QaFinding: 'ملاحظة جودة', QaAction: 'إجراء تحسين', QaStandard: 'معايير الجودة', QaGoal: 'هدف', QaKpi: 'مؤشر أداء', QaUnit: 'وحدة', QaComplaint: 'شكوى أو مقترح',
   CentralReport: 'تقرير مركزي', BackupRun: 'نسخة احتياطية', AuditLog: 'سجل التدقيق',
   ExamLetter: 'خطاب تكليف', ExamTrack: 'سجل متابعة امتحانية',
   StudentEnrollment: 'تسجيل طالب', EnrollmentItem: 'مقرر مسجل', AdvisorApproval: 'موافقة مرشد', Student: 'طالب', College: 'كلية', Department: 'قسم', Program: 'برنامج', Course: 'مقرر',

@@ -6,6 +6,7 @@ import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import LocalLibraryRoundedIcon from '@mui/icons-material/LocalLibraryRounded';
 import MarkunreadMailboxRoundedIcon from '@mui/icons-material/MarkunreadMailboxRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
+import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 
@@ -30,6 +31,7 @@ export const MODULES: Record<string, { label: string; to: string; color: string;
   stores: { label: 'المكتبة والمستودعات', to: '/library', color: PALETTE.pink, icon: <LocalLibraryRoundedIcon />, counts: 'الإعارات وطلبات المواد' },
   letters: { label: 'المراسلات', to: '/correspondence', color: '#0F6E8C', icon: <MarkunreadMailboxRoundedIcon />, counts: 'الكتب الصادرة والواردة' },
   support: { label: 'الدعم والتواصل', to: '/support-tickets', color: PALETTE.gray, icon: <SupportAgentRoundedIcon />, counts: 'المشكلات ورسائل الموقع' },
+  quality: { label: 'ضمان الجودة', to: '/quality', color: '#5B7B2E', icon: <VerifiedRoundedIcon />, counts: 'تقييمات الوحدات وخطط التحسين' },
   system: { label: 'إدارة النظام', to: '/audit-logs', color: '#073763', icon: <SettingsRoundedIcon />, counts: '' },
 };
 

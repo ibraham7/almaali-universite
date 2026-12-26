@@ -80,8 +80,8 @@ export interface Plan { rows: Map<string, Set<string>>; nulls: Array<{ t: string
 
 // سجل العمليات يبقى كما هو، والإعدادات الأكاديمية نسخ ثابتة لا يُعدَّل منشئها.
 const UNTOUCHED = new Set(['AuditLog', 'AcademicSettingValue', 'CalendarNotificationLog', '_prisma_migrations']);
-// نطاق الدور أو الصلاحية: لو أُفرغ صار الدور على الجامعة كلها، فيُحذف السجل بدلاً من ذلك.
-const HARD = new Set(['RoleAssignment.scopeId', 'UserPermissionOverride.scopeId', 'Delegation.scopeId', 'CreditHourPrice.scopeId']);
+// نطاق الدور أو الصلاحية: لو أُفرغ صار الدور على الجامعة كلها، فيُحذف السجل بدلاً من ذلك. ومثله ما يتبع أصلاً تجريبياً في الجودة (محور، هدف فرعي، دليل، فجوة).
+const HARD = new Set(['RoleAssignment.scopeId', 'UserPermissionOverride.scopeId', 'Delegation.scopeId', 'CreditHourPrice.scopeId', 'QaStandard.parentId', 'QaGoal.parentId', 'QaDocument.assessmentId', 'QaDocument.actionId', 'QaFinding.assessmentId']);
 const refTo = (x: { t: string; c: string }) => `${x.t}.${x.c}`;
 
 // يجد كل ما يتبع السجلات المطلوب حذفها: الحقل الإلزامي يحذف سجله معه، والاختياري يُفرَّغ فقط.

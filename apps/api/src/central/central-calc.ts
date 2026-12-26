@@ -1,4 +1,4 @@
-export type ModuleKey = 'finance' | 'exams' | 'affairs' | 'academic' | 'hr' | 'stores' | 'letters' | 'support' | 'system';
+export type ModuleKey = 'finance' | 'exams' | 'affairs' | 'academic' | 'hr' | 'stores' | 'letters' | 'support' | 'quality' | 'system';
 
 // الوحدة التي يتبع لها عنصر في سجل العمليات.
 const RULES: Array<[RegExp, ModuleKey]> = [
@@ -7,7 +7,8 @@ const RULES: Array<[RegExp, ModuleKey]> = [
   [/^(Exam|GradeSheet|GradeEntry|GradeAppeal|CourseResult)/, 'exams'],
   [/^(Library|Store)/, 'stores'],
   [/^Letter/, 'letters'],
-  [/^(Support|SiteContactMessage|Survey)/, 'support'],
+  [/^(Qa[A-Z]|Survey)/, 'quality'],
+  [/^(Support|SiteContactMessage)/, 'support'],
   [/^(StudentEnrollment|EnrollmentItem|AdvisorApproval|StudyPlan|Course|College|Department|Program|Semester|RegistrationPeriod|University|Calendar|Academic|GradeScale|Lecture|Classroom|Section|Teacher|Timetable)/, 'academic'],
   [/^(Student|IssuedDocument|DocumentType|Affairs|RequestReferral)/, 'affairs'],
 ];

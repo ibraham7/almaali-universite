@@ -27,7 +27,7 @@ export const PANELS: PanelDef[] = [
   { key: 'services', label: 'الخدمات الذاتية', category: 'cat-general', modules: [], staff: true },
   { key: 'library', label: 'إدارة المكتبة', category: 'cat-services', modules: ['library'], perms: ['library.'] },
   { key: 'stores', label: 'المستودعات', category: 'cat-services', modules: ['stores'], perms: ['stores.'] },
-  { key: 'quality', label: 'الجودة والاستبيانات', category: 'cat-services', modules: ['quality'], perms: ['quality.'] },
+  { key: 'quality', label: 'مكتب ضمان الجودة', category: 'cat-services', modules: ['quality'], perms: ['quality.'] },
   { key: 'reminders', label: 'الأذكار والتذكيرات', category: 'cat-services', modules: ['reminders'], perms: ['reminders.'] },
   { key: 'insights', label: 'مؤشرات الأداء والإنذارات', category: 'cat-academic', modules: ['oversight'], perms: ['oversight.kpi.'] },
   { key: 'site', label: 'محرر الموقع', category: 'cat-system', modules: ['site'], roles: ['SITE_EDITOR'], perms: ['site.'] },

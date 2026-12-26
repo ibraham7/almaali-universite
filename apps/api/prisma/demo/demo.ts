@@ -13,6 +13,7 @@ import { buildExams } from './exams.js';
 import { buildFinance } from './finance.js';
 import { buildHr } from './hr.js';
 import { buildOffice } from './office.js';
+import { buildQuality } from './quality.js';
 import { demoRows, executeRemoval, MARK, planRemoval, Store, type Plan, type Tx } from './lib.js';
 import { buildPeople, Names, type Refs } from './people.js';
 
@@ -23,7 +24,7 @@ const APPLIED = 'DEMO_DATA_ADDED';
 
 // ما لا يجوز أن يُحذف مع الحسابات: لو وصل إليه الحذف نتوقف ولا نغيّر شيئاً.
 const KEEP = ['University', 'College', 'Department', 'Program', 'StudyPlan', 'AcademicYear', 'Semester', 'Course', 'StudyPlanCourse', 'StudyPlanCurriculumCourse', 'Student', 'Teacher', 'Classroom', 'TimetableBatch', 'TimetableEntry', 'CourseSection', 'UniversityTerm', 'CalendarEvent', 'HelpGuide', 'HelpGuideVersion', 'SiteNews', 'SiteEntry', 'SiteContentItem', 'SiteMedia', 'SiteSetting', 'JobRole', 'Role', 'Permission', 'HrLookup', 'HrLeaveType', 'GradeScale', 'CourseResult'];
-const LABEL: Record<string, string> = { User: 'حسابات', HrEmployee: 'ملفات وظيفية', FinanceParty: 'أطراف مالية للموظفين', Student: 'طلاب', Teacher: 'مدرسون', CourseSection: 'شعب', StudentEnrollment: 'تسجيلات', CourseResult: 'نتائج', Lecture: 'محاضرات', LectureMark: 'سجلات حضور', ExamSession: 'جلسات امتحان', GradeSheet: 'كشوف علامات', StudentRequest: 'طلبات طلاب', FinanceVoucher: 'سندات مالية', StudentPayment: 'دفعات طلاب', HrAttendance: 'سجلات دوام', HrLeaveRequest: 'إجازات', LibraryLoan: 'إعارات', StoreVoucher: 'مذكرات مستودع', Letter: 'كتب صادر ووارد', SurveyResponse: 'إجابات استبيان', SupportTicket: 'تذاكر دعم', ExamLetter: 'خطابات تكليف', Expense: 'مصاريف', TimetableEntry: 'محاضرات البرنامج الأسبوعي' };
+const LABEL: Record<string, string> = { User: 'حسابات', QaCycle: 'دورات تقييم الجودة', QaAssessment: 'تقييمات الوحدات', QaDocument: 'وثائق الجودة', QaFinding: 'ملاحظات الجودة', QaAction: 'إجراءات التحسين', QaComplaint: 'شكاوى ومقترحات', HrEmployee: 'ملفات وظيفية', FinanceParty: 'أطراف مالية للموظفين', Student: 'طلاب', Teacher: 'مدرسون', CourseSection: 'شعب', StudentEnrollment: 'تسجيلات', CourseResult: 'نتائج', Lecture: 'محاضرات', LectureMark: 'سجلات حضور', ExamSession: 'جلسات امتحان', GradeSheet: 'كشوف علامات', StudentRequest: 'طلبات طلاب', FinanceVoucher: 'سندات مالية', StudentPayment: 'دفعات طلاب', HrAttendance: 'سجلات دوام', HrLeaveRequest: 'إجازات', LibraryLoan: 'إعارات', StoreVoucher: 'مذكرات مستودع', Letter: 'كتب صادر ووارد', SurveyResponse: 'إجابات استبيان', SupportTicket: 'تذاكر دعم', ExamLetter: 'خطابات تكليف', Expense: 'مصاريف', TimetableEntry: 'محاضرات البرنامج الأسبوعي' };
 const label = (t: string) => (LABEL[t] ? `${LABEL[t]} (${t})` : t);
 const show = (plan: Plan) => { for (const [t, ids] of [...plan.rows].sort((a, b) => b[1].size - a[1].size)) if (ids.size) say(`  - ${label(t)}: ${ids.size}`); };
 
@@ -42,7 +43,7 @@ async function seed(tx: Tx, passwordHash: string) {
   const programs = await loadPrograms(s, tx); if (!programs.length) throw new Error('لا توجد خطة دراسية معتمدة فيها مقررات كافية، فلا يمكن بناء البيانات التجريبية.');
   const employeeNo = await s.numbers('HrEmployee', 'E', 4); const people = buildPeople(s, refs, programs, passwordHash, employeeNo, names);
   const academic = await buildAcademic(s, tx, programs, people, passwordHash, refs.roles.get('STUDENT')!);
-  await buildExams(s, tx, academic, people); await buildAffairs(s, tx, academic, people); const { madeYears } = await buildFinance(s, tx, academic, people); await buildHr(s, tx, academic, people, refs, names, employeeNo); await buildOffice(s, tx, academic, people, refs);
+  await buildExams(s, tx, academic, people); await buildAffairs(s, tx, academic, people); const { madeYears } = await buildFinance(s, tx, academic, people); await buildHr(s, tx, academic, people, refs, names, employeeNo); await buildOffice(s, tx, academic, people, refs); await buildQuality(s, tx, people, refs);
   await s.flush();
   await tx.auditLog.create({ data: { action: APPLIED, entity: 'System', details: JSON.stringify({ summary: 'إضافة البيانات التجريبية واستبدال الحسابات', budgetYears: madeYears }) } });
   return { s, people, academic, programs };
@@ -78,6 +79,8 @@ async function run(mode: string) {
       if (admin) say(`يبقى حساب «${admin.username}» وحده لأنه لا يوجد مدير نظام حقيقي بعد. أنشئ حسابك ثم أعد الإزالة.`);
       if (!confirmed) throw new DryRun();
       await executeRemoval(tx, plan);
+      // معرّفات البيانات التجريبية تتكرر عند إعادة التطبيق، فتُزال علامات تذكيراتها حتى تُرسل من جديد.
+      await tx.qaReminder.deleteMany({ where: { key: { contains: `:${MARK}` } } });
       if (settings.length) { await tx.$executeRaw`ALTER TABLE "AcademicSettingValue" DISABLE TRIGGER immutable_academic_setting`; await tx.$executeRaw`DELETE FROM "AcademicSettingValue" WHERE id = ANY(${settings}::text[])`; await tx.$executeRaw`ALTER TABLE "AcademicSettingValue" ENABLE TRIGGER immutable_academic_setting`; }
       const log = await tx.auditLog.findFirst({ where: { action: APPLIED }, orderBy: { createdAt: 'desc' } }); const years = (JSON.parse(log?.details ?? '{}') as { budgetYears?: number[] }).budgetYears ?? [];
       for (const year of years) if (!(await tx.budgetLine.count({ where: { year } }))) await tx.budgetYear.deleteMany({ where: { year } });
