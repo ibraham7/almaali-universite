@@ -185,7 +185,7 @@ export const procApi = {
   deleteObligation: async (id: string) => (await apiClient.delete(`/finance/contract-obligations/${id}`)).data,
   payObligation: async (id: string, body: object = {}) => (await apiClient.post<{ voucherNumber: string | null }>(`/finance/contract-obligations/${id}/pay`, body)).data,
   files: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string) => (await apiClient.get<FileMeta[]>(`/finance/${kind}/${id}/files`)).data,
-  upload: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd)).data; },
+  upload: async (kind: 'contracts' | 'suppliers' | 'expenses' | 'custody', id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return (await apiClient.post(`/finance/${kind}/${id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data; },
   deleteFile: async (id: string) => (await apiClient.delete(`/finance/files/${id}`)).data,
   downloadFile: async (f: FileMeta) => {
     const r = await apiClient.get<Blob>(`/finance/files/${f.id}`, { responseType: 'blob' });

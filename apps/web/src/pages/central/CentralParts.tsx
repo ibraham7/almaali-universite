@@ -18,7 +18,7 @@ export function Tile({ label, value, sub, color = C.blue, onClick, active }: { l
   const sx = { display: 'block', width: '100%', p: 1.5, borderRadius: '14px', textAlign: 'right', fontFamily: 'inherit', bgcolor: '#fff', border: `1px solid ${active ? color : C.border}`, borderInlineStart: `4px solid ${color}` } as const;
   return onClick ? <ButtonBase onClick={onClick} aria-pressed={active} sx={{ ...sx, '&:hover, &:focus-visible': { boxShadow: `0 4px 14px ${color}2E` } }}>{body}</ButtonBase> : <Box sx={sx}>{body}</Box>;
 }
-export const Tiles = ({ children, wide = 6 }: { children: ReactNode; wide?: number }) => <Box sx={{ display: 'grid', gap: 1.5, mb: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: `repeat(${wide}, minmax(0, 1fr))` } }}>{children}</Box>;
+export const Tiles = ({ children, wide = 6 }: { children: ReactNode; wide?: number }) => <Box sx={{ display: 'grid', gap: 1.5, mb: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${wide === 4 ? 4 : 3}, minmax(0, 1fr))`, xl: `repeat(${wide}, minmax(0, 1fr))` } }}>{children}</Box>;
 
 export const Pager = ({ page, pages, total, onChange }: { page: number; pages: number; total: number; onChange: (p: number) => void }) => (
   <Stack direction="row" useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mt: 1.5 }}><Typography variant="caption" color="text.secondary">{nf.format(total)} سجل</Typography>{pages > 1 && <Pagination size="small" color="primary" count={pages} page={Math.min(page, pages)} onChange={(_, p) => onChange(p)} />}</Stack>

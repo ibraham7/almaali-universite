@@ -28,6 +28,7 @@ import { HelpModule } from './help/help.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { StoresModule } from './stores/stores.module.js';
 import { InsightsModule } from './insights/insights.module.js';
+import { QualityModule } from './quality/quality.module.js';
 import { CentralModule } from './central/central.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { StudentsModule } from './students/students.module.js';
@@ -86,6 +87,7 @@ import { AccountModule } from './account/account.module.js';
     StoresModule,
     InsightsModule,
     CentralModule,
+    QualityModule,
     StudentsModule,
     AdvisorsModule,
     ClassroomsModule,

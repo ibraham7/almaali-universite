@@ -233,6 +233,14 @@ export const PERMISSIONS: PermissionDef[] = [
   d('correspondence', 'confidential', 'VIEW', 'الاطلاع على المراسلات السرّية', 'عرض الكتب المصنّفة سرّية وتصنيفها.', { sensitive: true, enforced: true }),
   d('quality', 'surveys', 'MANAGE', 'إدارة الاستبيانات', 'إنشاء الاستبيانات ونشرها وإغلاقها.', { enforced: true }),
   d('quality', 'results', 'VIEW', 'عرض نتائج الاستبيانات', 'النتائج المجمّعة دون أسماء المشاركين، ضمن النطاق.', { sensitive: true, enforced: true }),
+  d('quality', 'office', 'VIEW', 'الاطلاع على مكتب الجودة', 'لوحة المكتب والتقييمات والمعايير والأدلة والتقارير وسجل الجودة، دون تعديل.', { sensitive: true, enforced: true }),
+  d('quality', 'planning', 'MANAGE', 'إدارة التخطيط والأداء', 'الأهداف الاستراتيجية والتشغيلية ومؤشرات الأداء وقياساتها.', { enforced: true }),
+  d('quality', 'standards', 'MANAGE', 'إدارة المعايير والوحدات', 'معايير الجودة ومحاورها ومتطلباتها، والوحدات ومسؤول الجودة ومدير كل وحدة.', { enforced: true }),
+  d('quality', 'evaluations', 'MANAGE', 'إدارة دورات التقييم', 'إنشاء دورات التقييم وإطلاقها وإغلاقها وتمديد مواعيد الوحدات.', { enforced: true }),
+  d('quality', 'review', 'UPDATE', 'مراجعة التقييمات والأدلة', 'تقييم استجابات الوحدات ومراجعة أدلتها وإعادتها لاستكمال النواقص. لا تشمل الاعتماد.', { enforced: true }),
+  d('quality', 'approval', 'APPROVE', 'اعتماد التقييمات والأدلة', 'الاعتماد النهائي بعد المراجعة وتثبيت نتيجة التقييم. من راجع لا يعتمد.', { sensitive: true, enforced: true }),
+  d('quality', 'improvement', 'MANAGE', 'إدارة التحسين المستمر', 'الملاحظات والفجوات وخطط التحسين والتحقق من فاعليتها.', { enforced: true }),
+  d('quality', 'complaints', 'MANAGE', 'معالجة الشكاوى والمقترحات', 'قراءة الشكاوى السرية وتصنيفها وإحالتها والرد عليها.', { sensitive: true, enforced: true }),
   d('reminders', 'items', 'MANAGE', 'إدارة الأذكار والتذكيرات', 'إضافة الأذكار والتذكيرات الظاهرة في الصفحة الرئيسية.', { enforced: true }),
 
   // --- مركز التوثيق والمساعدة ---
@@ -311,7 +319,8 @@ export const SEEDED_ROLES = [
   { code: 'STORES_MANAGER', nameAr: 'مدير المستودعات', description: 'الاطلاع على المستودعات والموافقة على طلبات المواد وإدارة الأصناف.', keys: ['stores.stock.view', 'stores.items.manage', 'stores.requests.approve'] },
   { code: 'DIWAN_OFFICER', nameAr: 'موظف ديوان', description: 'تسجيل الصادر والوارد وإحالتها وأرشفتها، دون السرّي.', keys: ['correspondence.letters.view', 'correspondence.letters.create'] },
   { code: 'DIWAN_HEAD', nameAr: 'رئيس الديوان', description: 'كل صلاحيات المراسلات بما فيها السرّية.', keys: [...keysOf('correspondence')] },
-  { code: 'QUALITY_OFFICER', nameAr: 'مسؤول الجودة', description: 'الاستبيانات ونتائجها ومؤشرات الأداء.', keys: [...keysOf('quality'), 'oversight.kpi.view'] },
+  { code: 'QUALITY_OFFICER', nameAr: 'مسؤول الجودة', description: 'أعمال مكتب ضمان الجودة كلها عدا الاعتماد النهائي، والاستبيانات ومؤشرات الأداء.', keys: [...keysOf('quality').filter((k) => k !== 'quality.approval.approve'), 'oversight.kpi.view'] },
+  { code: 'QUALITY_DIRECTOR', nameAr: 'مدير مكتب الجودة', description: 'اعتماد التقييمات والأدلة بعد مراجعتها، والإشراف على دورات التقييم والمعايير والخطط والشكاوى. لا يراجع ما يعتمده.', keys: [...keysOf('quality').filter((k) => k !== 'quality.review.update' && k !== 'quality.surveys.manage'), 'oversight.kpi.view'] },
   { code: 'DOCUMENTATION_MANAGER', nameAr: 'مسؤول التوثيق المركزي', description: 'اكتشاف اللوحات والوحدات الجديدة، وإنشاء أدلة الاستخدام ومراجعتها ونشرها وإدارة إصداراتها، ومتابعة طلبات التحديث.', keys: [...keysOf('help')] },
   { code: 'INVIGILATOR', nameAr: 'مراقب امتحانات', description: 'يرى المواعيد المعيَّن لها ويسجّل حضور طلاب قاعته والوقائع. (التعيين نفسه يحدّد القاعة.)', keys: ['results.exam_day.update'] },
 ];
@@ -325,5 +334,6 @@ export const CONFLICT_RULES: Array<{ id: string; label: string; keys: [string, s
   { id: 'settings-propose-approve', label: 'الجمع بين اقتراح الإعدادات الأكاديمية واعتمادها', keys: ['settings.academic.create', 'settings.academic.approve'] },
   { id: 'calendar-request-approve', label: 'الجمع بين نقل الفصل بين مراحله واعتماد طلبات المراحل', keys: ['calendar.stages.update', 'calendar.stage_requests.approve'] },
   { id: 'roles-edit-assign', label: 'الجمع بين تعديل صلاحيات الأدوار وإسنادها للمستخدمين', keys: ['access.role_permissions.update', 'access.assignments.manage'] },
+  { id: 'quality-review-approve', label: 'الجمع بين مراجعة تقييمات الجودة واعتمادها', keys: ['quality.review.update', 'quality.approval.approve'] },
   { id: 'users-create-audit', label: 'الجمع بين إنشاء الحسابات وعرض سجل التدقيق', keys: ['users.accounts.create', 'oversight.audit.view'] },
 ];

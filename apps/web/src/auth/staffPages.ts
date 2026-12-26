@@ -24,7 +24,9 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/store-requests': { perms: [], roles: STAFF_ROLES },
   '/correspondence': { perms: [], roles: STAFF_ROLES },
   '/help-center': { perms: ['help.guides.update', 'help.publishing.approve', 'help.requests.manage'] },
-  '/quality': { perms: ['quality.surveys.manage', 'quality.results.view'] },
+  '/quality': { perms: ['quality.surveys.manage', 'quality.results.view', 'quality.office.view', 'quality.planning.manage', 'quality.standards.manage', 'quality.evaluations.manage', 'quality.review.update', 'quality.approval.approve', 'quality.improvement.manage', 'quality.complaints.manage'] },
+  // تظهر بالقائمة لمن عُيّن على وحدة أو أُسند إليه إجراء، والخادم يفحص ذلك في كل طلب.
+  '/my-quality': { perms: [], roles: STAFF_ROLES },
   '/surveys': { perms: [], roles: STAFF_ROLES },
   '/reminders': { perms: ['reminders.items.manage'] },
   '/insights': { perms: ['oversight.kpi.view'] },

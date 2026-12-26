@@ -91,7 +91,9 @@ const MyLibraryPage = lazy(() => import('./pages/library/MyLibraryPage'));
 const StoresPage = lazy(() => import('./pages/stores/StoresPage'));
 const StoreRequestsPage = lazy(() => import('./pages/stores/StoreRequestsPage'));
 const LettersPage = lazy(() => import('./pages/letters/LettersPage'));
-const QualityPage = lazy(() => import('./pages/surveys/QualityPage'));
+const QualityOfficePage = lazy(() => import('./pages/quality/QualityOfficePage'));
+const MyQualityPage = lazy(() => import('./pages/quality/MyQualityPage'));
+const ComplaintsPage = lazy(() => import('./pages/quality/ComplaintsPage'));
 const MySurveysPage = lazy(() => import('./pages/surveys/MySurveysPage'));
 const RemindersPage = lazy(() => import('./pages/reminders/RemindersPage'));
 const InsightsPage = lazy(() => import('./pages/insights/InsightsPage'));
@@ -170,6 +172,7 @@ function App() {
             <Route path="/notifications" element={<NotificationsLogPage />} />
             <Route path="/my-library" element={<MyLibraryPage />} />
             <Route path="/surveys" element={<MySurveysPage />} />
+            <Route path="/complaints" element={<ComplaintsPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/guide" element={<GuidePage />} />
             <Route path="/security" element={<Navigate to="/account?tab=security" replace />} />
@@ -183,7 +186,8 @@ function App() {
             <Route path="/stores" element={<StoresPage />} />
             <Route path="/store-requests" element={<StoreRequestsPage />} />
             <Route path="/correspondence" element={<LettersPage />} />
-            <Route path="/quality" element={<QualityPage />} />
+            <Route path="/quality" element={<QualityOfficePage />} />
+            <Route path="/my-quality" element={<MyQualityPage />} />
             <Route path="/help-center" element={<HelpCenterPage />} />
             <Route path="/reminders" element={<RemindersPage />} />
             <Route path="/insights" element={<InsightsPage />} />

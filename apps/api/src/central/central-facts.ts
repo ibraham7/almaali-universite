@@ -11,7 +11,7 @@ export interface Fact {
 }
 export type FactModule = Exclude<ModuleKey, 'system'>;
 type Label = Record<string, string>;
-type Table = 'expense' | 'studentPayment' | 'financeVoucher' | 'gradeSheet' | 'gradeAppeal' | 'studentRequest' | 'studentForm' | 'issuedDocument' | 'studentEnrollment' | 'hrLeaveRequest' | 'hrRequest' | 'libraryLoan' | 'libraryRequest' | 'storeRequest' | 'letter' | 'supportTicket' | 'siteContactMessage';
+type Table = 'expense' | 'studentPayment' | 'financeVoucher' | 'gradeSheet' | 'gradeAppeal' | 'studentRequest' | 'studentForm' | 'issuedDocument' | 'studentEnrollment' | 'hrLeaveRequest' | 'hrRequest' | 'libraryLoan' | 'libraryRequest' | 'storeRequest' | 'letter' | 'supportTicket' | 'siteContactMessage' | 'qaAssessment' | 'qaAction';
 const DROPPED = ['CANCELLED', 'WITHDRAWN', 'VOIDED', 'REVOKED'];
 interface Source { key: string; label: string; tracked: boolean; statuses: Label; done: string[]; table: Table; load: (p: PrismaService, from: Date | null, to: Date) => Promise<Fact[]> }
 
@@ -88,6 +88,13 @@ export const SOURCES: Record<FactModule, Source[]> = {
       (p, where) => p.supportTicket.findMany({ where, select: { id: true, title: true, status: true, createdAt: true, updatedAt: true } }), (r) => ({ title: r.title, closedAt: r.updatedAt })),
     make('message', 'siteContactMessage', 'رسائل الموقع', { NEW: 'جديدة', READ: 'مقروءة', REPLIED: 'تم الرد', ARCHIVED: 'مؤرشفة' }, ['REPLIED', 'ARCHIVED'],
       (p, where) => p.siteContactMessage.findMany({ where, select: { id: true, subject: true, name: true, status: true, createdAt: true, repliedAt: true, handledAt: true } }), (r) => ({ title: r.subject || 'رسالة تواصل', person: r.name, closedAt: r.repliedAt ?? r.handledAt })),
+  ],
+  // الجودة: التقييمات وخطط التحسين. الشكاوى سرية فلا تُعرض هنا.
+  quality: [
+    make('assessment', 'qaAssessment', 'تقييمات الوحدات', { OPEN: 'قيد الاستكمال', UNIT_REVIEW: 'لدى مدير الوحدة', SUBMITTED: 'قيد مراجعة المكتب', RETURNED: 'معادة لاستكمال النواقص', REVIEWED: 'بانتظار الاعتماد', APPROVED: 'معتمدة' }, ['APPROVED'],
+      (p, where) => p.qaAssessment.findMany({ where, select: { id: true, status: true, createdAt: true, approvedAt: true, dueOn: true, unit: { select: { nameAr: true } }, cycle: { select: { number: true, title: true } } } }), (r) => ({ number: r.cycle.number, title: `${r.unit.nameAr} — ${r.cycle.title}`, closedAt: r.approvedAt, dueAt: endOf(r.dueOn) })),
+    make('action', 'qaAction', 'خطط التحسين', { PLANNED: 'لم تبدأ', IN_PROGRESS: 'قيد التنفيذ', DONE: 'بانتظار التحقق', EFFECTIVE: 'فعّالة', INEFFECTIVE: 'غير فعّالة' }, ['DONE', 'EFFECTIVE', 'INEFFECTIVE'],
+      (p, where) => p.qaAction.findMany({ where, select: { id: true, title: true, ownerName: true, status: true, createdAt: true, doneAt: true, dueOn: true, finding: { select: { number: true } } } }), (r) => ({ number: r.finding.number, title: r.title, person: r.ownerName, closedAt: r.doneAt, dueAt: endOf(r.dueOn) })),
   ],
 };
 export const FACT_MODULES = Object.keys(SOURCES) as FactModule[];

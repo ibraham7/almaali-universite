@@ -33,7 +33,7 @@ export const Pick = ({ label, value, onChange, options, all = 'الكل', width 
     {all !== null && <MenuItem value="">{all}</MenuItem>}{options.map(([k, l]) => <MenuItem key={k} value={k}>{l}</MenuItem>)}
   </TextField>
 );
-export const DateInput = ({ label, value, onChange, type = 'date', width = type === 'month' ? 200 : 165, disabled }: { label: string; value: string; onChange: (v: string) => void; type?: 'date' | 'month' | 'time'; width?: number; disabled?: boolean }) => (
+export const DateInput = ({ label, value, onChange, type = 'date', width = type === 'month' ? 200 : 165, disabled }: { label: string; value: string; onChange: (v: string) => void; type?: 'date' | 'month' | 'time'; width?: number | string; disabled?: boolean }) => (
   <TextField size="small" type={type} label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} sx={{ width }} slotProps={{ inputLabel: { shrink: true } }} />
 );
 // بحث يُطبَّق بعد توقف الكتابة.

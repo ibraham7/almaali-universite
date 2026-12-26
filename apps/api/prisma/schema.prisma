@@ -3939,3 +3939,336 @@ model BackupRun {
 
   @@index([createdAt])
 }
+
+// ===== مكتب ضمان الجودة =====
+// سجلات المكتب مستقلة: يقرأ بيانات الوحدات ولا يعدّلها. معرّفات المستخدمين بلا ارتباط صارم، والاسم محفوظ وقت الإجراء.
+model QaUnit {
+  id        String   @id @default(uuid())
+  nameAr    String   @unique
+  // الوحدة التي تُسحب بياناتها تلقائياً (للقراءة فقط)، أو فارغ
+  moduleKey String?
+  // أو كلية تُسحب بياناتها الأكاديمية
+  collegeId String?
+  officerId String?
+  managerId String?
+  isActive  Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  assessments QaAssessment[]
+}
+
+// level: 1 معيار، 2 محور، 3 متطلب
+model QaStandard {
+  id               String   @id @default(uuid())
+  parentId         String?
+  level            Int
+  code             String
+  title            String
+  description      String?
+  evidence         String?
+  evidenceRequired Boolean  @default(false)
+  metric           String?
+  weight           Int      @default(1)
+  isActive         Boolean  @default(true)
+  position         Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  parent   QaStandard?  @relation("QaTree", fields: [parentId], references: [id])
+  children QaStandard[] @relation("QaTree")
+
+  @@index([parentId])
+}
+
+model QaGoal {
+  id          String   @id @default(uuid())
+  kind        String
+  parentId    String?
+  unitId      String?
+  title       String
+  description String?
+  startsOn    DateTime @db.Date
+  endsOn      DateTime @db.Date
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+
+  parent   QaGoal?  @relation("QaGoalTree", fields: [parentId], references: [id])
+  children QaGoal[] @relation("QaGoalTree")
+  kpis     QaKpi[]
+}
+
+model QaKpi {
+  id        String   @id @default(uuid())
+  goalId    String?
+  unitId    String?
+  title     String
+  suffix    String?
+  direction String   @default("UP")
+  baseline  Float?
+  target    Float
+  // مقياس يُحسب تلقائياً من بيانات الوحدة، أو فارغ للإدخال اليدوي
+  metric    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  goal     QaGoal?        @relation(fields: [goalId], references: [id])
+  readings QaKpiReading[]
+}
+
+model QaKpiReading {
+  id        String   @id @default(uuid())
+  kpiId     String
+  month     DateTime @db.Date
+  value     Float
+  note      String?
+  auto      Boolean  @default(false)
+  byName    String?
+  createdAt DateTime @default(now())
+
+  kpi QaKpi @relation(fields: [kpiId], references: [id])
+
+  @@unique([kpiId, month])
+}
+
+// دورة تقييم. coverage: FULL | CUSTOM. kind: PERIODIC | EXCEPTIONAL. status: DRAFT | LAUNCHED | CLOSED
+model QaCycle {
+  id            String    @id @default(uuid())
+  number        String    @unique
+  title         String
+  coverage      String
+  kind          String
+  reason        String?
+  periodFrom    DateTime  @db.Date
+  periodTo      DateTime  @db.Date
+  dueOn         DateTime  @db.Date
+  status        String    @default("DRAFT")
+  unitIds       String[]
+  standardIds   String[]
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  launchedAt    DateTime?
+  closedAt      DateTime?
+  closeNote     String?
+
+  requirements QaRequirement[]
+  assessments  QaAssessment[]
+}
+
+// متطلبات الدورة منسوخة وقت الإطلاق، فتعديل المعايير لاحقاً لا يغيّر تقييماً جارياً.
+model QaRequirement {
+  id               String  @id @default(uuid())
+  cycleId          String
+  standardId       String?
+  code             String
+  standard         String
+  axis             String
+  title            String
+  evidence         String?
+  evidenceRequired Boolean
+  metric           String?
+  weight           Int
+  position         Int
+
+  cycle   QaCycle    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  answers QaAnswer[]
+
+  @@index([cycleId])
+}
+
+// status: OPEN عند مسؤول الجودة بالوحدة، UNIT_REVIEW عند مدير الوحدة، SUBMITTED عند المكتب، RETURNED نواقص، REVIEWED بانتظار الاعتماد، APPROVED
+model QaAssessment {
+  id             String    @id @default(uuid())
+  cycleId        String
+  unitId         String
+  status         String    @default("OPEN")
+  originalDueOn  DateTime  @db.Date
+  dueOn          DateTime  @db.Date
+  note           String?
+  // لقطة كاملة تُثبَّت عند الاعتماد ولا تتغير بعده
+  snapshot       Json?
+  score          Float?
+  submittedAt    DateTime?
+  firstSubmitAt  DateTime?
+  // هل كان أول تسليم ضمن الموعد الساري وقتها
+  firstOnTime    Boolean?
+  reviewedById   String?
+  reviewedByName String?
+  reviewedAt     DateTime?
+  approvedByName String?
+  approvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  cycle      QaCycle       @relation(fields: [cycleId], references: [id])
+  unit       QaUnit        @relation(fields: [unitId], references: [id])
+  answers    QaAnswer[]
+  extensions QaExtension[]
+
+  @@unique([cycleId, unitId])
+  @@index([status, dueOn])
+}
+
+model QaAnswer {
+  assessmentId  String
+  requirementId String
+  text          String?
+  selfRating    String?
+  rating        String?
+  reviewNote    String?
+  updatedAt     DateTime @updatedAt
+
+  assessment  QaAssessment  @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  requirement QaRequirement @relation(fields: [requirementId], references: [id])
+
+  @@id([assessmentId, requirementId])
+}
+
+model QaExtension {
+  id           String   @id @default(uuid())
+  assessmentId String
+  fromDay      DateTime @db.Date
+  toDay        DateTime @db.Date
+  reason       String
+  byId         String?
+  byName       String?
+  createdAt    DateTime @default(now())
+
+  assessment QaAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId])
+}
+
+// status تتبع آخر إصدار: PENDING | REVIEWED | APPROVED | REJECTED
+model QaDocument {
+  id            String   @id @default(uuid())
+  number        String   @unique
+  title         String
+  category      String
+  unitId        String?
+  assessmentId  String?
+  requirementId String?
+  actionId      String?
+  status        String   @default("PENDING")
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  versions QaDocumentVersion[]
+
+  @@index([assessmentId])
+  @@index([unitId])
+}
+
+model QaDocumentVersion {
+  id             String    @id @default(uuid())
+  documentId     String
+  version        Int
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  note           String?
+  status         String    @default("PENDING")
+  uploadedByName String?
+  createdAt      DateTime  @default(now())
+  reviewedById   String?
+  reviewedByName String?
+  reviewedAt     DateTime?
+  approvedByName String?
+  approvedAt     DateTime?
+  decisionNote   String?
+
+  document QaDocument @relation(fields: [documentId], references: [id])
+
+  @@unique([documentId, version])
+}
+
+// kind: GAP | OBSERVATION. status: OPEN | CLOSED
+model QaFinding {
+  id            String    @id @default(uuid())
+  number        String    @unique
+  unitId        String
+  assessmentId  String?
+  requirementId String?
+  kind          String
+  severity      String
+  title         String
+  description   String?
+  status        String    @default("OPEN")
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  closedAt      DateTime?
+
+  actions QaAction[]
+
+  @@index([unitId, status])
+}
+
+// status: PLANNED | IN_PROGRESS | DONE | EFFECTIVE | INEFFECTIVE
+model QaAction {
+  id             String    @id @default(uuid())
+  findingId      String
+  title          String
+  ownerId        String?
+  ownerName      String?
+  dueOn          DateTime  @db.Date
+  status         String    @default("PLANNED")
+  progress       Int       @default(0)
+  result         String?
+  doneAt         DateTime?
+  verifiedByName String?
+  verifiedAt     DateTime?
+  verifyNote     String?
+  createdAt      DateTime  @default(now())
+
+  finding QaFinding @relation(fields: [findingId], references: [id])
+
+  @@index([status, dueOn])
+}
+
+// مقدّم الشكوى المجهول لا يُحفظ له أي معرّف، ويُحفظ اليوم فقط دون الساعة. المتابعة برمزها.
+model QaComplaint {
+  id            String    @id @default(uuid())
+  number        String    @unique
+  // بصمة رمز المتابعة؛ الرمز نفسه يُعرض لصاحبه مرة واحدة ولا يُحفظ
+  trackHash     String    @unique
+  kind          String
+  category      String
+  subject       String
+  body          String
+  anonymous     Boolean   @default(false)
+  submitterId   String?
+  submitterName String?
+  confidential  Boolean   @default(true)
+  priority      String    @default("NORMAL")
+  status        String    @default("NEW")
+  unitId        String?
+  reply         String?
+  createdAt     DateTime  @default(now())
+  closedAt      DateTime?
+
+  steps QaComplaintStep[]
+
+  @@index([status, createdAt])
+  @@index([submitterId])
+}
+
+model QaComplaintStep {
+  id          String   @id @default(uuid())
+  complaintId String
+  kind        String
+  body        String
+  byName      String?
+  // يراه صاحب الشكوى
+  visible     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  complaint QaComplaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, createdAt])
+}
+
+// مفتاح كل تذكير أُرسل، فلا يتكرر.
+model QaReminder {
+  key       String   @id
+  createdAt DateTime @default(now())
+}

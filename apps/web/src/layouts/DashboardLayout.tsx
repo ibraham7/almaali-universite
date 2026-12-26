@@ -103,6 +103,7 @@ import LibraryBooksRoundedIcon from '@mui/icons-material/LibraryBooksRounded';
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded';
 import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded';
 import MarkunreadMailboxRoundedIcon from '@mui/icons-material/MarkunreadMailboxRounded';
+import RecordVoiceOverRoundedIcon from '@mui/icons-material/RecordVoiceOverRounded';
 import PollRoundedIcon from '@mui/icons-material/PollRounded';
 import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
@@ -121,6 +122,7 @@ import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } fro
 import { financeHref, financeSectionsFor, resolveFinancePath } from '../pages/finance/financeSections';
 import { HR_PATH, hrHref, hrSectionsFor, resolveHrPath } from '../pages/hr-admin/hrSections';
 import { hrOnHome, useHrAccess } from '../pages/hr-admin/useHrAccess';
+import { useQualityAccess } from '../pages/quality/useQualityAccess';
 import { canOpenDashboard, useFinanceAccess } from '../pages/finance/useFinanceAccess';
 
 import { STAFF_PAGES, STAFF_ROLES, canOpenStaffPage } from '../auth/staffPages';
@@ -158,11 +160,11 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'myfile', label: 'ملفي الوظيفي', paths: ['/my-file'] },
   { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
   { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/teachers', '/exams/letters', '/exams/tracking', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
-  { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
+  { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/complaints', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
   { key: 'help', label: 'مركز التوثيق', paths: ['/help-center'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
-  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/audit-logs', '/central/modules', '/central/reports', '/central/quality', '/central/system', '/central/backup'] },
+  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/my-quality', '/audit-logs', '/central/modules', '/central/reports', '/central/quality', '/central/system', '/central/backup'] },
 ];
 // قائمة مدير النظام الأعلى: متابعة ورقابة وإدارة فقط. لوحات الوحدات التشغيلية تُفتح من صفحة كل وحدة أو من البحث.
 const SUPER_GROUPS: typeof NAV_GROUPS = [
@@ -280,7 +282,9 @@ const navigationItems: NavigationItem[] = [
   { label: 'المستودعات', path: '/stores', icon: <WarehouseRoundedIcon />, roles: STAFF_ROLES },
   { label: 'المراسلات', path: '/correspondence', icon: <MarkunreadMailboxRoundedIcon />, roles: STAFF_ROLES },
   { label: 'الاستبيانات', path: '/surveys', icon: <PollRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
-  { label: 'الجودة ونتائج الاستبيانات', path: '/quality', icon: <VerifiedRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'الشكاوى والمقترحات', path: '/complaints', icon: <RecordVoiceOverRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: 'جودة وحدتي', path: '/my-quality', icon: <FactCheckRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'مكتب ضمان الجودة', path: '/quality', icon: <VerifiedRoundedIcon />, roles: STAFF_ROLES },
   { label: 'الأذكار والتذكيرات', path: '/reminders', icon: <NotificationsActiveRoundedIcon />, roles: STAFF_ROLES },
   { label: 'التقارير', path: '/central/reports', icon: <AssessmentRoundedIcon />, roles: STAFF_ROLES },
   { label: 'الوحدات', path: '/central/modules', icon: <ViewInArRoundedIcon />, roles: STAFF_ROLES },
@@ -795,6 +799,7 @@ export default function DashboardLayout() {
   // الشؤون المالية: موظف المالية بصلاحياته، وغيره بالمنح أو التفويض الصريح، ومدير النظام للمؤشرات العامة.
   const financeAccess = useFinanceAccess(userRole !== 'STUDENT');
   const hrAccess = useHrAccess(userRole !== 'STUDENT');
+  const qualityAccess = useQualityAccess(userRole !== 'STUDENT');
   const hrSections = useMemo(() => hrSectionsFor(hrAccess?.keys ?? new Set()), [hrAccess]);
   const visibleItems =
     useMemo(
@@ -802,9 +807,9 @@ export default function DashboardLayout() {
         navigationItems.filter(
           (item) =>
             item.roles.some((r) => userRoles.includes(r)) && (!STAFF_PAGES[item.path] || canOpenStaffPage(user, STAFF_PAGES[item.path], myPerms, isTeacher)) && (!staffOnly || (item.path !== '/dashboard' && isPathAllowedForAffairsOnly(item.path))) && (item.path !== '/affairs' || canSeeAffairs(user)) && (item.path !== '/finance' || Boolean(financeAccess?.keys.size))
-            && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)),
+            && (item.path !== '/human-resources' || hrSections.length > 0 || Boolean(hrAccess?.keys.has('hr.reports.view'))) && (item.path !== '/my-file' || Boolean(hrAccess?.mine)) && (item.path !== '/my-quality' || Boolean(qualityAccess && (qualityAccess.units || qualityAccess.actions))),
         ),
-      [userRoles, staffOnly, user, myPerms, isTeacher, financeAccess, hrAccess, hrSections],
+      [userRoles, staffOnly, user, myPerms, isTeacher, financeAccess, hrAccess, hrSections, qualityAccess],
     );
 
   // أقسام شؤون الطلاب بالقائمة الجانبية (المتعثرة لمدير النظام ومدير الوحدة فقط)
