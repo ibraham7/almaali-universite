@@ -55,6 +55,24 @@ services:
     networks:
       - almaali_internal
 
+  # النسخ الاحتياطي اليومي، والنسخ والاختبارات المطلوبة من صفحة «النسخ الاحتياطي». الملفات في ./backups على الخادم.
+  # أدوات PostgreSQL الأحدث تنسخ أي خادم أقدم منها، فالإصدار هنا لا يتبع إصدار القاعدة.
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in GitHub Actions secrets}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    entrypoint: ["sh", "/backup-worker.sh"]
+    volumes:
+      - ./deploy/backup-worker.sh:/backup-worker.sh:ro
+      - ./backups:/backups
+    networks:
+      - almaali_internal
+
 networks:
   almaali_internal:
     name: almaali_university_internal

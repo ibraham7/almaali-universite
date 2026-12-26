@@ -33,3 +33,6 @@ apps/api/.agents/
 apps/api/.claude/
 apps/api/.windsurf/
 *.tsbuildinfo
+
+# نسخ قاعدة البيانات على الخادم: لا تُرفع أبداً
+/backups/

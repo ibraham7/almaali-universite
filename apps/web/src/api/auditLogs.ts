@@ -17,7 +17,7 @@ export interface AuditLogPage {
   page: number;
 }
 
-export interface AuditLogFilters { q?: string; action?: string; user?: string; from?: string; to?: string }
+export interface AuditLogFilters { q?: string; action?: string; user?: string; from?: string; to?: string; module?: string }
 
 export async function getAuditLogs(page: number, filters: AuditLogFilters = {}) {
   const response = await apiClient.get<AuditLogPage>(
@@ -26,6 +26,11 @@ export async function getAuditLogs(page: number, filters: AuditLogFilters = {}) 
   );
 
   return response.data;
+}
+
+// حتى 5000 سطر بنفس التصفية، ليُحفظ ملفاً.
+export async function exportAuditLogs(filters: AuditLogFilters) {
+  return (await apiClient.get<AuditLogPage>('/audit-logs/export', { params: Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) })).data;
 }
 
 export async function getAuditLogActions() {

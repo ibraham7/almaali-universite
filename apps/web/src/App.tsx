@@ -17,6 +17,14 @@ import RegistrationCountdown from './components/RegistrationCountdown';
 import EnrollmentMessagesPanel from './components/EnrollmentMessagesPanel';
 import AdvisorEnrollmentMessagesDock from './components/AdvisorEnrollmentMessagesDock';
 
+const CentralModulesPage = lazy(() => import('./pages/central/ModulesPage'));
+const CentralModulePage = lazy(() => import('./pages/central/ModulePage'));
+const CentralReportsPage = lazy(() => import('./pages/central/ReportsPage'));
+const CentralQualityPage = lazy(() => import('./pages/central/DataQualityPage'));
+const CentralSystemPage = lazy(() => import('./pages/central/SystemPage'));
+const CentralBackupPage = lazy(() => import('./pages/central/BackupPage'));
+const SettingsHubPage = lazy(() => import('./pages/central/CentralHubs').then((m) => ({ default: m.SettingsHubPage })));
+const SupportHubPage = lazy(() => import('./pages/central/CentralHubs').then((m) => ({ default: m.SupportHubPage })));
 const LandingPage = lazy(() => import('./pages/landing/LandingPage'));
 const AboutPage = lazy(() => import('./pages/site/AboutPage'));
 const CollegesPage = lazy(() => import('./pages/site/CollegesPage'));
@@ -179,6 +187,14 @@ function App() {
             <Route path="/help-center" element={<HelpCenterPage />} />
             <Route path="/reminders" element={<RemindersPage />} />
             <Route path="/insights" element={<InsightsPage />} />
+            <Route path="/central/modules" element={<CentralModulesPage />} />
+            <Route path="/central/modules/:key" element={<CentralModulePage />} />
+            <Route path="/central/reports" element={<CentralReportsPage />} />
+            <Route path="/central/quality" element={<CentralQualityPage />} />
+            <Route path="/central/system" element={<CentralSystemPage />} />
+            <Route path="/central/backup" element={<CentralBackupPage />} />
+            <Route path="/central/settings" element={<SettingsHubPage />} />
+            <Route path="/central/support" element={<SupportHubPage />} />
             <Route path="/teaching/sections" element={<TeachingSectionsPage />} />
             <Route path="/teaching/availability" element={<MyAvailabilityPage />} />
             <Route path="/exams/grades" element={<ExamGradesPage />} />

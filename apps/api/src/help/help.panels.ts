@@ -32,6 +32,7 @@ export const PANELS: PanelDef[] = [
   { key: 'insights', label: 'مؤشرات الأداء والإنذارات', category: 'cat-academic', modules: ['oversight'], perms: ['oversight.kpi.'] },
   { key: 'site', label: 'محرر الموقع', category: 'cat-system', modules: ['site'], roles: ['SITE_EDITOR'], perms: ['site.'] },
   { key: 'admin', label: 'إدارة النظام والصلاحيات', category: 'cat-system', modules: ['access', 'users', 'settings'], perms: ['access.', 'users.'] },
+  { key: 'central', label: 'الإدارة المركزية', category: 'cat-system', modules: ['central'], perms: ['central.'] },
   { key: 'help', label: 'مركز التوثيق', category: 'cat-system', modules: ['help'], perms: ['help.'] },
   { key: 'account', label: 'الحساب والإشعارات', category: 'cat-general', modules: [], everyone: true },
 ];

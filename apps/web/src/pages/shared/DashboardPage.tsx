@@ -61,6 +61,7 @@ import { AnnouncementsPanel, RecentActivityPanel } from '../../components/dashbo
 // عنوان لوحة كل دور ووصفها (البانر الترحيبي).
 const HelpHome = lazy(() => import('../help/HelpHome'));
 const SiteHome = lazy(() => import('../site-admin/SiteHome'));
+const CentralDashboard = lazy(() => import('../central/CentralDashboard'));
 const HrHome = lazy(() => import('../hr-admin/HrHome'));
 const HR_HEAD = { title: 'لوحة الموارد البشرية', description: 'إحصائيات العاملين والعقود والإجازات والدوام، وما ينتظر متابعتك.' };
 const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
@@ -511,6 +512,7 @@ export default function DashboardPage() {
   const help = Boolean(useHelpPerms(hrOnHome(role))?.has(HELP_PERMS.edit));
   const head = (hr ? HR_HEAD : ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
 
+  if (user?.accountType === 'SUPER_ADMIN') return <Box dir="rtl" sx={{ width: '100%' }}><Suspense fallback={<DashboardLoading />}><CentralDashboard /></Suspense></Box>;
   if (help && !hr && role !== 'SITE_EDITOR') return <Suspense fallback={<DashboardLoading />}><HelpHome><TodayReminder /></HelpHome></Suspense>;
   return (
     <Box dir="rtl" sx={{ width: '100%' }}>

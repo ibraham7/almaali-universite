@@ -109,6 +109,12 @@ import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsAct
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
+import PageSearch from './PageSearch';
+import BuildRoundedIcon from '@mui/icons-material/BuildRounded';
+import BackupRoundedIcon from '@mui/icons-material/BackupRounded';
+import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded';
+import MonitorHeartRoundedIcon from '@mui/icons-material/MonitorHeartRounded';
+import ViewInArRoundedIcon from '@mui/icons-material/ViewInArRounded';
 import { getAffairsMe } from '../api/affairs';
 import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
@@ -156,17 +162,27 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'help', label: 'مركز التوثيق', paths: ['/help-center'] },
   { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
-  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/audit-logs'] },
+  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/audit-logs', '/central/modules', '/central/reports', '/central/quality', '/central/system', '/central/backup'] },
 ];
+// قائمة مدير النظام الأعلى: متابعة ورقابة وإدارة فقط. لوحات الوحدات التشغيلية تُفتح من صفحة كل وحدة أو من البحث.
+const SUPER_GROUPS: typeof NAV_GROUPS = [
+  { key: 'cwatch', label: 'المتابعة والتحليل', paths: ['/dashboard', '/central/reports', '/central/modules'] },
+  { key: 'caudit', label: 'الرقابة والتدقيق', paths: ['/central/system', '/audit-logs', '/central/quality'] },
+  { key: 'csystem', label: 'إدارة النظام', paths: ['/users', '/access', '/central/settings'] },
+  { key: 'csupport', label: 'الصيانة والدعم', paths: ['/central/backup', '/central/support'] },
+];
+const SUPER_LABELS: Record<string, string> = { '/users': 'المستخدمون', '/audit-logs': 'سجل التدقيق' };
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
 // لون مميّز لكل مجموعة: عناصر المجموعة الواحدة مترابطة ببطاقة بلونها، والمجموعات متباينة فيما بينها.
 const AFFAIRS_GROUP_ACCENT: Record<string, string> = { students: '#5B9BF0', work: '#F29B6B', oversight: '#3FBF9B', config: '#A78BFA' };
 const NAV_GROUP_ACCENT: Record<string, string> = {
+  cwatch: '#5B9BF0', caudit: '#3FBF9B', csystem: '#A78BFA', csupport: '#F29B6B',
   advising: '#E0B25A', study: '#E0B25A', sexams: '#3FBF9B', saffairs: '#5B9BF0',
   students: '#5B9BF0', academic: '#E0B25A', finance: '#2EC4B6', hr: '#F472B6', requests: '#F29B6B', myfile: '#7DD3FC', teaching: '#E0B25A', exams: '#3FBF9B', services: '#5B9BF0', help: '#3FBF9B', system: '#A78BFA', support: '#F29B6B', audit: '#7DD3FC',
 };
 const NAV_GROUP_ICON: Record<string, ReactNode> = {
+  cwatch: <QueryStatsRoundedIcon />, caudit: <FactCheckRoundedIcon />, csystem: <AdminPanelSettingsRoundedIcon />, csupport: <BuildRoundedIcon />,
   help: <AutoStoriesRoundedIcon />, advising: <AssignmentTurnedInRoundedIcon />, study: <SchoolRoundedIcon />, sexams: <AssessmentRoundedIcon />, saffairs: <GroupsRoundedIcon />,
   students: <GroupsRoundedIcon />, academic: <SchoolRoundedIcon />, finance: <PaymentsRoundedIcon />, hr: <BadgeRoundedIcon />, requests: <AssignmentRoundedIcon />, myfile: <FolderSharedRoundedIcon />, teaching: <SchoolRoundedIcon />, exams: <AssessmentRoundedIcon />, services: <LocalLibraryRoundedIcon />, system: <AdminPanelSettingsRoundedIcon />, support: <SupportAgentRoundedIcon />, audit: <FactCheckRoundedIcon />,
 };
@@ -266,6 +282,13 @@ const navigationItems: NavigationItem[] = [
   { label: 'الاستبيانات', path: '/surveys', icon: <PollRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
   { label: 'الجودة ونتائج الاستبيانات', path: '/quality', icon: <VerifiedRoundedIcon />, roles: STAFF_ROLES },
   { label: 'الأذكار والتذكيرات', path: '/reminders', icon: <NotificationsActiveRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'التقارير', path: '/central/reports', icon: <AssessmentRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'الوحدات', path: '/central/modules', icon: <ViewInArRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'مراقبة النظام', path: '/central/system', icon: <MonitorHeartRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'جودة البيانات', path: '/central/quality', icon: <VerifiedUserRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'الوحدات والإعدادات', path: '/central/settings', icon: <TuneRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'النسخ الاحتياطي', path: '/central/backup', icon: <BackupRoundedIcon />, roles: STAFF_ROLES },
+  { label: 'الدعم والمساعدة', path: '/central/support', icon: <SupportAgentRoundedIcon />, roles: STAFF_ROLES },
   { label: 'مؤشرات الأداء والإنذارات', path: '/insights', icon: <QueryStatsRoundedIcon />, roles: STAFF_ROLES },
   {
     label: 'برنامجي الأسبوعي',
@@ -1088,6 +1111,7 @@ export default function DashboardLayout() {
   const commonBottom = COMMON_BOTTOM.map((path) => visibleItems.find((item) => item.path === path)).filter((item): item is NavigationItem => Boolean(item));
   const commonTop = visibleItems.find((item) => item.path === '/dashboard');
 
+  const isSuper = user?.accountType === 'SUPER_ADMIN';
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
     if (staffOnly) {
@@ -1099,17 +1123,19 @@ export default function DashboardLayout() {
         </>
       );
     }
+    const groups = isSuper ? SUPER_GROUPS : NAV_GROUPS;
     const grouped = new Set(NAV_GROUPS.flatMap((group) => group.paths));
-    const loose = visibleItems.filter((item) => !grouped.has(item.path) && item.path !== '/dashboard' && !COMMON_BOTTOM.includes(item.path));
+    const loose = isSuper ? [] : visibleItems.filter((item) => !grouped.has(item.path) && item.path !== '/dashboard' && !COMMON_BOTTOM.includes(item.path));
     return (
       <>
-        {commonTop && renderItem(commonTop)}
+        {commonTop && !isSuper && renderItem(commonTop)}
         {loose.map(renderItem)}
         {helpStandalone && renderHelpSections()}
-        {NAV_GROUPS.map((group) => {
+        {groups.map((group) => {
           const items = group.paths
             .map((path) => visibleItems.find((item) => item.path === path))
-            .filter((item): item is NavigationItem => Boolean(item));
+            .filter((item): item is NavigationItem => Boolean(item))
+            .map((item) => (isSuper && SUPER_LABELS[item.path] ? { ...item, label: SUPER_LABELS[item.path] } : item));
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
           if (items.length === 1 && (items[0].path === '/site-admin' || (items[0].path === '/finance' && financeStandalone))) return <Box key={group.key} sx={{ mt: 1 }}>{renderItem(items[0])}</Box>;
@@ -1118,7 +1144,8 @@ export default function DashboardLayout() {
           const hasActive = items.some((item) => location.pathname.startsWith(item.path));
           // «الخدمات الذاتية» و«ملفي الوظيفي»: بطاقة تفتح الصفحة مباشرة. وتصير «الطلبات» مجموعة لمن يبتّ أيضاً في طلبات الموظفين.
           const direct = items.length === 1 && ['requests', 'myfile'].includes(group.key) ? items[0] : null;
-          const open = !direct && (groupToggles[group.key] ?? false);
+          // مجموعات مدير النظام الأعلى قليلة: تبقى مجموعة الصفحة الحالية مفتوحة ما لم يغلقها.
+          const open = !direct && (groupToggles[group.key] ?? (isSuper && hasActive));
           const accent = NAV_GROUP_ACCENT[group.key] ?? universityColors.gold;
           return (
             <Box
@@ -1163,8 +1190,8 @@ export default function DashboardLayout() {
     ? 'مركز المساعدة'
     : helpFound ? helpFound.label
     : onDashboard
-    ? (DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
-    : hrStandalone && hrFound ? hrFound.sub.label : getPageTitle(location.pathname);
+    ? (user?.accountType === 'SUPER_ADMIN' ? 'لوحة التحكم المركزية' : DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
+    : hrStandalone && hrFound ? hrFound.sub.label : (user?.accountType === 'SUPER_ADMIN' && SUPER_LABELS[location.pathname]) || getPageTitle(location.pathname);
   const pageIcon = helpFound ? helpIcon[helpFound.id] : onDashboard
     ? <HomeRoundedIcon />
     : hrStandalone && hrFound ? hrSubIcon[hrFound.sub.id] : (navigationItems.find((item) => item.path !== '/dashboard' && location.pathname.startsWith(item.path))?.icon ?? <DashboardRoundedIcon />);
@@ -1497,6 +1524,7 @@ export default function DashboardLayout() {
               </Box>
             </Box>
 
+            {user?.accountType === 'SUPER_ADMIN' && <PageSearch pages={visibleItems} />}
             {userRole && <NotificationsBell role={userRole} />}
 
             <Divider

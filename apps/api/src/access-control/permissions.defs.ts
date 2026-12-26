@@ -37,6 +37,7 @@ export const MODULE_LABELS: Record<string, string> = {
   site: 'الموقع الإلكتروني',
   oversight: 'المتابعة والرقابة',
   help: 'مركز التوثيق والمساعدة',
+  central: 'الإدارة المركزية',
 };
 
 const d = (module: string, page: string, action: PermissionAction, nameAr: string, description: string, opts: { sensitive?: boolean; enforced?: boolean } = {}): PermissionDef => ({
@@ -250,6 +251,15 @@ export const PERMISSIONS: PermissionDef[] = [
   d('oversight', 'kpi', 'VIEW', 'مؤشرات الأداء والإنذارات المبكرة', 'نسب النجاح والحضور وسير الشعب والكشوف، والطلاب المحتاجون للمتابعة، ضمن النطاق ودون بيانات مالية.', { enforced: true }),
   d('oversight', 'early_warning', 'UPDATE', 'إرسال التنبيه المبكر', 'تنبيه الطالب ومرشده الأكاديمي بأسباب الإنذار.', { enforced: true }),
   d('oversight', 'support', 'MANAGE', 'إدارة الدعم والتذاكر', 'الرد على تذاكر الدعم ومتابعتها.'),
+
+  // --- الإدارة المركزية: اطلاع فقط، ولا تمنح أي منها تعديلاً أو اعتماداً في الوحدات ---
+  d('central', 'overview', 'VIEW', 'الاطلاع على مؤشرات الوحدات وتقاريرها', 'اللوحة المركزية ومتابعة الوحدات والتقارير المقارنة، أعداداً ونسباً فقط.', { enforced: true }),
+  d('central', 'records', 'VIEW', 'الاطلاع على السجلات التي بُنيت عليها المؤشرات', 'فتح قائمة المعاملات خلف كل رقم، دون مبالغ مالية أو رواتب ودون أي تعديل.', { sensitive: true, enforced: true }),
+  d('central', 'reports', 'EXPORT', 'تصدير التقارير المركزية', 'تصدير تقارير الوحدات وسجلاتها إلى Excel. يُسجَّل كل تصدير.', { sensitive: true, enforced: true }),
+  d('central', 'quality', 'VIEW', 'الاطلاع على جودة البيانات', 'السجلات التي ينقصها شيء أساسي.', { enforced: true }),
+  d('central', 'system', 'VIEW', 'مراقبة النظام', 'توفر النظام وزمن الاستجابة والأخطاء.', { enforced: true }),
+  d('central', 'backup', 'VIEW', 'الاطلاع على النسخ الاحتياطي', 'سجل النسخ الاحتياطية ونتائجها.', { enforced: true }),
+  d('central', 'backup', 'CREATE', 'طلب نسخة احتياطية أو اختبار استعادة', 'طلب أخذ نسخة الآن أو اختبار استعادتها في قاعدة مؤقتة.', { sensitive: true, enforced: true }),
 ];
 
 const keysOf = (...prefixes: string[]) => PERMISSIONS.filter((p) => prefixes.some((x) => p.key === x || p.key.startsWith(`${x}.`))).map((p) => p.key);
