@@ -109,6 +109,7 @@ import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsAct
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 
 import NotificationsBell from '../components/NotificationsBell';
+import PageSearch from './PageSearch';
 import { getAffairsMe } from '../api/affairs';
 import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/affairsSections';
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
@@ -1163,7 +1164,7 @@ export default function DashboardLayout() {
     ? 'مركز المساعدة'
     : helpFound ? helpFound.label
     : onDashboard
-    ? (DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
+    ? (user?.accountType === 'SUPER_ADMIN' ? 'لوحة التحكم المركزية' : DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
     : hrStandalone && hrFound ? hrFound.sub.label : getPageTitle(location.pathname);
   const pageIcon = helpFound ? helpIcon[helpFound.id] : onDashboard
     ? <HomeRoundedIcon />
@@ -1497,6 +1498,7 @@ export default function DashboardLayout() {
               </Box>
             </Box>
 
+            {user?.accountType === 'SUPER_ADMIN' && <PageSearch pages={visibleItems} />}
             {userRole && <NotificationsBell role={userRole} />}
 
             <Divider

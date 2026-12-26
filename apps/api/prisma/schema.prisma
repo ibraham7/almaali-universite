@@ -3908,3 +3908,12 @@ model ExamTrackFile {
 
   @@index([trackId])
 }
+
+// قياس يومي لتشغيل النظام: مدة التشغيل وعدد الطلبات ومجموع زمن الاستجابة (بلا أي بيانات مستخدمين).
+model SystemDay {
+  day       DateTime @id @db.Date
+  firstAt   DateTime @default(now())
+  upSeconds Int      @default(0)
+  requests  Int      @default(0)
+  totalMs   Int      @default(0)
+}
