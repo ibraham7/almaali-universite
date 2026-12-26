@@ -1,6 +1,7 @@
 // البيانات التجريبية الكاملة: معاينة، تطبيق، إزالة.
 //   preview  يعرض ما سيُحذف وما سيُضاف دون أي تغيير.
 //   apply    يحذف كل الحسابات الحالية ويضيف الحسابات والبيانات التجريبية. يلزمه DEMO_PASSWORD و CONFIRM=YES.
+//   quality  يضيف بيانات مكتب الجودة فقط فوق الموجود، بلا حذف ولا تعديل على أي حساب. بلا CONFIRM=YES يعرض فقط.
 //   remove   يزيل كل البيانات التجريبية. بلا CONFIRM=YES يعرض ما سيُزال فقط.
 // كلمة السر لا تُكتب في المستودع أبداً، بل تُمرَّر وقت التشغيل.
 import 'dotenv/config';
@@ -15,7 +16,7 @@ import { buildHr } from './hr.js';
 import { buildOffice } from './office.js';
 import { buildQuality } from './quality.js';
 import { demoRows, executeRemoval, MARK, planRemoval, Store, type Plan, type Tx } from './lib.js';
-import { buildPeople, Names, type Refs } from './people.js';
+import { buildPeople, Names, peopleFromDb, type Refs } from './people.js';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const say = (s = '') => console.log(s);
@@ -68,6 +69,17 @@ async function run(mode: string) {
       for (const p of programs) for (const x of academic.students.filter((y) => y.program === p)) say(`${x.no}  ${x.name} — ${p.name}، السنة ${x.level} — ${STATE[x.status === 'CONTINUING' ? x.enrollmentStatus ?? 'NONE' : x.status] ?? x.status}`);
     }, { timeout: 900_000, maxWait: 20_000 });
     say(); say('تم التطبيق.');
+  } else if (mode === 'quality') {
+    await prisma.$transaction(async (tx) => {
+      if (await tx.qaCycle.count({ where: { id: { startsWith: MARK } } })) throw new Error('بيانات الجودة التجريبية موجودة أصلاً، ولم يتغير شيء.');
+      const s = new Store(tx); await s.init(); await s.resume('AuditLog');
+      // بلا أدوار: لا يُمنح أي حساب دوراً جديداً في هذا الوضع.
+      const refs: Refs = { roles: new Map(), jobs: new Map(), permissions: new Map(), lookup: () => null, lookups: () => [] };
+      await buildQuality(s, tx, await peopleFromDb(tx), refs); if (s.has('User', 'RoleAssignment', 'UserPermissionOverride', 'HrEmployee')) throw new Error('توقّف: الإضافة تصل إلى الحسابات. لم يتغير شيء.');
+      await s.flush(); say('سيُضاف:'); for (const [t, n] of [...s.totals].sort((a, b) => b[1] - a[1])) if (LABEL[t]) say(`  - ${label(t)}: ${n}`);
+      say('لا حذف، ولا تعديل على أي حساب أو دور.'); if (!confirmed) throw new DryRun();
+    }, { timeout: 300_000, maxWait: 20_000 });
+    say(); say('تمت إضافة بيانات الجودة.');
   } else if (mode === 'remove') {
     await prisma.$transaction(async (tx) => {
       const rows = await demoRows(tx); if (!rows.User?.length) { say('لا توجد بيانات تجريبية.'); return; }
@@ -86,7 +98,7 @@ async function run(mode: string) {
       for (const year of years) if (!(await tx.budgetLine.count({ where: { year } }))) await tx.budgetYear.deleteMany({ where: { year } });
       await tx.auditLog.create({ data: { action: 'DEMO_DATA_REMOVED', entity: 'System', details: JSON.stringify({ summary: 'إزالة البيانات التجريبية' }) } }); say(); say('تمت الإزالة.');
     }, { timeout: 900_000, maxWait: 20_000 });
-  } else throw new Error('الاستعمال: demo.ts preview | apply | remove');
+  } else throw new Error('الاستعمال: demo.ts preview | apply | quality | remove');
 }
 
 run(process.argv[2] ?? '').catch((e: unknown) => { if (e instanceof DryRun) { say(); say('هذه معاينة فقط، لم يتغير شيء.'); return; } console.error(e instanceof Error ? e.message : e); process.exitCode = 1; }).finally(() => prisma.$disconnect());

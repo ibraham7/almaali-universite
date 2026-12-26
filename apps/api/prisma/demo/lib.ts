@@ -40,6 +40,10 @@ export class Store {
 
   /* ---------- إدراج ---------- */
   id(model: string) { const n = (this.counts.get(model) ?? 0) + 1; this.counts.set(model, n); return `${MARK}${hash4(model)}-4000-8000-${n.toString(16).padStart(12, '0')}`; }
+  // إضافة لاحقة فوق بيانات موجودة: يكمل الترقيم من آخر معرّف تجريبي في الجدول.
+  async resume(...models: string[]) {
+    for (const m of models) { const [r] = await this.tx.$queryRaw<Array<{ v: string | null }>>`SELECT max(right(x.id, 12)) AS v FROM ${q(m)} x WHERE x.id LIKE ${`${MARK}${hash4(m)}-%`}`; this.counts.set(m, r?.v ? parseInt(r.v, 16) : 0); }
+  }
   add(model: string, row: Record<string, unknown>): Row {
     const cols = this.columns.get(model); if (!cols) throw new Error(`جدول غير معروف: ${model}`);
     const out = { ...(cols.has('id') ? { id: this.id(model) } : {}), ...row } as Row; if (!cols.has('createdAt')) delete out.createdAt;
@@ -50,6 +54,7 @@ export class Store {
     const list = this.buffer.get(model); if (list) list.push(out); else this.buffer.set(model, [out]);
     return out;
   }
+  has(...models: string[]) { return models.some((m) => this.buffer.get(m)?.length); }
   async flush() {
     // الآباء قبل الأبناء بحسب الارتباطات الفعلية في قاعدة البيانات.
     const fks = (await this.tx.$queryRaw<Fk[]>`SELECT conrelid::regclass::text AS t, ''::text AS c, confrelid::regclass::text AS ref FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace`).map((f) => ({ t: f.t.replaceAll('"', ''), ref: f.ref.replaceAll('"', '') }));

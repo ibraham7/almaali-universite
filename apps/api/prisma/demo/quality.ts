@@ -26,7 +26,7 @@ export async function buildQuality(s: Store, tx: Tx, people: People, refs: Refs)
     const dean = people.list.find((p) => p.jobs.includes('DEAN') && p.collegeId === u.collegeId); const officer = people.teachers.find((t) => t.program.collegeId === u.collegeId && t.id !== dean?.id); return dean && officer ? [officer, dean] : null;
   };
   const units = (await tx.qaUnit.findMany({ where: { isActive: true }, orderBy: [{ position: 'asc' }, { nameAr: 'asc' }] })).flatMap((u) => { const staff = staffOf(u); return staff ? [{ ...u, officer: staff[0], manager: staff[1] }] : []; });
-  for (const u of units) await tx.qaUnit.update({ where: { id: u.id }, data: { officerId: u.officer.id, managerId: u.manager.id } });
+  for (const u of units) await tx.qaUnit.update({ where: { id: u.id }, data: { officerId: u.officerId ?? u.officer.id, managerId: u.managerId ?? u.manager.id } });
   if (!units.length) return;
 
   /* المعايير، برموز تكمل الموجود */
