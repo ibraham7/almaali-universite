@@ -5,7 +5,7 @@ import Alert from '../../components/FeedbackAlert';
 import Attachments from '../../components/Attachments';
 import { PageHead, Tile, Tiles } from '../../components/PageHead';
 import { apiClient } from '../../api/client';
-import { call, useApi } from '../../api/useApi';
+import { allRows, call, useApi } from '../../api/useApi';
 import { usePerms } from '../../routes/usePerms';
 import { query, type Hit, type Values } from '../hr-admin/hrApi';
 import { Bar, Block, Busy, Export, FormDialog, Grid, Note, Pager, Pick, Search, Tag, type Field } from '../hr-admin/HrKit';
@@ -48,7 +48,7 @@ function Loans({ onChange }: { onChange: () => void }) {
   const { data, err, reload } = useApi<LoanPage>(`/library/loans${query(f)}`); const done = () => { reload(); onChange(); };
   const act = async (url: string, body: unknown, ok: string, ask?: string) => { if (ask && !window.confirm(ask)) return; if (await fb.run(() => call('post', url, body), ok)) done(); };
   return (
-    <Block title="الإعارات" action={<><Button size="small" variant="contained" onClick={() => setForm(true)}>إعارة كتاب</Button><Button size="small" variant="outlined" onClick={() => void fb.run(async () => { const r = await call<{ sent: number }>('post', '/library/loans/remind'); fb.setOk(r.sent ? `أُرسل ${r.sent} تذكير.` : 'لا يوجد من يحتاج تذكيراً اليوم.'); reload(); })}>تذكير المتأخرين</Button><Export title="إعارات المكتبة" heads={['الكتاب', 'المستعير', 'الرقم', 'تاريخ الإعارة', 'موعد الإعادة', 'الحالة']} rows={() => (data?.rows ?? []).map((l) => [l.title, l.borrower, l.borrowerNo ?? '', l.loanedOn, l.dueOn, LOAN_STATE[stateOf(l)][0]])} /></>}>
+    <Block title="الإعارات" action={<><Button size="small" variant="contained" onClick={() => setForm(true)}>إعارة كتاب</Button><Button size="small" variant="outlined" onClick={() => void fb.run(async () => { const r = await call<{ sent: number }>('post', '/library/loans/remind'); fb.setOk(r.sent ? `أُرسل ${r.sent} تذكير.` : 'لا يوجد من يحتاج تذكيراً اليوم.'); reload(); })}>تذكير المتأخرين</Button><Export title="إعارات المكتبة" heads={['الكتاب', 'المستعير', 'الرقم', 'تاريخ الإعارة', 'موعد الإعادة', 'الحالة']} rows={async () => (await allRows<LoanPage['rows'][number]>((page) => `/library/loans${query({ ...f, page })}`)).map((l) => [l.title, l.borrower, l.borrowerNo ?? '', l.loanedOn, l.dueOn, LOAN_STATE[stateOf(l)][0]])} /></>}>
       {fb.node}{err && <Alert inline severity="error">{err}</Alert>}
       <Bar><Pick label="الحالة" value={f.state} onChange={(state) => setF({ ...f, state, page: 1 })} options={Object.entries(LOAN_STATE).map(([k, v]) => [k, v[0]])} /><Search label="بحث بالكتاب أو المستعير" onChange={(search) => setF((o) => ({ ...o, search, page: 1 }))} /></Bar>
       {!data && !err && <Busy />}
@@ -77,7 +77,7 @@ function Catalog({ canEdit, onChange }: { canEdit: boolean; onChange: () => void
   const fb = useFeedback(); const [f, setF] = useState({ search: '', category: '', digital: '', page: 1 }); const [form, setForm] = useState<Values | null>(null); const [filesOf, setFilesOf] = useState<string | null>(null);
   const { data, err, reload } = useApi<ItemPage>(`/library/items${query(f)}`); const open = data?.rows.find((r) => r.id === filesOf);
   return (
-    <Block title="الفهرس" action={<>{canEdit && <Button size="small" variant="contained" onClick={() => setForm({ kind: 'BOOK', copies: 1, isActive: true })}>إضافة مادة</Button>}<Export title="فهرس المكتبة" heads={['العنوان', 'المؤلف', 'النوع', 'التصنيف', 'رقم التصنيف', 'الرف', 'النسخ', 'المتاح']} rows={() => (data?.rows ?? []).map((i) => [i.title, i.author ?? '', KIND[i.kind], i.category ?? '', i.callNumber ?? '', i.location ?? '', i.isDigital ? 'رقمي' : i.copies, i.isDigital ? '' : i.available])} /></>}>
+    <Block title="الفهرس" action={<>{canEdit && <Button size="small" variant="contained" onClick={() => setForm({ kind: 'BOOK', copies: 1, isActive: true })}>إضافة مادة</Button>}<Export title="فهرس المكتبة" heads={['العنوان', 'المؤلف', 'النوع', 'التصنيف', 'رقم التصنيف', 'الرف', 'النسخ', 'المتاح']} rows={async () => (await allRows<ItemPage['rows'][number]>((page) => `/library/items${query({ ...f, page })}`)).map((i) => [i.title, i.author ?? '', KIND[i.kind], i.category ?? '', i.callNumber ?? '', i.location ?? '', i.isDigital ? 'رقمي' : i.copies, i.isDigital ? '' : i.available])} /></>}>
       {fb.node}{err && <Alert inline severity="error">{err}</Alert>}
       <Bar><Search label="بحث بالعنوان أو المؤلف أو الرقم" onChange={(search) => setF((o) => ({ ...o, search, page: 1 }))} /><Pick label="التصنيف" value={f.category} onChange={(category) => setF({ ...f, category, page: 1 })} options={(data?.categories ?? []).map((c) => [c, c])} /><Pick label="الشكل" value={f.digital} onChange={(digital) => setF({ ...f, digital, page: 1 })} options={[['0', 'ورقي'], ['1', 'رقمي']]} /></Bar>
       {!data && !err && <Busy />}

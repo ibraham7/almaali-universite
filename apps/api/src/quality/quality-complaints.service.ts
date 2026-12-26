@@ -28,7 +28,8 @@ export class QualityComplaintsService {
       const c = await tx.qaComplaint.create({ data: { ...data, createdAt, number: await this.core.number(tx, 'qaComplaint', 'QC'), trackHash: hash(code) } });
       // المجهولة تُبلَّغ مع الجولة الدورية لا لحظة الإرسال، كي لا يدل وقت الإشعار على صاحبها.
       if (!anonymous) await this.core.notify(tx, staff, kind === 'COMPLAINT' ? 'شكوى جديدة' : 'مقترح جديد', CATEGORIES[data.category], `${LINK.office}?tab=complaints`);
-      if (!anonymous) await this.core.log(tx, a, 'QA_COMPLAINT_SENT', 'QaComplaint', c.id, { number: c.number });
+      // السجل يراه غير مكتب الجودة، فلا يُكتب فيه اسم صاحب السرّية.
+      if (!anonymous) await this.core.log(tx, data.confidential ? null : a, 'QA_COMPLAINT_SENT', 'QaComplaint', c.id, { number: c.number, ...(data.confidential ? { 'صاحبها': 'سرّي' } : {}) });
       return { code, number: c.number };
     });
   }
