@@ -1,6 +1,7 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import { useConfirm } from '../../components/useConfirm';
 import { download } from '../../api/download';
 import { call, useApi } from '../../api/useApi';
 import { universityColors as C } from '../../theme/theme';
@@ -32,14 +33,14 @@ export const DocChips = ({ docs, onOpen }: { docs: DocChip[]; onOpen: (id: strin
 
 // وثيقة واحدة: إصداراتها وسجل مراجعتها، والمراجعة والاعتماد لمن يملكهما.
 export function DocDialog({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
-  const { data: d, err, reload } = useApi<DocDetail>(`/quality/documents/${id}`); const fb = useFeedback(); const [ask, setAsk] = useState<'REJECT' | null>(null); const [fresh, setFresh] = useState<File | null>(null); const done = () => { reload(); onChanged(); };
+  const { data: d, err, reload } = useApi<DocDetail>(`/quality/documents/${id}`); const fb = useFeedback(); const { sure, node: question } = useConfirm(); const [ask, setAsk] = useState<'REJECT' | null>(null); const [fresh, setFresh] = useState<File | null>(null); const done = () => { reload(); onChanged(); };
   const step = async (s: string, ok: string) => { if (await fb.run(() => call('post', `/quality/documents/${id}/decide`, { step: s }), ok)) done(); };
-  const remove = async () => { if (d && window.confirm(`حذف «${d.title}»؟`) && (await fb.run(() => call('delete', `/quality/documents/${id}`), 'حُذفت الوثيقة.'))) { onChanged(); onClose(); } };
+  const remove = async () => { if (d && (await sure({ title: `حذف «${d.title}»؟`, label: 'حذف', danger: true })) && (await fb.run(() => call('delete', `/quality/documents/${id}`), 'حُذفت الوثيقة.'))) { onChanged(); onClose(); } };
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ fontWeight: 800 }}>{d?.title ?? 'الوثيقة'}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
-        {fb.node}{err && <Alert inline severity="error">{err}</Alert>}{!d && !err && <Busy />}
+        {fb.node}{question}{err && <Alert inline severity="error">{err}</Alert>}{!d && !err && <Busy />}
         {d && <><Bar><Tag of={d.status} map={DOC_STATE} /><Note>{[d.number, DOC_CATEGORY[d.category], d.unit].filter(Boolean).join(' — ')}</Note></Bar>
           {d.versions.map((v) => <Box key={v.id} sx={{ p: 1.25, border: '1px solid', borderColor: 'divider', borderRadius: 2, display: 'grid', gap: 0.5 }}>
             <Bar><Typography sx={{ fontWeight: 700, fontSize: 14 }}>الإصدار {v.version}</Typography><Tag of={v.status} map={DOC_STATE} /><Box sx={{ flex: 1 }} /><Button size="small" onClick={() => void fb.run(() => download(`/quality/documents/files/${v.id}`, v.fileName))}>تنزيل</Button></Bar>
@@ -57,5 +58,3 @@ export function DocDialog({ id, onClose, onChanged }: { id: string; onClose: () 
     </Dialog>
   );
 }
-
-export const Section = ({ title, children }: { title: string; children: ReactNode }) => <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'minmax(0, 1fr)' }}><Typography component="h3" sx={{ fontWeight: 800, fontSize: 14.5, color: C.navyDark }}>{title}</Typography>{children}</Box>;

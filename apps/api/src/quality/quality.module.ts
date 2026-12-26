@@ -57,16 +57,16 @@ export class QualityController {
   @Get('cycles/:id') cycle(@Req() r: R, @Param('id') id: string) { return this.cycles.get(r.user, id); }
   @Put('cycles/:id') editCycle(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.save(r.user, b ?? {}, id); }
   @Delete('cycles/:id') dropCycle(@Req() r: R, @Param('id') id: string) { return this.cycles.remove(r.user, id); }
-  @Post('cycles/:id/launch') launch(@Req() r: R, @Param('id') id: string) { return this.cycles.launch(r.user, id); }
+  @Post('cycles/:id/launch') launch(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.launch(r.user, id, Boolean(b?.check)); }
   @Post('cycles/:id/close') close(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.close(r.user, id, b ?? {}); }
 
   @Get('assessments/:id') assessment(@Req() r: R, @Param('id') id: string) { return this.cycles.detail(r.user, id); }
   @Put('assessments/:id/answers') answers(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.saveAnswers(r.user, id, b ?? {}); }
-  @Post('assessments/:id/forward') forward(@Req() r: R, @Param('id') id: string) { return this.cycles.forward(r.user, id); }
+  @Post('assessments/:id/forward') forward(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.forward(r.user, id, Boolean(b?.check)); }
   @Post('assessments/:id/manager') manager(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.managerDecide(r.user, id, b ?? {}); }
   @Put('assessments/:id/ratings') rate(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.rate(r.user, id, b ?? {}); }
   @Post('assessments/:id/return') giveBack(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.returnToUnit(r.user, id, b ?? {}); }
-  @Post('assessments/:id/reviewed') reviewed(@Req() r: R, @Param('id') id: string) { return this.cycles.finishReview(r.user, id); }
+  @Post('assessments/:id/reviewed') reviewed(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.finishReview(r.user, id, Boolean(b?.check)); }
   @Post('assessments/:id/unreview') unreview(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.unreview(r.user, id, b ?? {}); }
   @Post('assessments/:id/approve') approve(@Req() r: R, @Param('id') id: string) { return this.cycles.approve(r.user, id); }
   @Post('assessments/:id/extend') extend(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.cycles.extend(r.user, id, b ?? {}); }

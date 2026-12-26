@@ -1,7 +1,7 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { day } from '../hr/hr-core.service.js';
-import { daysBetween, PENDING_UNIT, reminderStage, reminderText } from './quality-calc.js';
+import { daysBetween, PENDING_UNIT, reminderStage, reminderText, showDay } from './quality-calc.js';
 import { K, LINK, QualityCoreService, type Tx } from './quality-core.service.js';
 import { QualitySetupService } from './quality-setup.service.js';
 
@@ -29,7 +29,7 @@ export class QualityRemindersService implements OnModuleInit, OnModuleDestroy {
       const [{ locked }] = await tx.$queryRaw<Array<{ locked: boolean }>>`SELECT pg_try_advisory_xact_lock(${LOCK_ID}) AS locked`; if (!locked) return 0; let sent = 0;
       const open = await tx.qaAssessment.findMany({ where: { status: { in: PENDING_UNIT }, cycle: { status: 'LAUNCHED' } }, include: { unit: true, cycle: { select: { title: true } } } });
       for (const x of open) {
-        const due = day(x.dueOn)!; const stage = reminderStage(due, today); if (stage === null || !(await this.once(tx, `A:${x.id}:${due}:${stage}`))) continue; const left = daysBetween(today, due); const body = `${x.cycle.title} — ${reminderText(left)} (الموعد ${due})`;
+        const due = day(x.dueOn)!; const stage = reminderStage(due, today); if (stage === null || !(await this.once(tx, `A:${x.id}:${due}:${stage}`))) continue; const left = daysBetween(today, due); const body = `${x.cycle.title} — ${reminderText(left)} (الموعد ${showDay(due)})`;
         // من بيده التقييم الآن، والمدير أيضاً عند اقتراب الموعد أو التأخر.
         const to = x.status === 'UNIT_REVIEW' ? [x.unit.managerId] : left <= 1 ? [x.unit.officerId, x.unit.managerId] : [x.unit.officerId];
         await this.core.notify(tx, to, stage < 0 ? 'تأخّر تسليم تقييم الجودة' : 'اقترب موعد تقييم الجودة', body, `${LINK.unit}?a=${x.id}`); if (stage < 0) await this.core.notify(tx, cycleStaff, 'وحدة متأخرة عن التقييم', `${x.unit.nameAr}: ${body}`, `${LINK.office}?tab=cycles&a=${x.id}`); sent += 1;

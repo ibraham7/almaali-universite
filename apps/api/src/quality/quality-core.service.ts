@@ -47,7 +47,9 @@ export class QualityCoreService {
   // من يملكون الصلاحية عبر دور مُسند ساري (لإشعارهم فقط).
   async holders(...keys: string[]) {
     const rows = await this.prisma.roleAssignment.findMany({ where: { isActive: true, startsAt: { lte: new Date() }, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }], user: { status: 'ACTIVE' }, jobRole: { isActive: true, permissions: { some: { permission: { key: { in: keys } } } } } }, select: { userId: true }, take: 100 });
-    return [...new Set(rows.map((r) => r.userId))];
+    // ومن مُنح الصلاحية نفسها مباشرة دون دور.
+    const direct = await this.prisma.userPermissionOverride.findMany({ where: { isActive: true, effect: 'GRANT', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }], user: { status: 'ACTIVE' }, permission: { key: { in: keys } } }, select: { userId: true }, take: 100 });
+    return [...new Set([...rows, ...direct].map((r) => r.userId))];
   }
   notify(tx: Tx, users: Array<string | null | undefined>, title: string, body: string | null, link: string) { return notifyUsers(tx, users, { kind: 'QUALITY', title, body, link }); }
 

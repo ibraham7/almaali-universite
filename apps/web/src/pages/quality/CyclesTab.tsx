@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import { useConfirm } from '../../components/useConfirm';
 import { accessError } from '../../api/access';
 import { call, useApi } from '../../api/useApi';
 import { showDay } from '../central/centralPeriod';
@@ -29,14 +30,14 @@ function CycleList({ o, onOpen }: { o: Options; onOpen: (id: string) => void }) 
 }
 
 function CycleView({ id, o, onBack, onOpen }: { id: string; o: Options; onBack: () => void; onOpen: (id: string) => void }) {
-  const { data: c, err, reload } = useApi<Cycle>(`/quality/cycles/${id}`); const fb = useFeedback(); const [form, setForm] = useState(false); const [close, setClose] = useState(false); const [ext, setExt] = useState<{ id: string; unit: string; dueOn: string } | null>(null); const manage = o.keys.includes('quality.evaluations.manage');
+  const { data: c, err, reload } = useApi<Cycle>(`/quality/cycles/${id}`); const fb = useFeedback(); const { sure, node: question } = useConfirm(); const [form, setForm] = useState(false); const [close, setClose] = useState(false); const [ext, setExt] = useState<{ id: string; unit: string; dueOn: string } | null>(null); const manage = o.keys.includes('quality.evaluations.manage');
   if (err && !c) return <Block><Alert inline severity="error">{err}</Alert><Box><Button onClick={onBack}>كل الدورات</Button></Box></Block>; if (!c) return <Busy />;
   const draft = c.status === 'DRAFT'; const left = c.rows.filter((r) => r.status !== 'APPROVED').length;
-  const launch = async () => { if (window.confirm('إطلاق الدورة؟ تصل المتطلبات إلى الوحدات وتُثبَّت، ولا تُعدَّل الدورة بعدها.') && (await fb.run(() => call('post', `/quality/cycles/${id}/launch`), 'أُطلقت الدورة ووصل التنبيه إلى الوحدات.'))) reload(); };
-  const remove = async () => { if (window.confirm(`حذف مسودة «${c.title}»؟`) && (await fb.run(() => call('delete', `/quality/cycles/${id}`)))) onBack(); };
+  const launch = async () => { let n: { units: number; requirements: number } | undefined; if ((await fb.run(async () => { n = await call('post', `/quality/cycles/${id}/launch`, { check: true }); })) && n && (await sure({ title: 'إطلاق الدورة؟', text: `الوحدات: ${n.units}، والمتطلبات: ${n.requirements}. تصل إلى الوحدات وتُثبَّت، ولا تُعدَّل الدورة بعدها.`, label: 'إطلاق' })) && (await fb.run(() => call('post', `/quality/cycles/${id}/launch`), 'أُطلقت الدورة ووصل التنبيه إلى الوحدات.'))) reload(); };
+  const remove = async () => { if ((await sure({ title: `حذف مسودة «${c.title}»؟`, label: 'حذف', danger: true })) && (await fb.run(() => call('delete', `/quality/cycles/${id}`)))) onBack(); };
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      {fb.node}
+      {fb.node}{question}
       <Block title={c.title} action={<Button size="small" onClick={onBack}>كل الدورات</Button>}>
         <Bar><Tag of={c.status} map={CYCLE_STATUS} /><Note>{c.number} — تقييم {COVERAGE[c.coverage]} {KIND[c.kind]}</Note></Bar>
         <Info items={[['فترة التقييم', `${showDay(c.periodFrom)} إلى ${showDay(c.periodTo)}`], ['الموعد النهائي', showDay(c.dueOn)], ['أُطلقت', c.launchedOn && showDay(c.launchedOn)], ['المتطلبات', draft ? 'تُحدَّد عند الإطلاق' : c.requirements.length], ...(c.reason ? [['سبب التقييم الاستثنائي', c.reason] as [string, string]] : []), ...(c.closeNote ? [['ملاحظة الإغلاق', c.closeNote] as [string, string]] : [])]} />

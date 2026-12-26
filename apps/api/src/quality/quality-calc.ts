@@ -13,6 +13,8 @@ export function scoreOf(items: Array<{ weight: number; rating: string | null }>)
 }
 
 const DAY = 86_400_000;
+// تاريخ كما يُكتب في الموقع: 24/12/2026.
+export const showDay = (d: string | null) => (d ? d.split('-').reverse().map(Number).join('/') : '');
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 
 // مرحلة التذكير الحالية: قبل الموعد بـ 7 و3 أيام ويوم، وفي يومه، ثم بعد التأخر بيوم و3 أيام و7، وبعدها كل أسبوع.

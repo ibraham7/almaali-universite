@@ -114,7 +114,7 @@ const VALUE: Record<string, string> = {
   PUBLISHED: 'منشور', DRAFT: 'مسودة', ARCHIVED: 'مؤرشف', ACTIVE: 'نشط', REVOKED: 'ملغاة', READ: 'مقروءة', REPLIED: 'تمت المعالجة',
   CONTINUING: 'مستمر', DEFERRED: 'مؤجل', WITHDRAWN: 'منسحب', DISMISSED: 'مفصول', GRADUATED: 'متخرج', DEREGISTERED: 'مشطوب', PENDING_REGISTRATION: 'بانتظار التسجيل',
 };
-export const detailValue = (value: unknown) => (value !== null && typeof value === 'object' ? '' : (typeof value === 'string' && VALUE[value]) || String(value));
+export const detailValue = (value: unknown) => (value !== null && typeof value === 'object' ? '' : (typeof value === 'string' && VALUE[value]) || String(value).replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, d) => `${Number(d)}/${Number(m)}/${y}`));
 
 // قيمة مقروءة لعرضها: قوائم بأسمائها، منطقي نعم/لا، وتواريخ مهيّأة، ورموز داخلية بأسمائها أو تُخفى.
 export function readable(value: unknown, names: CodeNames): string {

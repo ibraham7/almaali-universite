@@ -5,10 +5,10 @@ import { bounds, percent, stats } from '../central/central-calc.js';
 import { isFactModule, loadFacts } from '../central/central-facts.js';
 
 // المقاييس التي تُسحب تلقائياً من سجلات الوحدة نفسها (قراءة فقط). for: لأي نوع من الوحدات تصلح.
-export const METRICS: Record<string, { label: string; suffix: string; for: 'MODULE' | 'COLLEGE'; period: boolean }> = {
+export const METRICS: Record<string, { label: string; empty?: string; suffix: string; for: 'MODULE' | 'COLLEGE'; period: boolean }> = {
   requests: { label: 'عدد المعاملات الواردة', suffix: '', for: 'MODULE', period: true },
   completion: { label: 'نسبة إنجاز المعاملات', suffix: '%', for: 'MODULE', period: true },
-  onTime: { label: 'نسبة الإنجاز ضمن المهلة', suffix: '%', for: 'MODULE', period: true },
+  onTime: { label: 'نسبة الإنجاز ضمن المهلة', empty: 'لا معاملات منجزة لها مهلة محددة', suffix: '%', for: 'MODULE', period: true },
   overdue: { label: 'المعاملات المتأخرة', suffix: '', for: 'MODULE', period: true },
   avgDays: { label: 'متوسط أيام الإنجاز', suffix: 'يوم', for: 'MODULE', period: true },
   students: { label: 'عدد الطلاب المستمرين', suffix: '', for: 'COLLEGE', period: false },

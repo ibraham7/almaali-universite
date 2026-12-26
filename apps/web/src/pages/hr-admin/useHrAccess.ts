@@ -12,7 +12,7 @@ function load(): Promise<HrAccess> {
   let token: string | null = null;
   try { token = localStorage.getItem('access_token'); } catch { /* بلا تخزين */ }
   if (!cache || cache.token !== token) {
-    const promise = apiClient.get<{ keys: string[]; mine: boolean }>('/hr/access').then((r) => ({ keys: new Set(r.data.keys), mine: r.data.mine })).catch(() => NONE);
+    const promise = apiClient.get<{ keys: string[]; mine: boolean }>('/hr/access').then((r) => ({ keys: new Set(r.data.keys), mine: r.data.mine })).catch(() => { cache = null; return NONE; }); // فشل الجلب لا يُحفظ، فيُعاد في المرة التالية.
     cache = { token, promise };
   }
   return cache.promise;

@@ -4,11 +4,13 @@ import type { Prisma } from '../generated/prisma/client.js';
 import type { Actor } from '../access-control/access-control.service.js';
 import { dateNeed, day, need, numOrNull, text } from '../hr/hr-core.service.js';
 import { K, LINK, OFFICE, QualityCoreService, type Body } from './quality-core.service.js';
+import { showDay } from './quality-calc.js';
 
 const OPEN = ['PLANNED', 'IN_PROGRESS']; const WAITING = [...OPEN, 'DONE'];
 const FULL = { finding: true } as const;
 
 // التحسين المستمر: ملاحظة أو فجوة ← خطة تحسين ← تنفيذ ← تحقق المكتب من الفاعلية ← إغلاق.
+
 @Injectable()
 export class QualityImproveService {
   constructor(private readonly prisma: PrismaService, private readonly core: QualityCoreService) {}
@@ -51,7 +53,7 @@ export class QualityImproveService {
     const ownerId = need(b.ownerId, 'المسؤول عن التنفيذ', 60); if (!(await this.prisma.user.count({ where: { id: ownerId, status: 'ACTIVE', role: { code: { not: 'STUDENT' } } } }))) throw new BadRequestException('اختر حساب موظف نشط.'); const ownerName = await this.core.nameOf(ownerId);
     const dueOn = dateNeed(b.dueOn, 'موعد الإنجاز'); if (day(dueOn)! < this.core.today() && day(dueOn) !== day(old?.dueOn)) throw new BadRequestException('موعد الإنجاز مضى.'); const data = { title: need(b.title, 'الإجراء', 400), ownerId, ownerName, dueOn };
     return this.prisma.$transaction(async (tx) => {
-      const x = id ? await tx.qaAction.update({ where: { id }, data }) : await tx.qaAction.create({ data: { ...data, findingId } }); if (ownerId !== old?.ownerId && ownerId !== a.id) await this.core.notify(tx, [ownerId], 'أُسند إليك إجراء تحسين', `${data.title} — الموعد ${day(dueOn)}`, `${LINK.unit}?tab=improve`);
+      const x = id ? await tx.qaAction.update({ where: { id }, data }) : await tx.qaAction.create({ data: { ...data, findingId } }); if (ownerId !== old?.ownerId && ownerId !== a.id) await this.core.notify(tx, [ownerId], 'أُسند إليك إجراء تحسين', `${data.title} — الموعد ${showDay(day(dueOn))}`, `${LINK.unit}?tab=improve`);
       await this.core.log(tx, a, id ? 'QA_ACTION_UPDATED' : 'QA_ACTION_CREATED', 'QaAction', x.id, { number: f.number, title: data.title, 'المسؤول': ownerName, 'الموعد': day(dueOn), ...(old && day(old.dueOn) !== day(dueOn) ? { 'الموعد السابق': day(old.dueOn) } : {}) }); return { id: x.id };
     });
   }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Card, LinearProgress, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import { useConfirm } from '../../components/useConfirm';
 import { call, useApi } from '../../api/useApi';
 import { universityColors as C } from '../../theme/theme';
 import { showDay } from '../central/centralPeriod';
@@ -13,7 +14,7 @@ import { ACTION_STATE, FINDING_KIND, findPeople, pairs, SEVERITY, unitPairs, upl
 export default function ImproveTab({ o }: { o: Options }) {
   const [f, setF] = useState({ unit: '', status: 'OPEN', severity: '' }); const { data, err, reload } = useApi<Finding[]>(`/quality/findings${query(f)}`); const [form, setForm] = useState(false); const manage = o.keys.includes('quality.improvement.manage');
   return (
-    <Block title="الملاحظات والفجوات وخطط التحسين" action={<>{manage && <Button size="small" variant="contained" onClick={() => setForm(true)}>ملاحظة جديدة</Button>}<Export title="خطط التحسين" heads={['الرقم', 'الوحدة', 'الملاحظة', 'الخطورة', 'الإجراء', 'المسؤول', 'الموعد', 'الحالة', 'الإنجاز %']} rows={() => (data ?? []).flatMap((x) => (x.actions.length ? x.actions : [null]).map((a) => [x.number, x.unit, x.title, SEVERITY[x.severity][0], a?.title ?? 'بلا خطة', a?.owner ?? '', a?.dueOn ?? '', a ? ACTION_STATE[a.status][0] : '', a?.progress ?? '']))} /></>}>
+    <Block title="الملاحظات والفجوات وخطط التحسين" action={<>{manage && <Button size="small" variant="contained" onClick={() => setForm(true)}>ملاحظة جديدة</Button>}<Export title="خطط التحسين" heads={['الرقم', 'الوحدة', 'الملاحظة', 'الخطورة', 'الإجراء', 'المسؤول', 'الموعد', 'الحالة', 'الإنجاز %']} rows={() => (data ?? []).flatMap((x) => (x.actions.length ? x.actions : [null]).map((a) => [x.number, x.unit, x.title, SEVERITY[x.severity][0], a?.title ?? 'بلا خطة', a?.owner ?? '', a ? showDay(a.dueOn) : '', a ? ACTION_STATE[a.status][0] : '', a?.progress ?? '']))} /></>}>
       <Bar><Pick label="الوحدة" value={f.unit} onChange={(unit) => setF({ ...f, unit })} options={unitPairs(o, true)} /><Pick label="الحالة" value={f.status} onChange={(status) => setF({ ...f, status })} options={[['OPEN', 'مفتوحة'], ['CLOSED', 'مغلقة']]} /><Pick label="الخطورة" value={f.severity} onChange={(severity) => setF({ ...f, severity })} options={pairs(SEVERITY)} /></Bar>
       {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}{data && <FindingList rows={data} reload={reload} empty="لا توجد ملاحظات بهذا التصنيف. فجوات التقييم تُضاف تلقائياً عند اعتماده." />}
       {form && <FormDialog title="ملاحظة جديدة" fields={[{ key: 'unitId', label: 'الوحدة', type: 'select', options: unitPairs(o), none: null }, ...FINDING]} initial={{ kind: 'OBSERVATION', severity: 'MEDIUM' }} onClose={() => setForm(false)} onSave={async (v) => { await call('post', '/quality/findings', v); reload(); }} />}
@@ -25,11 +26,11 @@ const FINDING: Field[] = [{ key: 'kind', label: 'النوع', type: 'select', op
 type Form = { what: 'finding' | 'close'; f: Finding } | { what: 'action'; f: Finding; a?: Action } | { what: 'progress' | 'done' | 'verify'; a: Action };
 // قائمة مشتركة بين المكتب وصفحة الوحدة. كل زر يظهر لمن يملكه.
 export function FindingList({ rows, reload, empty }: { rows: Finding[]; reload: () => void; empty: string }) {
-  const fb = useFeedback(); const [form, setForm] = useState<Form | null>(null); const [doc, setDoc] = useState<string | null>(null); const close = () => setForm(null); const send = (path: string, method: 'post' | 'put' = 'post', extra?: object) => async (v: Record<string, unknown>) => { await call(method, `/quality/${path}`, { ...v, ...extra }); reload(); };
-  const drop = async (a: Action) => { if (window.confirm(`حذف الإجراء «${a.title}»؟`) && (await fb.run(() => call('delete', `/quality/actions/${a.id}`), 'حُذف الإجراء.'))) reload(); };
+  const fb = useFeedback(); const { sure, node: question } = useConfirm(); const [form, setForm] = useState<Form | null>(null); const [doc, setDoc] = useState<string | null>(null); const close = () => setForm(null); const send = (path: string, method: 'post' | 'put' = 'post', extra?: object) => async (v: Record<string, unknown>) => { await call(method, `/quality/${path}`, { ...v, ...extra }); reload(); };
+  const drop = async (a: Action) => { if ((await sure({ title: `حذف الإجراء «${a.title}»؟`, label: 'حذف', danger: true })) && (await fb.run(() => call('delete', `/quality/actions/${a.id}`), 'حُذف الإجراء.'))) reload(); };
   return (
     <>
-      {fb.node}{!rows.length && <Note>{empty}</Note>}
+      {fb.node}{question}{!rows.length && <Note>{empty}</Note>}
       {rows.map((f) => (
         <Card key={f.id} variant="outlined" sx={{ p: 1.5, display: 'grid', gap: 1.25, gridTemplateColumns: 'minmax(0, 1fr)' }}>
           <Bar><Box sx={{ flex: 1, minWidth: 200 }}><Typography sx={{ fontWeight: 800, fontSize: 14.5 }}>{f.title}</Typography><Note>{f.number} — {FINDING_KIND[f.kind]} — {f.unit} — {showDay(f.on)}{f.status === 'CLOSED' ? ` — أُغلقت ${showDay(f.closedOn)}` : ''}</Note></Box><Tag of={f.severity} map={SEVERITY} />

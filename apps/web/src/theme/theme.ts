@@ -148,6 +148,11 @@ export const theme = createTheme({
           color: universityColors.text,
         },
 
+        // Chrome بالعربية يعكس حروف «يوم/شهر/سنة» في خانات التاريخ الفارغة.
+        'input::-webkit-datetime-edit-day-field, input::-webkit-datetime-edit-month-field, input::-webkit-datetime-edit-year-field': {
+          unicodeBidi: 'isolate !important',
+        },
+
         '#root': {
           minHeight: '100vh',
           direction: 'rtl',
