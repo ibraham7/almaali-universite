@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { Actor } from '../access-control/access-control.service.js';
 import { dateNeed, day, need, text } from '../hr/hr-core.service.js';
-import { EDITABLE, isLate, isRating, missing, onTime, scoreOf } from './quality-calc.js';
+import { EDITABLE, isLate, isRating, missing, onTime, scoreOf, showDay } from './quality-calc.js';
 import { K, LINK, OFFICE, QualityCoreService, type Body, type Tx } from './quality-core.service.js';
 import { METRICS, QualityMetricsService } from './quality-metrics.service.js';
 
@@ -66,18 +66,19 @@ export class QualityCyclesService {
     await this.core.need(a, K.cycles); const c = await this.prisma.qaCycle.findUnique({ where: { id } }); if (!c) throw new NotFoundException('الدورة غير موجودة.');
     await this.prisma.$transaction(async (tx) => { if (!(await tx.qaCycle.deleteMany({ where: { id, status: 'DRAFT' } })).count) throw new ConflictException('أُطلقت الدورة فلا تُحذف.'); await this.core.log(tx, a, 'QA_CYCLE_DELETED', 'QaCycle', id, { number: c.number, title: c.title }); }); return { ok: true };
   }
-  async launch(a: Actor, id: string) {
+  async launch(a: Actor, id: string, check = false) {
     await this.core.need(a, K.cycles); const c = await this.prisma.qaCycle.findUnique({ where: { id } }); if (!c) throw new NotFoundException('الدورة غير موجودة.');
     if (day(c.dueOn)! < this.core.today()) throw new BadRequestException('الموعد النهائي مضى. عدّله قبل الإطلاق.');
     const [reqs, units] = await Promise.all([this.pickRequirements(c.coverage === 'FULL' ? null : c.standardIds), this.pickUnits(c)]);
     if (!reqs.length) throw new BadRequestException('لا توجد متطلبات فعّالة ضمن المعايير المختارة. أضفها من «المعايير» أولاً.'); if (!units.length) throw new BadRequestException('لا توجد وحدات فعّالة مشمولة.');
     const names = await this.core.names(units.flatMap((u) => [u.officerId, u.managerId])); const lacking = units.filter((u) => !names.has(u.officerId ?? '') || !names.has(u.managerId ?? ''));
     if (lacking.length) throw new BadRequestException(`عيّن مسؤول الجودة والمدير لهذه الوحدات أولاً (أو أوقفها): ${lacking.map((u) => u.nameAr).join('، ')}.`);
+    if (check) return { units: units.length, requirements: reqs.length };
     await this.prisma.$transaction(async (tx) => {
       if (!(await tx.qaCycle.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'LAUNCHED', launchedAt: new Date() } })).count) throw new ConflictException('أُطلقت هذه الدورة سابقاً.');
       await tx.qaRequirement.createMany({ data: reqs.map(({ r, axis, std }, i) => ({ cycleId: id, standardId: r.id, code: r.code, standard: std.title, axis: axis.title, title: r.title, evidence: r.evidence, evidenceRequired: r.evidenceRequired, metric: r.metric, weight: r.weight, position: i })) });
       await tx.qaAssessment.createMany({ data: units.map((u) => ({ cycleId: id, unitId: u.id, dueOn: c.dueOn, originalDueOn: c.dueOn })) });
-      await this.core.notify(tx, units.map((u) => u.officerId), 'تقييم جودة جديد لوحدتك', `${c.title} — الموعد النهائي ${day(c.dueOn)}`, LINK.unit); await this.core.notify(tx, units.map((u) => u.managerId), 'بدأ تقييم جودة لوحدتك', `${c.title} — يستكمله مسؤول الجودة ثم تراجعه أنت قبل الإرسال`, LINK.unit);
+      await this.core.notify(tx, units.map((u) => u.officerId), 'تقييم جودة جديد لوحدتك', `${c.title} — الموعد النهائي ${showDay(day(c.dueOn))}`, LINK.unit); await this.core.notify(tx, units.map((u) => u.managerId), 'بدأ تقييم جودة لوحدتك', `${c.title} — يستكمله مسؤول الجودة ثم تراجعه أنت قبل الإرسال`, LINK.unit);
       await this.core.log(tx, a, 'QA_CYCLE_LAUNCHED', 'QaCycle', id, { number: c.number, title: c.title, 'عدد الوحدات': units.length, 'عدد المتطلبات': reqs.length });
     }); return { units: units.length, requirements: reqs.length };
   }
@@ -105,12 +106,14 @@ export class QualityCyclesService {
     const seen = (office && !side) || ['RETURNED', 'APPROVED'].includes(x.status) || (x.status === 'UNIT_REVIEW' && !!x.firstSubmitAt); const own = side !== null; const s = x.status;
     const items = reqs.map((r) => {
       const n = x.answers.find((q) => q.requirementId === r.id); const files = docs.filter((d) => d.requirementId === r.id); const value = r.metric ? values[r.metric] ?? null : null;
-      return { id: r.id, code: r.code, standard: r.standard, axis: r.axis, title: r.title, evidence: r.evidence, evidenceRequired: r.evidenceRequired, weight: r.weight, metric: r.metric ? { label: METRICS[r.metric]?.label ?? '', suffix: METRICS[r.metric]?.suffix ?? '', value } : null, text: n?.text ?? null, selfRating: n?.selfRating ?? null, rating: seen ? n?.rating ?? null : null, reviewNote: seen ? n?.reviewNote ?? null : null, docs: files, missing: missing(r, n ? { text: n.text, selfRating: n.selfRating, docs: files.filter((d) => d.status !== 'REJECTED').length } : undefined) };
+      return { id: r.id, code: r.code, standard: r.standard, axis: r.axis, title: r.title, evidence: r.evidence, evidenceRequired: r.evidenceRequired, weight: r.weight, metric: r.metric ? { label: METRICS[r.metric]?.label ?? '', suffix: METRICS[r.metric]?.suffix ?? '', empty: METRICS[r.metric]?.empty ?? null, value } : null, text: n?.text ?? null, selfRating: n?.selfRating ?? null, rating: seen ? n?.rating ?? null : null, reviewNote: seen ? n?.reviewNote ?? null : null, docs: files, missing: missing(r, n ? { text: n.text, selfRating: n.selfRating, docs: files.filter((d) => d.status !== 'REJECTED').length } : undefined) };
     });
     return {
       id: x.id, cycle: { id: x.cycleId, number: x.cycle.number, title: x.cycle.title, status: x.cycle.status, periodFrom: period.from, periodTo: period.to }, unit: x.unit.nameAr, officer: names.get(x.unit.officerId ?? '') ?? null, manager: names.get(x.unit.managerId ?? '') ?? null, side,
       status: s, dueOn, originalDueOn: day(x.originalDueOn), late: live && isLate({ status: s, dueOn }, today), note: x.note, score: x.score, draftScore: seen ? scoreOf(items) : null, submittedOn: day(x.submittedAt), reviewedBy: x.reviewedByName, reviewedOn: day(x.reviewedAt), approvedBy: x.approvedByName, approvedOn: day(x.approvedAt),
-      data: Object.entries(values).map(([k, value]) => ({ key: k, label: METRICS[k]?.label ?? '', suffix: METRICS[k]?.suffix ?? '', value })), extensions: x.extensions.map((e) => ({ id: e.id, from: day(e.fromDay), to: day(e.toDay), reason: e.reason, by: e.byName, on: day(e.createdAt) })), items,
+      data: Object.entries(values).map(([k, value]) => ({ key: k, label: METRICS[k]?.label ?? '', suffix: METRICS[k]?.suffix ?? '', empty: METRICS[k]?.empty ?? null, value })), extensions: x.extensions.map((e) => ({ id: e.id, from: day(e.fromDay), to: day(e.toDay), reason: e.reason, by: e.byName, on: day(e.createdAt), overdue: day(e.createdAt)! > day(e.fromDay)! })), items,
+      // بانتظار اعتماد لا يملكه أحد سوى من راجعه أو يتبع الوحدة.
+      noApprover: live && s === 'REVIEWED' && !(await this.approvers(x, x.reviewedById)).length,
       can: {
         edit: live && side === 'OFFICER' && EDITABLE.includes(s), manager: live && side === 'MANAGER' && s === 'UNIT_REVIEW', rate: live && !own && s === 'SUBMITTED' && keys.has(K.review),
         approve: live && !own && s === 'REVIEWED' && keys.has(K.approve) && x.reviewedById !== a.id, unreview: live && !own && s === 'REVIEWED' && (keys.has(K.approve) || (keys.has(K.review) && x.reviewedById === a.id)), extend: live && s !== 'APPROVED' && keys.has(K.cycles),
@@ -140,8 +143,10 @@ export class QualityCyclesService {
     if (lacking.length) throw new BadRequestException(`بقي ${lacking.length} من المتطلبات غير مكتمل. ${lacking.slice(0, 4).join('، ')}${lacking.length > 4 ? '…' : ''}`);
     return { reqs, docs: own };
   }
-  async forward(a: Actor, id: string) {
-    const { x, side, live } = await this.open(a, id); this.guard(live); if (side !== 'OFFICER') throw new ForbiddenException('الإرسال لمسؤول الجودة في الوحدة.'); if (!(await this.core.names([x.unit.managerId])).size) throw new BadRequestException('لا مدير معيَّناً لهذه الوحدة. راجع مكتب الجودة.'); await this.complete(x);
+  private async approvers(x: Full, reviewer: string | null) { return (await this.core.holders(K.approve)).filter((u) => u !== reviewer && u !== x.unit.officerId && u !== x.unit.managerId); }
+  // check: فحص النواقص فقط قبل أن تسأل الصفحة عن التأكيد.
+  async forward(a: Actor, id: string, check = false) {
+    const { x, side, live } = await this.open(a, id); this.guard(live); if (side !== 'OFFICER') throw new ForbiddenException('الإرسال لمسؤول الجودة في الوحدة.'); if (!(await this.core.names([x.unit.managerId])).size) throw new BadRequestException('لا مدير معيَّناً لهذه الوحدة. راجع مكتب الجودة.'); if (!EDITABLE.includes(x.status)) throw new ConflictException('التقييم ليس قيد الاستكمال.'); await this.complete(x); if (check) return { ok: true };
     await this.prisma.$transaction(async (tx) => { await this.move(tx, id, EDITABLE, { status: 'UNIT_REVIEW' }); await this.core.notify(tx, [x.unit.managerId], 'تقييم جاهز لمراجعتك', this.what(x).title, `${LINK.unit}?a=${id}`); await this.core.log(tx, a, 'QA_SENT_TO_MANAGER', 'QaAssessment', id, this.what(x)); }); return { ok: true };
   }
   async managerDecide(a: Actor, id: string, b: Body) {
@@ -150,9 +155,9 @@ export class QualityCyclesService {
       const note = need(b.note, 'سبب الإعادة', 1000);
       await this.prisma.$transaction(async (tx) => { await this.move(tx, id, ['UNIT_REVIEW'], { status: x.firstSubmitAt ? 'RETURNED' : 'OPEN', note }); await this.core.notify(tx, [x.unit.officerId], 'أعاد مدير الوحدة التقييم إليك', note, link); await this.core.log(tx, a, 'QA_MANAGER_RETURNED', 'QaAssessment', id, { ...this.what(x), 'السبب': note }); }); return { ok: true };
     }
-    await this.complete(x); const now = new Date(); const inTime = this.core.today() <= day(x.dueOn)!; const office = await this.core.holders(K.review);
+    if (x.status !== 'UNIT_REVIEW') throw new ConflictException('تغيّرت حالة التقييم. حدّث الصفحة.'); await this.complete(x); if (b.check) return { ok: true }; const now = new Date(); const inTime = this.core.today() <= day(x.dueOn)!; const office = await this.core.holders(K.review);
     await this.prisma.$transaction(async (tx) => {
-      await this.move(tx, id, ['UNIT_REVIEW'], { status: 'SUBMITTED', submittedAt: now, note: null, ...(x.firstSubmitAt ? {} : { firstSubmitAt: now, firstOnTime: inTime }) });
+      await this.move(tx, id, ['UNIT_REVIEW'], { status: 'SUBMITTED', submittedAt: now, note: null, ...(x.firstSubmitAt ? {} : { firstSubmitAt: now, firstOnTime: x.firstOnTime ?? inTime }) });
       await this.core.notify(tx, office, 'وصل تقييم للمراجعة', this.what(x).title, `${LINK.office}?tab=cycles&a=${id}`); await this.core.log(tx, a, 'QA_SUBMITTED', 'QaAssessment', id, { ...this.what(x), ...(inTime ? {} : { 'ملاحظة': 'أُرسل بعد الموعد' }) });
     }); return { ok: true };
   }
@@ -173,11 +178,11 @@ export class QualityCyclesService {
       await this.core.notify(tx, [x.unit.officerId, x.unit.managerId], 'أعاد مكتب الجودة التقييم لاستكمال النواقص', note, `${LINK.unit}?a=${id}`); await this.core.log(tx, a, 'QA_RETURNED', 'QaAssessment', id, { ...this.what(x), 'النواقص': note, ...(dueOn ? { 'الموعد الجديد': day(dueOn) } : {}) });
     }); return { ok: true };
   }
-  async finishReview(a: Actor, id: string) {
+  async finishReview(a: Actor, id: string, check = false) {
     const x = await this.reviewer(a, id); const [n, docs] = await Promise.all([this.prisma.qaRequirement.findMany({ where: { cycleId: x.cycleId }, select: { id: true, code: true }, orderBy: { position: 'asc' } }), this.docs([id])]);
     const unrated = n.filter((r) => !isRating(x.answers.find((q) => q.requirementId === r.id)?.rating)); if (unrated.length) throw new BadRequestException(`قدّر كل المتطلبات أولاً. بقي: ${unrated.slice(0, 6).map((r) => r.code).join('، ')}${unrated.length > 6 ? '…' : ''}`);
     const pending = (docs.get(id) ?? []).filter((d) => d.status === 'PENDING'); if (pending.length) throw new BadRequestException(`راجع الأدلة المرفقة أولاً. بقي: ${pending.slice(0, 4).map((d) => d.title).join('، ')}${pending.length > 4 ? '…' : ''}`);
-    const by = await this.core.nameOf(a.id); const approvers = (await this.core.holders(K.approve)).filter((u) => u !== a.id);
+    const approvers = await this.approvers(x, a.id); if (check) return { ok: true, approvers: approvers.length }; const by = await this.core.nameOf(a.id);
     await this.prisma.$transaction(async (tx) => { await this.move(tx, id, ['SUBMITTED'], { status: 'REVIEWED', reviewedById: a.id, reviewedByName: by, reviewedAt: new Date() }); await this.core.notify(tx, approvers, 'تقييم جاهز للاعتماد', this.what(x).title, `${LINK.office}?tab=cycles&a=${id}`); await this.core.log(tx, a, 'QA_REVIEWED', 'QaAssessment', id, this.what(x)); }); return { ok: true };
   }
   async unreview(a: Actor, id: string, b: Body) {
@@ -201,9 +206,11 @@ export class QualityCyclesService {
   async extend(a: Actor, id: string, b: Body) {
     const { x, keys, live } = await this.open(a, id); this.guard(live); if (!keys.has(K.cycles)) throw new ForbiddenException('التمديد لمن يدير دورات التقييم.'); if (x.status === 'APPROVED') throw new ConflictException('اعتُمد التقييم.');
     const toDay = dateNeed(b.dueOn, 'الموعد الجديد'); const reason = need(b.reason, 'سبب التمديد', 500); if (toDay <= x.dueOn) throw new BadRequestException('الموعد الجديد يجب أن يكون بعد الموعد الحالي.'); if (day(toDay)! < this.core.today()) throw new BadRequestException('الموعد الجديد مضى.'); const by = await this.core.nameOf(a.id);
+    // تمديد بعد فوات الموعد لا يمحو التأخير: يبقى محسوباً في الالتزام بالمواعيد.
+    const missed = x.firstOnTime === null && isLate({ status: x.status, dueOn: day(x.dueOn)! }, this.core.today());
     await this.prisma.$transaction(async (tx) => {
-      if (!(await tx.qaAssessment.updateMany({ where: { id, dueOn: x.dueOn, status: { not: 'APPROVED' } }, data: { dueOn: toDay } })).count) throw new ConflictException('تغيّر الموعد أو الحالة. حدّث الصفحة.');
-      await tx.qaExtension.create({ data: { assessmentId: id, fromDay: x.dueOn, toDay, reason, byId: a.id, byName: by } }); await this.core.notify(tx, [x.unit.officerId, x.unit.managerId], 'مُدّد موعد التقييم', `${x.cycle.title} — الموعد الجديد ${day(toDay)}`, `${LINK.unit}?a=${id}`); await this.core.log(tx, a, 'QA_EXTENDED', 'QaAssessment', id, { ...this.what(x), 'الموعد السابق': day(x.dueOn), 'الموعد الجديد': day(toDay), 'السبب': reason });
+      if (!(await tx.qaAssessment.updateMany({ where: { id, dueOn: x.dueOn, status: { not: 'APPROVED' } }, data: { dueOn: toDay, ...(missed ? { firstOnTime: false } : {}) } })).count) throw new ConflictException('تغيّر الموعد أو الحالة. حدّث الصفحة.');
+      await tx.qaExtension.create({ data: { assessmentId: id, fromDay: x.dueOn, toDay, reason, byId: a.id, byName: by } }); await this.core.notify(tx, [x.unit.officerId, x.unit.managerId], 'مُدّد موعد التقييم', `${x.cycle.title} — الموعد الجديد ${showDay(day(toDay))}`, `${LINK.unit}?a=${id}`); await this.core.log(tx, a, 'QA_EXTENDED', 'QaAssessment', id, { ...this.what(x), 'الموعد السابق': day(x.dueOn), 'الموعد الجديد': day(toDay), 'السبب': reason });
     }); return { ok: true };
   }
 }

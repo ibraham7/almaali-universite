@@ -14,10 +14,10 @@ export interface CycleRow extends CycleHead { requirements: number; units: numbe
 export interface CycleUnit { id: string; unit: string; officer: string | null; manager: string | null; status: string; dueOn: string; originalDueOn: string; late: boolean; onTime: boolean | null; extensions: number; ready: number; score: number | null }
 export interface Cycle extends CycleHead { requirements: Array<{ id: string }>; rows: CycleUnit[] }
 export interface DocChip { id: string; number?: string; title: string; status: string; version?: number }
-export interface Item { id: string; code: string; standard: string; axis: string; title: string; evidence: string | null; evidenceRequired: boolean; weight: number; metric: { label: string; suffix: string; value: number | null } | null; text: string | null; selfRating: string | null; rating: string | null; reviewNote: string | null; docs: DocChip[]; missing: string | null }
+export interface Item { id: string; code: string; standard: string; axis: string; title: string; evidence: string | null; evidenceRequired: boolean; weight: number; metric: { label: string; suffix: string; empty?: string | null; value: number | null } | null; text: string | null; selfRating: string | null; rating: string | null; reviewNote: string | null; docs: DocChip[]; missing: string | null }
 export interface Assessment {
   id: string; cycle: { id: string; number: string; title: string; status: string; periodFrom: string; periodTo: string }; unit: string; officer: string | null; manager: string | null; side: string | null; status: string; dueOn: string; originalDueOn: string; late: boolean; note: string | null; score: number | null; draftScore: number | null;
-  submittedOn: string | null; reviewedBy: string | null; reviewedOn: string | null; approvedBy: string | null; approvedOn: string | null; data: Array<{ key: string; label: string; suffix: string; value: number | null }>; extensions: Array<{ id: string; from: string; to: string; reason: string; by: string | null; on: string }>; items: Item[];
+  submittedOn: string | null; reviewedBy: string | null; reviewedOn: string | null; approvedBy: string | null; approvedOn: string | null; noApprover: boolean; data: Array<{ key: string; label: string; suffix: string; empty?: string | null; value: number | null }>; extensions: Array<{ id: string; from: string; to: string; reason: string; by: string | null; on: string; overdue: boolean }>; items: Item[];
   can: { edit: boolean; manager: boolean; rate: boolean; approve: boolean; unreview: boolean; extend: boolean; ownReview: boolean };
 }
 export interface DocRow { id: string; number: string; title: string; category: string; unit: string | null; requirement: string | null; status: string; version: number; versionId: string | null; fileName: string; by: string | null; on: string | null }
@@ -35,7 +35,9 @@ export const CYCLE_STATUS: Map = { DRAFT: ['مسودة', 'default'], LAUNCHED: [
 export const KIND: Record<string, string> = { PERIODIC: 'دوري', EXCEPTIONAL: 'استثنائي' };
 export const COVERAGE: Record<string, string> = { FULL: 'شامل', CUSTOM: 'مخصّص' };
 export const STATE: Map = { OPEN: ['قيد الاستكمال', 'default'], UNIT_REVIEW: ['لدى مدير الوحدة', 'info'], SUBMITTED: ['قيد مراجعة المكتب', 'warning'], RETURNED: ['معاد لاستكمال النواقص', 'error'], REVIEWED: ['بانتظار الاعتماد', 'warning'], APPROVED: ['معتمد', 'success'] };
-export const DOC_STATE: Map = { PENDING: ['بانتظار المراجعة', 'warning'], REVIEWED: ['رُوجعت', 'info'], APPROVED: ['معتمدة', 'success'], REJECTED: ['مرفوضة', 'error'] };
+export const DOC_STATE: Map = { PENDING: ['بانتظار المراجعة', 'warning'], REVIEWED: ['رُوجعت', 'info'], APPROVED: ['معتمدة', 'success'], REJECTED: ['مرفوضة', 'error'], SUPERSEDED: ['حلّ محله إصدار أحدث', 'default'] };
+// 2026-11 ← 11/2026
+export const showMonth = (m: string) => m.split('-').reverse().map(Number).join('/');
 export const DOC_CATEGORY: Record<string, string> = { POLICY: 'سياسات ولوائح', PLAN: 'خطط', REPORT: 'تقارير', MINUTES: 'محاضر وقرارات', STATS: 'إحصاءات وبيانات', EVIDENCE: 'أدلة تنفيذ', OTHER: 'أخرى' };
 export const SEVERITY: Map = { HIGH: ['عالية', 'error'], MEDIUM: ['متوسطة', 'warning'], LOW: ['منخفضة', 'default'] };
 export const FINDING_KIND: Record<string, string> = { GAP: 'فجوة', OBSERVATION: 'ملاحظة' };

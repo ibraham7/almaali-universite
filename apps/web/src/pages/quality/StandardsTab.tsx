@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import { useConfirm } from '../../components/useConfirm';
 import { call, useApi } from '../../api/useApi';
 import { universityColors as C } from '../../theme/theme';
 import { Bar, Block, Busy, Export, FormDialog, Grid, Note, type Field } from '../hr-admin/HrKit';
@@ -9,17 +10,17 @@ import { findPeople, type Options, type Standard, type Unit } from './qualityApi
 
 const LEVEL = ['', 'معيار', 'محور', 'متطلب'];
 export default function StandardsTab({ o }: { o: Options }) {
-  const { data, err, reload } = useApi<Standard[]>('/quality/standards'); const fb = useFeedback(); const [form, setForm] = useState<{ row?: Standard; parent?: Standard; level: number } | null>(null); const manage = o.keys.includes('quality.standards.manage');
+  const { data, err, reload } = useApi<Standard[]>('/quality/standards'); const fb = useFeedback(); const { sure, node: question } = useConfirm(); const [form, setForm] = useState<{ row?: Standard; parent?: Standard; level: number } | null>(null); const manage = o.keys.includes('quality.standards.manage');
   if (err && !data) return <Alert inline severity="error">{err}</Alert>; if (!data) return <Busy />;
   const kids = (id: string | null) => data.filter((s) => s.parentId === id); const metric = (k: string | null) => o.metrics.find((m) => m.key === k)?.label;
   const toggle = async (s: Standard) => { if (await fb.run(() => call('post', `/quality/standards/${s.id}/toggle`, { isActive: !s.isActive }), s.isActive ? 'أُوقف، ولا يدخل في الدورات القادمة.' : 'فُعّل.')) reload(); };
-  const drop = async (s: Standard) => { if (window.confirm(`حذف «${s.title}»؟`) && (await fb.run(() => call('delete', `/quality/standards/${s.id}`), 'حُذف.'))) reload(); };
+  const drop = async (s: Standard) => { if ((await sure({ title: `حذف «${s.title}»؟`, label: 'حذف', danger: true })) && (await fb.run(() => call('delete', `/quality/standards/${s.id}`), 'حُذف.'))) reload(); };
   const tools = (s: Standard) => manage && <Bar>{s.level < 3 && <Button size="small" onClick={() => setForm({ parent: s, level: s.level + 1 })}>إضافة {LEVEL[s.level + 1]}</Button>}<Button size="small" onClick={() => setForm({ row: s, level: s.level })}>تعديل</Button><Button size="small" onClick={() => void toggle(s)}>{s.isActive ? 'إيقاف' : 'تفعيل'}</Button><Button size="small" color="error" onClick={() => void drop(s)}>حذف</Button></Bar>;
   const off = (s: Standard) => !s.isActive && <Chip size="small" label="موقوف" />; const count = data.filter((s) => s.level === 3 && s.isActive).length;
   const fields: Field[] = form ? [{ key: 'title', label: `نص ال${LEVEL[form.level]}`, type: 'area' }, { key: 'code', label: 'الرمز', help: 'فارغ = تلقائي' }, ...(form.level === 3 ? [{ key: 'weight', label: 'الوزن (1 إلى 10)', type: 'number' }, { key: 'evidence', label: 'الدليل المطلوب', full: true }, { key: 'metric', label: 'بيان يُسحب تلقائياً', type: 'select', none: 'لا شيء', options: o.metrics.map((m) => [m.key, `${m.label} (${m.for === 'COLLEGE' ? 'للكليات' : 'لأقسام العمل'})`]) }, { key: 'evidenceRequired', label: 'الدليل إلزامي', type: 'bool' }] as Field[] : [{ key: 'description', label: 'شرح', type: 'area' }] as Field[])] : [];
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      {fb.node}
+      {fb.node}{question}
       <Block title="معايير الجودة والاعتماد" action={<>{manage && <Button size="small" variant="contained" onClick={() => setForm({ level: 1 })}>معيار جديد</Button>}<Export title="معايير الجودة" heads={['الرمز', 'المستوى', 'النص', 'الدليل المطلوب', 'الوزن', 'الحالة']} rows={() => { const out: Standard[] = []; const walk = (id: string | null) => kids(id).forEach((s) => { out.push(s); walk(s.id); }); walk(null); return out.map((s) => [s.code, LEVEL[s.level], s.title, s.evidence ?? '', s.level === 3 ? s.weight : '', s.isActive ? 'فعّال' : 'موقوف']); }} /></>}>
         <Note>المتطلبات الفعّالة: {count}. الدورات الجارية والسابقة تحتفظ بنص المتطلبات كما كان عند إطلاقها.</Note>
         {!data.length && <Note>لا معايير بعد. أضف المعيار، ثم محاوره، ثم متطلبات كل محور.</Note>}

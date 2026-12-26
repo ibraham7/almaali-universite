@@ -24,6 +24,9 @@ function parseEvents(buffer: string): { events: { event: string; data: string }[
 
 // بث الإشعارات لحظيًا من الخادم. التوثيق بترويسة Authorization (لهذا fetch وليس EventSource الذي لا يرسل ترويسات).
 // يعيد الاتصال تلقائيًا بتأخير متزايد، ويعيد `connected` ليعرف المستدعي متى يعود للتحقق الدوري.
+// تبويبات الدخول الواحد تتشارك اتصالاً واحداً: المتصفح يسمح بستة اتصالات للموقع، فلو أمسك كل تبويب اتصالاً دائماً لتوقفت الصفحات عن التحميل.
+// التبويب الذي يملك القفل يتصل ويبث للبقية، وعند إغلاقه ينتقل القفل تلقائياً إلى غيره.
+type Shared = { type: 'item'; item: LiveNotification } | { type: 'status'; on: boolean } | { type: 'hello' };
 export function useLiveNotifications(onNotification: (item: LiveNotification) => void) {
   const [connected, setConnected] = useState(false);
   const handler = useRef(onNotification);
@@ -34,6 +37,22 @@ export function useLiveNotifications(onNotification: (item: LiveNotification) =>
     let controller: AbortController | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let delay = MIN_RETRY_MS;
+    let leading = false;
+    let online = false;
+    let release: (() => void) | null = null;
+    // الاسم من توقيع الدخول نفسه: تبويب بحساب آخر لا تصله إشعارات هذا الحساب.
+    const session = localStorage.getItem('access_token')?.slice(-32) ?? '';
+    const shared = Boolean(session) && 'locks' in navigator && typeof BroadcastChannel !== 'undefined';
+    const name = `almaali-live-${session}`;
+    const channel = shared ? new BroadcastChannel(name) : null;
+    const tell = (message: Shared) => channel?.postMessage(message);
+    const status = (on: boolean) => { online = on; setConnected(on); tell({ type: 'status', on }); };
+    const receive = (item: LiveNotification) => { handler.current(item); tell({ type: 'item', item }); };
+    if (channel) channel.onmessage = ({ data }: MessageEvent<Shared>) => {
+      if (data.type === 'hello') { if (leading) tell({ type: 'status', on: online }); return; }
+      if (leading) return;
+      if (data.type === 'item') handler.current(data.item); else setConnected(data.on);
+    };
 
     const schedule = () => {
       if (stopped) return;
@@ -63,22 +82,31 @@ export function useLiveNotifications(onNotification: (item: LiveNotification) =>
           const parsed = parseEvents(buffer);
           buffer = parsed.rest;
           for (const { event, data } of parsed.events) {
-            if (event === 'ready') { setConnected(true); delay = MIN_RETRY_MS; }
+            if (event === 'ready') { status(true); delay = MIN_RETRY_MS; }
             if (event === 'notification') {
-              try { handler.current(JSON.parse(data) as LiveNotification); } catch { /* حدث غير صالح */ }
+              try { receive(JSON.parse(data) as LiveNotification); } catch { /* حدث غير صالح */ }
             }
           }
         }
       } catch {
         // انقطاع أو خطأ شبكة: نعيد المحاولة أدناه
       }
-      setConnected(false);
+      if (stopped) return;
+      status(false);
       schedule();
     };
 
-    void connect();
+    const waiting = new AbortController();
+    const lead = () => { if (stopped) return; leading = true; void connect(); };
+    if (shared) {
+      navigator.locks.request(name, { signal: waiting.signal }, () => new Promise<void>((resolve) => { release = resolve; if (stopped) resolve(); else lead(); })).catch(() => undefined);
+      tell({ type: 'hello' });
+    } else lead();
     return () => {
       stopped = true;
+      waiting.abort();
+      release?.();
+      channel?.close();
       if (timer) clearTimeout(timer);
       controller?.abort();
     };

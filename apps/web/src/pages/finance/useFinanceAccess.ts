@@ -14,7 +14,7 @@ function load(): Promise<FinanceAccess> {
   if (!cache || cache.token !== token) {
     const promise = apiClient.get<{ staff: boolean; keys: string[] }>('/finance/access')
       .then((r) => ({ staff: r.data.staff, keys: new Set(r.data.keys) }))
-      .catch(() => ({ staff: false, keys: new Set<string>() }));
+      .catch(() => { cache = null; return { staff: false, keys: new Set<string>() }; });
     cache = { token, promise };
   }
   return cache.promise;

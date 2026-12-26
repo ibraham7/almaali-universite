@@ -7,7 +7,7 @@ const NONE: QualityAccess = { keys: new Set(), units: 0, actions: 0 };
 let cache: { token: string | null; promise: Promise<QualityAccess> } | null = null;
 function load() {
   let token: string | null = null; try { token = localStorage.getItem('access_token'); } catch { /* بلا تخزين */ }
-  if (!cache || cache.token !== token) cache = { token, promise: apiClient.get<{ keys: string[]; units: number; actions: number }>('/quality/me').then((r) => ({ ...r.data, keys: new Set(r.data.keys) })).catch(() => NONE) };
+  if (!cache || cache.token !== token) cache = { token, promise: apiClient.get<{ keys: string[]; units: number; actions: number }>('/quality/me').then((r) => ({ ...r.data, keys: new Set(r.data.keys) })).catch(() => { cache = null; return NONE; }) };
   return cache.promise;
 }
 // null = قيد التحميل.
