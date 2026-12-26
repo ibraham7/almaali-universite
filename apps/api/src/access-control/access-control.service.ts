@@ -8,7 +8,7 @@ export interface Actor { id: string; role: string; roles?: string[]; accountType
 // مدير النظام أو مدير النظام الأعلى: يملكان كل الصلاحيات.
 // صلاحيات الشؤون المالية لا تأتي من صلاحيات مدير النظام الشاملة، فيجوز منحها أو تفويضها له صراحةً.
 const financeOnly = (keys: string[]) => keys.length > 0 && keys.every((k) => k.startsWith('finance.'));
-const isAdmin = (actor: Actor) => isAdminAccount(actor.role) || isAdminAccount(actor.accountType);
+export const isAdmin = (actor: Actor) => isAdminAccount(actor.role) || isAdminAccount(actor.accountType);
 // مدير النظام الأعلى وحده: تعريف الأدوار وصلاحياتها وإدارة حسابات المدير الأعلى.
 export const isSuperAdmin = (actor: Actor) => actor.accountType === 'SUPER_ADMIN' || actor.role === 'SUPER_ADMIN' || Boolean(actor.roles?.includes('SUPER_ADMIN'));
 export interface Scope { scopeType: AccessScopeType; scopeId: string | null }

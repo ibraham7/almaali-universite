@@ -10,7 +10,7 @@ const FLUSH_MS = 60_000;
 export class SystemVitalsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SystemVitalsService.name);
   private timer?: ReturnType<typeof setInterval>;
-  private requests = 0; private totalMs = 0; private last = performance.now();
+  private requests = 0; private totalMs = 0; private errors = 0; private last = performance.now();
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit() {
@@ -21,22 +21,24 @@ export class SystemVitalsService implements OnModuleInit, OnModuleDestroy {
 
   track = (req: Request, res: Response, next: NextFunction) => {
     // «/» فحص جاهزية آلي متكرر يخفّض المتوسط بلا معنى.
-    if (req.method !== 'OPTIONS' && req.originalUrl !== '/') { const t = performance.now(); res.once('finish', () => { this.requests += 1; this.totalMs += performance.now() - t; }); }
+    if (req.method !== 'OPTIONS' && req.originalUrl !== '/') { const t = performance.now(); res.once('finish', () => { this.requests += 1; this.totalMs += performance.now() - t; if (res.statusCode >= 500) this.errors += 1; }); }
     next();
   };
 
   async flush() {
-    const now = performance.now(); const requests = this.requests; const ms = this.totalMs; const up = Math.round((now - this.last) / 1000);
+    const now = performance.now(); const requests = this.requests; const ms = this.totalMs; const errors = this.errors; const up = Math.round((now - this.last) / 1000);
     const today = new Date(); const day = new Date(`${today.toISOString().slice(0, 10)}T00:00:00Z`);
-    const add = { upSeconds: { increment: up }, requests: { increment: requests }, totalMs: { increment: Math.round(ms) } };
-    await this.prisma.systemDay.upsert({ where: { day }, update: add, create: { day, firstAt: new Date(+today - up * 1000), upSeconds: up, requests, totalMs: Math.round(ms) } });
-    this.last = now; this.requests -= requests; this.totalMs -= ms;
+    const add = { upSeconds: { increment: up }, requests: { increment: requests }, totalMs: { increment: Math.round(ms) }, errors: { increment: errors } };
+    await this.prisma.systemDay.upsert({ where: { day }, update: add, create: { day, firstAt: new Date(+today - up * 1000), upSeconds: up, requests, totalMs: Math.round(ms), errors } });
+    this.last = now; this.requests -= requests; this.totalMs -= ms; this.errors -= errors;
   }
 
-  async read(now = new Date()) {
-    const rows = await this.prisma.systemDay.findMany({ where: { day: { gte: new Date(+now - (WINDOW_DAYS + 1) * 86_400_000) } } });
+  async read(now = new Date()) { return vitals(await this.rows(now, WINDOW_DAYS), now); }
+
+  async rows(now: Date, days: number) {
+    const rows = await this.prisma.systemDay.findMany({ where: { day: { gte: new Date(+now - (days + 1) * 86_400_000) } }, omit: { quality: true } });
     // ما لم يُحفظ بعد من الدقيقة الحالية.
     const today = now.toISOString().slice(0, 10); const pending = Math.round((performance.now() - this.last) / 1000);
-    return vitals(rows.map((r) => (r.day.toISOString().slice(0, 10) === today ? { ...r, upSeconds: r.upSeconds + pending } : r)), now);
+    return rows.map((r) => (r.day.toISOString().slice(0, 10) === today ? { ...r, upSeconds: r.upSeconds + pending } : r));
   }
 }

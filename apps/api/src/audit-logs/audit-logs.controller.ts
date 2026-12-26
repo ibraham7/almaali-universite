@@ -3,6 +3,7 @@ import {
   Get,
   Param,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 
@@ -31,6 +32,11 @@ export class AuditLogsController {
     return this.auditLogsService.actions();
   }
 
+  @Get('export')
+  export(@Req() req: { user: { id: string } }, @Query() f: Record<string, string>) {
+    return this.auditLogsService.export(req.user.id, { q: f.q, action: f.action, user: f.user, from: f.from, to: f.to, module: f.module });
+  }
+
   @Get()
   findAll(
     @Query('page') page?: string,
@@ -39,6 +45,7 @@ export class AuditLogsController {
     @Query('user') user?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('module') module?: string,
   ) {
     const parsedPage = Number(page);
     const pageNumber =
@@ -46,7 +53,7 @@ export class AuditLogsController {
         ? parsedPage
         : 1;
 
-    return this.auditLogsService.findAll(pageNumber, { q, action, user, from, to });
+    return this.auditLogsService.findAll(pageNumber, { q, action, user, from, to, module });
   }
 
   @Get(':entity/:entityId')

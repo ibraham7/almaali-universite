@@ -3916,4 +3916,26 @@ model SystemDay {
   upSeconds Int      @default(0)
   requests  Int      @default(0)
   totalMs   Int      @default(0)
+  // طلبات فشلت بسبب خطأ في الخادم
+  errors    Int      @default(0)
+  // لقطة يومية لفحوص جودة البيانات { المفتاح: [الناقص، الإجمالي] }
+  quality   Json?
+}
+
+// النسخ الاحتياطي: ينفّذه حاوية backup، والواجهة تطلبه وتعرض نتيجته فقط.
+// kind: AUTO | MANUAL | RESTORE_TEST. status: REQUESTED | RUNNING | DONE | FAILED
+model BackupRun {
+  id              String    @id @default(uuid())
+  kind            String
+  status          String    @default("REQUESTED")
+  requestedById   String?
+  requestedByName String?
+  fileName        String?
+  sizeBytes       BigInt?
+  note            String?
+  createdAt       DateTime  @default(now())
+  startedAt       DateTime?
+  finishedAt      DateTime?
+
+  @@index([createdAt])
 }

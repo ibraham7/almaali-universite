@@ -22,13 +22,12 @@ import { activityTime } from '../../components/dashboard/activityTime';
 import { universityColors as C } from '../../theme/theme';
 import TodayReminder from '../reminders/TodayReminder';
 import { actionLabel } from '../supervisor/auditLabels';
-import { AlertsDialog, ModulesDialog, QualityDialog } from './CentralDialogs';
+import { AlertsDialog } from './CentralDialogs';
 import { Card } from './CentralCard';
 import { MODULES, nf, PALETTE, type CentralData } from './centralLabels';
 import UsageChart from './UsageChart';
 
 const REFRESH_MS = 5 * 60_000;
-type Open = 'alerts' | 'modules' | 'quality' | null;
 
 function Hero({ at, onRefresh }: { at?: string; onRefresh: () => void }) {
   const { content } = useSiteContent(); const image = siteMediaUrl(content?.settings?.heroImageId) || '/exams-banner.webp';
@@ -62,11 +61,11 @@ function Kpi({ value, label, hint, color, soft, icon, onClick, id }: { value: Re
   );
 }
 
-function Ring({ value, ratio, label, color, tip, hint }: { value: string; ratio: number | null; label: string; color: string; tip: string; hint: string }) {
-  const R = 42; const len = 2 * Math.PI * R;
+function Ring({ value, ratio, label, color, tip, hint, to }: { value: string; ratio: number | null; label: string; color: string; tip: string; hint: string; to: string }) {
+  const navigate = useNavigate(); const R = 42; const len = 2 * Math.PI * R;
   return (
     <Tooltip title={tip}>
-      <Box sx={{ textAlign: 'center', minWidth: 0 }} tabIndex={0}>
+      <ButtonBase onClick={() => navigate(to)} sx={{ display: 'block', textAlign: 'center', minWidth: 0, borderRadius: '12px', p: 0.5, fontFamily: 'inherit', '&:hover': { bgcolor: C.softBlue } }}>
         <Box component="svg" viewBox="0 0 100 100" role="img" aria-label={`${label}: ${value}. ${tip}`} sx={{ width: '100%', maxWidth: 108 }}>
           <circle cx="50" cy="50" r={R} fill="none" stroke={color} strokeOpacity="0.18" strokeWidth="7" />
           {ratio ? <circle cx="50" cy="50" r={R} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(len * ratio) / 100} ${len}`} transform="rotate(-90 50 50)" /> : null}
@@ -74,7 +73,7 @@ function Ring({ value, ratio, label, color, tip, hint }: { value: string; ratio:
         </Box>
         <Typography sx={{ fontSize: { xs: 11.5, md: 12.5 }, fontWeight: 700, color: C.navyDark, lineHeight: 1.5 }}>{label}</Typography>
         <Typography color="text.secondary" sx={{ fontSize: 11, lineHeight: 1.6 }}>{hint}</Typography>
-      </Box>
+      </ButtonBase>
     </Tooltip>
   );
 }
@@ -84,10 +83,10 @@ function Rings({ d }: { d: CentralData }) {
   const ms = k.responseMs; const pc = (v: number | null) => (v === null ? '—' : `${v}%`);
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', lg: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, gap: 1.25, height: '100%', alignContent: 'center', alignItems: 'start' }}>
-      <Ring value={pc(k.onTime === null ? null : Math.round((k.onTime / Math.max(1, k.onTimeOf)) * 1000) / 10)} ratio={k.onTimeOf ? (k.onTime! / k.onTimeOf) * 100 : null} label="الالتزام بالمواعيد" hint={k.onTimeOf ? `${nf.format(k.onTime!)} من ${nf.format(k.onTimeOf)} طلب` : 'لا بيانات بعد'} color={PALETTE.gold} tip={k.onTimeOf ? `أُنجز ${k.onTime} من ${k.onTimeOf} طلب طالب ضمن المهلة` : 'لا توجد طلبات منجزة بعد'} />
-      <Ring value={pc(s.percent)} ratio={s.percent} label="رضا المستخدمين" hint={s.percent === null ? 'لا بيانات كافية' : `${s.average} من 5 بالاستبيانات`} color={PALETTE.violet} tip={s.percent === null ? 'يظهر بعد خمس إجابات على الأقل في الاستبيانات' : `متوسط ${s.average} من 5 في ${nf.format(s.people)} إجابة على الاستبيانات`} />
-      <Ring value={ms === null ? '—' : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`} ratio={ms === null ? null : 100} label="متوسط الاستجابة" hint={ms === null ? 'قيد القياس' : 'زمن رد الخادم'} color={PALETTE.blue} tip={ms === null ? 'بدأ القياس، ويظهر الرقم بعد دقيقة' : `زمن رد الخادم على الطلب، منذ ${from}`} />
-      <Ring value={pc(k.availability)} ratio={k.availability} label="توفر النظام" hint={k.availability === null ? 'قيد القياس' : `منذ ${from}`} color={PALETTE.green} tip={k.availability === null ? 'يظهر الرقم بعد ساعة من بدء القياس' : `مدة عمل الخادم من مجموع الوقت منذ ${from}`} />
+      <Ring value={pc(k.onTime === null ? null : Math.round((k.onTime / Math.max(1, k.onTimeOf)) * 1000) / 10)} ratio={k.onTimeOf ? (k.onTime! / k.onTimeOf) * 100 : null} to="/central/modules/affairs?p=all&source=request" label="الالتزام بالمواعيد" hint={k.onTimeOf ? `${nf.format(k.onTime!)} من ${nf.format(k.onTimeOf)} طلب` : 'لا بيانات بعد'} color={PALETTE.gold} tip={k.onTimeOf ? `أُنجز ${k.onTime} من ${k.onTimeOf} طلب طالب ضمن المهلة` : 'لا توجد طلبات منجزة بعد'} />
+      <Ring value={pc(s.percent)} ratio={s.percent} to="/quality" label="رضا المستخدمين" hint={s.percent === null ? 'لا بيانات كافية' : `${s.average} من 5 بالاستبيانات`} color={PALETTE.violet} tip={s.percent === null ? 'يظهر بعد خمس إجابات على الأقل في الاستبيانات' : `متوسط ${s.average} من 5 في ${nf.format(s.people)} إجابة على الاستبيانات`} />
+      <Ring value={ms === null ? '—' : `${(ms / 1000).toFixed(2)} ث`} ratio={ms === null ? null : 100} to="/central/system" label="متوسط الاستجابة" hint={ms === null ? 'قيد القياس' : 'زمن رد الخادم'} color={PALETTE.blue} tip={ms === null ? 'بدأ القياس، ويظهر الرقم بعد دقيقة' : `زمن رد الخادم على الطلب، منذ ${from}`} />
+      <Ring value={pc(k.availability)} ratio={k.availability} to="/central/system" label="توفر النظام" hint={k.availability === null ? 'قيد القياس' : `منذ ${from}`} color={PALETTE.green} tip={k.availability === null ? 'يظهر الرقم بعد ساعة من بدء القياس' : `مدة عمل الخادم من مجموع الوقت منذ ${from}`} />
     </Box>
   );
 }
@@ -95,12 +94,12 @@ function Rings({ d }: { d: CentralData }) {
 const Trend = ({ change, days }: { change: number | null; days: number }) => (change === null ? <>آخر {days} يوماً</> : <><Box component="b" sx={{ color: change < 0 ? PALETTE.red : PALETTE.green }}><bdi dir="ltr">{Math.abs(change)}%</bdi> {change < 0 ? '↓' : '↑'}</Box> عن الشهر السابق</>);
 
 export default function CentralDashboard() {
-  const navigate = useNavigate(); const [open, setOpen] = useState<Open>(null); const { data: d, err, reload } = useApi<CentralData>('/central');
+  const navigate = useNavigate(); const [open, setOpen] = useState(false); const { data: d, err, reload } = useApi<CentralData>('/central');
   useEffect(() => { const t = setInterval(reload, REFRESH_MS); return () => clearInterval(t); }, [reload]);
   const wide = (cols: string) => ({ display: 'grid', gap: { xs: 1.5, md: 2 }, mb: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: cols } });
   const reports: Array<[string, ReactNode, () => void]> = [
-    ['تقرير الأداء العام', <PieChartRoundedIcon />, () => navigate('/insights')], ['تقرير استخدام المنظومة', <BarChartRoundedIcon />, () => navigate('/audit-logs')],
-    ['تقرير جودة البيانات', <VerifiedUserRoundedIcon />, () => setOpen('quality')], ['تقرير الوحدات', <GridViewRoundedIcon />, () => setOpen('modules')],
+    ['تقرير الأداء العام', <PieChartRoundedIcon />, () => navigate('/insights')], ['تقرير استخدام المنظومة', <BarChartRoundedIcon />, () => navigate('/central/reports?tab=usage')],
+    ['تقرير جودة البيانات', <VerifiedUserRoundedIcon />, () => navigate('/central/quality')], ['تقرير الوحدات', <GridViewRoundedIcon />, () => navigate('/central/reports')],
   ];
   return (
     <Box>
@@ -110,11 +109,11 @@ export default function CentralDashboard() {
       {!d ? !err && <Skeleton variant="rounded" height={420} /> : (
         <>
           <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 2 }, mb: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' }, '& > :last-child': { gridColumn: { xs: '1 / -1', lg: 'auto' } } }}>
-            <Kpi id="modules" value={d.modules.filter((m) => m.active).length} label="وحدة نشطة" hint={`من أصل ${d.modules.length}`} color={PALETTE.gold} soft="#FEF6EA" icon={<WidgetsRoundedIcon />} onClick={() => setOpen('modules')} />
+            <Kpi id="modules" value={d.modules.filter((m) => m.active).length} label="وحدة نشطة" hint={`من أصل ${d.modules.length}`} color={PALETTE.gold} soft="#FEF6EA" icon={<WidgetsRoundedIcon />} onClick={() => navigate('/central/modules')} />
             <Kpi id="users" value={nf.format(d.users.active)} label="مستخدم نشط" hint={`من ${nf.format(d.users.accounts)} حساب، آخر ${d.days} يوماً`} color={PALETTE.violet} soft="#F5F0FD" icon={<GroupsRoundedIcon />} onClick={() => navigate('/users')} />
             <Kpi id="operations" value={nf.format(d.operations.count)} label="إجمالي العمليات" hint={<Trend change={d.operations.change} days={d.days} />} color={PALETTE.blue} soft="#EDF4FD" icon={<SettingsRoundedIcon />} onClick={() => navigate('/audit-logs')} />
-            <Kpi id="completion" value={d.completion.percent === null ? '—' : `${d.completion.percent}%`} label="نسبة إنجاز المعاملات" hint={`أُنجز ${nf.format(d.completion.done)} من ${nf.format(d.completion.total)}`} color={PALETTE.green} soft="#EAF6EF" icon={<CheckCircleRoundedIcon />} onClick={() => setOpen('modules')} />
-            <Kpi id="alerts" value={d.alerts.length} label="تنبيهات تحتاج متابعة" hint={<Box component="b" sx={{ color: C.blue }}>عرض التفاصيل ←</Box>} color={PALETTE.red} soft="#FDEEEE" icon={<NotificationsRoundedIcon />} onClick={() => setOpen('alerts')} />
+            <Kpi id="completion" value={d.completion.percent === null ? '—' : `${d.completion.percent}%`} label="نسبة إنجاز المعاملات" hint={`أُنجز ${nf.format(d.completion.done)} من ${nf.format(d.completion.total)}`} color={PALETTE.green} soft="#EAF6EF" icon={<CheckCircleRoundedIcon />} onClick={() => navigate('/central/reports?p=all')} />
+            <Kpi id="alerts" value={d.alerts.length} label="تنبيهات تحتاج متابعة" hint={<Box component="b" sx={{ color: C.blue }}>عرض التفاصيل ←</Box>} color={PALETTE.red} soft="#FDEEEE" icon={<NotificationsRoundedIcon />} onClick={() => setOpen(true)} />
           </Box>
 
           <Box sx={wide('minmax(0, 2fr) minmax(0, 3fr)')}>
@@ -122,7 +121,7 @@ export default function CentralDashboard() {
               <Box sx={{ display: 'grid', height: '100%', alignContent: 'space-between', gap: 0.25 }}>
                 {d.modules.map((m) => { const x = MODULES[m.key]; return (
                   <Tooltip key={m.key} title={m.total ? `${x.counts}: أُنجز ${nf.format(m.done)} من ${nf.format(m.total)}` : 'لا توجد معاملات بعد'}>
-                    <ButtonBase onClick={() => navigate(x.to)} aria-label={`${x.label}: ${m.percent === null ? 'لا توجد معاملات' : `${m.percent}%`}`} sx={{ width: '100%', display: 'grid', gridTemplateColumns: '26px minmax(0, 1.2fr) minmax(0, 1fr) 46px', gap: 1, alignItems: 'center', p: 0.5, borderRadius: '8px', fontFamily: 'inherit', '&:hover': { bgcolor: C.softBlue }, '& > svg': { color: x.color, fontSize: 23 } }}>
+                    <ButtonBase onClick={() => navigate(`/central/modules/${m.key}?p=all`)} aria-label={`${x.label}: ${m.percent === null ? 'لا توجد معاملات' : `${m.percent}%`}`} sx={{ width: '100%', display: 'grid', gridTemplateColumns: '26px minmax(0, 1.2fr) minmax(0, 1fr) 46px', gap: 1, alignItems: 'center', p: 0.5, borderRadius: '8px', fontFamily: 'inherit', '&:hover': { bgcolor: C.softBlue }, '& > svg': { color: x.color, fontSize: 23 } }}>
                       {x.icon}<Typography noWrap sx={{ fontSize: 13.5, fontWeight: 700, textAlign: 'right' }}>{x.label}</Typography>
                       <Box sx={{ height: 8, borderRadius: 4, bgcolor: '#E3E8F0', overflow: 'hidden' }}><Box sx={{ height: '100%', width: `${m.percent ?? 0}%`, borderRadius: 4, bgcolor: x.color }} /></Box>
                       <Typography sx={{ fontSize: 13.5, fontWeight: 800, textAlign: 'left' }}>{m.percent === null ? '—' : `${Math.round(m.percent)}%`}</Typography>
@@ -157,9 +156,7 @@ export default function CentralDashboard() {
         <Box component="svg" aria-hidden viewBox="0 0 100 10" preserveAspectRatio="none" sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', insetBlock: 0, left: 0, width: '60%', height: '100%' }}><path d="M58 0 C70 0 74 10 88 10 H83 C70 10 66 1 52 0 Z" fill={C.gold} /></Box>
         <Typography sx={{ position: 'relative', fontSize: 12.5 }}>جامعة المعالي الخاصة © {new Date().getFullYear()} - جميع الحقوق محفوظة</Typography>
       </Box>
-      {d && open === 'alerts' && <AlertsDialog data={d} onClose={() => setOpen(null)} />}
-      {d && open === 'modules' && <ModulesDialog data={d} onClose={() => setOpen(null)} />}
-      {open === 'quality' && <QualityDialog onClose={() => setOpen(null)} />}
+      {d && open && <AlertsDialog data={d} onClose={() => setOpen(false)} />}
     </Box>
   );
 }

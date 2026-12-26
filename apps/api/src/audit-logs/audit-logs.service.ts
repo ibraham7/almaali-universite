@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { moduleOf } from '../central/central-calc.js';
 
 const hideAmounts = (details: string | null) => { try { return JSON.stringify({ summary: (JSON.parse(details ?? '{}') as { summary?: string }).summary ?? '' }); } catch { return null; } };
 
@@ -26,8 +27,7 @@ export class AuditLogsService {
   }
 
   // بحث وتصفية: q نص حر (نوع العملية/العنصر/التفاصيل/اسم المنفّذ)، action نوع العملية، user اسم/اسم دخول/بريد المنفّذ، from/to تاريخان (YYYY-MM-DD).
-  async findAll(page = 1, filters: { q?: string; action?: string; user?: string; from?: string; to?: string } = {}) {
-    const pageSize = 25;
+  async findAll(page = 1, filters: { q?: string; action?: string; user?: string; from?: string; to?: string; module?: string } = {}, pageSize = 25) {
     const and: Record<string, unknown>[] = [];
     const text = (value?: string) => value?.trim().slice(0, 100) || undefined;
     const day = (value?: string, end = false) => {
@@ -44,6 +44,9 @@ export class AuditLogsService {
     };
     const action = text(filters.action);
     if (action) and.push({ action });
+    // الوحدة تُشتق من العنصر المتأثر، بنفس تقسيم اللوحة المركزية.
+    const module = text(filters.module);
+    if (module) and.push({ entity: { in: (await this.prisma.auditLog.groupBy({ by: ['entity'] })).map((g) => g.entity).filter((e) => moduleOf(e) === module) } });
     const user = text(filters.user);
     if (user) and.push({ userId: { in: await userMatch(user) } });
     const from = day(filters.from), to = day(filters.to, true);
@@ -73,6 +76,13 @@ export class AuditLogsService {
       hasMore: logs.length > pageSize,
       page,
     };
+  }
+
+  // حتى 5000 سطر من نتيجة التصفية نفسها، ويُسجَّل التصدير.
+  async export(userId: string, filters: Parameters<AuditLogsService['findAll']>[1]) {
+    const data = await this.findAll(1, filters, 5000);
+    await this.create({ action: 'AUDIT_LOG_EXPORTED', entity: 'AuditLog', userId, details: JSON.stringify({ summary: `تصدير ${data.items.length} سطر من سجل التدقيق` }) });
+    return data;
   }
 
   // أنواع العمليات الموجودة فعلًا بالسجل (لقائمة التصفية).

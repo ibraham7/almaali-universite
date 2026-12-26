@@ -22,26 +22,26 @@ export interface QualityRow { key: string; missing: number; total: number; perce
 export const PALETTE = { gold: '#D98A1E', violet: '#7A4FCF', blue: '#2D63B8', green: '#2E8A5F', teal: '#1D9A8A', red: '#C84D57', gray: '#7D8CA0', pink: '#C2578A' };
 
 export const MODULES: Record<string, { label: string; to: string; color: string; icon: ReactNode; counts: string }> = {
-  finance: { label: 'المالية', to: '/finance', color: PALETTE.blue, icon: <AccountBalanceWalletRoundedIcon />, counts: 'طلبات الصرف' },
+  finance: { label: 'المالية', to: '/finance', color: PALETTE.blue, icon: <AccountBalanceWalletRoundedIcon />, counts: 'طلبات الصرف والدفعات والسندات' },
   exams: { label: 'الامتحانات', to: '/exams/reports', color: PALETTE.violet, icon: <AssignmentRoundedIcon />, counts: 'كشوف العلامات والتظلّمات' },
   affairs: { label: 'شؤون الطلاب', to: '/affairs', color: PALETTE.green, icon: <GroupsRoundedIcon />, counts: 'طلبات الطلاب ونماذجهم' },
   academic: { label: 'الشؤون الأكاديمية', to: '/academic-affairs/registrations', color: PALETTE.gold, icon: <SchoolRoundedIcon />, counts: 'تسجيلات الطلاب' },
   hr: { label: 'الموارد البشرية', to: '/human-resources', color: PALETTE.teal, icon: <BadgeRoundedIcon />, counts: 'الإجازات وطلبات الموظفين' },
-  stores: { label: 'المكتبة والمستودعات', to: '/library', color: PALETTE.pink, icon: <LocalLibraryRoundedIcon />, counts: 'طلبات الاستعارة والمواد' },
+  stores: { label: 'المكتبة والمستودعات', to: '/library', color: PALETTE.pink, icon: <LocalLibraryRoundedIcon />, counts: 'الإعارات وطلبات المواد' },
   letters: { label: 'المراسلات', to: '/correspondence', color: '#0F6E8C', icon: <MarkunreadMailboxRoundedIcon />, counts: 'الكتب الصادرة والواردة' },
   support: { label: 'الدعم والتواصل', to: '/support-tickets', color: PALETTE.gray, icon: <SupportAgentRoundedIcon />, counts: 'المشكلات ورسائل الموقع' },
   system: { label: 'إدارة النظام', to: '/audit-logs', color: '#073763', icon: <SettingsRoundedIcon />, counts: '' },
 };
 
 export const ALERTS: Record<string, { label: string; to: string }> = {
-  lateRequests: { label: 'طلبات طلاب تجاوزت مهلتها', to: '/affairs?tab=stuck' },
-  waitingEnrollments: { label: 'تسجيلات تنتظر المرشد منذ أكثر من 3 أيام', to: '/academic-affairs/registrations' },
-  lateSheets: { label: 'كشوف علامات تجاوزت موعد التسليم', to: '/exams/grades' },
+  lateRequests: { label: 'طلبات طلاب تجاوزت مهلتها', to: '/central/modules/affairs?p=all&source=request&state=overdue' },
+  waitingEnrollments: { label: 'تسجيلات تنتظر المرشد منذ أكثر من 3 أيام', to: '/central/modules/academic?p=all&status=PENDING' },
+  lateSheets: { label: 'كشوف علامات تجاوزت موعد التسليم', to: '/central/modules/exams?p=all&source=sheet&state=overdue' },
   contracts: { label: 'عقود موظفين تنتهي خلال 30 يوماً', to: '/human-resources?tab=contracts' },
-  lateLetters: { label: 'مراسلات تجاوزت موعد الرد', to: '/correspondence' },
-  newTickets: { label: 'مشكلات واقتراحات لم تُراجع', to: '/support-tickets' },
-  newMessages: { label: 'رسائل تواصل جديدة من الموقع', to: '/site-admin?tab=messages' },
-  lateLoans: { label: 'كتب مستعارة تأخر إرجاعها', to: '/library' },
+  lateLetters: { label: 'مراسلات تجاوزت موعد الرد', to: '/central/modules/letters?p=all&state=overdue' },
+  newTickets: { label: 'مشكلات واقتراحات لم تُراجع', to: '/central/modules/support?p=all&source=ticket&status=NEW' },
+  newMessages: { label: 'رسائل تواصل جديدة من الموقع', to: '/central/modules/support?p=all&source=message&status=NEW' },
+  lateLoans: { label: 'كتب مستعارة تأخر إرجاعها', to: '/central/modules/stores?p=all&source=loan&state=overdue' },
   lockedUsers: { label: 'حسابات موقوفة مؤقتاً بعد محاولات دخول خاطئة', to: '/users' },
 };
 
@@ -56,3 +56,4 @@ export const QUALITY: Record<string, { label: string; to: string }> = {
   employeeContract: { label: 'موظفون بلا عقد ساري', to: '/human-resources?tab=contracts' },
 };
 export const nf = new Intl.NumberFormat('en-US');
+export const show = (v: number | null | undefined, unit = '') => (v === null || v === undefined ? '—' : `${nf.format(v)}${unit}`);

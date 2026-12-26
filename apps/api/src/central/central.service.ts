@@ -1,10 +1,12 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { isSuperAdmin, type Actor } from '../access-control/access-control.service.js';
+import type { Actor } from '../access-control/access-control.service.js';
 import { OPEN_STATUSES } from '../affairs/affairs.rules.js';
 import { MIN_RESPONSES } from '../surveys/survey-calc.js';
 import { localToday } from '../teaching/attendance-calc.js';
 import { change, fillPoints, moduleOf, monthKeys, percent, weekKeys, WINDOW_DAYS, type ModuleKey, type Point } from './central-calc.js';
+import { countModule, FACT_MODULES } from './central-facts.js';
+import { CentralGate } from './central-gate.js';
 import { SystemVitalsService } from './system-vitals.service.js';
 
 const DAY = 86_400_000; const ZONE = 'Asia/Damascus';
@@ -13,29 +15,9 @@ export type Range = 'months' | 'year' | 'term';
 // اللوحة المركزية لمدير النظام الأعلى: أعداد ونسب فقط، بلا مبالغ مالية ولا رواتب.
 @Injectable()
 export class CentralService {
-  constructor(private readonly prisma: PrismaService, private readonly vitals: SystemVitalsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly vitals: SystemVitalsService, private readonly gate: CentralGate) {}
 
-  private allow(actor: Actor) { if (!isSuperAdmin(actor)) throw new ForbiddenException('هذه اللوحة لمدير النظام الأعلى فقط.'); }
-
-  // لكل وحدة: المعاملات المحسوبة، والمنجز منها، وما أُنشئ خلال آخر 30 يوماً.
-  private async modules(since: Date) {
-    const p = this.prisma; const fresh = { createdAt: { gte: since } };
-    const row = async (key: ModuleKey, parts: Array<Promise<[number, number, number]>>) => {
-      const all = await Promise.all(parts); const add = (i: number) => all.reduce((a, x) => a + x[i], 0);
-      return { key, total: add(0), done: add(1), recent: add(2) };
-    };
-    const three = (...x: [Promise<number>, Promise<number>, Promise<number>]) => Promise.all(x) as Promise<[number, number, number]>;
-    return Promise.all([
-      row('finance', [three(p.expense.count({ where: { status: { not: 'CANCELLED' } } }), p.expense.count({ where: { status: { in: ['APPROVED', 'REJECTED', 'PAID'] } } }), p.expense.count({ where: fresh })), three(Promise.resolve(0), Promise.resolve(0), p.studentPayment.count({ where: fresh })), three(Promise.resolve(0), Promise.resolve(0), p.financeVoucher.count({ where: fresh }))]),
-      row('exams', [three(p.gradeSheet.count(), p.gradeSheet.count({ where: { status: 'PUBLISHED' } }), p.gradeSheet.count({ where: fresh })), three(p.gradeAppeal.count({ where: { status: { not: 'WITHDRAWN' } } }), p.gradeAppeal.count({ where: { status: { in: ['ACCEPTED', 'REJECTED'] } } }), p.gradeAppeal.count({ where: fresh }))]),
-      row('affairs', [three(p.studentRequest.count({ where: { status: { not: 'CANCELLED' } } }), p.studentRequest.count({ where: { status: { in: ['COMPLETED', 'REJECTED'] } } }), p.studentRequest.count({ where: fresh })), three(p.studentForm.count({ where: { status: { not: 'CANCELLED' } } }), p.studentForm.count({ where: { status: { in: ['APPROVED', 'REJECTED'] } } }), p.studentForm.count({ where: fresh }))]),
-      row('academic', [three(p.studentEnrollment.count({ where: { status: { not: 'CANCELLED' } } }), p.studentEnrollment.count({ where: { status: { in: ['CONFIRMED', 'DROPPED'] } } }), p.studentEnrollment.count({ where: fresh }))]),
-      row('hr', [three(p.hrLeaveRequest.count({ where: { status: { not: 'CANCELLED' } } }), p.hrLeaveRequest.count({ where: { status: { in: ['APPROVED', 'REJECTED'] } } }), p.hrLeaveRequest.count({ where: fresh })), three(p.hrRequest.count({ where: { status: { not: 'CANCELLED' } } }), p.hrRequest.count({ where: { status: { in: ['APPROVED', 'REJECTED'] } } }), p.hrRequest.count({ where: fresh }))]),
-      row('stores', [three(p.libraryRequest.count({ where: { status: { not: 'CANCELLED' } } }), p.libraryRequest.count({ where: { status: { in: ['DONE', 'REJECTED'] } } }), p.libraryRequest.count({ where: fresh })), three(p.storeRequest.count({ where: { status: { not: 'CANCELLED' } } }), p.storeRequest.count({ where: { status: { in: ['ISSUED', 'REJECTED'] } } }), p.storeRequest.count({ where: fresh }))]),
-      row('letters', [three(p.letter.count(), p.letter.count({ where: { status: { not: 'OPEN' } } }), p.letter.count({ where: fresh }))]),
-      row('support', [three(p.supportTicket.count(), p.supportTicket.count({ where: { status: { in: ['ANSWERED', 'CLOSED'] } } }), p.supportTicket.count({ where: fresh })), three(p.siteContactMessage.count({ where: { status: { not: 'ARCHIVED' } } }), p.siteContactMessage.count({ where: { status: 'REPLIED' } }), p.siteContactMessage.count({ where: fresh }))]),
-    ]);
-  }
+  private allow(actor: Actor) { return this.gate.need(actor, 'central.overview.view'); }
 
   private async alerts(now: Date) {
     const p = this.prisma; const today = new Date(`${localToday()}T00:00:00Z`);
@@ -62,12 +44,12 @@ export class CentralService {
   }
 
   async overview(actor: Actor) {
-    this.allow(actor);
+    await this.allow(actor);
     const p = this.prisma; const now = new Date(); const since = new Date(+now - WINDOW_DAYS * DAY); const before = new Date(+since - WINDOW_DAYS * DAY);
     const audited = (gte: Date, lt?: Date) => p.auditLog.groupBy({ by: ['entity'], where: { createdAt: { gte, ...(lt ? { lt } : {}) } }, _count: { _all: true } });
     const timed = { status: 'COMPLETED' as const, closedAt: { not: null }, dueAt: { not: null } };
     const [modules, log, prevOperations, active, accounts, alerts, onTimeOf, onTime, satisfaction, vitals, recent] = await Promise.all([
-      this.modules(since), audited(since), p.auditLog.count({ where: { createdAt: { gte: before, lt: since } } }),
+      Promise.all(FACT_MODULES.map((m) => countModule(p, m, since))), audited(since), p.auditLog.count({ where: { createdAt: { gte: before, lt: since } } }),
       p.user.count({ where: { lastLoginAt: { gte: since } } }), p.user.count({ where: { status: 'ACTIVE' } }), this.alerts(now),
       p.studentRequest.count({ where: timed }), p.studentRequest.count({ where: { ...timed, closedAt: { lte: p.studentRequest.fields.dueAt } } }),
       this.satisfaction(), this.vitals.read(now), p.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, action: true, entity: true, userId: true, createdAt: true } }),
@@ -88,7 +70,7 @@ export class CentralService {
 
   // العمليات والمستخدمون الذين نفّذوها: شهرياً (12 شهراً أو السنة الحالية) أو أسبوعياً خلال الفصل الحالي.
   async usage(actor: Actor, range: Range) {
-    this.allow(actor);
+    await this.allow(actor);
     const today = localToday(); const [y, m] = today.split('-').map(Number); let keys: string[]; let label = '';
     if (range === 'term') {
       const term = await this.prisma.universityTerm.findFirst({ where: { status: { not: 'DRAFT' }, startDate: { lte: new Date(`${today}T00:00:00Z`) }, endDate: { gte: new Date(`${today}T00:00:00Z`) } }, orderBy: { startDate: 'desc' }, select: { nameAr: true, yearLabel: true, startDate: true } });
@@ -100,19 +82,5 @@ export class CentralService {
       SELECT to_char(date_trunc(${unit}, "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${ZONE}), ${format}) AS key, count(*)::int AS operations, count(DISTINCT "userId")::int AS users
       FROM "AuditLog" WHERE "createdAt" >= ${from} GROUP BY 1`;
     return { range, label, points: fillPoints(keys, rows) };
-  }
-
-  // جودة البيانات: كم سجلاً ينقصه شيء أساسي.
-  async quality(actor: Actor) {
-    this.allow(actor);
-    const p = this.prisma; const live = { status: { in: ['CONTINUING', 'PENDING_REGISTRATION'] } }; const today = new Date(`${localToday()}T00:00:00Z`);
-    const [students, noProgram, noAdvisor, noPhone, noAccount, teachers, teacherAccount, sections, noTeacher, programs, noPlan, employees, noContract] = await Promise.all([
-      p.student.count({ where: live }), p.student.count({ where: { ...live, programId: null } }), p.student.count({ where: { ...live, advisorId: null } }), p.student.count({ where: { ...live, OR: [{ phone: null }, { phone: '' }] } }), p.student.count({ where: { ...live, userId: null } }),
-      p.teacher.count(), p.teacher.count({ where: { userId: null } }), p.courseSection.count({ where: { status: 'OPEN' } }), p.courseSection.count({ where: { status: 'OPEN', teacherId: null } }),
-      p.program.count({ where: { isActive: true } }), p.program.count({ where: { isActive: true, studyPlans: { none: { status: 'APPROVED' } } } }),
-      p.hrEmployee.count({ where: { endDate: null } }), p.hrEmployee.count({ where: { endDate: null, contracts: { none: { OR: [{ endDate: null }, { endDate: { gte: today } }] } } } }),
-    ]);
-    const row = (key: string, missing: number, total: number) => ({ key, missing, total, percent: percent(total - missing, total) });
-    return [row('studentProgram', noProgram, students), row('studentAdvisor', noAdvisor, students), row('studentPhone', noPhone, students), row('studentAccount', noAccount, students), row('sectionTeacher', noTeacher, sections), row('teacherAccount', teacherAccount, teachers), row('programPlan', noPlan, programs), row('employeeContract', noContract, employees)];
   }
 }

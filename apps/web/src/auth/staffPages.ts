@@ -5,8 +5,16 @@ export const STAFF_ROLES = ['SYSTEM_ADMIN', 'SYSTEM_SUPERVISOR', 'EMPLOYEE', 'FA
 
 // صلاحيات كل صفحة (تكفي واحدة منها)، نفسها للقائمة الجانبية وللصفحة. roles: أدوار تفتحها بلا صلاحية مفصّلة.
 // own: صفحة شخصية لا تفتح لمدير النظام تلقائياً (جدول المدرّس نفسه).
-export interface StaffPage { perms: string[]; roles?: string[]; own?: boolean }
+// central: صفحات الإدارة المركزية، لمدير النظام الأعلى ولمن مُنح صلاحيتها، ولا تفتح لمدير النظام التشغيلي.
+export interface StaffPage { perms: string[]; roles?: string[]; own?: boolean; central?: boolean }
 export const STAFF_PAGES: Record<string, StaffPage> = {
+  '/central/modules': { perms: ['central.overview.view'], central: true },
+  '/central/reports': { perms: ['central.overview.view'], central: true },
+  '/central/quality': { perms: ['central.quality.view'], central: true },
+  '/central/system': { perms: ['central.system.view'], central: true },
+  '/central/backup': { perms: ['central.backup.view'], central: true },
+  '/central/settings': { perms: [], central: true },
+  '/central/support': { perms: [], central: true },
   '/teaching/timetable': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
   '/teaching/availability': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
   '/teaching/sections': { perms: ['teaching.attendance.update', 'teaching.attendance.view', 'teaching.attendance.manage'], roles: ['FACULTY_STAFF'] },
@@ -45,5 +53,6 @@ export const staffPageOf = (pathname: string): StaffPage | null => {
 // المرشد الأكاديمي نوع حسابه «عضو هيئة تدريسية»، لكنه لا يدرّس ما لم يُربط بمدرّس أو يُمنح صلاحية التدريس.
 export function canOpenStaffPage(user: AuthUser | null | undefined, page: StaffPage, perms: Set<string> | null, isTeacher: boolean) {
   const roles = user?.roles?.length ? user.roles : [user?.role ?? ''];
+  if (page.central) return user?.accountType === 'SUPER_ADMIN' || (!roles.includes('SYSTEM_ADMIN') && Boolean(perms && page.perms.some((k) => perms.has(k))));
   return (!page.own && roles.includes('SYSTEM_ADMIN')) || Boolean(page.roles?.some((r) => roles.includes(r) && (r !== 'FACULTY_STAFF' || isTeacher || !roles.includes('ADVISOR')))) || Boolean(perms && !(page.own && roles.includes('SYSTEM_ADMIN')) && page.perms.some((k) => perms.has(k)));
 }
