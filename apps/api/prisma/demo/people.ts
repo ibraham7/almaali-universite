@@ -1,5 +1,5 @@
 // حسابات تجريبية لكل دور في النظام: أسماء مختلفة وأسماء دخول واضحة، وملف وظيفي لكل موظف.
-import { MARK, pad, type Row, type Store } from './lib.js';
+import { MARK, pad, type Row, type Store, type Tx } from './lib.js';
 
 const MALE = ['سامر', 'وائل', 'نزار', 'باسل', 'مازن', 'رامي', 'حسام', 'طارق', 'أنس', 'فراس', 'عمّار', 'زياد', 'مجد', 'يزن', 'غسان', 'هاني', 'بلال', 'كرم', 'عامر', 'لؤي', 'ماهر', 'نبيل', 'أيهم', 'شادي', 'عدنان', 'رائد', 'معتز', 'قصي'];
 const FEMALE = ['رنا', 'هدى', 'ليلى', 'سمر', 'نور', 'ريم', 'دانا', 'هبة', 'لمى', 'رغد', 'سلمى', 'ميس', 'جمانة', 'غادة', 'رولا', 'أمل', 'لينا', 'سوسن', 'هالة', 'بشرى', 'شهد', 'تالا', 'يارا', 'آية', 'مرح', 'ندى', 'سارة', 'روان'];
@@ -121,4 +121,16 @@ export function buildPeople(s: Store, refs: Refs, programs: ProgramCtx[], passwo
   }
   const get = (u: string) => { const p = by.get(u); if (!p) throw new Error(`حساب غير معروف: ${u}`); return p; };
   return { by, list: [...by.values()], teachers, get, job: (code) => [...by.values()].find((p) => p.jobs.includes(code)) ?? get('admin') };
+}
+
+// الأشخاص من الحسابات الموجودة كما هي، للقراءة فقط: لا يُنشأ حساب ولا يُعدَّل. حساب غير موجود يحل محله حساب مكتب الجودة.
+export async function peopleFromDb(tx: Tx): Promise<People> {
+  const users = await tx.user.findMany({ where: { status: 'ACTIVE', role: { code: { not: 'STUDENT' } } }, select: { id: true, username: true, displayName: true, email: true } });
+  const now = new Date(); const deans = new Map((await tx.roleAssignment.findMany({ where: { isActive: true, scopeType: 'COLLEGE', jobRole: { code: 'DEAN' }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] }, select: { userId: true, scopeId: true } })).map((r) => [r.userId, r.scopeId]));
+  const files = new Map((await tx.hrEmployee.findMany({ where: { userId: { not: null } }, select: { userId: true, collegeId: true, departmentId: true, teacherId: true } })).map((e) => [e.userId!, e]));
+  const colleges = new Map((await tx.department.findMany({ select: { id: true, collegeId: true } })).map((d) => [d.id, d.collegeId]));
+  const list = users.map((u) => ({ username: u.username ?? u.email, id: u.id, short: u.displayName ?? u.username ?? u.email, name: u.displayName ?? '', jobs: deans.has(u.id) ? ['DEAN'] : [], collegeId: deans.get(u.id) ?? undefined }) as unknown as Person);
+  const by = new Map(list.map((p) => [p.username, p])); const office = by.get('quality'); if (!office) throw new Error('حساب «quality» غير موجود، ولم يتغير شيء.');
+  const teachers = list.flatMap((p) => { const f = files.get(p.id); const collegeId = f?.collegeId ?? colleges.get(f?.departmentId ?? ''); return f?.teacherId && collegeId ? [{ ...p, teacherId: f.teacherId, program: { collegeId } as ProgramCtx }] : []; });
+  return { by, list, teachers, get: (u) => by.get(u) ?? office, job: (code) => list.find((p) => p.jobs.includes(code)) ?? office };
 }
