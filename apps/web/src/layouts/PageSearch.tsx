@@ -2,7 +2,7 @@ import { Autocomplete, InputAdornment, TextField } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { useNavigate } from 'react-router-dom';
 
-// بحث سريع بين صفحات النظام المتاحة لصاحب الحساب.
+// بحث سريع بين الصفحات المتاحة لمدير النظام الأعلى.
 export default function PageSearch({ pages }: { pages: Array<{ label: string; path: string }> }) {
   const navigate = useNavigate();
   return (

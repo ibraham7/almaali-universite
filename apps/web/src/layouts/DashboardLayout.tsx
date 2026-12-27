@@ -11,7 +11,6 @@ import {
 } from 'react';
 
 import {
-  Outlet,
   useLocation,
   useNavigate,
 } from 'react-router-dom';
@@ -111,6 +110,8 @@ import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSetting
 
 import NotificationsBell from '../components/NotificationsBell';
 import PageSearch from './PageSearch';
+import SuperGate from '../routes/SuperGate';
+import { inSuperSearch } from '../auth/superPages';
 import BuildRoundedIcon from '@mui/icons-material/BuildRounded';
 import BackupRoundedIcon from '@mui/icons-material/BackupRounded';
 import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded';
@@ -166,7 +167,7 @@ const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
   { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/my-quality', '/audit-logs', '/central/modules', '/central/reports', '/central/quality', '/central/system', '/central/backup'] },
 ];
-// قائمة مدير النظام الأعلى: متابعة ورقابة وإدارة فقط. لوحات الوحدات التشغيلية تُفتح من صفحة كل وحدة أو من البحث.
+// قائمة مدير النظام الأعلى: متابعة ورقابة وإدارة فقط. اللوحات التشغيلية للوحدات لا تفتح له (انظر auth/superPages).
 const SUPER_GROUPS: typeof NAV_GROUPS = [
   { key: 'cwatch', label: 'المتابعة والتحليل', paths: ['/dashboard', '/central/reports', '/central/modules'] },
   { key: 'caudit', label: 'الرقابة والتدقيق', paths: ['/central/system', '/audit-logs', '/central/quality'] },
@@ -1117,6 +1118,7 @@ export default function DashboardLayout() {
   const commonTop = visibleItems.find((item) => item.path === '/dashboard');
 
   const isSuper = user?.accountType === 'SUPER_ADMIN';
+  const searchPages = useMemo(() => visibleItems.filter((item) => inSuperSearch(item.path)).map((item) => ({ label: SUPER_LABELS[item.path] ?? item.label, path: item.path })), [visibleItems]);
   function renderSections(renderItem: (item: NavigationItem) => ReactNode) {
     // موظف الشؤون: الرئيسية ثم المجموعات الأربع مباشرة (بلا بند «شؤون الطلاب» الوسيط).
     if (staffOnly) {
@@ -1529,7 +1531,7 @@ export default function DashboardLayout() {
               </Box>
             </Box>
 
-            {user?.accountType === 'SUPER_ADMIN' && <PageSearch pages={visibleItems} />}
+            {user?.accountType === 'SUPER_ADMIN' && <PageSearch pages={searchPages} />}
             {userRole && <NotificationsBell role={userRole} />}
 
             <Divider
@@ -1647,7 +1649,7 @@ export default function DashboardLayout() {
               mx: 'auto',
             }}
           >
-            <Outlet />
+            <SuperGate />
           </Box>
         </Box>
       </Box>

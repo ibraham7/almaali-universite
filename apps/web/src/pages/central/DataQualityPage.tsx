@@ -11,6 +11,7 @@ import { accessError } from '../../api/access';
 import { download } from '../../api/download';
 import { useApi } from '../../api/useApi';
 import { useAuth } from '../../auth/AuthContext';
+import { isSuper, superCanOpen } from '../../auth/superPages';
 import { universityColors as C } from '../../theme/theme';
 import { Card } from './CentralCard';
 import { nf, PALETTE, QUALITY, type QualityRow, show } from './centralLabels';
@@ -32,7 +33,7 @@ function ListDialog({ id, onClose }: { id: string; onClose: () => void }) {
       </DialogContent>
       <DialogActions>
         {can('central.reports.export') && <Button startIcon={<DownloadRoundedIcon />} disabled={!data?.total} onClick={() => { setFail(''); download(`/central/quality/${id}/export`, `${x.label}.xlsx`).catch((e) => setFail(accessError(e))); }}>Excel</Button>}
-        {user?.accountType === 'SUPER_ADMIN' && <Button onClick={() => navigate(x.to)}>فتح صفحة الاستكمال</Button>}<Button onClick={onClose}>إغلاق</Button>
+        {isSuper(user) && superCanOpen(x.to) && <Button onClick={() => navigate(x.to)}>فتح صفحة الاستكمال</Button>}<Button onClick={onClose}>إغلاق</Button>
       </DialogActions>
     </Dialog>
   );
