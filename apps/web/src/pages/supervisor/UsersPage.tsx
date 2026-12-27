@@ -602,7 +602,7 @@ export default function UsersPage() {
                     slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }}
                 />
                 <Button variant="outlined" startIcon={<FileDownloadRoundedIcon />} onClick={exportUsers} disabled={!filteredUsers.length}>تصدير البيانات</Button>
-                <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => navigate('/students')}>استيراد من ملف</Button>
+                {!isSuperAdmin && <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => navigate('/students')}>استيراد من ملف</Button>}
                 <Button variant="outlined" onClick={() => void openAttemptLog()}>محاولات إنشاء الحساب</Button>
                 <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateStaffDialogOpen(true)}>إضافة مستخدم</Button>
             </Box>

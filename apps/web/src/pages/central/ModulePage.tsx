@@ -7,13 +7,11 @@ import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded';
 import Alert from '../../components/FeedbackAlert';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { download } from '../../api/download';
 import { accessError } from '../../api/access';
 import { useApi } from '../../api/useApi';
-import { useAuth } from '../../auth/AuthContext';
 import { actionLabel, entityLabel } from '../supervisor/auditLabels';
 import { Card } from './CentralCard';
 import { MODULES, nf, PALETTE, show } from './centralLabels';
@@ -75,7 +73,7 @@ const NONE: Filter = { state: '', source: '', status: '', q: '', page: 1 };
 const month = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 function View({ mod }: { mod: string }) {
-  const navigate = useNavigate(); const { user } = useAuth(); const s = usePeriod(); const x = MODULES[mod];
+  const navigate = useNavigate(); const s = usePeriod(); const x = MODULES[mod];
   const [url] = useSearchParams(); const [filter, setF] = useState<Filter>(() => ({ ...NONE, state: url.get('state') ?? '', source: url.get('source') ?? '', status: url.get('status') ?? '' })); const [tab, setTab] = useState('records'); const { data: d, err } = useApi<Detail>(s.query ? `/central/modules/${mod}?${s.query}` : null);
   const setFilter = (f: Partial<Filter>) => setF((c) => ({ ...c, page: 1, ...f }));
   const reveal = (id: string, f?: Partial<Filter>) => { setTab(id); if (f) setF({ ...NONE, ...f }); document.getElementById('module-records')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -85,10 +83,9 @@ function View({ mod }: { mod: string }) {
   return (
     <Box>
       <PageHeader icon={x.icon} tone="blue">
-        <Box><Typography variant="h5">{x.label}</Typography><Typography color="text.secondary">اطلاع على بيانات الوحدة. التعديل والاعتماد من لوحتها التشغيلية فقط.</Typography></Box>
+        <Box><Typography variant="h5">{x.label}</Typography><Typography color="text.secondary">اطلاع على بيانات الوحدة. التعديل والاعتماد من حسابات موظفيها فقط.</Typography></Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <Button startIcon={<ArrowForwardRoundedIcon />} onClick={() => navigate(`/central/modules?${s.keep}`)}>كل الوحدات</Button>
-          {user?.accountType === 'SUPER_ADMIN' && <Button variant="outlined" startIcon={<LaunchRoundedIcon />} onClick={() => navigate(x.to)}>اللوحة التشغيلية</Button>}
         </Box>
       </PageHeader>
       <PeriodBar s={s} />

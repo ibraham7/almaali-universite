@@ -22,24 +22,24 @@ export interface QualityRow { key: string; missing: number; total: number; perce
 
 export const PALETTE = { gold: '#D98A1E', violet: '#7A4FCF', blue: '#2D63B8', green: '#2E8A5F', teal: '#1D9A8A', red: '#C84D57', gray: '#7D8CA0', pink: '#C2578A' };
 
-export const MODULES: Record<string, { label: string; to: string; color: string; icon: ReactNode; counts: string }> = {
-  finance: { label: 'المالية', to: '/finance', color: PALETTE.blue, icon: <AccountBalanceWalletRoundedIcon />, counts: 'طلبات الصرف والدفعات والسندات' },
-  exams: { label: 'الامتحانات', to: '/exams/reports', color: PALETTE.violet, icon: <AssignmentRoundedIcon />, counts: 'كشوف العلامات والتظلّمات' },
-  affairs: { label: 'شؤون الطلاب', to: '/affairs', color: PALETTE.green, icon: <GroupsRoundedIcon />, counts: 'طلبات الطلاب ونماذجهم' },
-  academic: { label: 'الشؤون الأكاديمية', to: '/academic-affairs/registrations', color: PALETTE.gold, icon: <SchoolRoundedIcon />, counts: 'تسجيلات الطلاب' },
-  hr: { label: 'الموارد البشرية', to: '/human-resources', color: PALETTE.teal, icon: <BadgeRoundedIcon />, counts: 'الإجازات وطلبات الموظفين' },
-  stores: { label: 'المكتبة والمستودعات', to: '/library', color: PALETTE.pink, icon: <LocalLibraryRoundedIcon />, counts: 'الإعارات وطلبات المواد' },
-  letters: { label: 'المراسلات', to: '/correspondence', color: '#0F6E8C', icon: <MarkunreadMailboxRoundedIcon />, counts: 'الكتب الصادرة والواردة' },
-  support: { label: 'الدعم والتواصل', to: '/support-tickets', color: PALETTE.gray, icon: <SupportAgentRoundedIcon />, counts: 'المشكلات ورسائل الموقع' },
-  quality: { label: 'ضمان الجودة', to: '/quality', color: '#5B7B2E', icon: <VerifiedRoundedIcon />, counts: 'تقييمات الوحدات وخطط التحسين' },
-  system: { label: 'إدارة النظام', to: '/audit-logs', color: '#073763', icon: <SettingsRoundedIcon />, counts: '' },
+export const MODULES: Record<string, { label: string; color: string; icon: ReactNode; counts: string }> = {
+  finance: { label: 'المالية', color: PALETTE.blue, icon: <AccountBalanceWalletRoundedIcon />, counts: 'طلبات الصرف والدفعات والسندات' },
+  exams: { label: 'الامتحانات', color: PALETTE.violet, icon: <AssignmentRoundedIcon />, counts: 'كشوف العلامات والتظلّمات' },
+  affairs: { label: 'شؤون الطلاب', color: PALETTE.green, icon: <GroupsRoundedIcon />, counts: 'طلبات الطلاب ونماذجهم' },
+  academic: { label: 'الشؤون الأكاديمية', color: PALETTE.gold, icon: <SchoolRoundedIcon />, counts: 'تسجيلات الطلاب' },
+  hr: { label: 'الموارد البشرية', color: PALETTE.teal, icon: <BadgeRoundedIcon />, counts: 'الإجازات وطلبات الموظفين' },
+  stores: { label: 'المكتبة والمستودعات', color: PALETTE.pink, icon: <LocalLibraryRoundedIcon />, counts: 'الإعارات وطلبات المواد' },
+  letters: { label: 'المراسلات', color: '#0F6E8C', icon: <MarkunreadMailboxRoundedIcon />, counts: 'الكتب الصادرة والواردة' },
+  support: { label: 'الدعم والتواصل', color: PALETTE.gray, icon: <SupportAgentRoundedIcon />, counts: 'المشكلات ورسائل الموقع' },
+  quality: { label: 'ضمان الجودة', color: '#5B7B2E', icon: <VerifiedRoundedIcon />, counts: 'تقييمات الوحدات وخطط التحسين' },
+  system: { label: 'إدارة النظام', color: '#073763', icon: <SettingsRoundedIcon />, counts: '' },
 };
 
 export const ALERTS: Record<string, { label: string; to: string }> = {
   lateRequests: { label: 'طلبات طلاب تجاوزت مهلتها', to: '/central/modules/affairs?p=all&source=request&state=overdue' },
   waitingEnrollments: { label: 'تسجيلات تنتظر المرشد منذ أكثر من 3 أيام', to: '/central/modules/academic?p=all&status=PENDING' },
   lateSheets: { label: 'كشوف علامات تجاوزت موعد التسليم', to: '/central/modules/exams?p=all&source=sheet&state=overdue' },
-  contracts: { label: 'عقود موظفين تنتهي خلال 30 يوماً', to: '/human-resources?tab=contracts' },
+  contracts: { label: 'عقود موظفين تنتهي خلال 30 يوماً', to: '/central/modules/hr?p=all' },
   lateLetters: { label: 'مراسلات تجاوزت موعد الرد', to: '/central/modules/letters?p=all&state=overdue' },
   newTickets: { label: 'مشكلات واقتراحات لم تُراجع', to: '/central/modules/support?p=all&source=ticket&status=NEW' },
   newMessages: { label: 'رسائل تواصل جديدة من الموقع', to: '/central/modules/support?p=all&source=message&status=NEW' },
