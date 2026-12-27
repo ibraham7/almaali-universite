@@ -268,8 +268,9 @@ export class ArchiveAttachmentDto {
 }
 
 export class CreateDocumentTypeDto {
-  @IsString() @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: 'رمز النوع: أحرف إنجليزية كبيرة وأرقام و _ فقط.' })
-  code!: string;
+  // اختياري: يُولَّد رمز داخلي إن لم يُرسل.
+  @IsOptional() @IsString() @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: 'رمز النوع: أحرف إنجليزية كبيرة وأرقام و _ فقط.' })
+  code?: string;
 
   @IsString() @IsNotEmpty() @MaxLength(150)
   nameAr!: string;
@@ -280,8 +281,9 @@ export class CreateDocumentTypeDto {
   @IsString() @IsNotEmpty() @MaxLength(150)
   issuingBody!: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(4000)
-  bodyTemplate!: string;
+  // فارغ للوثيقة التي تصدر من ملف Word.
+  @IsOptional() @IsString() @MaxLength(4000)
+  bodyTemplate?: string;
 
   @IsOptional() @IsString() @MaxLength(500)
   footerNote?: string;
@@ -300,7 +302,7 @@ export class UpdateDocumentTypeDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(150)
   issuingBody?: string;
 
-  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(4000)
+  @IsOptional() @IsString() @MaxLength(4000)
   bodyTemplate?: string;
 
   @IsOptional() @IsString() @MaxLength(500)
@@ -311,6 +313,24 @@ export class UpdateDocumentTypeDto {
 
   @IsOptional() @IsBoolean()
   isActive?: boolean;
+}
+
+export class TemplateFieldsDto {
+  @IsObject()
+  fields!: Record<string, { source: string; text?: string }>;
+
+  @IsBoolean()
+  addVerify!: boolean;
+
+  // للمعاينة ببيانات طالب حقيقي (اختياري).
+  @IsOptional() @IsString() @MaxLength(40)
+  universityId?: string;
+}
+
+export class IssueDocumentDto {
+  // ما يكتبه الموظف عند الإصدار: { رمز الخانة: النص }
+  @IsOptional() @IsObject()
+  manual?: Record<string, string>;
 }
 
 export class RevokeDocumentDto {

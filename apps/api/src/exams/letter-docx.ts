@@ -10,18 +10,18 @@ export type LetterRow = Record<(typeof ROW_FIELDS)[number], string>;
 
 const MAX_UNPACKED = 40 * 1024 * 1024;
 const SLOT = /\{\{([^{}]{1,60})\}\}/g;
-const PARTS = /^word\/(?:document|header\d*|footer\d*)\.xml$/;
+export const PARTS = /^word\/(?:document|header\d*|footer\d*)\.xml$/;
 const ALIASES: Record<string, string> = { 'اسم المدرس': 'اسم المدرّس', المدرس: 'اسم المدرّس', 'اسم الدكتور': 'اسم المدرّس', المقررات: 'المواد', المقرر: 'المادة', 'اسم الماده': 'المادة', 'اسم المقرر': 'المادة', 'رمز المقرر': 'رمز المادة', 'السنه الدراسيه': 'السنة', 'الفصل الدراسي': 'الفصل', 'اخر موعد للتسليم': 'آخر موعد', التاريخ: 'تاريخ الخطاب', الرقم: 'رقم الخطاب', القسم: 'الاختصاص' };
 const NAMES = new Map<string, string>([...FIELDS, ...ROW_FIELDS].map((n) => [norm(n), n]));
 for (const [k, v] of Object.entries(ALIASES)) NAMES.set(norm(k), v);
 const nameOf = (raw: string) => NAMES.get(norm(raw)) ?? null;
 const isRow = (name: string | null) => (ROW_FIELDS as readonly string[]).includes(name ?? '');
 
-const decode = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+export const decode = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 // eslint-disable-next-line no-control-regex
-const encode = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const text = (xml: string) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => decode(m[1])).join('');
-const paragraphs = (xml: string, fn: (p: string) => string) => xml.replace(/<w:p(?: [^>]*[^/])?>[\s\S]*?<\/w:p>/g, fn);
+export const encode = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const text = (xml: string) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => decode(m[1])).join('');
+export const paragraphs = (xml: string, fn: (p: string) => string) => xml.replace(/<w:p(?: [^>]*[^/])?>[\s\S]*?<\/w:p>/g, fn);
 
 function fillParagraph(p: string, value: (name: string) => string | undefined) {
   if (!text(p).includes('{{')) return p;

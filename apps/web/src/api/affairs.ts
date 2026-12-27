@@ -156,18 +156,44 @@ export interface DocumentPayload {
   issuedDate: string; issuedBy: string | null; requestNumber: string;
 }
 export interface DocumentView {
-  id: string; number: string; verificationCode: string; status: DocumentStatus; issuedAt: string; typeName: string; payload: DocumentPayload;
+  id: string; number: string; verificationCode: string; status: DocumentStatus; issuedAt: string; typeName: string; payload: DocumentPayload; word: boolean;
   revokedAt: string | null; revokedReason: string | null; requestId: string | null; studentId: string;
 }
 export interface DocumentVerifyResult {
   status: 'VALID' | 'REVOKED' | 'NOT_FOUND'; number?: string; typeName?: string; issuingBody?: string; issuedAt?: string; studentName?: string; revokedAt?: string | null;
 }
+// قوالب Word المعتمدة وربط خاناتها
+export type TemplateStatus = 'DRAFT' | 'ACTIVE' | 'OLD';
+export interface FieldLink { source: string; text?: string }
+export interface TemplateSummary { id: string; typeId: string; fileName: string; status: TemplateStatus; uploadedByName: string | null; createdAt: string; activatedAt: string | null; slots: number; unlinked: number }
+export interface TemplateSlot { id: string; label: string; context: string; kind: 'NAMED' | 'BLANK' }
+export interface TemplateDetail { id: string; fileName: string; status: TemplateStatus; addVerify: boolean; slots: TemplateSlot[]; fields: Record<string, FieldLink> }
+export interface DataSource { key: string; label: string; group: string }
+export interface DocumentSetup { canEdit: boolean; sources: DataSource[]; types: Array<DocumentTypeItem & { templates: TemplateSummary[] }> }
+export interface TemplateFields { fields: Record<string, FieldLink>; addVerify: boolean; universityId?: string }
+export interface IssueForm { typeName: string; word: boolean; missing: string[]; manual: Array<{ id: string; label: string; context: string }> }
+export const getDocumentSetup = () => get<DocumentSetup>('/affairs/documents/setup');
+export const getTemplate = (id: string) => get<TemplateDetail>(`/affairs/documents/templates/${id}`);
+export const saveTemplate = (id: string, body: TemplateFields) => patch<unknown>(`/affairs/documents/templates/${id}`, body);
+export const activateTemplate = (id: string) => post<unknown>(`/affairs/documents/templates/${id}/activate`, {});
+export const stopTemplate = (id: string) => post<unknown>(`/affairs/documents/templates/${id}/stop`, {});
+export const uploadTemplate = async (typeId: string, file: File) => { const form = new FormData(); form.append('file', file); return (await apiClient.post<{ id: string }>(`/affairs/documents/types/${typeId}/template`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data; };
+export const getIssueForm = (requestId: string) => get<IssueForm>(`/affairs/requests/${requestId}/document-form`);
+// عند طلب ملف يصل نص الخطأ كملف أيضاً؛ نقرؤه ليظهر السبب الحقيقي.
+async function wordFile(method: 'get' | 'post', url: string, data?: unknown): Promise<Blob> {
+  try { return (await apiClient.request<Blob>({ method, url, data, responseType: 'blob' })).data; }
+  catch (e) { const r = (e as { response?: { data?: unknown } }).response; if (r?.data instanceof Blob) { try { r.data = JSON.parse(await r.data.text()); } catch { r.data = undefined; } } throw e; }
+}
+export const templateFile = (id: string) => wordFile('get', `/affairs/documents/templates/${id}/file`);
+export const previewTemplate = (id: string, body: TemplateFields) => wordFile('post', `/affairs/documents/templates/${id}/preview`, body);
+export const previewIssue = (requestId: string, manual: Record<string, string>) => wordFile('post', `/affairs/requests/${requestId}/documents/preview`, { manual });
+export const documentWordFile = (id: string) => wordFile('get', `/affairs/documents/${id}/file`);
 export const getDocumentTypes = () => get<DocumentTypeItem[]>('/affairs/documents/types');
 export const createDocumentType = (body: object) => post<DocumentTypeItem>('/affairs/documents/types', body);
 export const updateDocumentType = (id: string, body: object) => patch<DocumentTypeItem>(`/affairs/documents/types/${id}`, body);
 export const getIssuedDocuments = (params: object) => get<{ items: IssuedDocumentRow[]; total: number; page: number; pageSize: number }>('/affairs/documents', params);
 export const getDocument = (id: string) => get<DocumentView>(`/affairs/documents/${id}`);
-export const issueDocument = (requestId: string) => post<{ id: string; number: string }>(`/affairs/requests/${requestId}/documents`, {});
+export const issueDocument = (requestId: string, manual: Record<string, string> = {}) => post<{ id: string; number: string }>(`/affairs/requests/${requestId}/documents`, { manual });
 export const revokeDocument = (id: string, reason: string) => post<unknown>(`/affairs/documents/${id}/revoke`, { reason });
 export const verifyDocument = (code: string) => get<DocumentVerifyResult>(`/documents/verify/${encodeURIComponent(code)}`);
 

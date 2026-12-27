@@ -68,7 +68,7 @@ export default function AffairsPage() {
         {current.id === 'home' && <AffairsHomeTab />}
         {current.id === 'files' && <AffairsFilesTab />}
         {current.id === 'requests' && <AffairsRequestsTab role={role} />}
-        {current.id === 'documents' && <AffairsDocumentsTab role={role} />}
+        {current.id === 'documents' && <AffairsDocumentsTab />}
         {current.id === 'reports' && <AffairsReportsTab role={role} />}
         {current.id === 'settings' && <AffairsSettingsTab role={role} />}
         {current.id === 'referrals' && <AffairsReferralsTab role={role} />}

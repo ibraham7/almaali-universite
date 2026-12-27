@@ -6,6 +6,7 @@ import { AffairsAttachmentsService, MAX_ATTACHMENT_BYTES, type UploadedBinary } 
 import { AffairsReferralsService } from './affairs-referrals.service.js';
 import { AffairsFilesService } from './affairs-files.service.js';
 import { AffairsDocumentsService } from './affairs-documents.service.js';
+import { AffairsTemplatesService } from './affairs-templates.service.js';
 import { AffairsSettingsService } from './affairs-settings.service.js';
 import { AffairsBoardService } from './affairs-board.service.js';
 import { AffairsReportsService } from './affairs-reports.service.js';
@@ -14,7 +15,7 @@ import { STAFF_ACCOUNT_TYPES } from '../access-control/account-types.js';
 import { NotificationsHubService } from '../notifications/notifications-hub.service.js';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
-  DelayReasonDto, ListNotificationsQueryDto, ReportFiltersDto, RunReportDto, SummaryQueryDto, UpdateSettingsDto, CreateDocumentTypeDto, ListDocumentsQueryDto, RevokeDocumentDto, UpdateDocumentTypeDto,
+  DelayReasonDto, ListNotificationsQueryDto, ReportFiltersDto, RunReportDto, SummaryQueryDto, UpdateSettingsDto, CreateDocumentTypeDto, IssueDocumentDto, ListDocumentsQueryDto, RevokeDocumentDto, TemplateFieldsDto, UpdateDocumentTypeDto,
   ArchiveAttachmentDto, CancelReferralDto, CreateReferralDto, ListReferralsQueryDto, ListStudentsQueryDto, RespondReferralDto,
   AssignRequestDto, ChangeStatusDto, CommentDto, CreateServiceDto, CreateStaffDto, ListRequestsQueryDto,
   ProxyCreateRequestDto, StudentCreateRequestDto, StudentSearchQueryDto, UpdateServiceDto, UpdateStaffDto,
@@ -28,6 +29,7 @@ interface AuthenticatedRequest extends Request {
 }
 
 // الأدوار التي تدخل مسارات الموظفين. المشرف الأكاديمي لا يدخلها: له مسارات مستقلة محصورة بكليته (advisor-affairs).
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const STAFF = ['REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF'] as const;
 // كل صاحب حساب يقرأ إشعاراته هو فقط (الموظف تصله نتائج إجازاته وطلباته).
 const NOTIFIED = ['STUDENT', 'ADVISOR', 'ACADEMIC_AFFAIRS', 'REGISTRAR', 'AFFAIRS_STAFF', ...STAFF_ACCOUNT_TYPES];
@@ -41,6 +43,7 @@ export class AffairsController {
     private readonly referrals: AffairsReferralsService,
     private readonly files: AffairsFilesService,
     private readonly documents: AffairsDocumentsService,
+    private readonly templates: AffairsTemplatesService,
     private readonly settings: AffairsSettingsService,
     private readonly reports: AffairsReportsService,
     private readonly notifications: AffairsNotificationsService,
@@ -195,11 +198,36 @@ export class AffairsController {
   @Get('documents/types') @Roles(...STAFF)
   documentTypes() { return this.documents.listTypes(); }
 
-  @Post('documents/types') @Roles('SYSTEM_ADMIN')
+  // الإضافة والتعديل حسب صلاحية «إدارة قوالب الوثائق» (تُفحص في الخدمة).
+  @Post('documents/types') @Roles(...STAFF)
   createDocumentType(@Body() body: CreateDocumentTypeDto, @Req() req: AuthenticatedRequest) { return this.documents.createType(body, req.user); }
 
-  @Patch('documents/types/:id') @Roles('SYSTEM_ADMIN')
+  @Patch('documents/types/:id') @Roles(...STAFF)
   updateDocumentType(@Param('id') id: string, @Body() body: UpdateDocumentTypeDto, @Req() req: AuthenticatedRequest) { return this.documents.updateType(id, body, req.user); }
+
+  @Get('documents/setup') @Roles(...STAFF)
+  documentSetup(@Req() req: AuthenticatedRequest) { return this.templates.setup(req.user); }
+
+  @Post('documents/types/:id/template') @Roles(...STAFF) @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 } }))
+  uploadTemplate(@Param('id') id: string, @Req() req: AuthenticatedRequest, @UploadedFile() file?: UploadedBinary) { return this.templates.upload(id, file, req.user); }
+
+  @Get('documents/templates/:id') @Roles(...STAFF)
+  template(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.templates.detail(id, req.user); }
+
+  @Patch('documents/templates/:id') @Roles(...STAFF)
+  saveTemplate(@Param('id') id: string, @Body() body: TemplateFieldsDto, @Req() req: AuthenticatedRequest) { return this.templates.save(id, body, req.user); }
+
+  @Get('documents/templates/:id/file') @Roles(...STAFF)
+  async templateFile(@Param('id') id: string, @Req() req: AuthenticatedRequest, @Res() res: Response) { this.send(res, { mimeType: DOCX, ...(await this.templates.file(id, req.user)) }); }
+
+  @Post('documents/templates/:id/preview') @Roles(...STAFF)
+  async previewTemplate(@Param('id') id: string, @Body() body: TemplateFieldsDto, @Req() req: AuthenticatedRequest, @Res() res: Response) { this.send(res, { mimeType: DOCX, fileName: 'معاينة.docx', data: (await this.templates.preview(id, body, req.user)).data }); }
+
+  @Post('documents/templates/:id/activate') @Roles(...STAFF)
+  activateTemplate(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.templates.activate(id, req.user); }
+
+  @Post('documents/templates/:id/stop') @Roles(...STAFF)
+  stopTemplate(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.templates.stop(id, req.user); }
 
   @Get('documents') @Roles(...STAFF)
   listDocuments(@Query() query: ListDocumentsQueryDto) { return this.documents.list(query); }
@@ -207,8 +235,17 @@ export class AffairsController {
   @Get('documents/:id') @Roles(...STAFF, 'STUDENT')
   getDocument(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.documents.get(id, req.user); }
 
+  @Get('documents/:id/file') @Roles(...STAFF, 'STUDENT')
+  async documentFile(@Param('id') id: string, @Req() req: AuthenticatedRequest, @Res() res: Response) { this.send(res, { mimeType: DOCX, ...(await this.documents.wordFile(id, req.user)) }); }
+
+  @Get('requests/:id/document-form') @Roles(...STAFF)
+  documentForm(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.documents.form(id, req.user); }
+
+  @Post('requests/:id/documents/preview') @Roles(...STAFF)
+  async previewDocument(@Param('id') id: string, @Body() body: IssueDocumentDto, @Req() req: AuthenticatedRequest, @Res() res: Response) { this.send(res, { mimeType: DOCX, fileName: 'معاينة.docx', data: await this.documents.preview(id, body.manual, req.user) }); }
+
   @Post('requests/:id/documents') @Roles(...STAFF)
-  issueDocument(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.documents.issue(id, req.user); }
+  issueDocument(@Param('id') id: string, @Body() body: IssueDocumentDto, @Req() req: AuthenticatedRequest) { return this.documents.issue(id, req.user, body.manual); }
 
   @Post('documents/:id/revoke') @Roles(...STAFF)
   revokeDocument(@Param('id') id: string, @Body() body: RevokeDocumentDto, @Req() req: AuthenticatedRequest) { return this.documents.revoke(id, body.reason, req.user); }

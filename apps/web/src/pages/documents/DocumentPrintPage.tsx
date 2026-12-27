@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { Box, Button, GlobalStyles, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import { getDocument, type DocumentView } from '../../api/affairs';
+import { useAuth } from '../../auth/AuthContext';
+import { documentWordFile, getDocument, type DocumentView } from '../../api/affairs';
+import { saveBlob } from '../exams/followup/followupApi';
 import { errorText, formatDate } from '../affairs/affairsUi';
 import { shownCode } from '../../api/courseCode';
 
@@ -11,6 +13,7 @@ import { shownCode } from '../../api/courseCode';
 // document's own snapshot, so it never changes after issue. "Print / save as PDF" uses the browser.
 export default function DocumentPrintPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [doc, setDoc] = useState<DocumentView | null>(null);
   const [error, setError] = useState('');
@@ -28,6 +31,23 @@ export default function DocumentPrintPage() {
     if (!verifyUrl) return;
     QRCode.toDataURL(verifyUrl, { margin: 1, width: 220, errorCorrectionLevel: 'M' }).then(setQr).catch(() => setQr(''));
   }, [verifyUrl]);
+
+  // وثيقة صادرة من قالب Word المعتمد: تُعرض كما هي في الملف، ولكل صفحة فيه ورقة.
+  const wordHost = useRef<HTMLDivElement>(null);
+  const [wordFile, setWordFile] = useState<Blob | null>(null);
+  useEffect(() => {
+    if (!doc?.word) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const file = await documentWordFile(doc.id); const { renderAsync } = await import('docx-preview');
+        if (!alive || !wordHost.current) return;
+        await renderAsync(file, wordHost.current, undefined, { inWrapper: false, useBase64URL: true, ignoreFonts: true });
+        if (alive) setWordFile(file);
+      } catch (cause) { if (alive) setError(errorText(cause, 'تعذر عرض الوثيقة.')); }
+    })();
+    return () => { alive = false; };
+  }, [doc]);
 
   // Download as a PDF file: the page is drawn at A4 width, then cut into A4 pages. Heavy libraries load only on click.
   async function downloadPdf() {
@@ -68,17 +88,26 @@ export default function DocumentPrintPage() {
   for (const row of doc?.payload.results ?? []) groups.set(row.semester, [...(groups.get(row.semester) ?? []), row]);
 
   return (
-    <Box sx={{ bgcolor: '#e9edf2', minHeight: '100vh', py: 3, px: 2, color: '#12263a' }}>
-      <GlobalStyles styles={{ '@page': { size: 'A4', margin: '12mm' }, '@media print': { body: { background: '#fff !important' }, '.no-print': { display: 'none !important' }, '.paper': { boxShadow: 'none !important', margin: '0 !important', width: '100% !important', minHeight: 'auto !important' } } }} />
+    <Box sx={{ bgcolor: '#e9edf2', minHeight: '100vh', py: 3, px: 2, color: '#12263a', ...(doc?.word && { '@media print': { p: 0, bgcolor: '#fff', minHeight: 0 } }) }}>
+      <GlobalStyles styles={{ '@page': { size: 'A4', margin: doc?.word ? 0 : '12mm' }, '@media print': { body: { background: '#fff !important' }, '.no-print': { display: 'none !important' }, '.paper': { boxShadow: 'none !important', margin: '0 !important', width: '100% !important', minHeight: 'auto !important' } } }} />
       <Stack className="no-print" direction="row" spacing={1} sx={{ maxWidth: 794, mx: 'auto', mb: 2, alignItems: 'center' }}>
         <Button variant="outlined" sx={{ bgcolor: '#fff' }} onClick={() => navigate(-1)}>رجوع</Button>
-        <Button variant="contained" disabled={!doc || saving} onClick={() => void downloadPdf()}>{saving ? 'جارٍ إنشاء الملف...' : 'تنزيل PDF'}</Button>
-        <Button variant="outlined" sx={{ bgcolor: '#fff' }} disabled={!doc} onClick={() => window.print()}>طباعة</Button>
+        {!doc?.word && <Button variant="contained" disabled={!doc || saving} onClick={() => void downloadPdf()}>{saving ? 'جارٍ إنشاء الملف...' : 'تنزيل PDF'}</Button>}
+        {/* وثيقة Word: طباعة المتصفح تحفظ النص والجداول بدقة، ومنها يُحفظ PDF. */}
+        <Button variant={doc?.word ? 'contained' : 'outlined'} sx={doc?.word ? undefined : { bgcolor: '#fff' }} disabled={!doc || (doc.word && !wordFile)} onClick={() => window.print()}>{doc?.word ? 'طباعة أو حفظ PDF' : 'طباعة'}</Button>
+        {doc && wordFile && doc.status === 'ACTIVE' && user?.role !== 'STUDENT' && <Button variant="outlined" sx={{ bgcolor: '#fff' }} onClick={() => saveBlob(wordFile, `${doc.number}.docx`)}>تنزيل Word</Button>}
         {doc?.status === 'REVOKED' && <Typography sx={{ color: '#c0392b', fontWeight: 700 }}>هذه الوثيقة ملغاة</Typography>}
       </Stack>
       {error && <Alert severity="error" sx={{ maxWidth: 794, mx: 'auto' }}>{error}</Alert>}
       {!doc && !error && <Typography sx={{ textAlign: 'center' }}>جارٍ التحميل...</Typography>}
-      {doc && (
+      {doc?.word && (
+        <Box sx={{ position: 'relative', width: 'max-content', maxWidth: '100%', mx: 'auto', overflowX: 'auto', '@media print': { overflow: 'visible', width: 'auto', maxWidth: 'none' } }}>
+          <GlobalStyles styles={{ '@media print': { 'html, body, #root': { background: '#fff !important' }, 'section.docx': { boxShadow: 'none !important', margin: '0 !important', minHeight: '0 !important', breakAfter: 'page', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }, 'section.docx tr': { breakInside: 'avoid' }, 'section.docx:last-of-type': { breakAfter: 'auto' } } }} />
+          {!wordFile && !error && <Typography sx={{ textAlign: 'center' }}>جارٍ التحميل...</Typography>}
+          <Box ref={wordHost} sx={{ fontSynthesis: 'weight style', '& section.docx': { bgcolor: '#fff', color: '#000', mb: 2, boxShadow: '0 2px 14px rgba(0,0,0,.18)', boxSizing: 'border-box', position: 'relative' }, ...(doc.status === 'REVOKED' && { '& section.docx::after': { content: '"ملغاة"', position: 'absolute', top: 380, left: '50%', transform: 'translateX(-50%) rotate(-30deg)', fontSize: 120, fontWeight: 800, color: 'rgba(192,57,43,.18)', border: '8px solid rgba(192,57,43,.18)', px: '32px', pointerEvents: 'none' } }) }} />
+        </Box>
+      )}
+      {doc && !doc.word && (
         <Box ref={paperRef} className="paper" sx={{ position: 'relative', bgcolor: '#fff', width: 794, maxWidth: '100%', minHeight: 1050, mx: 'auto', boxShadow: '0 2px 14px rgba(0,0,0,.18)', p: { xs: 2, sm: 5 }, border: '8px double #d5aa55', overflow: 'hidden' }}>
           {doc.status === 'REVOKED' && (
             <Box aria-hidden sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}>

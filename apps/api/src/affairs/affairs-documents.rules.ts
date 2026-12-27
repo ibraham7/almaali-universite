@@ -1,8 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import { keyOf } from './document-sources.js';
 
 // Pure helpers for official documents (no database access).
 
-export const PLACEHOLDERS = ['studentName', 'universityId', 'college', 'department', 'program', 'status', 'date'] as const;
+const SLOT = /\{\{\s*([^{}]{1,80}?)\s*\}\}/g;
+// مفاتيح المصادر المستعملة في النص. الخانة تُكتب باسمها العربي ({{اسم الطالب}}) أو بمفتاحها القديم ({{studentName}}).
+export const slotsOf = (template: string) => [...template.matchAll(SLOT)].map((m) => ({ name: m[1], key: keyOf(m[1]) }));
 
 // Fills {{placeholders}}. A line whose placeholders are all empty is dropped,
 // so a student without a department does not get a blank "Department:" line.
@@ -10,9 +13,9 @@ export function renderTemplate(template: string, values: Record<string, string |
   const lines = template.split(/\r?\n/);
   const out: string[] = [];
   for (const line of lines) {
-    const names = [...line.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]);
-    if (names.length > 0 && names.every((n) => !values[n]?.trim())) continue;
-    out.push(line.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, n: string) => values[n]?.trim() ?? ''));
+    const keys = slotsOf(line).map((x) => x.key);
+    if (keys.length > 0 && keys.every((k) => !k || !values[k]?.trim())) continue;
+    out.push(line.replace(SLOT, (_, n: string) => values[keyOf(n) ?? '']?.trim() ?? ''));
   }
   return out.join('\n').trim();
 }
