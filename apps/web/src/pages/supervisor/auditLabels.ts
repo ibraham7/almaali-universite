@@ -17,7 +17,7 @@ const EXACT: Record<string, string> = {
   ADVISOR_COLLEGE_ASSIGNMENTS_UPDATED: 'تعديل كليات المرشد', ADVISOR_PROGRAM_ASSIGNMENTS_UPDATED: 'تعديل برامج المرشد',
   AFFAIRS_REQUEST_CREATED: 'تقديم طلب خدمة طلابية', AFFAIRS_REQUEST_ASSIGNED: 'إسناد طلب لموظف', AFFAIRS_REQUEST_REASSIGNED: 'تحويل طلب لموظف آخر', AFFAIRS_REQUEST_STATUS_CHANGED: 'تغيير حالة طلب',
   AFFAIRS_REQUEST_COMMENTED: 'إضافة ملاحظة على طلب', AFFAIRS_REQUEST_DELAY_NOTED: 'تسجيل تأخر طلب', AFFAIRS_ATTACHMENT_ADDED: 'إرفاق ملف بطلب', AFFAIRS_ATTACHMENT_ARCHIVED: 'أرشفة مرفق طلب',
-  AFFAIRS_DOCUMENT_ISSUED: 'إصدار وثيقة', AFFAIRS_DOCUMENT_REVOKED: 'إلغاء وثيقة', AFFAIRS_DOCUMENT_TYPE_CREATED: 'إنشاء نوع وثيقة', AFFAIRS_DOCUMENT_TYPE_UPDATED: 'تعديل نوع وثيقة',
+  AFFAIRS_DOCUMENT_ISSUED: 'إصدار وثيقة', AFFAIRS_DOCUMENT_REVOKED: 'إلغاء وثيقة', AFFAIRS_TEMPLATE_UPLOADED: 'رفع قالب وثيقة', AFFAIRS_TEMPLATE_LINKED: 'ربط خانات قالب وثيقة', AFFAIRS_TEMPLATE_ACTIVATED: 'اعتماد قالب وثيقة', AFFAIRS_TEMPLATE_STOPPED: 'إيقاف قالب وثيقة', AFFAIRS_DOCUMENT_TYPE_CREATED: 'إنشاء نوع وثيقة', AFFAIRS_DOCUMENT_TYPE_UPDATED: 'تعديل نوع وثيقة',
   AFFAIRS_REFERRAL_CREATED: 'إحالة معاملة', AFFAIRS_REFERRAL_ANSWERED: 'رد على إحالة', AFFAIRS_REFERRAL_ANSWERED_BY_ADVISOR: 'رد المرشد على إحالة', AFFAIRS_REFERRAL_CANCELLED: 'إلغاء إحالة',
   AFFAIRS_SERVICE_CREATED: 'إنشاء خدمة طلابية', AFFAIRS_SERVICE_UPDATED: 'تعديل خدمة طلابية', AFFAIRS_SETTINGS_UPDATED: 'تعديل إعدادات شؤون الطلاب',
   AFFAIRS_STAFF_CREATED: 'إضافة موظف لشؤون الطلاب', AFFAIRS_STAFF_UPDATED: 'تعديل بيانات موظف شؤون',

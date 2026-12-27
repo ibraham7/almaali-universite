@@ -16,6 +16,10 @@ describe('document rules', () => {
     expect(text).toBe('الطالب سارة علي (27010001)\nالبرنامج: هندسة');
   });
 
+  it('accepts the Arabic slot names shown to staff, same as the old keys', () => {
+    expect(renderTemplate('الطالب {{اسم الطالب}} من {{الكلية}}', { studentName: 'سارة علي', college: 'كلية الهندسة' })).toBe('الطالب سارة علي من كلية الهندسة');
+  });
+
   it('numbers per year with padding', () => {
     expect(documentNumber(2027, 7)).toBe('DOC-27-0007');
   });
@@ -49,6 +53,7 @@ function mockPrisma(over: { request?: Record<string, unknown>; type?: Record<str
       create: vi.fn(async ({ data }: any) => ({ id: 'd1', ...data })),
       findUnique: vi.fn().mockResolvedValue(over.docs ?? null), update: vi.fn().mockResolvedValue({}),
     },
+    documentTemplate: { findFirst: vi.fn().mockResolvedValue(null) },
     documentCounter: { upsert: vi.fn().mockResolvedValue({ last: 3 }) },
     courseResult: { findMany: vi.fn().mockResolvedValue([]) },
     college: { findUnique: vi.fn() }, department: { findUnique: vi.fn() }, program: { findUnique: vi.fn() },

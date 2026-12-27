@@ -1,5 +1,8 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { Links, Slot } from './document-docx.js';
+import { readAnswers, studentFields, type FormData, type FormField } from './service-form.js';
 import { dayRange } from './affairs-reports.catalog.js';
 import { canManage, isAffairsStaffRole, isUnitManager } from './affairs-access.js';
 import { advisorsOfCollege } from './advisor-scope.js';
@@ -24,6 +27,9 @@ export interface AffairsUser {
   id: string;
   role: string;
 }
+
+// ما عبّأه الطالب في نموذج الخدمة، بالأسماء التي رآها وقت التقديم.
+const answersOf = (data: unknown) => ((data as FormData | null)?.answers ?? []).map(({ label, value }) => ({ label, value }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -70,7 +76,15 @@ export class AffairsService {
   // كل خدمة مع ما ينقصها من الحقول الإلزامية (missing) لتظهر علامة «ناقصة» في الجدول.
   async listServices() {
     const services = await this.prisma.affairsService.findMany({ orderBy: { createdAt: 'asc' }, include: { staff: { where: { isActive: true, staff: { isActive: true } }, select: { staffId: true } } } });
-    return services.map(({ staff, ...service }) => ({ ...service, missing: serviceMissing(service, (staff ?? []).length) }));
+    const forms = await this.formsOf(services.map((s) => s.documentTypeId));
+    return services.map(({ staff, ...service }) => ({ ...service, form: forms.get(service.documentTypeId ?? '') ?? null, missing: serviceMissing(service, (staff ?? []).length) }));
+  }
+
+  // نموذج كل خدمة: خانات قالبها المعتمد التي يعبّئها الطالب.
+  private async formsOf(typeIds: Array<string | null>, db: Prisma.TransactionClient = this.prisma as never) {
+    const ids = [...new Set(typeIds.filter((x): x is string => !!x))]; if (!ids.length) return new Map<string, { templateId: string; fields: FormField[] }>();
+    const rows = await db.documentTemplate.findMany({ where: { typeId: { in: ids }, status: 'ACTIVE', type: { isActive: true } }, select: { id: true, typeId: true, slots: true, fields: true } });
+    return new Map(rows.map((t) => [t.typeId, { templateId: t.id, fields: studentFields(t.slots as unknown as Slot[], t.fields as unknown as Links) }] as const).filter(([, f]) => f.fields.length));
   }
 
   async createService(dto: CreateServiceDto, user: AffairsUser) {
@@ -238,7 +252,7 @@ export class AffairsService {
   }
 
   // ---------- creating requests ----------
-  async createForStudent(studentId: string, serviceId: string, subject: string | undefined, details: string | undefined, user: AffairsUser) {
+  async createForStudent(studentId: string, serviceId: string, subject: string | undefined, details: string | undefined, user: AffairsUser, form?: { templateId?: string; fields: Record<string, string> }) {
     return this.prisma.$transaction(async (tx) => {
       const service = await tx.affairsService.findUnique({ where: { id: serviceId } });
       if (!service) throw new NotFoundException('الخدمة غير موجودة.');
@@ -249,6 +263,10 @@ export class AffairsService {
       if (!student) throw new NotFoundException('الطالب غير موجود.');
       // المنسحب والمفصول والمرقّن قيده: اطلاع فقط، لا يقدّمون طلبات خدمات من حسابهم (الموظف يقدّم عنهم عند اللزوم).
       if (user.role === 'STUDENT' && !canRequestServices(student.status)) throw new ForbiddenException(SERVICES_BLOCKED_MESSAGE(student.status));
+
+      const ask = form && service.documentTypeId ? (await this.formsOf([service.documentTypeId], tx as never)).get(service.documentTypeId) : undefined;
+      if (ask && form?.templateId && form.templateId !== ask.templateId) throw new ConflictException('تغيّر نموذج هذه الخدمة قبل قليل. أغلق النافذة وافتح الطلب من جديد.');
+      const formData = ask ? { templateId: ask.templateId, answers: readAnswers(ask.fields, form!.fields) } : undefined;
 
       const now = new Date();
       const counter = await tx.affairsRequestCounter.upsert({
@@ -268,7 +286,7 @@ export class AffairsService {
         data: {
           number, studentId, serviceId, status: staffId ? 'ASSIGNED' : 'NEW', assignedStaffId: staffId,
           channel: user.role === 'STUDENT' ? 'ONLINE' : 'IN_PERSON',
-          subject: subject?.trim() || null, details: details?.trim() || null, createdByUserId: user.id,
+          subject: subject?.trim() || null, details: details?.trim() || null, createdByUserId: user.id, ...(formData ? { formData: formData as never } : {}),
           dueAt: new Date(now.getTime() + service.expectedDays * DAY_MS),
         },
       });
@@ -293,7 +311,7 @@ export class AffairsService {
 
   async createByProxy(dto: ProxyCreateRequestDto, user: AffairsUser) {
     await this.settings.assertCapability(user, 'capCreateRequestsOnBehalf');
-    return this.createForStudent(dto.studentId, dto.serviceId, dto.subject, dto.details, user);
+    return this.createForStudent(dto.studentId, dto.serviceId, dto.subject, dto.details, user, { templateId: dto.templateId, fields: dto.fields ?? {} });
   }
 
   // ---------- listing / details ----------
@@ -372,7 +390,7 @@ export class AffairsService {
       where: { id },
       include: {
         student: { select: { id: true, userId: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, phone: true, status: true, universityEmail: true } },
-        service: { select: { id: true, code: true, nameAr: true, attachmentsNote: true, feeNote: true, workflowNote: true, requiredData: true, documentType: { select: { nameAr: true, isActive: true } } } },
+        service: { select: { id: true, code: true, nameAr: true, attachmentsNote: true, feeNote: true, workflowNote: true, requiredData: true, documentType: { select: { nameAr: true, isActive: true, templates: { where: { status: 'ACTIVE' }, select: { id: true } } } } } },
         assignedStaff: { select: { id: true, userId: true, user: { select: { displayName: true, username: true, email: true } } } },
         events: { orderBy: { createdAt: 'asc' } },
         attachments: { where: { isArchived: false }, orderBy: { createdAt: 'asc' }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true, visibleToStudent: true, uploadedByUserId: true, createdAt: true } },
@@ -394,6 +412,8 @@ export class AffairsService {
       attachments: r.attachments.map((a) => ({ ...a, uploadedBy: a.uploadedByUserId === r.student.userId ? 'student' : 'staff' })),
       referrals: r.referrals,
       documents: r.documents.map((d) => ({ id: d.id, number: d.number, status: d.status, issuedAt: d.issuedAt, typeName: d.type.nameAr })),
+      form: answersOf(r.formData),
+      canPreviewForm: canAct && !!r.service.documentType?.isActive && !!r.service.documentType.templates?.length,
       documentTypeName: r.service.documentType?.nameAr ?? null,
       canIssueDocument: canAct && !!r.service.documentType?.isActive && ['ACCEPTED', 'COMPLETED'].includes(r.status) && !r.documents.some((d) => d.status === 'ACTIVE'),
       pendingReferral: r.referrals.find((x) => x.status === 'PENDING') ?? null,
@@ -627,8 +647,9 @@ export class AffairsService {
     return student;
   }
 
-  myServices() {
-    return this.prisma.affairsService.findMany({ where: { isActive: true, channel: { not: 'IN_PERSON' } }, orderBy: { createdAt: 'asc' }, select: { id: true, code: true, nameAr: true, description: true, expectedDays: true, attachmentsNote: true, feeNote: true, requiredData: true } });
+  async myServices() {
+    const list = await this.prisma.affairsService.findMany({ where: { isActive: true, channel: { not: 'IN_PERSON' } }, orderBy: { createdAt: 'asc' }, select: { id: true, code: true, nameAr: true, description: true, expectedDays: true, attachmentsNote: true, feeNote: true, requiredData: true, documentTypeId: true } }); const forms = await this.formsOf(list.map((s) => s.documentTypeId));
+    return list.map(({ documentTypeId, ...s }) => ({ ...s, form: forms.get(documentTypeId ?? '') ?? null }));
   }
 
   async myRequests(user: AffairsUser) {
@@ -641,7 +662,7 @@ export class AffairsService {
 
   async createMine(dto: StudentCreateRequestDto, user: AffairsUser) {
     const student = await this.studentOf(user);
-    const created = await this.createForStudent(student.id, dto.serviceId, dto.subject, dto.details, user);
+    const created = await this.createForStudent(student.id, dto.serviceId, dto.subject, dto.details, user, { templateId: dto.templateId, fields: dto.fields ?? {} });
     return { id: created.id, number: created.number, status: created.status };
   }
 
@@ -658,7 +679,7 @@ export class AffairsService {
     if (!r) throw new NotFoundException('الطلب غير موجود.');
     return {
       id: r.id, number: r.number, status: r.status, subject: r.subject, details: r.details, decisionReason: r.decisionReason,
-      createdAt: r.createdAt, dueAt: r.dueAt, closedAt: r.closedAt, service: r.service, channel: r.channel, attachments: r.attachments,
+      createdAt: r.createdAt, dueAt: r.dueAt, closedAt: r.closedAt, service: r.service, channel: r.channel, attachments: r.attachments, form: answersOf(r.formData),
       documents: r.documents.map((d) => ({ id: d.id, number: d.number, status: d.status, issuedAt: d.issuedAt, typeName: d.type.nameAr })),
       events: r.events.map((e) => ({ id: e.id, type: e.type, fromStatus: e.fromStatus, toStatus: e.toStatus, note: e.note, createdAt: e.createdAt })),
     };

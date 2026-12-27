@@ -15,9 +15,15 @@ export interface AffairsServiceItem {
   channel: ServiceChannel; outcome: ServiceOutcome; attachmentsNote: string | null; feeNote: string | null; workflowNote: string | null;
   requiredData: string | null;
   documentTypeId: string | null;
+  // نموذج الخدمة: ما يعبّئه الطالب عند التقديم
+  form?: ServiceForm | null;
   // ما ينقص الخدمة من حقول إلزامية (فارغة إن كانت مكتملة).
   missing?: string[];
 }
+export type ServiceFieldType = 'text' | 'long' | 'number' | 'date' | 'choice';
+export interface ServiceFormField { id: string; label: string; type: ServiceFieldType; required: boolean; options: string[] }
+export interface ServiceForm { templateId: string; fields: ServiceFormField[] }
+export interface FormAnswer { label: string; value: string }
 export interface AffairsStaffItem {
   id: string; userId: string; name: string; email: string; specialization: string | null; isActive: boolean; isManager: boolean; serviceIds: string[]; open: number; done: number;
 }
@@ -47,7 +53,7 @@ export interface RequestDetails extends Omit<RequestRow, 'student' | 'service'> 
   canAct: boolean; canTake: boolean; takeBlockedReason?: string | null; canAssign: boolean; allowedStatuses: RequestStatus[]; events: RequestEvent[];
   attachments: AttachmentItem[]; referrals: ReferralItem[]; pendingReferral: ReferralItem | null;
   documents: RequestDocument[]; documentTypeName: string | null; canIssueDocument: boolean;
-  delayReason: string | null; delayReasonAt: string | null; overdue: boolean; canNoteDelay: boolean;
+  delayReason: string | null; delayReasonAt: string | null; overdue: boolean; canNoteDelay: boolean; form: FormAnswer[]; canPreviewForm: boolean;
 }
 export interface StuckItem {
   id: string; number: string; status: RequestStatus; serviceName: string; studentName: string; studentUniversityId: string; owner: string | null; dueAt: string | null; createdAt: string;
@@ -69,7 +75,7 @@ export interface AffairsBoard {
 }
 export interface OperationItem extends RequestEvent { actor: string | null; requestId: string; requestNumber: string; serviceName: string }
 export interface StudentMyRequest { id: string; number: string; status: RequestStatus; subject: string | null; createdAt: string; closedAt: string | null; service: { nameAr: string; code?: string } }
-export interface StudentMyRequestDetails extends StudentMyRequest { details: string | null; decisionReason: string | null; dueAt: string | null; events: RequestEvent[]; attachments: AttachmentItem[]; channel: RequestChannel; documents: RequestDocument[] }
+export interface StudentMyRequestDetails extends StudentMyRequest { details: string | null; decisionReason: string | null; dueAt: string | null; events: RequestEvent[]; attachments: AttachmentItem[]; channel: RequestChannel; documents: RequestDocument[]; form: FormAnswer[] }
 export interface ReferralRow {
   id: string; mode: ReferralMode; target: ReferralTarget; targetLabel: string; reason: string; requested: string | null; dueAt: string | null; status: ReferralStatus;
   outcome: ReferralOutcome | null; responseNote: string | null; respondedAt: string | null; createdAt: string; requestId: string; requestNumber: string;
@@ -134,7 +140,7 @@ export const getReferrals = (params: object) => get<{ items: ReferralRow[]; tota
 export const getStudentFiles = (params: object) => get<{ items: StudentFileRow[]; total: number; page: number; pageSize: number }>('/affairs/students', params);
 export const getStudentFile = (id: string) => get<StudentFile>(`/affairs/students/${id}/file`);
 
-export const getMyAffairsServices = () => get<Pick<AffairsServiceItem, 'id' | 'code' | 'nameAr' | 'description' | 'expectedDays' | 'attachmentsNote' | 'feeNote' | 'requiredData'>[]>('/affairs/my/services');
+export const getMyAffairsServices = () => get<Pick<AffairsServiceItem, 'id' | 'code' | 'nameAr' | 'description' | 'expectedDays' | 'attachmentsNote' | 'feeNote' | 'requiredData' | 'form'>[]>('/affairs/my/services');
 export const getMyAffairsRequests = () => get<StudentMyRequest[]>('/affairs/my/requests');
 export const getMyAffairsRequest = (id: string) => get<StudentMyRequestDetails>(`/affairs/my/requests/${id}`);
 export const createMyAffairsRequest = (body: object) => post<{ id: string; number: string }>('/affairs/my/requests', body);
@@ -156,18 +162,46 @@ export interface DocumentPayload {
   issuedDate: string; issuedBy: string | null; requestNumber: string;
 }
 export interface DocumentView {
-  id: string; number: string; verificationCode: string; status: DocumentStatus; issuedAt: string; typeName: string; payload: DocumentPayload;
+  id: string; number: string; verificationCode: string; status: DocumentStatus; issuedAt: string; typeName: string; payload: DocumentPayload; word: boolean;
   revokedAt: string | null; revokedReason: string | null; requestId: string | null; studentId: string;
 }
 export interface DocumentVerifyResult {
   status: 'VALID' | 'REVOKED' | 'NOT_FOUND'; number?: string; typeName?: string; issuingBody?: string; issuedAt?: string; studentName?: string; revokedAt?: string | null;
 }
+// قوالب Word المعتمدة وربط خاناتها
+export type TemplateStatus = 'DRAFT' | 'ACTIVE' | 'OLD';
+export interface FieldLink { source: string; text?: string; label?: string; type?: ServiceFieldType; required?: boolean; options?: string[] }
+export interface TemplateSummary { id: string; typeId: string; fileName: string; status: TemplateStatus; uploadedByName: string | null; createdAt: string; activatedAt: string | null; slots: number; unlinked: number; version: number | null; note: string | null; activatedByName: string | null; stoppedAt: string | null }
+export interface TemplateSlot { id: string; label: string; context: string; kind: 'NAMED' | 'BLANK' }
+export interface TemplateDetail { id: string; fileName: string; status: TemplateStatus; addVerify: boolean; slots: TemplateSlot[]; fields: Record<string, FieldLink>; version: number | null; note: string | null; typeId: string }
+export interface DataSource { key: string; label: string; group: string }
+export interface DocumentSetup { canEdit: boolean; sources: DataSource[]; types: Array<DocumentTypeItem & { templates: TemplateSummary[] }> }
+export interface TemplateFields { fields: Record<string, FieldLink>; addVerify: boolean; universityId?: string; note?: string }
+export interface IssueForm { typeName: string; word: boolean; missing: string[]; manual: Array<{ id: string; label: string; context: string; byStudent: boolean; value: string }> }
+export const getDocumentSetup = () => get<DocumentSetup>('/affairs/documents/setup');
+export const getTemplate = (id: string) => get<TemplateDetail>(`/affairs/documents/templates/${id}`);
+export const saveTemplate = (id: string, body: TemplateFields) => patch<{ id: string }>(`/affairs/documents/templates/${id}`, body);
+export const activateTemplate = (id: string, note?: string) => post<{ id: string }>(`/affairs/documents/templates/${id}/activate`, note ? { note } : {});
+export const stopTemplate = (id: string) => post<unknown>(`/affairs/documents/templates/${id}/stop`, {});
+const sendTemplate = async (url: string, file: File) => { const form = new FormData(); form.append('file', file); return (await apiClient.post<{ id: string }>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data; };
+export const uploadTemplate = (typeId: string, file: File) => sendTemplate(`/affairs/documents/types/${typeId}/template`, file);
+export const uploadServiceTemplate = (serviceId: string, file: File) => sendTemplate(`/affairs/services/${serviceId}/template`, file);
+export const getIssueForm = (requestId: string) => get<IssueForm>(`/affairs/requests/${requestId}/document-form`);
+// عند طلب ملف يصل نص الخطأ كملف أيضاً؛ نقرؤه ليظهر السبب الحقيقي.
+async function wordFile(method: 'get' | 'post', url: string, data?: unknown): Promise<Blob> {
+  try { return (await apiClient.request<Blob>({ method, url, data, responseType: 'blob' })).data; }
+  catch (e) { const r = (e as { response?: { data?: unknown } }).response; if (r?.data instanceof Blob) { try { r.data = JSON.parse(await r.data.text()); } catch { r.data = undefined; } } throw e; }
+}
+export const templateFile = (id: string) => wordFile('get', `/affairs/documents/templates/${id}/file`);
+export const previewTemplate = (id: string, body: TemplateFields) => wordFile('post', `/affairs/documents/templates/${id}/preview`, body);
+export const previewIssue = (requestId: string, manual: Record<string, string>) => wordFile('post', `/affairs/requests/${requestId}/documents/preview`, { manual });
+export const documentWordFile = (id: string) => wordFile('get', `/affairs/documents/${id}/file`);
 export const getDocumentTypes = () => get<DocumentTypeItem[]>('/affairs/documents/types');
 export const createDocumentType = (body: object) => post<DocumentTypeItem>('/affairs/documents/types', body);
 export const updateDocumentType = (id: string, body: object) => patch<DocumentTypeItem>(`/affairs/documents/types/${id}`, body);
 export const getIssuedDocuments = (params: object) => get<{ items: IssuedDocumentRow[]; total: number; page: number; pageSize: number }>('/affairs/documents', params);
 export const getDocument = (id: string) => get<DocumentView>(`/affairs/documents/${id}`);
-export const issueDocument = (requestId: string) => post<{ id: string; number: string }>(`/affairs/requests/${requestId}/documents`, {});
+export const issueDocument = (requestId: string, manual: Record<string, string> = {}) => post<{ id: string; number: string }>(`/affairs/requests/${requestId}/documents`, { manual });
 export const revokeDocument = (id: string, reason: string) => post<unknown>(`/affairs/documents/${id}/revoke`, { reason });
 export const verifyDocument = (code: string) => get<DocumentVerifyResult>(`/documents/verify/${encodeURIComponent(code)}`);
 

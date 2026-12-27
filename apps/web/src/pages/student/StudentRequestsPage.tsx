@@ -10,6 +10,8 @@ import {
 } from '../../api/affairs';
 import { checkUpload, errorText, formatDate } from '../affairs/affairsUi';
 import AttachmentsPanel from '../affairs/AttachmentsPanel';
+import FormAnswers from '../affairs/FormAnswers';
+import ServiceFormFields from '../affairs/ServiceFormFields';
 import { DOCUMENT_STATUS_LABEL } from '../affairs/affairsUi';
 import { StatusChip, Timeline } from '../affairs/AffairsBits';
 import { useLiveRefresh } from '../../api/liveNotifications';
@@ -23,6 +25,7 @@ export default function StudentRequestsPage() {
   const [serviceId, setServiceId] = useState('');
   const [subject, setSubject] = useState('');
   const [details, setDetails] = useState('');
+  const [fields, setFields] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [config, setConfig] = useState<{ onlineSubmissionEnabled: boolean; maxAttachmentMb: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,16 +45,18 @@ export default function StudentRequestsPage() {
     setUrlParams({}, { replace: true });
   }, [wanted, setUrlParams]);
 
+  const selectedService = services.find((s) => s.id === serviceId);
+
   async function submit() {
     setBusy(true); setDialogError('');
     try {
-      const created = await createMyAffairsRequest({ serviceId, subject: subject.trim(), details: details.trim() || undefined });
+      const created = await createMyAffairsRequest({ serviceId, subject: subject.trim(), details: details.trim() || undefined, ...(selectedService?.form ? { fields, templateId: selectedService.form.templateId } : {}) });
       // Attachments are sent after the request exists; a failed file does not undo the request.
       const failed: string[] = [];
       for (const file of files) {
         try { await uploadMyAttachment(created.id, file); } catch { failed.push(file.name); }
       }
-      setCreating(false); setServiceId(''); setSubject(''); setDetails(''); setFiles([]);
+      setCreating(false); setServiceId(''); setSubject(''); setDetails(''); setFields({}); setFiles([]);
       setMessage(`تم تقديم طلبك برقم ${created.number}.` + (failed.length ? ` تعذر رفع: ${failed.join('، ')}. افتح الطلب وأعد المحاولة.` : ''));
       await load();
     } catch (cause) { setDialogError(errorText(cause)); }
@@ -62,8 +67,6 @@ export default function StudentRequestsPage() {
     try { setDetail(await getMyAffairsRequest(id)); } catch (cause) { setError(errorText(cause, 'تعذر تحميل الطلب.')); }
   }
 
-  const selectedService = services.find((s) => s.id === serviceId);
-
   return (
     <Stack spacing={2}>
       <PageHeader icon={<AssignmentRoundedIcon />} tone="green" sx={{ mb: 0 }}>
@@ -71,7 +74,7 @@ export default function StudentRequestsPage() {
           <Typography variant="h5" sx={{ fontWeight: 800 }}>طلباتي</Typography>
           <Typography color="text.secondary" sx={{ fontSize: 13.5 }}>قدّم طلبات الخدمات الطلابية وتابع حالتها من هنا.</Typography>
         </Box>
-        <Button variant="contained" disabled={config?.onlineSubmissionEnabled === false} onClick={() => { setDialogError(''); setCreating(true); }}>طلب جديد</Button>
+        <Button variant="contained" disabled={config?.onlineSubmissionEnabled === false} onClick={() => { setDialogError(''); setCreating(true); getMyAffairsServices().then(setServices).catch(() => undefined); }}>طلب جديد</Button>
       </PageHeader>
       {config?.onlineSubmissionEnabled === false && <Alert severity="warning">تقديم الطلبات إلكترونياً متوقف مؤقتاً. راجع دائرة شؤون الطلاب مباشرة.</Alert>}
       {services.some((item) => item.code === 'REGISTRATION_COMPLETION') && !rows.some((row) => row.service.code === 'REGISTRATION_COMPLETION') && (
@@ -105,10 +108,11 @@ export default function StudentRequestsPage() {
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {dialogError && <Alert severity="error">{dialogError}</Alert>}
-            <TextField select label="الخدمة" value={serviceId} onChange={(e) => setServiceId(e.target.value)}
+            <TextField select label="الخدمة" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setFields({}); }}
               helperText={selectedService ? `المدة المتوقعة: ${selectedService.expectedDays} أيام${selectedService.description ? ' — ' + selectedService.description : ''}` : undefined}>
               {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
             </TextField>
+            {selectedService?.form && <ServiceFormFields fields={selectedService.form.fields} values={fields} onChange={setFields} />}
             <TextField label="الموضوع" value={subject} onChange={(e) => setSubject(e.target.value)} />
             <TextField label="التفاصيل" multiline minRows={3} value={details} onChange={(e) => setDetails(e.target.value)} />
             {selectedService && (selectedService.attachmentsNote || selectedService.feeNote || selectedService.requiredData) && (
@@ -138,7 +142,7 @@ export default function StudentRequestsPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => { setCreating(false); setFiles([]); }} disabled={busy}>إلغاء</Button>
-          <Button variant="contained" onClick={submit} disabled={busy || !serviceId || !subject.trim()}>تقديم الطلب</Button>
+          <Button variant="contained" onClick={submit} disabled={busy || !serviceId || !subject.trim() || Boolean(selectedService?.form?.fields.some((f) => f.required && !fields[f.id]?.trim()))}>تقديم الطلب</Button>
         </DialogActions>
       </Dialog>
 
@@ -153,6 +157,7 @@ export default function StudentRequestsPage() {
                 {detail.subject && <Typography sx={{ fontWeight: 700, mt: 1 }}>{detail.subject}</Typography>}
                 {detail.details && <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{detail.details}</Typography>}
               </Box>
+              <FormAnswers items={detail.form} />
               {detail.decisionReason && <Alert severity="info">السبب: {detail.decisionReason}</Alert>}
               <Typography sx={{ fontWeight: 700 }}>متابعة الطلب</Typography>
               <Timeline events={detail.events} />

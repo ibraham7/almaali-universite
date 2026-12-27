@@ -968,6 +968,8 @@ model StudentRequest {
   delayReason     String?
   delayReasonAt   DateTime?
   delayReasonById String?
+  // ما عبّأه الطالب في نموذج الخدمة: { templateId, answers: [{ id, label, value }] }
+  formData        Json?
 
   student       Student                    @relation(fields: [studentId], references: [id])
   service       AffairsService             @relation(fields: [serviceId], references: [id])
@@ -1092,9 +1094,41 @@ model DocumentType {
 
   documents IssuedDocument[]
   services  AffairsService[]
+  templates DocumentTemplate[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// قالب Word المعتمد لنوع وثيقة، وربط كل خانة فيه بمصدر بياناتها. لا يُحذف بعد استعماله: الوثائق الصادرة به تُطبع منه دائماً.
+model DocumentTemplate {
+  id             String    @id @default(uuid())
+  typeId         String
+  fileName       String
+  data           Bytes
+  // الخانات المكتشفة في الملف: [{ id, label, context, kind }]
+  slots          Json
+  // ربط الخانات: { [slotId]: { source, text? } }
+  fields         Json
+  // إضافة رقم الوثيقة ورمز التحقق أسفل الملف إن لم يكونا فيه
+  addVerify      Boolean   @default(true)
+  // DRAFT قيد الإعداد، ACTIVE المستعمل الآن، OLD سابق
+  status         String    @default("DRAFT")
+  // رقم النسخة يُعطى عند الاعتماد ولا يتغير بعده؛ كل تعديل على المعتمد نسخة جديدة
+  version        Int?
+  note           String?
+  activatedByName String?
+  stoppedAt      DateTime?
+  uploadedById   String?
+  uploadedByName String?
+  createdAt      DateTime  @default(now())
+  activatedAt    DateTime?
+
+  type      DocumentType     @relation(fields: [typeId], references: [id])
+  documents IssuedDocument[]
+
+  @@unique([typeId, version])
+  @@index([typeId, status])
 }
 
 // payload is a snapshot of everything printed on the document, so it never changes after issue.
@@ -1112,7 +1146,10 @@ model IssuedDocument {
   revokedAt        DateTime?
   revokedReason    String?
   revokedByUserId  String?
+  // فارغ = صدرت بالقالب الموحد للموقع
+  templateId       String?
 
+  template DocumentTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
   type    DocumentType    @relation(fields: [typeId], references: [id])
   student Student         @relation(fields: [studentId], references: [id])
   request StudentRequest? @relation(fields: [requestId], references: [id])

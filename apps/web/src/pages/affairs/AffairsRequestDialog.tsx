@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import {
-  issueDocument, archiveAttachment, setDelayReason, assignAffairsRequest, changeAffairsStatus, commentAffairsRequest, downloadStaffAttachment, getAffairsRequest, getAffairsStaff, uploadStaffAttachment,
-  type AffairsStaffItem, type RequestDetails, type RequestStatus,
+  getIssueForm, issueDocument, previewIssue, archiveAttachment, setDelayReason, assignAffairsRequest, changeAffairsStatus, commentAffairsRequest, downloadStaffAttachment, getAffairsRequest, getAffairsStaff, uploadStaffAttachment,
+  type AffairsStaffItem, type IssueForm, type RequestDetails, type RequestStatus,
 } from '../../api/affairs';
 import { CHANNEL_LABEL, REASON_REQUIRED, STATUS_LABEL, errorText, formatDate } from './affairsUi';
+import IssueDocumentDialog from './IssueDocumentDialog';
 import AttachmentsPanel from './AttachmentsPanel';
+import FormAnswers from './FormAnswers';
+import DocxPreview from '../exams/followup/DocxPreview';
 import ReferralPanel from './ReferralPanel';
 import { DOCUMENT_STATUS_LABEL } from './affairsUi';
 import { StatusChip, Timeline } from './AffairsBits';
@@ -26,6 +29,9 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
   const [staffId, setStaffId] = useState('');
   const [reassignReason, setReassignReason] = useState('');
 
+  const [preview, setPreview] = useState(false);
+  const [issuing, setIssuing] = useState<IssueForm | null>(null);
+
   const load = useCallback(() => getAffairsRequest(requestId)
     .then((result) => { setData(result); setError(''); })
     .catch((cause) => setError(errorText(cause, 'تعذر تحميل الطلب.'))), [requestId]);
@@ -38,6 +44,14 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
   async function run(work: () => Promise<unknown>, after?: () => void) {
     setBusy(true); setError('');
     try { await work(); after?.(); await load(); onChanged(); }
+    catch (cause) { setError(errorText(cause)); }
+    finally { setBusy(false); }
+  }
+
+  // النموذج يظهر فقط إن كان هناك ما يكتبه الموظف أو يعاينه أو ينتبه إليه؛ وإلا تصدر الوثيقة مباشرة.
+  async function startIssue(id: string) {
+    setBusy(true); setError('');
+    try { const form = await getIssueForm(id); if (form.word || form.missing.length) { setIssuing(form); return; } await issueDocument(id); await load(); onChanged(); }
     catch (cause) { setError(errorText(cause)); }
     finally { setBusy(false); }
   }
@@ -71,6 +85,9 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
                 {data.details && <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{data.details}</Typography>}
               </Box>
             )}
+            <FormAnswers items={data.form} />
+            {data.canPreviewForm && !data.canIssueDocument && !data.documents.some((d) => d.status === 'ACTIVE') && <Box><Button variant="outlined" size="small" onClick={() => setPreview(true)}>معاينة النموذج المعبّأ</Button></Box>}
+            {preview && <DocxPreview title={`نموذج «${data.service.nameAr}» للمراجعة`} name={`${data.number}.docx`} load={() => previewIssue(data.id, {})} onClose={() => setPreview(false)} />}
             {data.decisionReason && <Alert severity="info">السبب: {data.decisionReason}</Alert>}
             {(data.delayReason || data.overdue || data.canNoteDelay) && (
               <Box sx={{ border: 1, borderColor: data.overdue && !data.delayReason ? 'warning.main' : 'divider', borderRadius: 1, p: 1.5 }}>
@@ -121,7 +138,7 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
                     </Stack>
                   ))}
                   {data.canIssueDocument && (
-                    <Box><Button variant="contained" disabled={busy} onClick={() => run(() => issueDocument(data.id))}>إصدار وثيقة ({data.documentTypeName})</Button></Box>
+                    <Box><Button variant="contained" disabled={busy} onClick={() => void startIssue(data.id)}>إصدار وثيقة ({data.documentTypeName})</Button></Box>
                   )}
                   {!data.canIssueDocument && data.documentTypeName && data.documents.every((d) => d.status === 'REVOKED') && !['ACCEPTED', 'COMPLETED'].includes(data.status) && (
                     <Typography variant="caption" color="text.secondary">تُصدر الوثيقة بعد قبول الطلب أو إكماله.</Typography>
@@ -184,6 +201,7 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
         )}
       </DialogContent>
       <DialogActions><Button onClick={onClose} disabled={busy}>إغلاق</Button></DialogActions>
+      {issuing && data && <IssueDocumentDialog requestId={data.id} form={issuing} onClose={() => setIssuing(null)} onDone={() => { setIssuing(null); void load(); onChanged(); }} />}
     </Dialog>
   );
 }

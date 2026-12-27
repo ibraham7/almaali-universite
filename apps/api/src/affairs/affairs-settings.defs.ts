@@ -24,6 +24,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'capCreateReferrals', group: 'capabilities', type: 'boolean', default: true, label: 'إحالة الطلبات إلى جهات أخرى', description: 'الموظف المسند يحيل الطلب ويسجّل رد الجهة.' },
   { key: 'capIssueDocuments', group: 'capabilities', type: 'boolean', default: true, label: 'إصدار الوثائق', description: 'الموظف المسند يصدر الوثيقة من الطلب بعد قبوله.' },
   { key: 'capRevokeOwnDocuments', group: 'capabilities', type: 'boolean', default: true, label: 'إلغاء وثيقة أصدرها بنفسه', description: 'الموظف يلغي (بسبب) الوثائق التي أصدرها هو فقط.' },
+  { key: 'capManageDocumentTemplates', group: 'capabilities', type: 'boolean', default: true, label: 'إدارة قوالب الوثائق', description: 'الموظف يرفع قالب الوثيقة المعتمد ويربط حقوله ويعدّل نصها. إن أُوقف تبقى لمدير الوحدة ومدير النظام.' },
 ];
 
 export const SETTING_KEYS = SETTING_DEFS.map((d) => d.key);
