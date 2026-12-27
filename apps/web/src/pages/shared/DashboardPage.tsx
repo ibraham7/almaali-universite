@@ -5,6 +5,7 @@ import Alert from '../../components/FeedbackAlert';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import LocalLibraryRoundedIcon from '@mui/icons-material/LocalLibraryRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
@@ -38,6 +39,7 @@ import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 
 import { useAuth } from '../../auth/AuthContext';
 import { hrOnHome, useHrAccess } from '../hr-admin/useHrAccess';
+import { LIBRARY_KEYS } from '../library/librarySections';
 import { universityColors } from '../../theme/theme';
 import {
   getDashboardCourses,
@@ -63,6 +65,8 @@ const HelpHome = lazy(() => import('../help/HelpHome'));
 const SiteHome = lazy(() => import('../site-admin/SiteHome'));
 const CentralDashboard = lazy(() => import('../central/CentralDashboard'));
 const HrHome = lazy(() => import('../hr-admin/HrHome'));
+const LibraryHome = lazy(() => import('../library/LibraryHome'));
+const LIBRARY_HEAD = { title: 'مكتبة جامعة المعالي', description: 'تابع أهم الإحصائيات والأنشطة، وابدأ بمهماتك بسهولة.' };
 const HR_HEAD = { title: 'لوحة الموارد البشرية', description: 'إحصائيات العاملين والعقود والإجازات والدوام، وما ينتظر متابعتك.' };
 const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
   STUDENT: { title: 'لوحة الطالب', description: 'تابع تسجيلك الأكاديمي ومقرراتك وجدولك الدراسي وطلباتك من مكان واحد.' },
@@ -509,14 +513,17 @@ export default function DashboardPage() {
   const role = user?.role ?? '';
   const hrKeys = useHrAccess(hrOnHome(role))?.keys; const hr = !!hrKeys?.has('hr.reports.view');
   // مسؤول التوثيق: رئيسيته هي مركز التوثيق.
-  const help = Boolean(useHelpPerms(hrOnHome(role))?.has(HELP_PERMS.edit));
-  const head = (hr ? HR_HEAD : ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
+  const perms = useHelpPerms(hrOnHome(role)); const help = Boolean(perms?.has(HELP_PERMS.edit));
+  // موظف المكتبة: لوحة المكتبة في رئيسيته.
+  const library = LIBRARY_KEYS.some((k) => perms?.has(k));
+  const own = hr ? HR_HEAD : library && role !== 'SITE_EDITOR' ? LIBRARY_HEAD : null;
+  const head = (own ?? ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
 
   if (user?.accountType === 'SUPER_ADMIN') return <Box dir="rtl" sx={{ width: '100%' }}><Suspense fallback={<DashboardLoading />}><CentralDashboard /></Suspense></Box>;
   if (help && !hr && role !== 'SITE_EDITOR') return <Suspense fallback={<DashboardLoading />}><HelpHome><TodayReminder /></HelpHome></Suspense>;
   return (
     <Box dir="rtl" sx={{ width: '100%' }}>
-      <WelcomeBanner title={hr || ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} icon={role === 'SITE_EDITOR' && !hr ? <PublicRoundedIcon /> : undefined} />
+      <WelcomeBanner title={own || ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} icon={own === LIBRARY_HEAD ? <LocalLibraryRoundedIcon /> : role === 'SITE_EDITOR' && !hr ? <PublicRoundedIcon /> : undefined} />
       <TodayReminder />
       {role === 'SITE_EDITOR' && <Suspense fallback={<DashboardLoading />}><SiteHome /></Suspense>}
       {role === 'STUDENT' && <StudentDashboard />}
@@ -524,6 +531,7 @@ export default function DashboardPage() {
       {role === 'ACADEMIC_AFFAIRS' && <AcademicAffairsDashboard />}
       {(role === 'REGISTRAR' || role === 'SYSTEM_ADMIN') && <AdministrationDashboard role={role} />}
       {hr && <Suspense fallback={<DashboardLoading />}><HrHome keys={hrKeys!} /></Suspense>}
+      {library && <Suspense fallback={<DashboardLoading />}><LibraryHome can={(...keys) => keys.some((k) => perms?.has(k))} /></Suspense>}
     </Box>
   );
 }

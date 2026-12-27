@@ -73,7 +73,7 @@ export const SOURCES: Record<FactModule, Source[]> = {
   stores: [
     make('loan', 'libraryLoan', 'إعارات الكتب', { ACTIVE: 'معار', RETURNED: 'أُعيد', LOST: 'مفقود' }, ['RETURNED', 'LOST'],
       (p, where) => p.libraryLoan.findMany({ where, select: { id: true, status: true, createdAt: true, closedOn: true, dueOn: true, borrowerName: true, item: { select: { title: true } } } }), (r) => ({ title: r.item.title, person: r.borrowerName, closedAt: r.closedOn, dueAt: endOf(r.dueOn) }), false),
-    make('libraryRequest', 'libraryRequest', 'طلبات الاستعارة', { PENDING: 'بانتظار الرد', DONE: 'منفَّذ', REJECTED: 'مرفوض', CANCELLED: 'ملغى' }, ['DONE', 'REJECTED'],
+    make('libraryRequest', 'libraryRequest', 'حجوزات وطلبات المكتبة', { PENDING: 'بانتظار الرد', READY: 'جاهز للاستلام', DONE: 'منفَّذ', REJECTED: 'مرفوض', CANCELLED: 'ملغى', EXPIRED: 'انتهت مدته' }, ['DONE', 'REJECTED', 'EXPIRED'],
       (p, where) => p.libraryRequest.findMany({ where, select: { id: true, status: true, createdAt: true, decidedAt: true, borrowerName: true, item: { select: { title: true } } } }), (r) => ({ title: r.item.title, person: r.borrowerName, closedAt: r.decidedAt })),
     make('storeRequest', 'storeRequest', 'طلبات المستودع', { PENDING: 'بانتظار الموافقة', APPROVED: 'موافَق عليه', ISSUED: 'مصروف', REJECTED: 'مرفوض', CANCELLED: 'ملغى' }, ['ISSUED', 'REJECTED'],
       (p, where) => p.storeRequest.findMany({ where, select: { id: true, number: true, status: true, createdAt: true, decidedAt: true, requesterName: true, purpose: true } }), (r) => ({ number: String(r.number), title: r.purpose, person: r.requesterName, closedAt: r.decidedAt })),

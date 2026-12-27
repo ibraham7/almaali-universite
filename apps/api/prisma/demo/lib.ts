@@ -54,6 +54,8 @@ export class Store {
     const list = this.buffer.get(model); if (list) list.push(out); else this.buffer.set(model, [out]);
     return out;
   }
+  // تعديل سجل لم يُدرج بعد.
+  patch(model: string, id: string, data: Record<string, unknown>) { const r = this.buffer.get(model)?.find((x) => x.id === id); if (r) Object.assign(r, data); }
   has(...models: string[]) { return models.some((m) => this.buffer.get(m)?.length); }
   async flush() {
     // الآباء قبل الأبناء بحسب الارتباطات الفعلية في قاعدة البيانات.

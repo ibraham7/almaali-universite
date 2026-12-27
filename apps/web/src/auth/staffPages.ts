@@ -18,7 +18,7 @@ export const STAFF_PAGES: Record<string, StaffPage> = {
   '/teaching/timetable': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
   '/teaching/availability': { perms: ['teaching.attendance.update'], roles: ['FACULTY_STAFF'], own: true },
   '/teaching/sections': { perms: ['teaching.attendance.update', 'teaching.attendance.view', 'teaching.attendance.manage'], roles: ['FACULTY_STAFF'] },
-  '/library': { perms: ['library.catalog.manage', 'library.loans.manage'] },
+  '/library': { perms: ['library.catalog.manage', 'library.loans.manage', 'library.inventory.manage', 'library.reports.view', 'library.settings.manage'] },
   '/my-library': { perms: [], roles: STAFF_ROLES },
   '/stores': { perms: ['stores.stock.view', 'stores.items.manage', 'stores.vouchers.create', 'stores.requests.approve'] },
   '/store-requests': { perms: [], roles: STAFF_ROLES },
