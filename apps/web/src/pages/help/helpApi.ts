@@ -38,12 +38,12 @@ export const matches = (q: string, ...parts: Array<string | null>) => { const ha
 
 export const HELP_PERMS = { edit: 'help.guides.update', publish: 'help.publishing.approve', requests: 'help.requests.manage' };
 let cache: { token: string | null; promise: Promise<Set<string>> } | null = null;
-// صلاحيات المستخدم في مركز التوثيق (مرة واحدة لكل جلسة). null = قيد التحميل.
+// صلاحيات المستخدم الفعلية للرئيسية ومركز التوثيق (مرة واحدة لكل جلسة). null = قيد التحميل.
 export function useHelpPerms(enabled = true): Set<string> | null {
   const [keys, setKeys] = useState<Set<string> | null>(null);
   useEffect(() => {
     if (!enabled) return; let alive = true; const token = localStorage.getItem('access_token');
-    if (!cache || cache.token !== token) cache = { token, promise: accessApi.me().then((p) => new Set(p.effective.filter((e) => !e.denied && e.key.startsWith('help.')).map((e) => e.key))).catch(() => new Set<string>()) };
+    if (!cache || cache.token !== token) cache = { token, promise: accessApi.me().then((p) => new Set(p.effective.filter((e) => !e.denied).map((e) => e.key))).catch(() => new Set<string>()) };
     void cache.promise.then((k) => { if (alive) setKeys(k); }); return () => { alive = false; };
   }, [enabled]);
   return keys;

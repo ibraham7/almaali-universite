@@ -3350,41 +3350,111 @@ model LectureMark {
   @@index([enrollmentItemId])
 }
 
-// ===== المكتبة =====
-// مادة في فهرس المكتبة: ورقية بعدد نسخ، أو رقمية برابط أو ملف مرفق (Attachment بنوع LIBRARY_ITEM).
+// مادة في المكتبة (عنوان). النسخ الورقية في LibraryCopy، والمادة الرقمية رابط أو ملف.
 model LibraryItem {
   id         String   @id @default(uuid())
   kind       String   @default("BOOK")
   title      String
+  // أكثر من مؤلف أو كلمة مفتاحية: يفصل بينها «؛».
   author     String?
   publisher  String?
+  keywords   String?
   year       Int?
   isbn       String?
-  category   String?
+  categoryId String?
   callNumber String?
   location   String?
   url        String?
   summary    String?
-  copies     Int      @default(1)
   isDigital  Boolean  @default(false)
+  // المادة الرقمية: OPEN لكل مستخدم مسجَّل، أو REQUEST بعد موافقة المكتبة.
+  access     String   @default("OPEN")
+  // false: للاطلاع داخل المكتبة فقط.
+  lendable   Boolean  @default(true)
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  category LibraryCategory? @relation(fields: [categoryId], references: [id])
+  copies   LibraryCopy[]
   loans    LibraryLoan[]
   requests LibraryRequest[]
 
   @@index([title])
+  @@index([categoryId])
+}
+
+// تصنيف رئيسي، أو فرعي إن كان له أصل.
+model LibraryCategory {
+  id        String   @id @default(uuid())
+  nameAr    String
+  code      String?
+  parentId  String?
+  createdAt DateTime @default(now())
+
+  parent   LibraryCategory?  @relation("LibraryCategoryTree", fields: [parentId], references: [id])
+  children LibraryCategory[] @relation("LibraryCategoryTree")
+  items    LibraryItem[]
+}
+
+// قوائم الفهرسة: مؤلف، ناشر، كلمة مفتاحية، موقع رف.
+model LibraryTerm {
+  id        String   @id @default(uuid())
+  kind      String
+  nameAr    String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([kind, nameAr])
+}
+
+// نسخة ورقية برقم جرد متسلسل. الحالة: AVAILABLE, LOANED, HELD, DAMAGED, MISSING, WITHDRAWN.
+model LibraryCopy {
+  id        String    @id @default(uuid())
+  no        Int       @unique @default(autoincrement())
+  barcode   String?   @unique
+  itemId    String
+  status    String    @default("AVAILABLE")
+  shelf     String?
+  note      String?
+  seenOn    DateTime? @db.Date
+  createdAt DateTime  @default(now())
+
+  item     LibraryItem            @relation(fields: [itemId], references: [id])
+  loans    LibraryLoan[]
+  requests LibraryRequest[]
+  moves    LibraryCopyMove[]
+  counts   LibraryStocktakeLine[]
+
+  @@index([itemId, status])
+  @@index([status])
+}
+
+// حركة النسخة: إضافة وإعارة وإرجاع ونقل وتلف وفقدان وجرد.
+model LibraryCopyMove {
+  id        String   @id @default(uuid())
+  copyId    String
+  kind      String
+  note      String?
+  byName    String?
+  createdAt DateTime @default(now())
+
+  copy LibraryCopy @relation(fields: [copyId], references: [id])
+
+  @@index([copyId, createdAt])
 }
 
 // إعارة نسخة لطالب أو موظف. الاسم والرقم محفوظان وقت الإعارة.
 model LibraryLoan {
   id           String    @id @default(uuid())
   itemId       String
+  copyId       String?
   studentId    String?
   userId       String?
   borrowerName String
   borrowerNo   String?
+  // STUDENT, FACULTY, STAFF
+  borrowerType String    @default("STUDENT")
   loanedOn     DateTime  @db.Date
   dueOn        DateTime  @db.Date
   closedOn     DateTime? @db.Date
@@ -3395,39 +3465,149 @@ model LibraryLoan {
   remindedAt   DateTime?
   createdAt    DateTime  @default(now())
 
-  item LibraryItem @relation(fields: [itemId], references: [id])
+  item     LibraryItem      @relation(fields: [itemId], references: [id])
+  copy     LibraryCopy?     @relation(fields: [copyId], references: [id])
+  requests LibraryRequest[]
+  fines    LibraryFine[]
 
   @@index([itemId, status])
   @@index([studentId, status])
   @@index([userId, status])
+  @@index([loanedOn])
+  @@index([closedOn])
 }
 
-// طلب استعارة يرسله القارئ من حسابه ويحوّله أمين المكتبة إلى إعارة.
+// طلب من حساب القارئ: حجز كتاب BORROW، أو تمديد إعارة RENEW، أو الوصول لمادة رقمية DIGITAL.
+// READY: نسخة محجوزة له بانتظار الاستلام حتى holdUntil.
 model LibraryRequest {
   id           String    @id @default(uuid())
+  kind         String    @default("BORROW")
   itemId       String
+  loanId       String?
+  copyId       String?
   studentId    String?
   userId       String
   borrowerName String
   borrowerNo   String?
   status       String    @default("PENDING")
+  note         String?
   reply        String?
+  holdUntil    DateTime? @db.Date
+  accessUntil  DateTime? @db.Date
   decidedAt    DateTime?
+  decidedBy    String?
   createdAt    DateTime  @default(now())
 
-  item LibraryItem @relation(fields: [itemId], references: [id])
+  item LibraryItem  @relation(fields: [itemId], references: [id])
+  loan LibraryLoan? @relation(fields: [loanId], references: [id])
+  copy LibraryCopy? @relation(fields: [copyId], references: [id])
 
   @@index([status])
   @@index([userId])
 }
 
-// سياسة الإعارة (صف واحد) يعدّلها أمين المكتبة.
+// غرامة تأخير أو فقدان أو تلف، عند تفعيل الغرامات في إعدادات المكتبة.
+model LibraryFine {
+  id           String    @id @default(uuid())
+  loanId       String
+  studentId    String?
+  userId       String?
+  borrowerName String
+  borrowerNo   String?
+  reason       String
+  days         Int       @default(0)
+  amount       Decimal   @db.Decimal(12, 2)
+  status       String    @default("UNPAID")
+  note         String?
+  settledAt    DateTime?
+  settledName  String?
+  createdAt    DateTime  @default(now())
+
+  loan LibraryLoan @relation(fields: [loanId], references: [id])
+
+  @@index([status])
+  @@index([studentId])
+  @@index([userId])
+}
+
+// إيقاف استعارة مستفيد يدوياً، حتى تاريخ أو حتى رفعه.
+model LibraryBlock {
+  id        String    @id @default(uuid())
+  studentId String?
+  userId    String?
+  reason    String
+  until     DateTime? @db.Date
+  byName    String?
+  liftedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([studentId])
+  @@index([userId])
+}
+
+// جلسة جرد: نطاقها كل المكتبة أو تصنيف أو رف.
+model LibraryStocktake {
+  id         String    @id @default(uuid())
+  title      String
+  categoryId String?
+  shelf      String?
+  scopeLabel String
+  status     String    @default("OPEN")
+  result     Json?
+  byName     String?
+  closedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  lines LibraryStocktakeLine[]
+}
+
+model LibraryStocktakeLine {
+  id          String   @id @default(uuid())
+  stocktakeId String
+  copyId      String
+  damaged     Boolean  @default(false)
+  shelf       String?
+  byName      String?
+  createdAt   DateTime @default(now())
+
+  stocktake LibraryStocktake @relation(fields: [stocktakeId], references: [id], onDelete: Cascade)
+  copy      LibraryCopy      @relation(fields: [copyId], references: [id])
+
+  @@unique([stocktakeId, copyId])
+}
+
+// إعلان أو موعد للمكتبة. الجمهور: ALL لكل القرّاء، أو STAFF لموظفي المكتبة.
+model LibraryNotice {
+  id        String    @id @default(uuid())
+  kind      String    @default("NOTICE")
+  title     String
+  body      String?
+  onDate    DateTime  @db.Date
+  atTime    String?
+  place     String?
+  audience  String    @default("ALL")
+  isActive  Boolean   @default(true)
+  byName    String?
+  createdAt DateTime  @default(now())
+
+  @@index([onDate])
+}
+
+// سياسة الإعارة (صف واحد) تُعدَّل من إعدادات المكتبة. maxLoans للطلاب.
 model LibraryPolicy {
-  id          Int @id @default(1)
-  studentDays Int @default(14)
-  staffDays   Int @default(30)
-  maxLoans    Int @default(3)
-  maxRenewals Int @default(1)
+  id          Int     @id @default(1)
+  studentDays Int     @default(14)
+  facultyDays Int     @default(30)
+  staffDays   Int     @default(30)
+  maxLoans    Int     @default(3)
+  facultyMax  Int     @default(3)
+  staffMax    Int     @default(3)
+  maxRenewals Int     @default(1)
+  selfRenew   Boolean @default(true)
+  holdDays    Int     @default(3)
+  finesOn     Boolean @default(false)
+  finePerDay  Decimal @default(0) @db.Decimal(12, 2)
+  blockFines  Boolean @default(true)
 }
 
 // ===== المستودعات =====

@@ -86,6 +86,8 @@ import MarkEmailUnreadRoundedIcon from '@mui/icons-material/MarkEmailUnreadRound
 import FolderSharedRoundedIcon from '@mui/icons-material/FolderSharedRounded';
 import MiscellaneousServicesRoundedIcon from '@mui/icons-material/MiscellaneousServicesRounded';
 import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
+import BookmarksRoundedIcon from '@mui/icons-material/BookmarksRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
@@ -122,6 +124,7 @@ import { AFFAIRS_SECTION_GROUPS, affairsSectionsFor } from '../pages/affairs/aff
 import { SITE_ADMIN_GROUP_LABEL, SITE_ADMIN_SECTIONS, resolveSiteAdminPath } from '../pages/site-admin/siteAdminSections';
 import { financeHref, financeSectionsFor, resolveFinancePath } from '../pages/finance/financeSections';
 import { HR_PATH, hrHref, hrSectionsFor, resolveHrPath } from '../pages/hr-admin/hrSections';
+import { LIBRARY_KEYS, LIBRARY_PATH, libraryHref, librarySectionsFor } from '../pages/library/librarySections';
 import { hrOnHome, useHrAccess } from '../pages/hr-admin/useHrAccess';
 import { useQualityAccess } from '../pages/quality/useQualityAccess';
 import { canOpenDashboard, useFinanceAccess } from '../pages/finance/useFinanceAccess';
@@ -953,6 +956,20 @@ export default function DashboardLayout() {
       </Box>
     );
   }
+  // موظف المكتبة: أقسامها مباشرة في قائمته ولوحتها في الرئيسية. ومدير النظام: بند واحد والأقسام تبويبات داخل الصفحة.
+  const libraryStandalone = hrOnHome(userRole) && !isHelpAdmin && LIBRARY_KEYS.some((k) => myPerms?.has(k));
+  const librarySections = useMemo(() => (libraryStandalone ? librarySectionsFor((k) => Boolean(myPerms?.has(k))) : []), [libraryStandalone, myPerms]);
+  const libraryFound = libraryStandalone && location.pathname === LIBRARY_PATH ? librarySections.find((s) => s.id === currentTab) : undefined;
+  const libraryIcon: Record<string, ReactNode> = {
+    holdings: <LibraryBooksRoundedIcon />, classify: <ViewListRoundedIcon />, search: <SearchRoundedIcon />, loans: <SwapHorizRoundedIcon />, requests: <BookmarksRoundedIcon />,
+    members: <GroupsRoundedIcon />, inventory: <InventoryRoundedIcon />, reports: <AssessmentRoundedIcon />, settings: <TuneRoundedIcon />,
+  };
+  function renderLibrarySections() {
+    return renderNestedSections(location.pathname === LIBRARY_PATH, {
+      key: 'library', sections: librarySections.map((s) => ({ id: s.id, label: s.label, subs: [s] })), icons: libraryIcon, current: libraryFound ? { sectionId: libraryFound.id, subId: libraryFound.id } : null, standalone: true,
+      sectionHref: (s) => libraryHref(s.id), subHref: (_s, subId) => libraryHref(subId),
+    });
+  }
   // العامل بالموارد البشرية: أقسامها مباشرة في قائمته بلا عنوان وسيط، وإحصائياتها في الرئيسية. ومدير النظام: مجموعة واحدة مع لوحتها.
   const hrStandalone = hrOnHome(userRole) && !visibleItems.some((item) => ['/users', '/access'].includes(item.path));
   const hrFound = location.pathname.startsWith(HR_PATH) ? resolveHrPath(currentTab) : null;
@@ -1138,10 +1155,11 @@ export default function DashboardLayout() {
         {commonTop && !isSuper && renderItem(commonTop)}
         {loose.map(renderItem)}
         {helpStandalone && renderHelpSections()}
+        {libraryStandalone && renderLibrarySections()}
         {groups.map((group) => {
           const items = group.paths
             .map((path) => visibleItems.find((item) => item.path === path))
-            .filter((item): item is NavigationItem => Boolean(item))
+            .filter((item): item is NavigationItem => Boolean(item) && !(libraryStandalone && item!.path === LIBRARY_PATH))
             .map((item) => (isSuper && SUPER_LABELS[item.path] ? { ...item, label: SUPER_LABELS[item.path] } : item));
           if (!items.length) return null;
           // محرر الموقع لا يرى من «إدارة النظام» إلا لوحة الموقع: نعرضها مباشرة بلا عنوان مجموعة وسيط.
@@ -1196,10 +1214,12 @@ export default function DashboardLayout() {
   const pageTitle = onDashboard && helpStandalone && !hrStandaloneHome
     ? 'مركز المساعدة'
     : helpFound ? helpFound.label
+    : libraryFound ? libraryFound.label
+    : onDashboard && libraryStandalone && !hrStandaloneHome ? 'المكتبة الجامعية'
     : onDashboard
     ? (user?.accountType === 'SUPER_ADMIN' ? 'لوحة التحكم المركزية' : DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
     : hrStandalone && hrFound ? hrFound.sub.label : (user?.accountType === 'SUPER_ADMIN' && SUPER_LABELS[location.pathname]) || getPageTitle(location.pathname);
-  const pageIcon = helpFound ? helpIcon[helpFound.id] : onDashboard
+  const pageIcon = helpFound ? helpIcon[helpFound.id] : libraryFound ? libraryIcon[libraryFound.id] : onDashboard
     ? <HomeRoundedIcon />
     : hrStandalone && hrFound ? hrSubIcon[hrFound.sub.id] : (navigationItems.find((item) => item.path !== '/dashboard' && location.pathname.startsWith(item.path))?.icon ?? <DashboardRoundedIcon />);
 

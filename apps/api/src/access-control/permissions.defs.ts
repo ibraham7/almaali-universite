@@ -220,8 +220,11 @@ export const PERMISSIONS: PermissionDef[] = [
   d('settings', 'security', 'MANAGE', 'إدارة الأمان', 'إدارة المصادقة الثنائية وإعدادات الأمان.', { sensitive: true }),
 
   // --- المكتبة والمستودعات ---
-  d('library', 'catalog', 'MANAGE', 'إدارة فهرس المكتبة', 'إضافة الكتب والمواد الرقمية وملفاتها وتعديلها وسياسة الإعارة.', { enforced: true }),
-  d('library', 'loans', 'MANAGE', 'الإعارة والإرجاع', 'إعارة الكتب وتمديدها واستلامها ومعالجة طلبات الاستعارة وتذكير المتأخرين.', { enforced: true }),
+  d('library', 'catalog', 'MANAGE', 'إدارة فهرس المكتبة', 'إضافة الكتب والمواد الرقمية وملفاتها وتعديلها، والتصنيفات والمؤلفون والناشرون والكلمات المفتاحية والرفوف.', { enforced: true }),
+  d('library', 'loans', 'MANAGE', 'الإعارة والإرجاع', 'إعارة الكتب وتمديدها واستلامها، والحجوزات والطلبات، والمستفيدون وتذكير المتأخرين.', { enforced: true }),
+  d('library', 'inventory', 'MANAGE', 'الجرد وإدارة النسخ', 'النسخ وأرقامها ومواقعها وحركتها، والمفقود والتالف، وجلسات الجرد.', { enforced: true }),
+  d('library', 'reports', 'VIEW', 'تقارير المكتبة', 'تقارير المقتنيات والإعارات والإرجاعات والأكثر والأقل استخداماً.', { enforced: true }),
+  d('library', 'settings', 'MANAGE', 'إعدادات المكتبة', 'مدد الإعارة وحدودها والتجديد والحجز والغرامات.', { enforced: true }),
   d('stores', 'stock', 'VIEW', 'عرض المستودعات', 'الاطلاع على الأرصدة والمذكرات والمواد الناقصة.', { enforced: true }),
   d('stores', 'items', 'MANAGE', 'إدارة المستودعات والمواد', 'تعريف المستودعات والمواد وحدودها الدنيا.', { enforced: true }),
   d('stores', 'vouchers', 'CREATE', 'مذكرات الإدخال والإخراج', 'إدخال المواد وإخراجها ونقلها وجردها، وصرف الطلبات الموافق عليها.', { enforced: true }),
@@ -314,7 +317,7 @@ export const SEEDED_ROLES = [
   { code: 'CASHIER', nameAr: 'أمين صندوق', description: 'قبض دفعات الطلاب وإصدار السندات وصرف ما اعتُمد من أوامر ومصروفات، دون اعتماد.', keys: ['finance.payments.view', 'finance.payments.create', 'finance.vouchers.view', 'finance.vouchers.create', 'finance.orders.view', 'finance.order_pay.create', 'finance.expenses.view', 'finance.expenses.manage', 'finance.custody.view'] },
   { code: 'HR_OFFICER', nameAr: 'موظف موارد بشرية (إدارة الملفات والدوام)', description: 'الملفات الوظيفية والعقود والإجازات والدوام والعبء التدريسي، دون الرواتب والإعدادات.', keys: ['hr.employees.view', 'hr.employees.manage', 'hr.contracts.view', 'hr.contracts.manage', 'hr.load.view', 'hr.load.manage', 'hr.leaves.view', 'hr.leaves.approve', 'hr.leaves.manage', 'hr.attendance.view', 'hr.attendance.manage', 'hr.reports.view', 'requests.hr.approve'] },
   { code: 'HR_MANAGER', nameAr: 'مدير الموارد البشرية', description: 'كل صلاحيات وحدة الموارد البشرية بما فيها الرواتب والإعدادات وسجل التعديلات.', keys: [...keysOf('hr'), 'requests.hr.approve'] },
-  { code: 'LIBRARIAN', nameAr: 'أمين مكتبة', description: 'فهرس المكتبة والمواد الرقمية والإعارة والإرجاع.', keys: [...keysOf('library')] },
+  { code: 'LIBRARIAN', nameAr: 'أمين مكتبة', description: 'كل أعمال المكتبة: المقتنيات والتصنيف والإعارة والحجوزات والجرد والتقارير والإعدادات.', keys: [...keysOf('library')] },
   { code: 'STOREKEEPER', nameAr: 'أمين مستودع', description: 'المواد ومذكرات الإدخال والإخراج والجرد وصرف الطلبات الموافق عليها، دون الموافقة على الطلبات.', keys: ['stores.stock.view', 'stores.items.manage', 'stores.vouchers.create'] },
   { code: 'STORES_MANAGER', nameAr: 'مدير المستودعات', description: 'الاطلاع على المستودعات والموافقة على طلبات المواد وإدارة الأصناف.', keys: ['stores.stock.view', 'stores.items.manage', 'stores.requests.approve'] },
   { code: 'DIWAN_OFFICER', nameAr: 'موظف ديوان', description: 'تسجيل الصادر والوارد وإحالتها وأرشفتها، دون السرّي.', keys: ['correspondence.letters.view', 'correspondence.letters.create'] },
