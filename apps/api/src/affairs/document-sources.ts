@@ -53,6 +53,7 @@ export const SOURCES: SourceDef[] = [
   { key: 'row.semester', label: 'فصل المقرر', group: G.row, sample: 'الفصل الأول', aliases: ['فصل المادة'] },
 
   { key: 'fixed', label: 'نص ثابت أكتبه الآن', group: G.other, sample: '' },
+  { key: 'student', label: 'يعبّئه الطالب عند تقديم الطلب', group: G.other, sample: '(يعبّئه الطالب)' },
   { key: 'manual', label: 'يكتبه الموظف عند الإصدار', group: G.other, sample: '(يكتبه الموظف)' },
   { key: 'blank', label: 'يُترك فارغاً (للتوقيع أو الكتابة باليد)', group: G.other, sample: '' },
 ];

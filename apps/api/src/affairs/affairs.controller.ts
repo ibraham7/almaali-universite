@@ -15,7 +15,7 @@ import { STAFF_ACCOUNT_TYPES } from '../access-control/account-types.js';
 import { NotificationsHubService } from '../notifications/notifications-hub.service.js';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
-  DelayReasonDto, ListNotificationsQueryDto, ReportFiltersDto, RunReportDto, SummaryQueryDto, UpdateSettingsDto, CreateDocumentTypeDto, IssueDocumentDto, ListDocumentsQueryDto, RevokeDocumentDto, TemplateFieldsDto, UpdateDocumentTypeDto,
+  DelayReasonDto, ListNotificationsQueryDto, ReportFiltersDto, RunReportDto, SummaryQueryDto, UpdateSettingsDto, CreateDocumentTypeDto, IssueDocumentDto, ListDocumentsQueryDto, RevokeDocumentDto, ActivateTemplateDto, TemplateFieldsDto, UpdateDocumentTypeDto,
   ArchiveAttachmentDto, CancelReferralDto, CreateReferralDto, ListReferralsQueryDto, ListStudentsQueryDto, RespondReferralDto,
   AssignRequestDto, ChangeStatusDto, CommentDto, CreateServiceDto, CreateStaffDto, ListRequestsQueryDto,
   ProxyCreateRequestDto, StudentCreateRequestDto, StudentSearchQueryDto, UpdateServiceDto, UpdateStaffDto,
@@ -82,6 +82,10 @@ export class AffairsController {
 
   @Patch('services/:id') @Roles('REGISTRAR', 'AFFAIRS_STAFF')
   updateService(@Param('id') id: string, @Body() body: UpdateServiceDto, @Req() req: AuthenticatedRequest) { return this.affairs.updateService(id, body, req.user); }
+
+  // قالب الخدمة يُرفع من صفحة الخدمة نفسها.
+  @Post('services/:id/template') @Roles('REGISTRAR', 'AFFAIRS_STAFF') @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 } }))
+  uploadServiceTemplate(@Param('id') id: string, @Req() req: AuthenticatedRequest, @UploadedFile() file?: UploadedBinary) { return this.templates.uploadForService(id, file, req.user); }
 
   @Get('staff') @Roles(...STAFF)
   async listStaff(@Req() req: AuthenticatedRequest) { await this.affairs.assertStaffPageAccess(req.user); return this.affairs.listStaff(); }
@@ -224,7 +228,7 @@ export class AffairsController {
   async previewTemplate(@Param('id') id: string, @Body() body: TemplateFieldsDto, @Req() req: AuthenticatedRequest, @Res() res: Response) { this.send(res, { mimeType: DOCX, fileName: 'معاينة.docx', data: (await this.templates.preview(id, body, req.user)).data }); }
 
   @Post('documents/templates/:id/activate') @Roles(...STAFF)
-  activateTemplate(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.templates.activate(id, req.user); }
+  activateTemplate(@Param('id') id: string, @Body() body: ActivateTemplateDto, @Req() req: AuthenticatedRequest) { return this.templates.activate(id, body.note, req.user); }
 
   @Post('documents/templates/:id/stop') @Roles(...STAFF)
   stopTemplate(@Param('id') id: string, @Req() req: AuthenticatedRequest) { return this.templates.stop(id, req.user); }

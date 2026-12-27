@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import {
-  getIssueForm, issueDocument, archiveAttachment, setDelayReason, assignAffairsRequest, changeAffairsStatus, commentAffairsRequest, downloadStaffAttachment, getAffairsRequest, getAffairsStaff, uploadStaffAttachment,
+  getIssueForm, issueDocument, previewIssue, archiveAttachment, setDelayReason, assignAffairsRequest, changeAffairsStatus, commentAffairsRequest, downloadStaffAttachment, getAffairsRequest, getAffairsStaff, uploadStaffAttachment,
   type AffairsStaffItem, type IssueForm, type RequestDetails, type RequestStatus,
 } from '../../api/affairs';
 import { CHANNEL_LABEL, REASON_REQUIRED, STATUS_LABEL, errorText, formatDate } from './affairsUi';
 import IssueDocumentDialog from './IssueDocumentDialog';
 import AttachmentsPanel from './AttachmentsPanel';
+import FormAnswers from './FormAnswers';
+import DocxPreview from '../exams/followup/DocxPreview';
 import ReferralPanel from './ReferralPanel';
 import { DOCUMENT_STATUS_LABEL } from './affairsUi';
 import { StatusChip, Timeline } from './AffairsBits';
@@ -27,6 +29,7 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
   const [staffId, setStaffId] = useState('');
   const [reassignReason, setReassignReason] = useState('');
 
+  const [preview, setPreview] = useState(false);
   const [issuing, setIssuing] = useState<IssueForm | null>(null);
 
   const load = useCallback(() => getAffairsRequest(requestId)
@@ -82,6 +85,9 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
                 {data.details && <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{data.details}</Typography>}
               </Box>
             )}
+            <FormAnswers items={data.form} />
+            {data.canPreviewForm && !data.canIssueDocument && !data.documents.some((d) => d.status === 'ACTIVE') && <Box><Button variant="outlined" size="small" onClick={() => setPreview(true)}>معاينة النموذج المعبّأ</Button></Box>}
+            {preview && <DocxPreview title={`نموذج «${data.service.nameAr}» للمراجعة`} name={`${data.number}.docx`} load={() => previewIssue(data.id, {})} onClose={() => setPreview(false)} />}
             {data.decisionReason && <Alert severity="info">السبب: {data.decisionReason}</Alert>}
             {(data.delayReason || data.overdue || data.canNoteDelay) && (
               <Box sx={{ border: 1, borderColor: data.overdue && !data.delayReason ? 'warning.main' : 'divider', borderRadius: 1, p: 1.5 }}>

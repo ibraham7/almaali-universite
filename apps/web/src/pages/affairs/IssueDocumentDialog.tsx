@@ -7,7 +7,7 @@ import { errorText } from './affairsUi';
 
 // قبل الإصدار: ما يكتبه الموظف بيده، وتنبيه بما ينقص ملف الطالب، ومعاينة الوثيقة كما ستصدر.
 export default function IssueDocumentDialog({ requestId, form, onClose, onDone }: { requestId: string; form: IssueForm; onClose: () => void; onDone: () => void }) {
-  const [manual, setManual] = useState<Record<string, string>>({}); const [preview, setPreview] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const [manual, setManual] = useState<Record<string, string>>(() => Object.fromEntries(form.manual.map((m) => [m.id, m.value]))); const [preview, setPreview] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const issue = async () => { setBusy(true); setError(''); try { await issueDocument(requestId, manual); onDone(); } catch (cause) { setError(errorText(cause)); setBusy(false); } };
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
@@ -16,7 +16,7 @@ export default function IssueDocumentDialog({ requestId, form, onClose, onDone }
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
           {form.missing.length > 0 && <Alert inline severity="warning">غير موجود في ملف الطالب: {form.missing.join('، ')}. {form.word ? 'سيبقى مكانه فارغاً في الوثيقة.' : 'لن يظهر في الوثيقة.'}</Alert>}
-          {form.manual.map((m) => <TextField key={m.id} label={m.label} multiline value={manual[m.id] ?? ''} onChange={(e) => setManual({ ...manual, [m.id]: e.target.value })} helperText={m.context !== m.label ? m.context : undefined} />)}
+          {form.manual.map((m) => <TextField key={m.id} label={m.label} multiline value={manual[m.id] ?? ''} onChange={(e) => setManual({ ...manual, [m.id]: e.target.value })} helperText={m.byStudent ? (m.value ? 'عبّأه الطالب في طلبه' : 'لم يعبّئه الطالب') : m.context !== m.label ? m.context : undefined} />)}
           {!form.manual.length && !form.missing.length && <Alert inline severity="info">كل البيانات موجودة في ملف الطالب. عاين الوثيقة ثم أصدرها.</Alert>}
         </Stack>
       </DialogContent>

@@ -142,6 +142,14 @@ export class ProxyCreateRequestDto {
   @IsUUID()
   serviceId!: string;
 
+  // خانات نموذج الخدمة: { رمز الخانة: القيمة }
+  @IsOptional() @IsObject()
+  fields?: Record<string, string>;
+
+  // النسخة التي عُرضت على مقدّم الطلب.
+  @IsOptional() @IsUUID()
+  templateId?: string;
+
   @IsOptional() @IsString() @MaxLength(200)
   subject?: string;
 
@@ -152,6 +160,12 @@ export class ProxyCreateRequestDto {
 export class StudentCreateRequestDto {
   @IsUUID()
   serviceId!: string;
+
+  @IsOptional() @IsObject()
+  fields?: Record<string, string>;
+
+  @IsOptional() @IsUUID()
+  templateId?: string;
 
   @IsString() @IsNotEmpty() @MaxLength(200)
   subject!: string;
@@ -317,7 +331,7 @@ export class UpdateDocumentTypeDto {
 
 export class TemplateFieldsDto {
   @IsObject()
-  fields!: Record<string, { source: string; text?: string }>;
+  fields!: Record<string, { source: string; text?: string; label?: string; type?: 'text' | 'long' | 'number' | 'date' | 'choice'; required?: boolean; options?: string[] }>;
 
   @IsBoolean()
   addVerify!: boolean;
@@ -325,6 +339,15 @@ export class TemplateFieldsDto {
   // للمعاينة ببيانات طالب حقيقي (اختياري).
   @IsOptional() @IsString() @MaxLength(40)
   universityId?: string;
+
+  // ما الذي تغيّر في هذه النسخة (يظهر في سجل القالب).
+  @IsOptional() @IsString() @MaxLength(300)
+  note?: string;
+}
+
+export class ActivateTemplateDto {
+  @IsOptional() @IsString() @MaxLength(300)
+  note?: string;
 }
 
 export class IssueDocumentDto {

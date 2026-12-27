@@ -8,6 +8,7 @@ import { notifyUsers } from './affairs-notifications.js';
 import { CODE_PATTERN, ISSUABLE_REQUEST_STATUSES, documentNumber, generateVerificationCode, maskName, renderTemplate, slotsOf } from './affairs-documents.rules.js';
 import { STATUS_TEXT, buildWord, collect, keysOf, missingOf, studentName, type WordPayload } from './document-data.js';
 import type { Links, Slot } from './document-docx.js';
+import { answersFor, type FormData } from './service-form.js';
 import { CreateDocumentTypeDto, ListDocumentsQueryDto, UpdateDocumentTypeDto } from './dto/affairs.dto.js';
 
 const PAGE_SIZE = 20;
@@ -59,26 +60,29 @@ export class AffairsDocumentsService {
   // ما يلزم قبل الإصدار: ما يكتبه الموظف بيده، وما ينقص ملف الطالب.
   async form(requestId: string, user: AffairsUser) {
     const p = await this.prepare(this.prisma as never, requestId, user, 'يُحدَّد عند الإصدار', '', new Date());
-    return { typeName: p.type.nameAr, word: Boolean(p.template), missing: missingOf(p.need, p.data.values, p.data.rows), manual: p.slots.filter((s) => p.links[s.id]?.source === 'manual').map((s) => ({ id: s.id, label: s.label, context: s.context })) };
+    return { typeName: p.type.nameAr, word: Boolean(p.template), missing: missingOf(p.need, p.data.values, p.data.rows), manual: p.slots.filter((s) => ['manual', 'student'].includes(p.links[s.id]?.source)).map((s) => ({ id: s.id, label: p.links[s.id].label || s.label, context: s.context, byStudent: p.links[s.id].source === 'student', value: p.answers[s.id] ?? '' })) };
   }
 
   async preview(requestId: string, manual: Record<string, string> | undefined, user: AffairsUser) {
-    const code = 'A'.repeat(16); const p = await this.prepare(this.prisma as never, requestId, user, 'يُحدَّد عند الإصدار', code, new Date()); if (!p.template) throw new BadRequestException('المعاينة متاحة للوثائق التي تصدر من ملف Word.');
-    return buildWord(p.template.data, { links: p.links, ...p.data, manual: this.manualOf(p.slots, p.links, manual), addVerify: p.template.addVerify }, 'يُحدَّد عند الإصدار', code);
+    const code = 'A'.repeat(16); const p = await this.prepare(this.prisma as never, requestId, user, 'يُحدَّد عند الإصدار', code, new Date(), true); if (!p.template) throw new BadRequestException('المعاينة متاحة للوثائق التي تصدر من ملف Word.');
+    return buildWord(p.template.data, { links: p.links, ...p.data, manual: this.manualOf(p, manual), addVerify: p.ready && p.template.addVerify }, 'يُحدَّد عند الإصدار', code);
   }
 
-  private manualOf(slots: Slot[], links: Links, given?: Record<string, string>) { return Object.fromEntries(slots.filter((s) => links[s.id]?.source === 'manual' && typeof given?.[s.id] === 'string').map((s) => [s.id, given![s.id].trim().slice(0, 1000)])); }
+  // ما كتبه الموظف، وإلا فما عبّأه الطالب في طلبه.
+  private manualOf(p: { slots: Slot[]; links: Links; answers: Record<string, string> }, given?: Record<string, string>) { return Object.fromEntries(p.slots.filter((s) => ['manual', 'student'].includes(p.links[s.id]?.source)).map((s) => [s.id, String(given?.[s.id] ?? p.answers[s.id] ?? '').trim().slice(0, 1000)])); }
 
   // الطلب ونوع الوثيقة وقالبها وقيم خاناتها. تُستعمل للنموذج والمعاينة والإصدار، فلا يختلف المعروض عن الصادر.
-  private async prepare(tx: Prisma.TransactionClient, requestId: string, user: AffairsUser, number: string, code: string, now: Date) {
+  private async prepare(tx: Prisma.TransactionClient, requestId: string, user: AffairsUser, number: string, code: string, now: Date, draft = false) {
     await this.settings.assertCapability(user, 'capIssueDocuments');
     await loadRequestForAction(tx as never, requestId, user);
     const request = await tx.studentRequest.findUnique({ where: { id: requestId }, include: { student: true, service: { include: { documentType: true } } } });
     if (!request) throw new NotFoundException('الطلب غير موجود.');
     const type = request.service.documentType;
     if (!type || !type.isActive) throw new BadRequestException('هذه الخدمة غير مرتبطة بنوع وثيقة فعّال.');
-    if (!ISSUABLE_REQUEST_STATUSES.includes(request.status)) throw new BadRequestException('تُصدر الوثيقة بعد قبول الطلب أو إكماله.');
-    if ((await tx.issuedDocument.count({ where: { requestId, status: 'ACTIVE' } })) > 0) throw new ConflictException('صدرت وثيقة نشطة لهذا الطلب. ألغِها أولاً إذا لزم إصدار غيرها.');
+    // معاينة النموذج المعبّأ متاحة أثناء دراسة الطلب؛ الإصدار بعد قبوله فقط.
+    const ready = ISSUABLE_REQUEST_STATUSES.includes(request.status);
+    if (!ready && !draft) throw new BadRequestException('تُصدر الوثيقة بعد قبول الطلب أو إكماله.');
+    if (!draft && (await tx.issuedDocument.count({ where: { requestId, status: 'ACTIVE' } })) > 0) throw new ConflictException('صدرت وثيقة نشطة لهذا الطلب. ألغِها أولاً إذا لزم إصدار غيرها.');
     const template = await tx.documentTemplate.findFirst({ where: { typeId: type.id, status: 'ACTIVE' } });
     if (!template && !type.bodyTemplate.trim()) throw new BadRequestException('لم يُعتمد قالب لهذه الوثيقة بعد. ارفعه من «الوثائق والإفادات» ← «أنواع الوثائق وقوالبها».');
     const links = (template?.fields ?? {}) as unknown as Links; const need = template ? keysOf(links) : new Set(slotsOf(type.bodyTemplate).map((x) => x.key ?? ''));
@@ -86,14 +90,15 @@ export class AffairsDocumentsService {
     const issuedBy = issuer ? issuer.displayName || issuer.username || issuer.email : null;
     // الكلية والقسم والبرنامج تُحفظ دائماً في لقطة الوثيقة.
     const data = await collect(tx, request.student, new Set([...need, 'college', 'department', 'program']), { issuingBody: type.issuingBody, number, code, requestNumber: request.number, requestSubject: request.subject ?? request.service.nameAr ?? null, issuedBy, now });
-    return { request, type, template, links, slots: (template?.slots ?? []) as unknown as Slot[], need, data, issuedBy };
+    const slots = (template?.slots ?? []) as unknown as Slot[];
+    return { request, type, template, links, slots, answers: template ? answersFor(slots, links, template.id, request.formData as unknown as FormData | null) : {}, need, data, issuedBy, ready };
   }
 
   // A document is issued from a request that was accepted or completed, by the assigned staff member or a system admin.
   async issue(requestId: string, user: AffairsUser, manual?: Record<string, string>) {
     return this.prisma.$transaction(async (tx) => {
       const now = new Date(); const code = generateVerificationCode();
-      const { request, type, template, links, slots, data, issuedBy } = await this.prepare(tx, requestId, user, '', code, now);
+      const p = await this.prepare(tx, requestId, user, '', code, now); const { request, type, template, links, data, issuedBy } = p;
       const s = request.student; const v = data.values;
       const dateText = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'long' }).format(now);
       const info = {
@@ -117,7 +122,7 @@ export class AffairsDocumentsService {
         student: info, body: template ? '' : renderTemplate(type.bodyTemplate, { ...v, ...info, number }), results: results ?? null, issuedDate: dateText,
         issuedBy, requestNumber: request.number,
         // لقطة كاملة: تعديل القالب أو ملف الطالب لاحقاً لا يغيّر الوثيقة الصادرة.
-        ...(template ? { word: { links, values: { ...v, ...('number' in v ? { number } : {}) }, rows: data.rows, manual: this.manualOf(slots, links, manual), addVerify: template.addVerify } satisfies WordPayload } : {}),
+        ...(template ? { word: { links, values: { ...v, ...('number' in v ? { number } : {}) }, rows: data.rows, manual: this.manualOf(p, manual), addVerify: template.addVerify } satisfies WordPayload } : {}),
       };
       const doc = await tx.issuedDocument.create({
         data: { number, verificationCode: code, typeId: type.id, templateId: template?.id ?? null, studentId: s.id, requestId, payload: payload as never, issuedByUserId: user.id, issuedAt: now },

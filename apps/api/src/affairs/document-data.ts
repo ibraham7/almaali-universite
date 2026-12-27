@@ -57,7 +57,7 @@ export function missingOf(need: Set<string>, values: Record<string, string>, row
 export const sampleData = (links: Links, slots: Slot[]) => ({
   values: Object.fromEntries(SOURCES.filter((s) => !isRowSource(s.key)).map((s) => [s.key, s.sample])),
   rows: [0, 1, 2].map((i) => Object.fromEntries(SOURCES.filter((s) => isRowSource(s.key)).map((s) => [s.key, s.key === 'row.index' ? String(i + 1) : s.sample]))),
-  manual: Object.fromEntries(slots.filter((s) => links[s.id]?.source === 'manual').map((s) => [s.id, SOURCE.get('manual')!.sample])),
+  manual: Object.fromEntries(slots.filter((s) => ['manual', 'student'].includes(links[s.id]?.source)).map((s) => [s.id, SOURCE.get(links[s.id].source)!.sample])),
 });
 
 const origin = () => (process.env.CORS_ORIGINS ?? '').split(',').map((x) => x.trim()).find((x) => x.startsWith('http')) ?? 'https://uni.novanoai.online';

@@ -6,7 +6,8 @@ import { isRowSource, suggest } from './document-sources.js';
 // تعبئة قالب Word لوثيقة. الخانة إما اسم بين قوسين مزدوجين {{اسم الطالب}}، أو فراغ منقّط «........» كما في النماذج الورقية.
 export type SlotKind = 'NAMED' | 'BLANK';
 export interface Slot { id: string; label: string; context: string; kind: SlotKind }
-export interface FieldLink { source: string; text?: string }
+// للخانة التي يعبّئها الطالب: السؤال كما يراه، ونوع الحقل، وهل هو إلزامي.
+export interface FieldLink { source: string; text?: string; label?: string; type?: 'text' | 'long' | 'number' | 'date' | 'choice'; required?: boolean; options?: string[] }
 export type Links = Record<string, FieldLink>;
 export interface FillData { links: Links; values: Record<string, string>; rows: Array<Record<string, string>>; manual: Record<string, string>; qr: Uint8Array | null; footer: string | null }
 
@@ -87,9 +88,9 @@ export function fillDocument(data: Uint8Array, d: FillData) {
     xml = repeatRows(xml, marks, d).replace(TOKEN, (_, n: string) => {
       const m = marks[Number(n)]; const link = d.links[m.id]; const empty = m.kind === 'BLANK' ? encode(m.original) : ''; if (!link || link.source === 'blank') return empty;
       if (link.source === 'qr') return picture();
-      let value = link.source === 'fixed' ? link.text : link.source === 'manual' ? d.manual[m.id] : isRowSource(link.source) ? [...new Set(d.rows.map((r) => r[link.source]).filter(Boolean))].join('، ') : d.values[link.source];
+      let value = link.source === 'fixed' ? link.text : link.source === 'manual' || link.source === 'student' ? d.manual[m.id] : isRowSource(link.source) ? [...new Set(d.rows.map((r) => r[link.source]).filter(Boolean))].join('، ') : d.values[link.source];
       // «في كلية {{الكلية}}» وقيمتها «كلية الهندسة»: لا تتكرر الكلمة المكتوبة أصلاً في القالب.
-      if (m.before && value && link.source !== 'fixed' && link.source !== 'manual') { const [first, ...rest] = value.trim().split(/\s+/); if (rest.length && norm(first) === norm(m.before)) value = rest.join(' '); }
+      if (m.before && value && link.source !== 'fixed' && link.source !== 'manual' && link.source !== 'student') { const [first, ...rest] = value.trim().split(/\s+/); if (rest.length && norm(first) === norm(m.before)) value = rest.join(' '); }
       return value?.trim() ? encode(value.trim()).replace(/\r?\n/g, '</w:t><w:br/><w:t xml:space="preserve">') : empty;
     });
     if (part === 'word/document.xml' && d.footer) {

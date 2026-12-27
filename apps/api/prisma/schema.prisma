@@ -968,6 +968,8 @@ model StudentRequest {
   delayReason     String?
   delayReasonAt   DateTime?
   delayReasonById String?
+  // ما عبّأه الطالب في نموذج الخدمة: { templateId, answers: [{ id, label, value }] }
+  formData        Json?
 
   student       Student                    @relation(fields: [studentId], references: [id])
   service       AffairsService             @relation(fields: [serviceId], references: [id])
@@ -1112,6 +1114,11 @@ model DocumentTemplate {
   addVerify      Boolean   @default(true)
   // DRAFT قيد الإعداد، ACTIVE المستعمل الآن، OLD سابق
   status         String    @default("DRAFT")
+  // رقم النسخة يُعطى عند الاعتماد ولا يتغير بعده؛ كل تعديل على المعتمد نسخة جديدة
+  version        Int?
+  note           String?
+  activatedByName String?
+  stoppedAt      DateTime?
   uploadedById   String?
   uploadedByName String?
   createdAt      DateTime  @default(now())
@@ -1120,6 +1127,7 @@ model DocumentTemplate {
   type      DocumentType     @relation(fields: [typeId], references: [id])
   documents IssuedDocument[]
 
+  @@unique([typeId, version])
   @@index([typeId, status])
 }
 
@@ -1141,7 +1149,7 @@ model IssuedDocument {
   // فارغ = صدرت بالقالب الموحد للموقع
   templateId       String?
 
-  template DocumentTemplate? @relation(fields: [templateId], references: [id])
+  template DocumentTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
   type    DocumentType    @relation(fields: [typeId], references: [id])
   student Student         @relation(fields: [studentId], references: [id])
   request StudentRequest? @relation(fields: [requestId], references: [id])
