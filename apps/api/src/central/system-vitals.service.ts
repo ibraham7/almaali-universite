@@ -5,6 +5,9 @@ import { vitals, WINDOW_DAYS } from './central-calc.js';
 
 const FLUSH_MS = 60_000;
 
+// بث الإشعارات اتصال يبقى مفتوحاً حتى 20 دقيقة. مدته ليست زمن رد، فلا يدخل في العدد ولا في المتوسط.
+const isStream = (res: Response) => String(res.getHeader('content-type') ?? '').startsWith('text/event-stream');
+
 // يقيس مدة تشغيل الخادم وزمن الرد، ويحفظ مجموع اليوم كل دقيقة. لا يسجّل من طلب ولا ماذا طلب.
 @Injectable()
 export class SystemVitalsService implements OnModuleInit, OnModuleDestroy {
@@ -21,7 +24,7 @@ export class SystemVitalsService implements OnModuleInit, OnModuleDestroy {
 
   track = (req: Request, res: Response, next: NextFunction) => {
     // «/» فحص جاهزية آلي متكرر يخفّض المتوسط بلا معنى.
-    if (req.method !== 'OPTIONS' && req.originalUrl !== '/') { const t = performance.now(); res.once('finish', () => { this.requests += 1; this.totalMs += performance.now() - t; if (res.statusCode >= 500) this.errors += 1; }); }
+    if (req.method !== 'OPTIONS' && req.originalUrl !== '/') { const t = performance.now(); res.once('finish', () => { if (isStream(res)) return; this.requests += 1; this.totalMs += performance.now() - t; if (res.statusCode >= 500) this.errors += 1; }); }
     next();
   };
 
