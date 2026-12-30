@@ -55,5 +55,6 @@
   "fileTypeNotAllowedPdfJpgPng": "File type not allowed: PDF, JPG, PNG or WebP only.",
   "theSelectedImageDoesNotExistOr": "The selected image does not exist or is not an image.",
   "fillInTheNameAContactMethod": "Fill in the name, a contact method and the message.",
-  "enterAValidEmailOrPhoneNumber": "Enter a valid email or phone number."
+  "enterAValidEmailOrPhoneNumber": "Enter a valid email or phone number.",
+  "theEnglishTextIsLongerThan": "The English text is longer than {{max}} characters."
 }

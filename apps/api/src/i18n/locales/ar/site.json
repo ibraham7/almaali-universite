@@ -55,5 +55,6 @@
   "fileTypeNotAllowedPdfJpgPng": "النوع غير مسموح: PDF أو JPG أو PNG أو WebP فقط.",
   "theSelectedImageDoesNotExistOr": "الصورة المختارة غير موجودة أو ليست صورة.",
   "fillInTheNameAContactMethod": "أكمل الاسم ووسيلة التواصل والرسالة.",
-  "enterAValidEmailOrPhoneNumber": "اكتب بريدًا إلكترونيًا أو رقم هاتف صحيحًا."
+  "enterAValidEmailOrPhoneNumber": "اكتب بريدًا إلكترونيًا أو رقم هاتف صحيحًا.",
+  "theEnglishTextIsLongerThan": "النص الإنجليزي أطول من {{max}} حرفاً."
 }

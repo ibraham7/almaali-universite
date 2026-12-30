@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useSiteContent } from '../../api/site';
 import { Block, EmptyNote, SitePage } from './siteTheme';
 import { AboutBlocks, Prose } from './siteParts';
@@ -18,20 +19,20 @@ export default function AboutPage() {
   const hasBlocks = Boolean(s.aboutIntro || (s.presidentWord ?? '').trim());
   const empty = !loading && !hasBlocks && !hasVm && !goals.length && !org.length && !s.historyIntro && !milestones.length;
   return (
-    <SitePage title="من نحن">
-      {empty && <EmptyNote>سيتم نشر التعريف بالجامعة قريبًا.</EmptyNote>}
+    <SitePage title={tr('aboutUs')}>
+      {empty && <EmptyNote>{tr('theIntroductionToTheUniversityWill')}</EmptyNote>}
       {hasBlocks && <Block><AboutBlocks s={s} /></Block>}
       {hasVm && (
         <Block>
           {(s.vision || s.mission) && (
             <div className="two vm">
-              {s.vision && <div className="vmc"><span className="gi">👁️</span><h3>الرؤية</h3><p>{s.vision}</p></div>}
-              {s.mission && <div className="vmc"><span className="gi">🚀</span><h3>الرسالة</h3><p>{s.mission}</p></div>}
+              {s.vision && <div className="vmc"><span className="gi">👁️</span><h3>{tr('vision')}</h3><p>{s.vision}</p></div>}
+              {s.mission && <div className="vmc"><span className="gi">🚀</span><h3>{tr('mission')}</h3><p>{s.mission}</p></div>}
             </div>
           )}
           {values.length > 0 && (
             <>
-              <h2 style={{ marginTop: 34 }}>القيم</h2>
+              <h2 style={{ marginTop: 34 }}>{tr('values')}</h2>
               <div className="chips">{values.map((value) => <span className="chip2" key={value.title} title={value.text || undefined}>{value.title}</span>)}</div>
             </>
           )}
@@ -39,16 +40,16 @@ export default function AboutPage() {
       )}
       {goals.length > 0 && (
         <Block>
-          <h2>الأهداف الاستراتيجية</h2>
+          <h2>{tr('strategicObjectives')}</h2>
           <div className="goals">
             {goals.map((goal, index) => <div className="goal" key={goal.title}><span className="gi">{goal.extra?.trim() || GOAL_ICONS[index % GOAL_ICONS.length]}</span><h3>{goal.title}</h3>{goal.text && <p>{goal.text}</p>}</div>)}
           </div>
         </Block>
       )}
-      {org.length > 0 && <Block><h2>الهيكل التنظيمي</h2><OrgTree roots={org} /></Block>}
+      {org.length > 0 && <Block><h2>{tr('organizationalStructure')}</h2><OrgTree roots={org} /></Block>}
       {(s.historyIntro || milestones.length > 0) && (
         <Block>
-          <h2>نشأة الجامعة وتطورها</h2>
+          <h2>{tr('theUniversitysHistoryAndDevelopment')}</h2>
           {s.historyIntro && <Prose text={s.historyIntro} />}
           {milestones.length > 0 && (
             <div className="timeline">

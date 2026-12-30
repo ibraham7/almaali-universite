@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { Link } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
 import { Block, EmptyNote, SitePage } from './siteTheme';
@@ -28,13 +29,13 @@ export default function AdmissionPage() {
   const s = content?.settings ?? {};
   const steps = content?.admissionSteps ?? [];
   const faq = content?.faq ?? [];
-  const right: Array<[string, string[]]> = [['شروط القبول', lines(s.admissionConditions)], ['الوثائق المطلوبة', lines(s.admissionDocuments)]];
-  const left: Array<[string, string[]]> = [['المواعيد', lines(s.admissionDates)], ['الرسوم', lines(s.admissionFees)]];
+  const right: Array<[string, string[]]> = [[tr('admissionRequirements'), lines(s.admissionConditions)], [tr('requiredDocuments'), lines(s.admissionDocuments)]];
+  const left: Array<[string, string[]]> = [[tr('dates'), lines(s.admissionDates)], [tr('fees'), lines(s.admissionFees)]];
   const hasColumns = [...right, ...left].some(([, items]) => items.length > 0);
   const empty = !loading && !hasColumns && !steps.length && !faq.length && !s.admissionIntro && !s.admissionHow;
   return (
-    <SitePage title="القبول والتسجيل">
-      {empty && <EmptyNote>سيتم نشر معلومات القبول والتسجيل قريبًا.</EmptyNote>}
+    <SitePage title={tr('admissionAndRegistration')}>
+      {empty && <EmptyNote>{tr('admissionAndRegistrationInformationWillBe')}</EmptyNote>}
       {(s.admissionIntro || hasColumns || s.admissionHow || steps.length > 0 || faq.length > 0) && (
         <Block>
           {s.admissionIntro && <p style={{ whiteSpace: 'pre-line' }}>{s.admissionIntro}</p>}
@@ -46,7 +47,7 @@ export default function AdmissionPage() {
           )}
           {(s.admissionHow || steps.length > 0) && (
             <>
-              <h2>آلية التقديم الإلكتروني</h2>
+              <h2>{tr('howToApplyOnline')}</h2>
               {s.admissionHow && <p style={{ whiteSpace: 'pre-line' }}>{s.admissionHow}</p>}
               {steps.length > 0 && (
                 <div className="goals">
@@ -57,16 +58,16 @@ export default function AdmissionPage() {
           )}
           {faq.length > 0 && (
             <>
-              <h2>الأسئلة الشائعة</h2>
+              <h2>{tr('frequentlyAskedQuestions')}</h2>
               {faq.map((item) => <details key={item.title}><summary>{item.title}</summary><p style={{ whiteSpace: 'pre-line' }}>{item.text}</p></details>)}
             </>
           )}
         </Block>
       )}
       <Block>
-        <h2>التسجيل الإلكتروني للطلاب</h2>
-        <p>الطلاب المسجلون في الجامعة يدخلون بالرقم الجامعي لتسجيل المقررات ومتابعة وضعهم الأكاديمي.</p>
-        <div className="quick"><Link className="btn" to="/signup">إنشاء حساب</Link><Link className="btn ghost" to="/login">تسجيل الدخول</Link></div>
+        <h2>{tr('onlineRegistrationForStudents')}</h2>
+        <p>{tr('studentsRegisteredAtTheUniversitySign')}</p>
+        <div className="quick"><Link className="btn" to="/signup">{tr('createAnAccount')}</Link><Link className="btn ghost" to="/login">{tr('signIn')}</Link></div>
       </Block>
     </SitePage>
   );

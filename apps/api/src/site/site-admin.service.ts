@@ -2,7 +2,7 @@ import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SiteMediaService } from './site-media.service.js';
-import { SETTING_DEFS, SETTING_KEYS } from './site.constants.js';
+import { SETTINGS_REF, SETTING_DEFS, SETTING_KEYS, TRANSLATABLE } from './site.constants.js';
 import { ENTRY_CATEGORIES, MAX_GALLERY, MAX_VIDEOS, VIDEO_FILE_RE, YOUTUBE_RE } from './site.constants.js';
 import type { CreateEntryDto, UpdateEntryDto, CreateItemDto, CreateNewsDto, CreateTestimonialDto, UpdateItemDto, UpdateNewsDto, UpdateTestimonialDto, UpsertProfileDto } from './dto/site.dto.js';
 
@@ -93,6 +93,61 @@ export class SiteAdminService {
         await tx.siteSetting.upsert({ where: { key }, update: { value, updatedById: userId }, create: { key, value, updatedById: userId } });
       }
       await this.audit(tx, 'SITE_SETTINGS_UPDATED', 'SiteSetting', 'settings', userId, { keys: entries.map(([key]) => key) });
+      return { updated: entries.length };
+    });
+  }
+
+  // ---------- النص الإنجليزي للمحتوى ----------
+  private translatable(entity: string) {
+    const fields = Object.hasOwn(TRANSLATABLE, entity) ? TRANSLATABLE[entity] : undefined;
+    if (!fields) throw new BadRequestException(tr('site:unknownType'));
+    return fields;
+  }
+
+  // ما له نص إنجليزي من هذا النوع: لوسم الصفوف في اللوحة.
+  async translatedRefs(entity: string) {
+    this.translatable(entity);
+    const rows = await this.prisma.siteTranslation.findMany({ where: { entity, value: { not: '' } }, distinct: ['refId'], select: { refId: true } });
+    return rows.map((row) => row.refId);
+  }
+
+  async translation(entity: string, refId: string) {
+    this.translatable(entity);
+    const rows = await this.prisma.siteTranslation.findMany({ where: { entity, refId }, select: { field: true, value: true } });
+    return Object.fromEntries(rows.map((row) => [row.field, row.value]));
+  }
+
+  // سجل العمليات يُنسب للعنصر نفسه ليظهر باسمه في آخر التعديلات.
+  private async translationTarget(entity: string, refId: string): Promise<[string, string]> {
+    const byId = { where: { id: refId }, select: { id: true } };
+    if (entity === 'SETTING') { if (refId === SETTINGS_REF) return ['SiteSetting', refId]; }
+    else if (entity === 'ITEM') { if (await this.prisma.siteContentItem.findUnique(byId)) return ['SiteContentItem', refId]; }
+    else if (entity === 'NEWS') { if (await this.prisma.siteNews.findUnique(byId)) return ['SiteNews', refId]; }
+    else if (entity === 'ENTRY') { if (await this.prisma.siteEntry.findUnique(byId)) return ['SiteEntry', refId]; }
+    else if (entity === 'TESTIMONIAL') { if (await this.prisma.siteTestimonial.findUnique(byId)) return ['SiteTestimonial', refId]; }
+    else {
+      const found = (await this.prisma.college.findUnique(byId)) ?? (await this.prisma.department.findUnique(byId)) ?? (await this.prisma.program.findUnique(byId));
+      if (found) return ['SiteAcademicProfile', (await this.prisma.siteAcademicProfile.findFirst({ where: { refId }, select: { id: true } }))?.id ?? refId];
+    }
+    throw new NotFoundException(tr('common:itDoesNotExist'));
+  }
+
+  async saveTranslation(entity: string, refId: string, input: Record<string, string>, userId: string) {
+    const fields = this.translatable(entity);
+    const entries = Object.entries(input);
+    for (const [field, raw] of entries) {
+      const max = Object.hasOwn(fields, field) ? fields[field] : undefined;
+      if (max === undefined) throw new BadRequestException(tr('site:unknownFieldKey', { key: field }));
+      if (typeof raw !== 'string') throw new BadRequestException(tr('site:invalidValueLabel', { label: field }));
+      if (raw.trim().length > max) throw new BadRequestException(tr('site:theEnglishTextIsLongerThan', { max }));
+    }
+    const [target, targetId] = await this.translationTarget(entity, refId);
+    return this.prisma.$transaction(async (tx) => {
+      for (const [field, raw] of entries) {
+        const data = { value: raw.trim(), updatedById: userId };
+        await tx.siteTranslation.upsert({ where: { entity_refId_field: { entity, refId, field } }, update: data, create: { entity, refId, field, ...data } });
+      }
+      await this.audit(tx, 'SITE_ENGLISH_UPDATED', target, targetId, userId, { fields: entries.map(([field]) => field) });
       return { updated: entries.length };
     });
   }

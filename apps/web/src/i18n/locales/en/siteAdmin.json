@@ -195,5 +195,10 @@
   "whatTypeIsTheContentItem": "What type is the content item?",
   "theOperationCouldNotBeCompleted": "The operation could not be completed.",
   "uploadTheImagesFromTheMedia": "Upload the images from the \"Media\" tab first.",
-  "noImage": "No image"
+  "noImage": "No image",
+  "english": "English",
+  "englishText": "English text",
+  "englishTextOf": "English text — {{title}}",
+  "anEmptyFieldShowsTheArabic": "The original Arabic text is above each field and does not change. If you leave a field empty, visitors to the English website see its Arabic text.",
+  "writeTheArabicTextFirst": "Save the Arabic text first, then add its translation."
 }

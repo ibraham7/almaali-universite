@@ -1,3 +1,6 @@
+import { ARROW, isRtl } from '../../i18n';
+import { NEXT_KEY, PREV_KEY } from './siteStyles';
+import { tr } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { reducedMotion } from './siteEffects';
 
@@ -49,7 +52,7 @@ export function Expand({ text, limit = 230 }: { text: string; limit?: number }) 
   return (
     <div className="exp">
       <p className="exp-t" ref={ref} data-c={long ? '' : undefined} style={{ whiteSpace: 'pre-line' }}>{text}</p>
-      {long && <button className="link" type="button" ref={btn} onClick={toggle}>{open ? 'عرض أقل ↑' : 'قراءة المزيد ↓'}</button>}
+      {long && <button className="link" type="button" ref={btn} onClick={toggle}>{open ? tr('showLess') : tr('readMore')}</button>}
     </div>
   );
 }
@@ -80,8 +83,8 @@ export function TestimonialSlider({ items }: { items: Array<{ text: string; name
   }, [cur, paused, visible, reduce, n]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowLeft') setCur((c) => (c + 1) % n);
-      if (event.key === 'ArrowRight') setCur((c) => (c - 1 + n) % n);
+      if (event.key === NEXT_KEY) setCur((c) => (c + 1) % n);
+      if (event.key === PREV_KEY) setCur((c) => (c - 1 + n) % n);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -91,7 +94,7 @@ export function TestimonialSlider({ items }: { items: Array<{ text: string; name
       className="tslider" ref={box} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setPaused(true); }}
       onTouchEnd={(event) => {
-        if (touchX.current !== null) { const d = event.changedTouches[0].clientX - touchX.current; if (Math.abs(d) > 40) go(cur + (d > 0 ? -1 : 1) * -1); }
+        if (touchX.current !== null) { const d = event.changedTouches[0].clientX - touchX.current; if (Math.abs(d) > 40) go(cur + ((d > 0) === isRtl ? 1 : -1)); }
         touchX.current = null; setPaused(false);
       }}
     >
@@ -104,7 +107,7 @@ export function TestimonialSlider({ items }: { items: Array<{ text: string; name
           return (
             <article key={`${it.name}-${k}`} className={`tslide${on ? ' on' : ''}`} data-pos={Math.abs(d) > 1 ? 'x' : d} onClick={() => { if (!on) go(k); }}>
               <span className="tq">”</span>
-              <p className="tt" key={on ? 'on' : 'off'}>
+              <p className="tt" dir={isRtl ? undefined : 'auto'} key={on ? 'on' : 'off'}>
                 {it.text.split(' ').map((word, w) => <span key={w} style={reduce ? { opacity: 1, transform: 'none', animation: 'none' } : { animationDelay: `${w * 45}ms` }}>{word}{' '}</span>)}
               </p>
               <div className="tby"><span className="tav">{it.name.trim().charAt(0)}</span><div><b>{it.name}</b><small>{it.role}</small></div></div>
@@ -113,9 +116,9 @@ export function TestimonialSlider({ items }: { items: Array<{ text: string; name
         })}
       </div>
       <div className="tnav">
-        <button type="button" aria-label="السابق" onClick={() => go(cur - 1)}>→</button>
-        <div className="tdots">{items.map((_, k) => <button key={k} type="button" aria-label={`شهادة ${k + 1}`} className={k === cur ? 'on' : ''} onClick={() => go(k)} />)}</div>
-        <button type="button" aria-label="التالي" onClick={() => go(cur + 1)}>←</button>
+        <button type="button" aria-label={tr('previous')} onClick={() => go(cur - 1)}>{isRtl ? '→' : '←'}</button>
+        <div className="tdots">{items.map((_, k) => <button key={k} type="button" aria-label={tr('testimonial', { v0: k + 1 })} className={k === cur ? 'on' : ''} onClick={() => go(k)} />)}</div>
+        <button type="button" aria-label={tr('next')} onClick={() => go(cur + 1)}>{ARROW}</button>
       </div>
       <div className="tbar"><i key={cur} style={reduce ? { transform: 'scaleX(1)' } : { animation: `tfill ${DUR}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }} /></div>
     </div>

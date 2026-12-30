@@ -43,6 +43,8 @@ const TRANSLATED = [
   'pages/access',
   'pages/help',
   'pages/site-admin',
+  'pages/site',
+  'pages/landing',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];

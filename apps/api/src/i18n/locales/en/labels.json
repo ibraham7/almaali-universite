@@ -1142,5 +1142,9 @@
   "employmentStatusIsNotPaid": "Employment status is not paid",
   "theBeginning": "The beginning",
   "end": "End",
-  "college2": "College ({{name}})"
+  "college2": "College ({{name}})",
+  "currentStudents": "Current students",
+  "graduates": "Graduates",
+  "colleges": "Colleges",
+  "specializations": "Specializations"
 }

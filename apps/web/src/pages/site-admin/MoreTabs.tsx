@@ -12,6 +12,7 @@ import {
 import { siteMediaUrl } from '../../api/site';
 import { ImagePicker } from './shared';
 import { errorText, useMediaList } from './adminHelpers';
+import { useEnglish } from './useEnglish';
 
 const chipColor = (status: SiteStatus) => (status === 'PUBLISHED' ? 'success' : status === 'DRAFT' ? 'warning' : 'default');
 
@@ -23,6 +24,7 @@ export function NewsTab({ type, startNew }: { type?: 'NEWS' | 'ANNOUNCEMENT'; st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { images } = useMediaList();
+  const english = useEnglish('NEWS');
   const [categories, setCategories] = useState<string[]>([]);
   useEffect(() => { getSiteItems().then((items) => setCategories(items.filter((item) => item.kind === 'NEWS_CATEGORY' && item.status === 'PUBLISHED').map((item) => item.title))).catch(() => undefined); }, []);
   const load = useCallback(() => getSiteNewsAdmin().then(setRows).catch((cause) => setError(errorText(cause))), []);
@@ -59,6 +61,11 @@ export function NewsTab({ type, startNew }: { type?: 'NEWS' | 'ANNOUNCEMENT'; st
                 <TableCell>
                   <RowActions slots={[
                     { key: 'edit', label: tr('edit'), width: 52, onClick: () => setForm({ id: row.id, type: row.type, category: row.category, title: row.title, summary: row.summary, body: row.body, coverMediaId: row.coverMediaId }) },
+                    english.slot(row.id, row.title, [
+                      { key: 'title', label: tr('title'), source: row.title, max: 250 },
+                      { key: 'summary', label: tr('shortSummaryAppearsOnTheCard'), source: row.summary, max: 600, multiline: true },
+                      { key: 'body', label: tr('fullText'), source: row.body, max: 20000, multiline: true },
+                    ]),
                     { key: 'publish', label: row.status === 'PUBLISHED' ? tr('unpublish') : row.status === 'ARCHIVED' ? tr('restoreAndPublish') : tr('publish'), width: 92, color: row.status === 'PUBLISHED' ? 'primary' : 'success', onClick: () => void status(row, row.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED') },
                     { key: 'archive', label: tr('archive'), width: 60, color: 'warning', show: row.status !== 'ARCHIVED', onClick: () => void status(row, 'ARCHIVED') },
                   ]} />
@@ -88,6 +95,7 @@ export function NewsTab({ type, startNew }: { type?: 'NEWS' | 'ANNOUNCEMENT'; st
         </DialogContent>
         <DialogActions><Button onClick={() => setForm(null)} disabled={busy}>{tc('cancel')}</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !form?.title.trim()}>{tc('save')}</Button></DialogActions>
       </Dialog>
+      {english.dialog}
     </Stack>
   );
 }
@@ -97,6 +105,7 @@ export function TestimonialsTab({ mode = 'edit' }: { mode?: TestimonialsMode } =
   const [rows, setRows] = useState<SiteTestimonialRow[]>([]);
   const [form, setForm] = useState<{ id?: string; text: string; name: string; role: string; sortOrder: string } | null>(() => (mode === 'add' ? { text: '', name: '', role: '', sortOrder: '1' } : null));
   const [added, setAdded] = useState(false);
+  const english = useEnglish('TESTIMONIAL');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const load = useCallback(() => getSiteTestimonials().then(setRows).catch((cause) => setError(errorText(cause))), []);
@@ -132,9 +141,14 @@ export function TestimonialsTab({ mode = 'edit' }: { mode?: TestimonialsMode } =
                 <TableCell>
                   <RowActions slots={([
                     { key: 'edit', label: tr('edit'), width: 52, onClick: () => setForm({ id: row.id, text: row.text, name: row.name, role: row.role, sortOrder: String(row.sortOrder) }) },
+                    english.slot(row.id, row.name, [
+                      { key: 'text', label: tr('text'), source: row.text, max: 1200, multiline: true },
+                      { key: 'name', label: tr('name'), source: row.name, max: 120 },
+                      { key: 'role', label: tr('role'), source: row.role, max: 160 },
+                    ]),
                     { key: 'publish', label: row.status === 'PUBLISHED' ? tr('unpublish') : row.status === 'ARCHIVED' ? tr('restoreAndPublish') : tr('publish'), width: 92, color: row.status === 'PUBLISHED' ? 'primary' : 'success', onClick: () => void status(row, row.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED') },
                     { key: 'archive', label: tr('archive'), width: 60, color: 'warning', show: row.status !== 'ARCHIVED', onClick: () => void status(row, 'ARCHIVED') },
-                  ] as RowActionSlot[]).filter((slot) => (mode === 'edit' ? slot.key === 'edit' : mode === 'publish' ? slot.key !== 'edit' : true))} />
+                  ] as RowActionSlot[]).filter((slot) => (mode === 'edit' ? slot.key === 'edit' || slot.key === 'english' : mode === 'publish' ? slot.key !== 'edit' && slot.key !== 'english' : true))} />
                 </TableCell>
               </TableRow>
             ))}
@@ -156,13 +170,14 @@ export function TestimonialsTab({ mode = 'edit' }: { mode?: TestimonialsMode } =
         </DialogContent>
         <DialogActions><Button onClick={() => setForm(null)} disabled={busy}>{tc('cancel')}</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !form?.text.trim() || !form?.name.trim()}>{tc('save')}</Button></DialogActions>
       </Dialog>
+      {english.dialog}
     </Stack>
   );
 }
 
 type Kind = 'COLLEGE' | 'DEPARTMENT' | 'PROGRAM';
 
-function ProfileRow({ node, kind, images, depth, onSaved, onError, children }: { node: AcademicNode; kind: Kind; images: SiteMediaRow[]; depth: number; onSaved: () => void; onError: (message: string) => void; children?: React.ReactNode }) {
+function ProfileRow({ node, kind, images, depth, english, onSaved, onError, children }: { node: AcademicNode; kind: Kind; images: SiteMediaRow[]; depth: number; english: ReturnType<typeof useEnglish>; onSaved: () => void; onError: (message: string) => void; children?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ summary: node.summary, details: node.details, mediaId: node.mediaId, sortOrder: String(node.sortOrder), isVisible: node.isVisible });
   const [busy, setBusy] = useState(false);
@@ -180,6 +195,10 @@ function ProfileRow({ node, kind, images, depth, onSaved, onError, children }: {
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
           <Typography sx={{ fontWeight: depth === 0 ? 800 : 600, flex: 1, minWidth: 160 }}>{tTerm(node.nameAr)}</Typography>
           <FormControlLabel control={<Switch checked={form.isVisible} onChange={(event) => setForm({ ...form, isVisible: event.target.checked })} />} label={hideLabel} />
+          <Button size="small" color={english.color(node.id)} onClick={() => english.open(node.id, node.nameAr, [
+            { key: 'summary', label: tr('about'), source: node.summary, max: 2000, multiline: true },
+            ...(kind === 'COLLEGE' ? [{ key: 'details', label: tr('moreDetailsAppearOnTheCollege'), source: node.details, max: 6000, multiline: true }] : []),
+          ])}>{tr('english')}</Button>
           <Button size="small" onClick={() => setOpen(!open)}>{open ? tc('close') : tr('aboutImageAndOrder')}</Button>
           <Button size="small" variant="contained" disabled={busy || !dirty} onClick={() => void save()}>{tc('save')}</Button>
         </Stack>
@@ -202,6 +221,7 @@ export function AcademicTab({ only }: { only?: Kind } = {}) {
   const [tree, setTree] = useState<AcademicNode[]>([]);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
+  const english = useEnglish('PROFILE');
   const { images } = useMediaList();
   const load = useCallback(() => getSiteAcademic().then((data) => { setTree(data); setVersion((current) => current + 1); }).catch((cause) => setError(errorText(cause))), []);
   useEffect(() => { void load(); }, [load]);
@@ -210,22 +230,23 @@ export function AcademicTab({ only }: { only?: Kind } = {}) {
       <Alert severity="info">{tr('aCollegeAppearsOnTheWebsite')}</Alert>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {only === 'DEPARTMENT' && tree.flatMap((college) => (college.departments ?? []).map((department) => (
-        <ProfileRow key={`${department.id}-${version}`} node={{ ...department, nameAr: `${college.nameAr} › ${department.nameAr}` }} kind="DEPARTMENT" images={images} depth={0} onSaved={load} onError={setError} />
+        <ProfileRow key={`${department.id}-${version}`} node={{ ...department, nameAr: `${college.nameAr} › ${department.nameAr}` }} kind="DEPARTMENT" images={images} depth={0} english={english} onSaved={load} onError={setError} />
       )))}
       {only === 'PROGRAM' && tree.flatMap((college) => (college.departments ?? []).flatMap((department) => (department.programs ?? []).map((program) => (
-        <ProfileRow key={`${program.id}-${version}`} node={{ ...program, nameAr: `${college.nameAr} › ${department.nameAr} › ${program.nameAr}` }} kind="PROGRAM" images={images} depth={0} onSaved={load} onError={setError} />
+        <ProfileRow key={`${program.id}-${version}`} node={{ ...program, nameAr: `${college.nameAr} › ${department.nameAr} › ${program.nameAr}` }} kind="PROGRAM" images={images} depth={0} english={english} onSaved={load} onError={setError} />
       ))))}
-      {only === 'COLLEGE' && tree.map((college) => <ProfileRow key={`${college.id}-${version}`} node={college} kind="COLLEGE" images={images} depth={0} onSaved={load} onError={setError} />)}
+      {only === 'COLLEGE' && tree.map((college) => <ProfileRow key={`${college.id}-${version}`} node={college} kind="COLLEGE" images={images} depth={0} english={english} onSaved={load} onError={setError} />)}
       {!only && tree.map((college) => (
-        <ProfileRow key={`${college.id}-${version}`} node={college} kind="COLLEGE" images={images} depth={0} onSaved={load} onError={setError}>
+        <ProfileRow key={`${college.id}-${version}`} node={college} kind="COLLEGE" images={images} depth={0} english={english} onSaved={load} onError={setError}>
           {(college.departments ?? []).map((department) => (
-            <ProfileRow key={`${department.id}-${version}`} node={department} kind="DEPARTMENT" images={images} depth={1} onSaved={load} onError={setError}>
-              {(department.programs ?? []).map((program) => <ProfileRow key={`${program.id}-${version}`} node={program} kind="PROGRAM" images={images} depth={1} onSaved={load} onError={setError} />)}
+            <ProfileRow key={`${department.id}-${version}`} node={department} kind="DEPARTMENT" images={images} depth={1} english={english} onSaved={load} onError={setError}>
+              {(department.programs ?? []).map((program) => <ProfileRow key={`${program.id}-${version}`} node={program} kind="PROGRAM" images={images} depth={1} english={english} onSaved={load} onError={setError} />)}
             </ProfileRow>
           ))}
         </ProfileRow>
       ))}
       {tree.length === 0 && <Alert severity="warning">{tr('thereAreNoActiveCollegesIn')}</Alert>}
+      {english.dialog}
     </Stack>
   );
 }

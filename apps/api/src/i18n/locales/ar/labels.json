@@ -1142,5 +1142,9 @@
   "employmentStatusIsNotPaid": "حالته الوظيفية لا تستحق راتباً",
   "theBeginning": "البداية",
   "end": "النهاية",
-  "college2": "الكلية ({{name}})"
+  "college2": "الكلية ({{name}})",
+  "currentStudents": "الطلاب الدارسون",
+  "graduates": "الخريجون",
+  "colleges": "الكليات",
+  "specializations": "الاختصاصات"
 }

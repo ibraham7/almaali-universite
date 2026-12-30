@@ -106,3 +106,9 @@ export const createSiteEntry = (kind: EntryKind, body: SiteEntryInput) => post<S
 export const updateSiteEntry = (id: string, body: SiteEntryInput) => patch<SiteEntryRow>(`/site-admin/entries/${id}`, body);
 export const setSiteEntryStatus = (id: string, status: SiteStatus) => post<SiteEntryRow>(`/site-admin/entries/${id}/status`, { status });
 export const deleteSiteEntry = async (id: string) => (await apiClient.delete(`/site-admin/entries/${id}`)).data;
+
+// النص الإنجليزي لمحتوى الموقع: حقل لكل نص، والأصل العربي لا يتغيّر.
+export type SiteEnglishEntity = 'SETTING' | 'ITEM' | 'NEWS' | 'ENTRY' | 'TESTIMONIAL' | 'PROFILE';
+export const getSiteEnglishRefs = (entity: SiteEnglishEntity) => get<string[]>(`/site-admin/translations/${entity}`);
+export const getSiteEnglish = (entity: SiteEnglishEntity, refId: string) => get<Record<string, string>>(`/site-admin/translations/${entity}/${refId}`);
+export const saveSiteEnglish = (entity: SiteEnglishEntity, refId: string, values: Record<string, string>) => put<{ updated: number }>(`/site-admin/translations/${entity}/${refId}`, { values });

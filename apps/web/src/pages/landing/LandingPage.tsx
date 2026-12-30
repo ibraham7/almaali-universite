@@ -1,3 +1,5 @@
+import { end, isRtl, start } from '../../i18n';
+import { tr } from '../site/i18n';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import ContactMailIcon from '@mui/icons-material/ContactMail';
@@ -14,7 +16,7 @@ import { siteMediaUrl, useSiteContent } from '../../api/site';
 import { SiteShell } from '../site/siteTheme';
 import { AboutBlocks, AnnRow, CollegeCard, EventCard, NewsCard } from '../site/siteParts';
 import { CountNum, TestimonialSlider } from '../site/siteFx';
-import { FULL_NAME, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
+import { FULL_NAME, NEXT_KEY, PREV_KEY, SITE_LOGO, UNIVERSITY, siteNav } from '../site/siteStyles';
 
 // سلايدر الرئيسية: الشريحة الأولى هي الهيرو (children)، والبقية من إعدادات الموقع. تبديل تلقائي يتوقف عند المرور/التركيز، وتمرير باللمس وأسهم.
 interface SlideData { image?: string; title: string; text: string; btn: string; link: string }
@@ -53,15 +55,15 @@ function HeroSlider({ slides, children, art, firstStyle, firstShade }: { slides:
     <section
       className={`hero hero-slider${total > 1 ? ' multi' : ''}${paused || reduce ? ' is-paused' : ''}`}
       aria-roledescription="carousel"
-      aria-label="الشرائح الرئيسية"
+      aria-label={tr('mainSlides')}
       onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
       onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(false); }}
       onTouchStart={(event) => { touchX.current = event.touches[0].clientX; setTouching(true); }}
       onTouchEnd={(event) => {
-        if (touchX.current !== null) { const dx = event.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(index + (dx > 0 ? 1 : -1)); }
+        if (touchX.current !== null) { const dx = event.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(index + ((dx > 0) === isRtl ? 1 : -1)); }
         touchX.current = null; setTouching(false);
       }}
-      onKeyDown={(event) => { if (event.key === 'ArrowLeft') go(index + 1); if (event.key === 'ArrowRight') go(index - 1); }}
+      onKeyDown={(event) => { if (event.key === NEXT_KEY) go(index + 1); if (event.key === PREV_KEY) go(index - 1); }}
     >
       {/* الشعار ثابت فوق كل الشرائح (سطح المكتب)، وعلى الجوال يبقى داخل الشريحة الأولى */}
       <div className="hs-art" aria-hidden><div className="wrap"><span />{art}</div></div>
@@ -88,10 +90,10 @@ function HeroSlider({ slides, children, art, firstStyle, firstShade }: { slides:
       })}
       {total > 1 && (
         <>
-          <button type="button" className="hs-nav prev" aria-label="الشريحة السابقة" onClick={() => go(index - 1)}><Chevron dir="right" /></button>
-          <button type="button" className="hs-nav next" aria-label="الشريحة التالية" onClick={() => go(index + 1)}><Chevron dir="left" /></button>
-          <div className="hs-dots" role="tablist" aria-label="اختيار الشريحة">
-            {Array.from({ length: total }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`شريحة ${i + 1}`} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
+          <button type="button" className="hs-nav prev" aria-label={tr('previousSlide')} onClick={() => go(index - 1)}><Chevron dir={start} /></button>
+          <button type="button" className="hs-nav next" aria-label={tr('nextSlide')} onClick={() => go(index + 1)}><Chevron dir={end} /></button>
+          <div className="hs-dots" role="tablist" aria-label={tr('chooseASlide')}>
+            {Array.from({ length: total }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={tr('slide', { v0: i + 1 })} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
           </div>
         </>
       )}
@@ -100,6 +102,7 @@ function HeroSlider({ slides, children, art, firstStyle, firstShade }: { slides:
 }
 
 // أيقونة الرابط السريع: تُستنتج من المسار أو من العنوان، وإلا أيقونة رابط عامة.
+// i18n-data-start
 function quickIcon(title: string, path: string): ReactElement {
   const key = `${path} ${title}`;
   if (/college|كلي|اختصاص/i.test(key)) return <SchoolIcon />;
@@ -113,6 +116,7 @@ function quickIcon(title: string, path: string): ReactElement {
   if (/about|نحن|نبذة/i.test(key)) return <InfoOutlinedIcon />;
   return <LinkIcon />;
 }
+// i18n-data-end
 
 // الصفحة الرئيسية بنفس بنية التصميم المرجعي: هيرو، أرقام عائمة، نبذة وكلمة الرئيس، كليات، فعاليات قادمة، أخبار، إعلانات،
 // شهادات (سلايدر)، دعوة للتسجيل، روابط سريعة. كل ما يأتي من لوحة الموقع، والقسم بلا بيانات يُخفى.
@@ -156,7 +160,7 @@ export default function LandingPage() {
         <i className="orbit o1"><b /></i><i className="orbit o2"><b /></i><i className="orbit o3"><b /></i>
       </div>
     </div>
-    <div className="hero-card"><img src={SITE_LOGO} alt="شعار الجامعة" /></div>
+    <div className="hero-card"><img src={SITE_LOGO} alt={tr('universityLogo')} /></div>
   </div>
   );
 
@@ -165,11 +169,11 @@ export default function LandingPage() {
       <HeroSlider slides={slides} art={artEl} firstStyle={firstBackground} firstShade={Boolean(heroImage)}>
         <div className="wrap">
           <div className="hero-txt">
-            <span className="chip">أهلاً بك في</span>
+            <span className="chip">{tr('welcomeTo')}</span>
             <h1>{UNIVERSITY.name} <span>{UNIVERSITY.suffix}</span></h1>
             <p>{lead.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>
-            {hasAdmission ? <Link className="btn" to="/admission">القبول والتسجيل</Link> : <Link className="btn" to="/login">بوابة الطالب</Link>}
-            {hasAbout && <Link className="btn alt" to="/about">تعرّف علينا</Link>}
+            {hasAdmission ? <Link className="btn" to="/admission">{tr('admissionAndRegistration')}</Link> : <Link className="btn" to="/login">{tr('studentPortal')}</Link>}
+            {hasAbout && <Link className="btn alt" to="/about">{tr('getToKnowUs')}</Link>}
           </div>
           {artEl}
         </div>
@@ -184,45 +188,45 @@ export default function LandingPage() {
       {hasAboutBlocks && (
         <section className="block"><div className="wrap">
           <AboutBlocks s={s} />
-          {hasAbout && <p className="more"><Link className="btn ghost" to="/about">المزيد عن الجامعة ←</Link></p>}
+          {hasAbout && <p className="more"><Link className="btn ghost" to="/about">{tr('moreAboutTheUniversity')}</Link></p>}
         </div></section>
       )}
 
       {colleges.length > 0 && (
         <section className="block"><div className="wrap">
-          <h2>الكليات والاختصاصات</h2>
+          <h2>{tr('collegesAndSpecializations')}</h2>
           <div className="grid">{colleges.slice(0, 6).map((college) => <CollegeCard key={college.id} college={college} />)}</div>
-          <p className="more"><Link className="btn" to="/colleges">عرض كل الكليات ←</Link></p>
+          <p className="more"><Link className="btn" to="/colleges">{tr('viewAllColleges')}</Link></p>
         </div></section>
       )}
 
       {events.length > 0 && (
         <section className="block"><div className="wrap">
-          <h2>الفعاليات القادمة</h2>
+          <h2>{tr('upcomingEvents')}</h2>
           <div className="grid">{events.slice(0, 3).map((item) => <EventCard key={item.id} item={item} />)}</div>
-          <p className="more"><Link className="btn" to="/events">كل الفعاليات والأرشيف ←</Link></p>
+          <p className="more"><Link className="btn" to="/events">{tr('allEventsAndTheArchive')}</Link></p>
         </div></section>
       )}
 
       {news.length > 0 && (
         <section className="block"><div className="wrap">
-          <h2>الأخبار</h2>
+          <h2>{tr('news')}</h2>
           <div className="grid">{news.slice(0, 3).map((item) => <NewsCard key={item.id} item={item} />)}</div>
-          <p className="more"><Link className="btn" to="/news">كل الأخبار ←</Link></p>
+          <p className="more"><Link className="btn" to="/news">{tr('allNews2')}</Link></p>
         </div></section>
       )}
 
       {announcements.length > 0 && (
         <section className="block"><div className="wrap">
-          <h2>الإعلانات</h2>
+          <h2>{tr('announcements')}</h2>
           <div className="annlist">{announcements.slice(0, 5).map((item) => <AnnRow key={item.id} item={item} />)}</div>
-          <p className="more"><Link className="btn" to="/news?type=ANNOUNCEMENT">كل الإعلانات ←</Link></p>
+          <p className="more"><Link className="btn" to="/news?type=ANNOUNCEMENT">{tr('allAnnouncements2')}</Link></p>
         </div></section>
       )}
 
       {testimonials.length > 0 && (
         <section className="block dark"><div className="wrap">
-          <h2>قالوا عن الجامعة</h2>
+          <h2>{tr('testimonials')}</h2>
           {testimonials.length > 1
             ? <TestimonialSlider items={testimonials} />
             : <div className="grid">{testimonials.map((t) => <div className="quote" key={t.name}><p>«{t.text}»</p><b>{t.name}</b><div className="meta">{t.role}</div></div>)}</div>}
@@ -232,14 +236,14 @@ export default function LandingPage() {
       <section className="block"><div className="wrap">
         <div className="cta">
           <i className="o o1" /><i className="o o2" /><i className="o o3" />
-          <div className="cta-t"><span className="cta-ic">🎓</span><h3>جاهز تبدأ رحلتك الجامعية؟</h3><p>استكمل تسجيلك إلكترونياً أو تواصل معنا لأي استفسار.</p></div>
-          <Link className="btn pulse" to={hasAdmission ? '/admission' : '/signup'}>ابدأ الآن ←</Link>
+          <div className="cta-t"><span className="cta-ic">🎓</span><h3>{tr('readyToStartYourUniversityJourney')}</h3><p>{tr('completeYourRegistrationOnlineOrContact')}</p></div>
+          <Link className="btn pulse" to={hasAdmission ? '/admission' : '/signup'}>{tr('startNow')}</Link>
         </div>
       </div></section>
 
       {quick.length > 0 && (
         <section className="block"><div className="wrap">
-          <h2>روابط سريعة</h2>
+          <h2>{tr('quickLinks')}</h2>
           <div className="quick">
             {quick.map((link) => link.extra?.startsWith('/')
               ? <Link key={link.title} className="qk" to={link.extra}>{quickIcon(link.title, link.extra)}<span>{link.title}</span></Link>

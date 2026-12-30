@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { Link } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
 import { Block, SitePage } from './siteTheme';
@@ -8,12 +9,12 @@ export default function SitemapPage() {
   const { content } = useSiteContent();
   const pages = siteNav(content);
   const groups: Array<{ title: string; links: Array<{ to: string; label: string }> }> = [
-    { title: 'صفحات الموقع', links: pages.filter((page) => !page.secondary) },
-    { title: 'المزيد', links: pages.filter((page) => page.secondary) },
-    { title: 'خدمات الطلاب', links: [{ to: '/login', label: 'دخول الطلاب' }, { to: '/signup', label: 'إنشاء حساب' }, { to: '/verify', label: 'التحقق من وثيقة' }] },
+    { title: tr('sitePages'), links: pages.filter((page) => !page.secondary) },
+    { title: tr('more'), links: pages.filter((page) => page.secondary) },
+    { title: tr('studentServices'), links: [{ to: '/login', label: tr('studentSignIn') }, { to: '/signup', label: tr('createAnAccount') }, { to: '/verify', label: tr('verifyADocument') }] },
   ].filter((group) => group.links.length > 0);
   return (
-    <SitePage title="خريطة الموقع">
+    <SitePage title={tr('siteMap')}>
       <Block>
         <div className="deps">
           {groups.map((group) => (

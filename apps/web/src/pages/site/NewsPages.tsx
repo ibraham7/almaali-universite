@@ -1,9 +1,12 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getSiteNews, getSiteNewsItem, siteMediaUrl, useSiteContent, type SiteNewsCard } from '../../api/site';
 import { Block, Loading, SitePage } from './siteTheme';
 import { AnnRow, NewsCard, Pager, Prose } from './siteParts';
 import { fmtDate } from './siteStyles';
+import { categoryOf } from './siteUtil';
 
 export { NewsCard };
 
@@ -37,15 +40,15 @@ function NewsList({ type }: { type: NewsType }) {
   const ann = type === 'ANNOUNCEMENT';
   return (
     <>
-      <div className="toolbar"><input className="search" type="search" placeholder="🔍 ابحث..." aria-label="بحث" maxLength={80} value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+      <div className="toolbar"><input className="search" type="search" placeholder={tr('search')} aria-label={tr('search2')} maxLength={80} value={query} onChange={(event) => setQuery(event.target.value)} /></div>
       {categories.length > 0 && (
-        <div className="tabs" role="tablist" aria-label="التصنيف">
-          {['', ...categories].map((name) => <button key={name || 'all'} type="button" role="tab" aria-selected={category === name} className={category === name ? 'on' : ''} onClick={() => chooseCategory(name)}>{name || 'الكل'}</button>)}
+        <div className="tabs" role="tablist" aria-label={tr('category')}>
+          {['', ...categories].map((name) => <button key={name || 'all'} type="button" role="tab" aria-selected={category === name} className={category === name ? 'on' : ''} onClick={() => chooseCategory(name)}>{name ? content?.categoryNames?.[name] ?? name : tc('all')}</button>)}
         </div>
       )}
-      {failed && <p className="err">تعذر تحميل المحتوى. حاول لاحقًا.</p>}
+      {failed && <p className="err">{tr('theContentCouldNotBeLoaded')}</p>}
       {!data && !failed && <Loading />}
-      {data && data.items.length === 0 && <p className="empty">{term ? 'ما في نتائج مطابقة 🔎' : ann ? 'لا توجد إعلانات منشورة حاليًا.' : 'لا توجد أخبار منشورة حاليًا.'}</p>}
+      {data && data.items.length === 0 && <p className="empty">{term ? tr('noMatchingResults') : ann ? tc('noAnnouncementsArePublishedAtPresent') : tr('thereIsNoPublishedNewsAt')}</p>}
       {data && data.items.length > 0 && (
         <>
           <div className={ann ? 'annlist' : 'grid'}>{data.items.map((item) => (ann ? <AnnRow key={item.id} item={item} /> : <NewsCard key={item.id} item={item} />))}</div>
@@ -61,9 +64,9 @@ export function NewsListPage() {
   const type: NewsType = params.get('type') === 'ANNOUNCEMENT' ? 'ANNOUNCEMENT' : 'NEWS';
   const ann = type === 'ANNOUNCEMENT';
   return (
-    <SitePage title={ann ? 'الإعلانات' : 'الأخبار'}>
+    <SitePage title={ann ? tr('announcements') : tr('news')}>
       <Block>
-        <div className="seg"><Link className={ann ? '' : 'on'} to="/news">📰 الأخبار</Link><Link className={ann ? 'on' : ''} to="/news?type=ANNOUNCEMENT">📢 الإعلانات</Link></div>
+        <div className="seg"><Link className={ann ? '' : 'on'} to="/news">{tr('news2')}</Link><Link className={ann ? 'on' : ''} to="/news?type=ANNOUNCEMENT">{tr('announcements2')}</Link></div>
         <NewsList key={type} type={type} />
       </Block>
     </SitePage>
@@ -81,14 +84,14 @@ export function NewsDetailPage() {
   }, [id]);
   const ann = item?.type === 'ANNOUNCEMENT';
   return (
-    <SitePage title={item?.title ?? 'الأخبار والإعلانات'}>
+    <SitePage title={item?.title ?? tr('newsAndAnnouncements')}>
       <Block>
-        {missing && <p>هذا الخبر غير متاح. <Link to="/news">كل الأخبار</Link></p>}
+        {missing && <p>{tr('thisNewsItemIsNotAvailable')} <Link to="/news">{tr('allNews')}</Link></p>}
         {!item && !missing && <Loading />}
         {item && (
           <>
-            <Link className="back" to={ann ? '/news?type=ANNOUNCEMENT' : '/news'}>← {ann ? 'كل الإعلانات' : 'كل الأخبار'}</Link>
-            <p>{item.category && <span className="tag">{item.category}</span>} {fmtDate(item.publishedAt)}</p>
+            <Link className="back" to={ann ? '/news?type=ANNOUNCEMENT' : '/news'}>← {ann ? tr('allAnnouncements') : tr('allNews')}</Link>
+            <p>{item.category && <span className="tag">{categoryOf(item)}</span>} {fmtDate(item.publishedAt)}</p>
             {item.coverMediaId && <img src={siteMediaUrl(item.coverMediaId)} alt="" style={{ borderRadius: 12, maxHeight: 420, marginBottom: 14 }} />}
             {item.summary && <p><b>{item.summary}</b></p>}
             {item.body && <Prose text={item.body} />}

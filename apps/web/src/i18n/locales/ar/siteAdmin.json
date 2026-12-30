@@ -195,5 +195,10 @@
   "whatTypeIsTheContentItem": "ما نوع عنصر المحتوى؟",
   "theOperationCouldNotBeCompleted": "تعذر تنفيذ العملية.",
   "uploadTheImagesFromTheMedia": "ارفع الصور من تبويب «الوسائط» أولاً.",
-  "noImage": "بدون صورة"
+  "noImage": "بدون صورة",
+  "english": "إنجليزي",
+  "englishText": "النص الإنجليزي",
+  "englishTextOf": "النص الإنجليزي — {{title}}",
+  "anEmptyFieldShowsTheArabic": "النص العربي الأصلي فوق كل حقل ولا يتغيّر. الحقل الذي تتركه فارغاً يرى زائر الموقع بالإنجليزية نصه العربي.",
+  "writeTheArabicTextFirst": "احفظ النص العربي أولاً، ثم أضف ترجمته."
 }

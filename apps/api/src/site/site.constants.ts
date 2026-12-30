@@ -43,6 +43,17 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'contactMapUrl', group: 'contact', label: 'رابط الخريطة (https، ويفضّل رابط التضمين من OpenStreetMap أو خرائط جوجل)', max: 500, kind: 'url' },
 ];
 
+// حقول المحتوى التي لها نص إنجليزي وحدودها. الأسماء الأكاديمية ليست هنا: مصدرها الاسم الإنجليزي في الهيكل الأكاديمي.
+export const SETTINGS_REF = 'settings';
+export const TRANSLATABLE: Record<string, Record<string, number>> = {
+  SETTING: Object.fromEntries(SETTING_DEFS.filter((def) => !def.kind && def.key !== 'contactPhone' && def.key !== 'contactEmail').map((def) => [def.key, def.max])),
+  ITEM: { title: 200, text: 3000 },
+  NEWS: { title: 250, summary: 600, body: 20000 },
+  ENTRY: { title: 250, category: 120, location: 250, summary: 600, body: 20000 },
+  TESTIMONIAL: { text: 1200, name: 120, role: 160 },
+  PROFILE: { summary: 2000, details: 6000 },
+};
+
 export const SETTING_KEYS = new Set(SETTING_DEFS.map((def) => def.key));
 
 export const ITEM_KIND_LABEL: Record<string, string> = {

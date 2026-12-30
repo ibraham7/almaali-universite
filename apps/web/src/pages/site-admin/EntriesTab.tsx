@@ -11,6 +11,7 @@ import {
 import { siteMediaUrl } from '../../api/site';
 import { ImagePicker } from './shared';
 import { errorText, useMediaList } from './adminHelpers';
+import { useEnglish } from './useEnglish';
 
 type Form = { id?: string; title: string; category: string; summary: string; body: string; location: string; startsAt: string; endsAt: string; coverMediaId: string | null; galleryIds: string[]; videos: string; sortOrder: string };
 
@@ -50,6 +51,7 @@ export default function EntriesTab({ kinds = ALL_KINDS, categories: allowedCateg
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { images } = useMediaList();
+  const english = useEnglish('ENTRY');
   const categories = allowedCategories ? ENTRY_CATEGORIES[kind].filter((name) => allowedCategories.includes(name)) : ENTRY_CATEGORIES[kind];
   const newForm = () => ({ ...empty(rows.length), category: presetCategory ?? (categories.length === 1 ? categories[0] : '') });
   const load = useCallback(() => getSiteEntriesAdmin(kind).then(setRows).catch((cause) => setError(errorText(cause))), [kind]);
@@ -103,6 +105,13 @@ export default function EntriesTab({ kinds = ALL_KINDS, categories: allowedCateg
                 <TableCell>
                   <RowActions slots={[
                     { key: 'edit', label: tr('edit'), width: 52, onClick: () => setForm({ id: row.id, title: row.title, category: row.category, summary: row.summary, body: row.body, location: row.location, startsAt: toLocal(row.startsAt), endsAt: toLocal(row.endsAt), coverMediaId: row.coverMediaId, galleryIds: row.galleryIds, videos: row.videos.join('\n'), sortOrder: String(row.sortOrder) }) },
+                    english.slot(row.id, row.title, [
+                      { key: 'title', label: tr('title'), source: row.title, max: 250 },
+                      ...(kind === 'EVENT' ? [{ key: 'category', label: tr('classification'), source: row.category, max: 120 }] : []),
+                      { key: 'location', label: tr('place'), source: row.location, max: 250 },
+                      { key: 'summary', label: tr('shortSummaryAppearsOnTheCard'), source: row.summary, max: 600, multiline: true },
+                      { key: 'body', label: tr('descriptionFullText'), source: row.body, max: 20000, multiline: true },
+                    ]),
                     { key: 'publish', label: row.status === 'PUBLISHED' ? tr('unpublish') : row.status === 'ARCHIVED' ? tr('restoreAndPublish') : tr('publish'), width: 92, color: row.status === 'PUBLISHED' ? 'primary' : 'success', onClick: () => void status(row, row.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED') },
                     { key: 'archive', label: tr('archive'), width: 60, color: 'warning', show: row.status !== 'ARCHIVED', onClick: () => void status(row, 'ARCHIVED') },
                     { key: 'delete', label: tc('delete'), width: 52, color: 'error', onClick: () => setConfirmDelete(row) },
@@ -166,6 +175,7 @@ export default function EntriesTab({ kinds = ALL_KINDS, categories: allowedCateg
         <DialogContent><Typography>{tr('willBeDeletedPermanentlyAndCannot', { title: confirmDelete?.title })}</Typography></DialogContent>
         <DialogActions><Button onClick={() => setConfirmDelete(null)} disabled={busy}>{tc('cancel')}</Button><Button color="error" variant="contained" onClick={() => void remove()} disabled={busy}>{tr('deletePermanently2')}</Button></DialogActions>
       </Dialog>
+      {english.dialog}
     </Stack>
   );
 }

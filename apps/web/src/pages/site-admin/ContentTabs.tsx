@@ -10,6 +10,7 @@ import {
 } from '../../api/siteAdmin';
 import { ImagePicker } from './shared';
 import { errorText, useMediaList } from './adminHelpers';
+import { useEnglish } from './useEnglish';
 
 const GROUPS: Record<string, string> = { home: tr('home'), about: tr('aboutUsAndThePresidentsMessage'), admission: tr('admissionAndRegistration'), contact: tr('contactSocialMediaAndMap'), sections: tr('introductionsOfTheNewPages') };
 
@@ -21,6 +22,7 @@ export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?:
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const { images } = useMediaList();
+  const english = useEnglish('SETTING');
 
   const load = useCallback(() => getSiteSettings().then((data) => { setDefs(data.defs); setSaved(data.values); setValues(data.values); }).catch((cause) => setMessage({ ok: false, text: errorText(cause) })), []);
   useEffect(() => { void load(); }, [load]);
@@ -42,7 +44,10 @@ export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?:
       {message && <Alert severity={message.ok ? 'success' : 'error'} onClose={() => setMessage(null)}>{message.text}</Alert>}
       {sectionsToShow.map(({ id, title: heading, defs: sectionDefs }) => (
         <Paper key={id} variant="outlined" sx={{ p: 2.5 }}>
-          <Typography sx={{ fontWeight: 800, mb: 2 }}>{heading}</Typography>
+          <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography sx={{ fontWeight: 800 }}>{heading}</Typography>
+            <Button size="small" onClick={() => english.open('settings', heading, sectionDefs.filter((def) => !def.kind && def.key !== 'contactPhone' && def.key !== 'contactEmail').map((def) => ({ key: def.key, label: def.label, source: saved[def.key] ?? '', max: def.max, multiline: def.multiline })))}>{tr('englishText')}</Button>
+          </Stack>
           <Stack spacing={2}>
             {sectionDefs.map((def) => def.kind === 'media' ? (
               <ImagePicker key={def.key} label={def.label} value={values[def.key] || null} images={images} onChange={(id) => setValues({ ...values, [def.key]: id ?? '' })} />
@@ -55,6 +60,7 @@ export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?:
       ))}
       {sectionsToShow.length === 0 && <Alert severity="info">{tr('thereAreNoFieldsForThis')}</Alert>}
       <Box><Button variant="contained" disabled={busy || Object.keys(changed).length === 0} onClick={() => void save()}>{busy ? tr('saving') : tr('saveTheChanges', { count: Object.keys(changed).length })}</Button></Box>
+      {english.dialog}
     </Stack>
   );
 }
@@ -73,6 +79,7 @@ export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; s
   const load = useCallback(() => getSiteItems().then(setItems).catch((cause) => setError(errorText(cause))), []);
   useEffect(() => { void load(); }, [load]);
   const rows = useMemo(() => items.filter((item) => item.kind === kind), [items, kind]);
+  const english = useEnglish('ITEM');
 
   async function save() {
     if (!form) return;
@@ -117,6 +124,7 @@ export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; s
                 <TableCell>
                   <RowActions slots={[
                     { key: 'edit', label: tr('edit'), width: 52, onClick: () => setForm({ id: item.id, title: item.title, text: item.text, extra: item.extra ?? '', sortOrder: String(item.sortOrder) }) },
+                    english.slot(item.id, item.title, [{ key: 'title', label: tr('title'), source: item.title, max: 200 }, { key: 'text', label: tr('text'), source: item.text, max: 3000, multiline: true }]),
                     { key: 'archive', label: item.status === 'ARCHIVED' ? tr('restore') : tr('archive'), width: 64, color: item.status === 'ARCHIVED' ? 'success' : 'warning', onClick: () => void status(item, item.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED') },
                   ]} />
                 </TableCell>
@@ -145,6 +153,7 @@ export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; s
         </DialogContent>
         <DialogActions><Button onClick={() => setForm(null)} disabled={busy}>{tc('cancel')}</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !form?.title.trim()}>{tc('save')}</Button></DialogActions>
       </Dialog>
+      {english.dialog}
     </Stack>
   );
 }

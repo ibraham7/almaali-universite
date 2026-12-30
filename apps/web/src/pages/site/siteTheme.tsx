@@ -1,7 +1,10 @@
+import { tr } from './i18n';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
 import { useAuth } from '../../auth/AuthContext';
+import { accountApi } from '../../api/account';
+import { LANGUAGE_NAMES, LANGUAGE_OPEN_TO_ALL, applyLanguage, language, type Language } from '../../i18n';
 import { useSiteEffects } from './siteEffects';
 import { FULL_NAME, SITE_LOGO_SM, siteNav } from './siteStyles';
 import FacebookIcon from '@mui/icons-material/Facebook';
@@ -13,12 +16,12 @@ import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import './refsite.css';
 
 const SOCIAL: Array<[string, string, ReactElement]> = [
-  ['socialFacebook', 'فيسبوك', <FacebookIcon fontSize="inherit" />],
-  ['socialInstagram', 'إنستغرام', <InstagramIcon fontSize="inherit" />],
-  ['socialYoutube', 'يوتيوب', <YouTubeIcon fontSize="inherit" />],
-  ['socialTelegram', 'تلغرام', <TelegramIcon fontSize="inherit" />],
-  ['socialX', 'إكس', <XIcon fontSize="inherit" />],
-  ['socialLinkedin', 'لينكدإن', <LinkedInIcon fontSize="inherit" />],
+  ['socialFacebook', tr('facebook'), <FacebookIcon fontSize="inherit" />],
+  ['socialInstagram', tr('instagram'), <InstagramIcon fontSize="inherit" />],
+  ['socialYoutube', tr('youtube'), <YouTubeIcon fontSize="inherit" />],
+  ['socialTelegram', tr('telegram'), <TelegramIcon fontSize="inherit" />],
+  ['socialX', tr('x'), <XIcon fontSize="inherit" />],
+  ['socialLinkedin', tr('linkedin'), <LinkedInIcon fontSize="inherit" />],
 ];
 
 // حسابات التواصل الاجتماعي كأيقونات دائرية: تظهر فقط ما أُدخل منها (روابط https).
@@ -34,22 +37,35 @@ export function SocialTags({ settings }: { settings: Record<string, string> }) {
   );
 }
 
+// زر لغة الزائر: يكتب اسم اللغة الأخرى بلغتها. من سجّل دخوله تُحفظ لغته بحسابه أيضاً. قبل فتح اللغة للجميع يراه مدير النظام الأعلى ومن هو أصلاً بالإنجليزية.
+function LanguageSwitch() {
+  const { isAuthenticated, user } = useAuth();
+  if (!LANGUAGE_OPEN_TO_ALL && user?.accountType !== 'SUPER_ADMIN' && language === 'ar') return null;
+  const next: Language = language === 'ar' ? 'en' : 'ar';
+  const change = async () => {
+    if (isAuthenticated) await accountApi.update({ language: next }).catch(() => undefined);
+    applyLanguage(next);
+  };
+  return <button className="lang" type="button" lang={next} onClick={() => void change()}>{LANGUAGE_NAMES[next]}</button>;
+}
+
 // الهيدر: شعار + اسم الجامعة على طرف، وقائمة الصفحات على الطرف الآخر (flex)، وزجاجي عائم فوق الهيرو.
 export function SiteHeader() {
   const { content } = useSiteContent();
   // من سجّل دخوله يبقى بإمكانه تصفح الموقع التعريفي (لم نعد نحوّله تلقائيًا للنظام)، ويجد زر «لوحة التحكم» مكان «دخول الطلاب».
   const { isAuthenticated } = useAuth();
-  const entry = isAuthenticated ? { to: '/dashboard', label: 'لوحة التحكم' } : { to: '/login', label: 'دخول الطلاب' };
+  const entry = isAuthenticated ? { to: '/dashboard', label: tr('dashboard') } : { to: '/login', label: tr('studentSignIn') };
   const [open, setOpen] = useState(false);
   const nav = siteNav(content).filter((item) => !item.secondary);
   return (
     <header className="top">
       <div className="wrap">
-        <Link className="brand" to="/"><img src={SITE_LOGO_SM} alt="شعار جامعة المعالي" /><span>{FULL_NAME}</span></Link>
-        <button className="burger" type="button" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>☰</button>
-        <nav className={`menu${open ? ' open' : ''}`} aria-label="التنقل الرئيسي">
+        <Link className="brand" to="/"><img src={SITE_LOGO_SM} alt={tr('almaaliUniversityLogo')} /><span>{FULL_NAME}</span></Link>
+        <button className="burger" type="button" aria-label={tr('list')} aria-expanded={open} onClick={() => setOpen(!open)}>☰</button>
+        <nav className={`menu${open ? ' open' : ''}`} aria-label={tr('mainNavigation')}>
           {nav.map((item) => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'on' : '')} onClick={() => setOpen(false)}>{item.label}</NavLink>)}
           <NavLink to={entry.to} className="login in-menu" onClick={() => setOpen(false)}>{entry.label}</NavLink>
+          <LanguageSwitch />
         </nav>
         <Link className="login hlogin" to={entry.to}>{entry.label}</Link>
       </div>
@@ -80,29 +96,29 @@ export function SiteFooter() {
           {s.tagline && <p>{s.tagline}</p>}
           <SocialTags settings={s} />
         </div>
-        <nav className="fcol" aria-label="روابط الموقع">
-          <h4>روابط الموقع</h4>
+        <nav className="fcol" aria-label={tr('siteLinks')}>
+          <h4>{tr('siteLinks')}</h4>
           <ul>{main.map((item) => <li key={item.to}><Link to={item.to}>{item.label}</Link></li>)}</ul>
         </nav>
-        <nav className="fcol" aria-label="الخدمات والصفحات الإضافية">
-          <h4>الخدمات</h4>
+        <nav className="fcol" aria-label={tr('servicesAndOtherPages')}>
+          <h4>{tr('services')}</h4>
           <ul>
             {secondary.map((item) => <li key={item.to}><Link to={item.to}>{item.label}</Link></li>)}
             {isAuthenticated
-              ? <li><Link to="/dashboard">لوحة التحكم</Link></li>
-              : <><li><Link to="/login">دخول الطلاب</Link></li><li><Link to="/signup">إنشاء حساب</Link></li></>}
-            <li><Link to="/verify">التحقق من وثيقة</Link></li>
-            <li><Link to="/sitemap">خريطة الموقع</Link></li>
+              ? <li><Link to="/dashboard">{tr('dashboard')}</Link></li>
+              : <><li><Link to="/login">{tr('studentSignIn')}</Link></li><li><Link to="/signup">{tr('createAnAccount')}</Link></li></>}
+            <li><Link to="/verify">{tr('verifyADocument')}</Link></li>
+            <li><Link to="/sitemap">{tr('siteMap')}</Link></li>
           </ul>
         </nav>
         {contact.length > 0 && (
           <div className="fcol">
-            <h4>تواصل معنا</h4>
+            <h4>{tr('contactUs2')}</h4>
             <ul className="fcontact">{contact}</ul>
           </div>
         )}
       </div>
-      <div className="wrap fbottom">© {new Date().getFullYear()} {FULL_NAME}. جميع الحقوق محفوظة.</div>
+      <div className="wrap fbottom">{tr('allRightsReserved', { v0: new Date().getFullYear(), FULL_NAME })}</div>
     </footer>
   );
 }
@@ -120,7 +136,7 @@ export function SiteShell({ title, children }: { title: string; children: ReactN
       <main id="app">{children}</main>
       <SiteFooter />
       <div id="progress" />
-      <button id="totop" type="button" aria-label="للأعلى">↑</button>
+      <button id="totop" type="button" aria-label={tr('backToTop')}>↑</button>
     </div>
   );
 }
@@ -144,5 +160,5 @@ export function EmptyNote({ children }: { children: ReactNode }) {
 }
 
 export function Loading() {
-  return <p className="empty">جارٍ التحميل...</p>;
+  return <p className="empty">{tr('loading')}</p>;
 }
