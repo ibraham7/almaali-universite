@@ -1,4 +1,5 @@
-import { joinList } from '../../i18n';
+import { tr } from './i18n';
+import { joinList, tc } from '../../i18n';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -40,7 +41,7 @@ function getErrorMessage(error: unknown) {
     if (typeof data?.message === 'string') return data.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 function studentName(approval: AdvisorApproval) {
@@ -52,9 +53,9 @@ function studentName(approval: AdvisorApproval) {
 
 function statusLabel(status: AdvisorApproval['status']) {
   switch (status) {
-    case 'PENDING': return 'معلق';
-    case 'APPROVED': return 'مقبول';
-    case 'REJECTED': return 'مرفوض';
+    case 'PENDING': return tr('pending');
+    case 'APPROVED': return tr('accepted');
+    case 'REJECTED': return tr('rejected');
   }
 }
 
@@ -139,7 +140,7 @@ export default function AdvisorRegistrationsPage() {
         courseId: selectedCourseId,
         sectionId: selectedSectionId,
       });
-      setSuccess('تمت إضافة المقرر إلى تسجيل الطالب.');
+      setSuccess(tr('theCourseWasAddedToThe'));
       setAddTarget(null);
       setSelectedCourseId('');
       setSelectedSectionId('');
@@ -155,7 +156,7 @@ export default function AdvisorRegistrationsPage() {
     if (!selected || !decision) return;
 
     if (decision === 'REJECTED' && !note.trim()) {
-      setError('سبب الرفض مطلوب.');
+      setError(tr('aRejectionReasonIsRequired'));
       return;
     }
 
@@ -170,8 +171,8 @@ export default function AdvisorRegistrationsPage() {
 
       setSuccess(
         decision === 'APPROVED'
-          ? 'تمت الموافقة على التسجيل.'
-          : 'تم رفض التسجيل.',
+          ? tr('theRegistrationWasApproved')
+          : tr('theRegistrationWasRejected'),
       );
 
       setSelected(null);
@@ -195,7 +196,7 @@ export default function AdvisorRegistrationsPage() {
 
     try {
       await advisorRemoveRegistrationCourse(approval.id, enrollmentItemId);
-      setSuccess('تم إسقاط المقرر من تسجيل الطالب.');
+      setSuccess(tr('theCourseWasDroppedFromThe'));
       await loadData();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -213,7 +214,7 @@ export default function AdvisorRegistrationsPage() {
 
     try {
       await advisorCancelRegistration(cancelTarget.id, note.trim() || undefined);
-      setSuccess('تم إلغاء تسجيل الطالب.');
+      setSuccess(tr('theStudentsRegistrationWasCancelled'));
       setCancelTarget(null);
       setNote('');
       await loadData();
@@ -228,20 +229,20 @@ export default function AdvisorRegistrationsPage() {
     <Box>
       <PageHeader icon={<AssignmentTurnedInRoundedIcon />} tone="blue">
         <Box>
-          <Typography variant="h4">طلبات تسجيل الطلاب</Typography>
+          <Typography variant="h4">{tr('studentRegistrationRequests')}</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            مراجعة التسجيلات وتعديلها والموافقة عليها أو رفضها.
+            {tr('reviewAndEditRegistrationsAndApprove')}
           </Typography>
         </Box>
 
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { xs: 'stretch', sm: 'center' } }}>
-          <Chip color="warning" label={`${pendingCount} طلبات معلقة`} />
+          <Chip color="warning" label={tr('pendingRequest', { count: pendingCount })} />
           <Button
             variant="outlined"
             startIcon={<RefreshRoundedIcon />}
             onClick={() => void loadData()}
           >
-            تحديث
+            {tr('refresh')}
           </Button>
         </Stack>
       </PageHeader>
@@ -256,7 +257,7 @@ export default function AdvisorRegistrationsPage() {
       ) : approvals.length === 0 ? (
         <Card>
           <CardContent sx={{ minHeight: 230, display: 'grid', placeItems: 'center' }}>
-            لا توجد طلبات تسجيل.
+            {tr('thereAreNoRegistrationRequests')}
           </CardContent>
         </Card>
       ) : (
@@ -269,11 +270,11 @@ export default function AdvisorRegistrationsPage() {
             );
 
             const academicDetails = [
-              { label: 'الكلية', value: student.college?.nameAr },
-              { label: 'التخصص', value: student.program?.nameAr ?? student.department?.nameAr },
-              { label: 'الخطة الدراسية', value: student.studyPlan?.nameAr },
-              { label: 'السنة / المستوى', value: student.academicYear?.nameAr },
-              { label: 'الفصل', value: student.semester?.nameAr },
+              { label: tr('college'), value: student.college?.nameAr },
+              { label: tr('specialization'), value: student.program?.nameAr ?? student.department?.nameAr },
+              { label: tr('studyPlan'), value: student.studyPlan?.nameAr },
+              { label: tr('yearLevel'), value: student.academicYear?.nameAr },
+              { label: tr('semester'), value: student.semester?.nameAr },
             ].filter((item) => Boolean(item.value));
 
             return (
@@ -290,8 +291,8 @@ export default function AdvisorRegistrationsPage() {
                     </Box>
 
                     <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-                      <Chip label={`${approval.enrollment.items.length} مقررات`} />
-                      <Chip label={`${totalCredits} ساعات`} />
+                      <Chip label={tr('course', { count: approval.enrollment.items.length })} />
+                      <Chip label={tr('hour', { count: totalCredits })} />
                       <Chip
                         color={
                           approval.status === 'PENDING'
@@ -355,9 +356,7 @@ export default function AdvisorRegistrationsPage() {
                             {courseLabel(item.course.code, item.course.nameAr)}
                           </Typography>
                           <Typography color="text.secondary" sx={{ fontSize: 13 }}>
-                            الشعبة {item.section.sectionNumber}
-                            {' • '}{item.course.credits} ساعات
-                            {' • '}{item.section.teacher?.name ?? 'بدون مدرس'}
+                            {tr('sectionHour', { sectionNumber: item.section.sectionNumber, count: item.course.credits, v2: item.section.teacher?.name ?? tr('noInstructor') })}
                           </Typography>
                         </Box>
 
@@ -370,7 +369,7 @@ export default function AdvisorRegistrationsPage() {
                             startIcon={<DeleteOutlineRoundedIcon />}
                             onClick={() => void removeCourse(approval, item.id)}
                           >
-                            إسقاط
+                            {tr('drop')}
                           </Button>
                         )}
                       </Box>
@@ -394,7 +393,7 @@ export default function AdvisorRegistrationsPage() {
                         disabled={saving}
                         onClick={() => void openAddCourse(approval)}
                       >
-                        إضافة مادة
+                        {tr('addACourse')}
                       </Button>
 
                       <Button
@@ -406,7 +405,7 @@ export default function AdvisorRegistrationsPage() {
                           setNote('');
                         }}
                       >
-                        إلغاء التسجيل
+                        {tr('cancelTheRegistration')}
                       </Button>
 
                       <Button
@@ -415,7 +414,7 @@ export default function AdvisorRegistrationsPage() {
                         startIcon={<CloseRoundedIcon />}
                         onClick={() => openDecision(approval, 'REJECTED')}
                       >
-                        رفض
+                        {tr('reject')}
                       </Button>
 
                       <Button
@@ -424,7 +423,7 @@ export default function AdvisorRegistrationsPage() {
                         startIcon={<CheckCircleOutlineRoundedIcon />}
                         onClick={() => openDecision(approval, 'APPROVED')}
                       >
-                        موافقة
+                        {tr('approve')}
                       </Button>
                     </Stack>
                   )}
@@ -441,7 +440,7 @@ export default function AdvisorRegistrationsPage() {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>إضافة مادة إلى تسجيل الطالب</DialogTitle>
+        <DialogTitle>{tr('addACourseToTheStudents')}</DialogTitle>
         <DialogContent dividers>
           {availableLoading ? (
             <Box sx={{ py: 5, display: 'grid', placeItems: 'center' }}>
@@ -449,14 +448,14 @@ export default function AdvisorRegistrationsPage() {
             </Box>
           ) : availableCourses.length === 0 ? (
             <Alert severity="info">
-              لا توجد مقررات إضافية متاحة لهذا الطالب حاليًا.
+              {tr('thereAreNoAdditionalCoursesAvailable')}
             </Alert>
           ) : (
             <Stack spacing={2}>
               <FormControl fullWidth>
-                <InputLabel>المقرر</InputLabel>
+                <InputLabel>{tr('course2')}</InputLabel>
                 <Select
-                  label="المقرر"
+                  label={tr('course2')}
                   value={selectedCourseId}
                   onChange={(event) => {
                     setSelectedCourseId(event.target.value);
@@ -472,16 +471,15 @@ export default function AdvisorRegistrationsPage() {
               </FormControl>
 
               <FormControl fullWidth disabled={!selectedAvailableCourse}>
-                <InputLabel>الشعبة</InputLabel>
+                <InputLabel>{tr('section')}</InputLabel>
                 <Select
-                  label="الشعبة"
+                  label={tr('section')}
                   value={selectedSectionId}
                   onChange={(event) => setSelectedSectionId(event.target.value)}
                 >
                   {selectedAvailableCourse?.sections.map((section) => (
                     <MenuItem key={section.id} value={section.id}>
-                      الشعبة {section.sectionNumber} — {section.enrolledCount}/{section.maxCapacity}
-                      {section.teacher?.name ? ` — ${section.teacher.name}` : ''}
+                      {tr('section2', { sectionNumber: section.sectionNumber, enrolledCount: section.enrolledCount, maxCapacity: section.maxCapacity, v3: section.teacher?.name ? ` — ${section.teacher.name}` : '' })}
                     </MenuItem>
                   ))}
                 </Select>
@@ -489,7 +487,7 @@ export default function AdvisorRegistrationsPage() {
 
               {selectedAvailableCourse && (
                 <Alert severity="info">
-                  {selectedAvailableCourse.academicYear.nameAr} • {selectedAvailableCourse.semester.nameAr} • {selectedAvailableCourse.credits} ساعات
+                  {tr('hour2', { nameAr: selectedAvailableCourse.academicYear.nameAr, nameAr1: selectedAvailableCourse.semester.nameAr, count: selectedAvailableCourse.credits })}
                 </Alert>
               )}
             </Stack>
@@ -497,7 +495,7 @@ export default function AdvisorRegistrationsPage() {
         </DialogContent>
         <DialogActions>
           <Button disabled={saving} onClick={() => setAddTarget(null)}>
-            إلغاء
+            {tc('cancel')}
           </Button>
           <Button
             variant="contained"
@@ -509,7 +507,7 @@ export default function AdvisorRegistrationsPage() {
             }
             onClick={() => void addCourse()}
           >
-            إضافة المادة
+            {tr('addTheCourse')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -521,7 +519,7 @@ export default function AdvisorRegistrationsPage() {
         maxWidth="sm"
       >
         <DialogTitle>
-          {decision === 'APPROVED' ? 'تأكيد الموافقة' : 'رفض التسجيل'}
+          {decision === 'APPROVED' ? tr('confirmTheApproval') : tr('rejectTheRegistration')}
         </DialogTitle>
         <DialogContent>
           <TextField
@@ -529,14 +527,14 @@ export default function AdvisorRegistrationsPage() {
             multiline
             minRows={3}
             sx={{ mt: 1 }}
-            label={decision === 'REJECTED' ? 'سبب الرفض' : 'ملاحظة اختيارية'}
+            label={decision === 'REJECTED' ? tr('rejectionReason') : tr('optionalNote')}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
         </DialogContent>
         <DialogActions>
           <Button disabled={saving} onClick={() => setSelected(null)}>
-            إلغاء
+            {tc('cancel')}
           </Button>
           <Button
             variant="contained"
@@ -544,7 +542,7 @@ export default function AdvisorRegistrationsPage() {
             disabled={saving}
             onClick={() => void submit()}
           >
-            تأكيد
+            {tc('confirm')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -555,23 +553,23 @@ export default function AdvisorRegistrationsPage() {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>إلغاء تسجيل الطالب</DialogTitle>
+        <DialogTitle>{tr('cancelTheStudentsRegistration')}</DialogTitle>
         <DialogContent>
           <Alert severity="warning" sx={{ mb: 2 }}>
-            سيتم إسقاط جميع المقررات من التسجيل وإلغاء الطلب بالكامل.
+            {tr('allCoursesWillBeDroppedFrom')}
           </Alert>
           <TextField
             fullWidth
             multiline
             minRows={3}
-            label="سبب الإلغاء أو ملاحظة"
+            label={tr('cancellationReasonOrNote')}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
         </DialogContent>
         <DialogActions>
           <Button disabled={saving} onClick={() => setCancelTarget(null)}>
-            رجوع
+            {tc('back')}
           </Button>
           <Button
             color="error"
@@ -579,7 +577,7 @@ export default function AdvisorRegistrationsPage() {
             disabled={saving}
             onClick={() => void cancelRegistration()}
           >
-            تأكيد الإلغاء
+            {tr('confirmTheCancellation')}
           </Button>
         </DialogActions>
       </Dialog>
