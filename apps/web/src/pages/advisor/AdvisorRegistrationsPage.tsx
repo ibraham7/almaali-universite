@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -34,8 +35,8 @@ function getErrorMessage(error: unknown) {
       | { message?: string | string[]; errors?: string[] }
       | undefined;
 
-    if (data?.errors?.length) return data.errors.join('، ');
-    if (Array.isArray(data?.message)) return data.message.join('، ');
+    if (data?.errors?.length) return joinList(data.errors);
+    if (Array.isArray(data?.message)) return joinList(data.message);
     if (typeof data?.message === 'string') return data.message;
   }
 

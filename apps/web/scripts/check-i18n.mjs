@@ -18,6 +18,7 @@ const TRANSLATED = [
   'pages/affairs/affairsSections.ts', 'pages/finance/financeSections.ts', 'pages/help/helpSections.ts', 'pages/hr-admin/hrSections.ts',
   'pages/library/librarySections.ts', 'pages/site-admin/siteAdminSections.ts',
   'pages/shared',
+  'pages/student',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];

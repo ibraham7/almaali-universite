@@ -1,3 +1,4 @@
+import { LIST_SEPARATOR, joinList } from '../../i18n';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -35,7 +36,7 @@ export default function AdvisorStudentRegistrationPage() {
   const fetchCatalog = (id: string) => apiClient.get<Catalog>(`/student-enrollments/advisor/${encodeURIComponent(id.trim())}/catalog`);
   const describeError = (requestError: unknown) => {
     const data = (requestError as { response?: { data?: { message?: string | string[] } } }).response?.data;
-    return Array.isArray(data?.message) ? data.message.join('، ') : data?.message ?? 'تعذر العثور على الطالب أو أن الطالب غير مسند إلى حسابك.';
+    return Array.isArray(data?.message) ? joinList(data.message) : data?.message ?? 'تعذر العثور على الطالب أو أن الطالب غير مسند إلى حسابك.';
   };
 
   function searchStudent(event: FormEvent) {
@@ -60,7 +61,7 @@ export default function AdvisorStudentRegistrationPage() {
   function checkSelection(placement: Catalog['courses'][number]) {
     if (!catalog) return '';
     const missing = placement.missingPrerequisites ?? [];
-    if (missing.length) return `لا يمكن تسجيل هذا المقرر قبل اجتياز المتطلبات السابقة: ${missing.join('، ')}`;
+    if (missing.length) return `لا يمكن تسجيل هذا المقرر قبل اجتياز المتطلبات السابقة: ${joinList(missing)}`;
     const limit = catalog.semesterLimits?.[placement.semester.id];
     if (limit?.maxCredits) {
       const selectedCredits = catalog.courses.filter((item) => selected[item.course.id]).reduce((sum, item) => sum + item.course.credits, 0);
@@ -80,11 +81,11 @@ export default function AdvisorStudentRegistrationPage() {
     try {
       const response = await apiClient.post('/student-enrollments/advisor/direct-register', { universityId: catalog.student.universityId, items });
       const result = response.data as { success?: boolean; errors?: string[]; status?: string };
-      if (result.success === false) { setPopup(result.errors?.join('، ') ?? 'تعذر تسجيل المواد.'); return; }
+      if (result.success === false) { setPopup(result.errors?.join(LIST_SEPARATOR) ?? 'تعذر تسجيل المواد.'); return; }
       setSuccess('تم تسجيل المواد مباشرةً للطالب.'); setSelected({});
     } catch (requestError) {
       const data = (requestError as { response?: { data?: { message?: string | string[] } } }).response?.data;
-      setPopup(Array.isArray(data?.message) ? data.message.join('، ') : data?.message ?? 'تعذر تسجيل المواد. راجع المقاعد والمتطلبات وفترة التسجيل.');
+      setPopup(Array.isArray(data?.message) ? joinList(data.message) : data?.message ?? 'تعذر تسجيل المواد. راجع المقاعد والمتطلبات وفترة التسجيل.');
     } finally { setSaving(false); }
   }
 

@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { LIST_SEPARATOR, joinList, locale, tc } from '../../i18n';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -45,11 +47,11 @@ function getErrorMessage(error: unknown) {
       | undefined;
 
     if (data?.errors?.length) {
-      return data.errors.join('، ');
+      return joinList(data.errors);
     }
 
     if (Array.isArray(data?.message)) {
-      return data.message.join('، ');
+      return joinList(data.message);
     }
 
     if (typeof data?.message === 'string') {
@@ -61,7 +63,7 @@ function getErrorMessage(error: unknown) {
     return error.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 function getResponseError(response: unknown) {
@@ -81,7 +83,7 @@ function getResponseError(response: unknown) {
     candidate.success === false &&
     candidate.errors?.length
   ) {
-    return candidate.errors.join('، ');
+    return joinList(candidate.errors);
   }
 
   return null;
@@ -92,7 +94,7 @@ function formatDate(date?: string | null) {
     return '—';
   }
 
-  return new Intl.DateTimeFormat('ar', {
+  return new Intl.DateTimeFormat(locale('ar'), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -105,8 +107,8 @@ function requirementLabel(
   requirement: 'MANDATORY' | 'ELECTIVE',
 ) {
   return requirement === 'MANDATORY'
-    ? 'إجباري'
-    : 'اختياري';
+    ? tr('mandatory')
+    : tr('elective');
 }
 
 function enrollmentStatusLabel(
@@ -114,28 +116,28 @@ function enrollmentStatusLabel(
 ) {
   switch (status) {
     case 'DRAFT':
-      return 'مسودة';
+      return tr('draft');
 
     case 'PENDING':
-      return 'بانتظار موافقة المرشد';
+      return tr('waitingForTheAdvisorsApproval');
 
     case 'APPROVED':
-      return 'معتمد';
+      return tr('approved');
 
     case 'CONFIRMED':
-      return 'مؤكد';
+      return tr('confirmed');
 
     case 'REJECTED':
-      return 'مرفوض';
+      return tr('rejected');
 
     case 'DROPPED':
-      return 'منسحب';
+      return tr('withdrawn');
 
     case 'CANCELLED':
-      return 'ملغى';
+      return tr('cancelled');
 
     default:
-      return 'لم يبدأ التسجيل';
+      return tr('registrationHasNotStarted');
   }
 }
 
@@ -143,7 +145,7 @@ function scheduleText(
   schedules: CourseSection['schedules'],
 ) {
   if (!schedules.length) {
-    return 'لا يوجد موعد محدد';
+    return tr('noDateSet');
   }
 
   return schedules
@@ -200,8 +202,8 @@ export default function StudentRegistrationPage() {
           setRegistration(data);
 
           setError(
-            data.errors?.join('، ') ??
-              'تعذر تحميل بيانات التسجيل.',
+            data.errors?.join(LIST_SEPARATOR) ??
+              tr('theRegistrationDataCouldNotBe'),
           );
 
           return;
@@ -368,7 +370,7 @@ export default function StudentRegistrationPage() {
       new Date() <= new Date(registration.registrationPeriod.addDropDeadline));
 
   async function handleReopen() {
-    if (!window.confirm('سيعود التسجيل إلى مسودة، وستُلغى موافقة المرشد السابقة إن وجدت. هل تريد المتابعة؟')) {
+    if (!window.confirm(tr('theRegistrationWillReturnToDraft'))) {
       return;
     }
 
@@ -385,7 +387,7 @@ export default function StudentRegistrationPage() {
         return;
       }
 
-      setSuccess('يمكنك الآن تعديل التسجيل وإعادة تأكيده.');
+      setSuccess(tr('youCanNowEditTheRegistration'));
       await loadRegistration();
     } catch (requestError) {
       setActionError(getErrorMessage(requestError));
@@ -405,7 +407,7 @@ export default function StudentRegistrationPage() {
 
     if (!sectionId) {
       setActionError(
-        'اختر شعبة للمقرر أولًا.',
+        tr('chooseASectionForTheCourse'),
       );
 
       return;
@@ -433,7 +435,7 @@ export default function StudentRegistrationPage() {
         return;
       }
 
-      setSuccess(`تم تسجيل المادة ${course.nameAr} ضمن طلب التسجيل.`);
+      setSuccess(tr('wasAddedToYourRegistrationRequest', { nameAr: course.nameAr }));
 
       await loadRegistration();
     } catch (requestError) {
@@ -469,7 +471,7 @@ export default function StudentRegistrationPage() {
         return;
       }
 
-      setSuccess('تم إسقاط المقرر من تسجيلك.');
+      setSuccess(tr('theCourseWasDroppedFromYour'));
 
       await loadRegistration();
     } catch (requestError) {
@@ -484,7 +486,7 @@ export default function StudentRegistrationPage() {
   async function handleConfirm() {
     if (!enrollment?.items.length) {
       setActionError(
-        'سلة التسجيل فارغة.',
+        tr('theRegistrationListIsEmpty'),
       );
 
       return;
@@ -510,8 +512,8 @@ export default function StudentRegistrationPage() {
       setSuccess(
         'status' in response &&
           response.status === 'PENDING'
-          ? 'تم إرسال التسجيل إلى المرشد للموافقة.'
-          : 'تم تأكيد التسجيل بنجاح.',
+          ? tr('theRegistrationWasSentToThe')
+          : tr('theRegistrationWasConfirmed'),
       );
 
       await loadRegistration();
@@ -542,7 +544,7 @@ export default function StudentRegistrationPage() {
           <Typography
             color="text.secondary"
           >
-            جاري تحميل بيانات التسجيل...
+            {tr('loadingTheRegistrationData')}
           </Typography>
         </Stack>
       </Box>
@@ -559,12 +561,12 @@ export default function StudentRegistrationPage() {
           variant="h4"
           sx={{ mb: 3 }}
         >
-          تسجيل المقررات
+          {tr('courseRegistration')}
         </Typography>
 
         <Alert severity="error">
           {error ??
-            'تعذر تحميل بيانات التسجيل.'}
+            tr('theRegistrationDataCouldNotBe')}
         </Alert>
       </Box>
     );
@@ -584,7 +586,7 @@ export default function StudentRegistrationPage() {
               mb: 0.8,
             }}
           >
-            تسجيل المقررات
+            {tr('courseRegistration')}
           </Typography>
 
           <Typography
@@ -593,15 +595,15 @@ export default function StudentRegistrationPage() {
           >
             {registration.studyPlan
               ?.nameAr ??
-              'الخطة الدراسية'}
+              tr('studyPlan')}
             {' • '}
             {registration.academicYear
               ?.nameAr ??
-              'المستوى'}
+              tr('level')}
             {' • '}
             {registration.semester
               ?.nameAr ??
-              'الفصل'}
+              tr('semester')}
           </Typography>
         </Box>
 
@@ -627,7 +629,7 @@ export default function StudentRegistrationPage() {
 
           {enrollment && (
             <Chip
-              label={`مرات التعديل المتبقية: ${Math.max(0, 2 - (enrollment.revisionCount ?? 0))}`}
+              label={tr('editsLeft', { v0: Math.max(0, 2 - (enrollment.revisionCount ?? 0)) })}
               sx={{ minHeight: 36, fontWeight: 700 }}
             />
           )}
@@ -638,7 +640,7 @@ export default function StudentRegistrationPage() {
               disabled={actionLoading !== null}
               onClick={() => void handleReopen()}
             >
-              تعديل التسجيل
+              {tr('editTheRegistration')}
             </Button>
           )}
 
@@ -664,7 +666,7 @@ export default function StudentRegistrationPage() {
               void handleConfirm()
             }
           >
-            تأكيد التسجيل
+            {tr('confirmTheRegistration')}
           </Button>
         </Stack>
       </PageHeader>
@@ -695,9 +697,9 @@ export default function StudentRegistrationPage() {
 
       <Card sx={{ mb: 2.5 }}>
         <CardContent sx={{ py: '16px !important' }}>
-          <Typography variant="subtitle2" sx={{ mb: 1.25, fontWeight: 700 }}>اعرض مقررات أي سنة دراسية</Typography>
+          <Typography variant="subtitle2" sx={{ mb: 1.25, fontWeight: 700 }}>{tr('showTheCoursesOfAnyStudy')}</Typography>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            <Button size="small" variant={selectedLevelNumber === null ? 'contained' : 'outlined'} onClick={() => setSelectedLevelNumber(null)}>كل السنوات</Button>
+            <Button size="small" variant={selectedLevelNumber === null ? 'contained' : 'outlined'} onClick={() => setSelectedLevelNumber(null)}>{tr('allYears')}</Button>
             {availableLevels.map((level) => (
               <Button key={level.id} size="small" variant={selectedLevelNumber === level.levelNumber ? 'contained' : 'outlined'} onClick={() => setSelectedLevelNumber(level.levelNumber)}>
                 {level.nameAr}
@@ -712,9 +714,7 @@ export default function StudentRegistrationPage() {
           severity="warning"
           sx={{ mb: 2 }}
         >
-          فترة التسجيل مغلقة حاليًا.
-          يمكنك استعراض المقررات، لكن لا
-          يمكنك تعديل التسجيل.
+          {tr('theRegistrationPeriodIsClosedAt')}
         </Alert>
       )}
 
@@ -725,7 +725,7 @@ export default function StudentRegistrationPage() {
               variant="h6"
               sx={{ mb: 2 }}
             >
-              فترة التسجيل
+              {tr('registrationPeriod')}
             </Typography>
 
             <Box
@@ -744,7 +744,7 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  بداية التسجيل
+                  {tr('registrationStart')}
                 </Typography>
 
                 <Typography
@@ -763,7 +763,7 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  نهاية التسجيل
+                  {tr('registrationEnd')}
                 </Typography>
 
                 <Typography
@@ -782,7 +782,7 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  الحد الأدنى للساعات
+                  {tr('minimumHours')}
                 </Typography>
 
                 <Typography
@@ -791,7 +791,7 @@ export default function StudentRegistrationPage() {
                   {registration
                     .registrationPeriod
                     .minCredits ??
-                    'غير محدد'}
+                    tr('notSpecified')}
                 </Typography>
               </Box>
 
@@ -800,7 +800,7 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  الحد الأقصى للساعات
+                  {tr('maximumHours')}
                 </Typography>
 
                 <Typography
@@ -809,7 +809,7 @@ export default function StudentRegistrationPage() {
                   {registration
                     .registrationPeriod
                     .maxCredits ??
-                    'غير محدد'}
+                    tr('notSpecified')}
                 </Typography>
               </Box>
             </Box>
@@ -824,7 +824,7 @@ export default function StudentRegistrationPage() {
               variant="h6"
               sx={{ mb: 2 }}
             >
-              نطاق المقررات المتاحة
+              {tr('rangeOfAvailableCourses')}
             </Typography>
 
             <Box
@@ -843,7 +843,7 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  المستوى الحالي
+                  {tr('currentLevel')}
                 </Typography>
 
                 <Typography
@@ -851,7 +851,7 @@ export default function StudentRegistrationPage() {
                 >
                   {registration.academicYear
                     ?.nameAr ??
-                    `المستوى ${registration.registrationSettings.currentLevelNumber}`}
+                    tr('level2', { currentLevelNumber: registration.registrationSettings.currentLevelNumber })}
                 </Typography>
               </Box>
 
@@ -860,7 +860,7 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  مستويات مستقبلية مسموحة
+                  {tr('futureLevelsAllowed')}
                 </Typography>
 
                 <Typography
@@ -879,18 +879,15 @@ export default function StudentRegistrationPage() {
                   variant="caption"
                   color="text.secondary"
                 >
-                  أعلى مستوى متاح حاليًا
+                  {tr('highestLevelAvailableNow')}
                 </Typography>
 
                 <Typography
                   sx={{ fontWeight: 600 }}
                 >
-                  المستوى{' '}
-                  {
-                    registration
+                  {tr('level3', { maxAllowedLevelNumber: registration
                       .registrationSettings
-                      .maxAllowedLevelNumber
-                  }
+                      .maxAllowedLevelNumber })}
                 </Typography>
               </Box>
             </Box>
@@ -925,7 +922,7 @@ export default function StudentRegistrationPage() {
                   event.target.value,
                 )
               }
-              placeholder="ابحث باسم المقرر أو رمزه..."
+              placeholder={tr('searchByCourseNameOrCode')}
               slotProps={{
                 input: {
                   startAdornment: (
@@ -943,7 +940,7 @@ export default function StudentRegistrationPage() {
             />
 
             <Chip
-              label={`${filteredCourses.length} مقرر`}
+              label={tr('course', { count: filteredCourses.length })}
               sx={{
                 bgcolor:
                   'rgba(216,170,75,0.15)',
@@ -998,16 +995,14 @@ export default function StudentRegistrationPage() {
                     variant="h6"
                     sx={{ mb: 0.5 }}
                   >
-                    لا توجد مقررات
+                    {tr('noCourses')}
                   </Typography>
 
                   <Typography
                     color="text.secondary"
                     sx={{ fontSize: 13 }}
                   >
-                    لا توجد مقررات مطابقة
-                    للبحث ضمن المستويات
-                    والفصول المتاحة.
+                    {tr('noCoursesMatchYourSearchWithin')}
                   </Typography>
                 </Box>
               </CardContent>
@@ -1059,15 +1054,14 @@ export default function StudentRegistrationPage() {
                           color="text.secondary"
                           sx={{ fontSize: 12 }}
                         >
-                          {group.courses.length} مقرر
-                          ضمن هذا المستوى والفصل
+                          {tr('courseInThisLevelAndSemester', { count: group.courses.length })}
                         </Typography>
                       </Box>
 
                       {isFutureGroup && (
                         <Chip
                           size="small"
-                          label="مستوى مستقبلي"
+                          label={tr('futureLevel')}
                           sx={{
                             bgcolor:
                               'rgba(216,170,75,0.15)',
@@ -1192,7 +1186,7 @@ export default function StudentRegistrationPage() {
                                       {isFutureCourse && (
                                         <Chip
                                           size="small"
-                                          label="مستقبلي"
+                                          label={tr('future')}
                                           sx={{
                                             bgcolor:
                                               'rgba(216,170,75,0.15)',
@@ -1206,7 +1200,7 @@ export default function StudentRegistrationPage() {
                                       {isPriorCourse && (
                                         <Chip
                                           size="small"
-                                          label={planCourse.retakeStatus === 'PASSED' ? 'ناجح · غير متاح للتسجيل' : planCourse.retakeStatus === 'FAILED' ? 'راسب · يمكن الإعادة' : 'من سنة سابقة · غير مسجل سابقًا'}
+                                          label={planCourse.retakeStatus === 'PASSED' ? tr('passedNotAvailableForRegistration') : planCourse.retakeStatus === 'FAILED' ? tr('failedCanBeRepeated') : tr('fromAnEarlierYearNotRegistered')}
                                           color={planCourse.retakeStatus === 'FAILED' ? 'warning' : planCourse.retakeStatus === 'PASSED' ? 'success' : 'default'}
                                         />
                                       )}
@@ -1214,13 +1208,13 @@ export default function StudentRegistrationPage() {
                                       <Chip
                                         size="small"
                                         variant="outlined"
-                                        label={`${course.credits} ساعات`}
+                                        label={tr('hour', { count: course.credits })}
                                       />
 
                                       <Chip
                                         size="small"
                                         variant="outlined"
-                                        label={`الأولوية ${planCourse.priority}`}
+                                        label={tr('priority', { priority: planCourse.priority })}
                                       />
                                     </Stack>
 
@@ -1261,15 +1255,13 @@ export default function StudentRegistrationPage() {
                                         color="text.secondary"
                                         sx={{ fontSize: 13 }}
                                       >
-                                        المتطلبات السابقة:{' '}
-                                        {course.prerequisites
+                                        {tr('prerequisites', { v0: joinList(course.prerequisites
                                           .map(
                                             (
                                               prerequisite,
                                             ) =>
                                               courseLabel(prerequisite.prerequisite.code, prerequisite.prerequisite.nameAr),
-                                          )
-                                          .join('، ')}
+                                          )) })}
                                       </Typography>
                                     )}
                                   </Box>
@@ -1286,14 +1278,9 @@ export default function StudentRegistrationPage() {
                                     {course.sections
                                       .length === 0 ? (
                                       <Alert severity="warning">
-                                        لا توجد شعب متاحة
-                                        لهذا المقرر في{' '}
-                                        {
-                                          planCourse
+                                        {tr('thereAreNoSectionsAvailableFor', { nameAr: planCourse
                                             .semester
-                                            .nameAr
-                                        }
-                                        .
+                                            .nameAr })}
                                       </Alert>
                                     ) : (
                                       <Stack spacing={1.5}>
@@ -1331,7 +1318,7 @@ export default function StudentRegistrationPage() {
                                               value=""
                                               disabled
                                             >
-                                              اختر الشعبة
+                                              {tr('chooseTheSection')}
                                             </MenuItem>
 
                                             {course.sections.map(
@@ -1352,18 +1339,7 @@ export default function StudentRegistrationPage() {
                                                       section.maxCapacity
                                                   }
                                                 >
-                                                  الشعبة{' '}
-                                                  {
-                                                    section.sectionNumber
-                                                  }{' '}
-                                                  —{' '}
-                                                  {
-                                                    section.enrolledCount
-                                                  }
-                                                  /
-                                                  {
-                                                    section.maxCapacity
-                                                  }
+                                                  {tr('section', { sectionNumber: section.sectionNumber, enrolledCount: section.enrolledCount, maxCapacity: section.maxCapacity })}
                                                 </MenuItem>
                                               ),
                                             )}
@@ -1446,7 +1422,7 @@ export default function StudentRegistrationPage() {
                                                     {section
                                                       .teacher
                                                       ?.name ??
-                                                      'لم يحدد المدرس'}
+                                                      tr('instructorNotSet')}
                                                   </Typography>
                                                 </Stack>
 
@@ -1477,7 +1453,7 @@ export default function StudentRegistrationPage() {
                                                     {section
                                                       .classroom
                                                       ?.name ??
-                                                      'لم تحدد القاعة'}
+                                                      tr('roomNotSet')}
                                                   </Typography>
                                                 </Stack>
                                               </Stack>
@@ -1512,11 +1488,11 @@ export default function StudentRegistrationPage() {
                                               color="inherit"
                                             />
                                           ) : isRegistered ? (
-                                            'تم التسجيل'
+                                            tr('registered2')
                                           ) : priorCourseBlocked ? (
-                                            'إعادة التسجيل غير متاحة'
+                                            tr('repeatRegistrationIsNotAvailable')
                                           ) : (
-                                            'تسجيل المادة'
+                                            tr('registerTheCourse')
                                           )}
                                         </Button>
                                       </Stack>
@@ -1575,7 +1551,7 @@ export default function StudentRegistrationPage() {
                 <ShoppingBagOutlinedIcon />
 
                 <Typography variant="h6">
-                  مواد التسجيل
+                  {tr('registrationCourses')}
                 </Typography>
               </Stack>
 
@@ -1602,7 +1578,7 @@ export default function StudentRegistrationPage() {
                   color="text.secondary"
                   sx={{ fontSize: 13 }}
                 >
-                  لم تسجل أي مادة بعد.
+                  {tr('youHaveNotRegisteredAnyCourses')}
                 </Typography>
               </Box>
             ) : (
@@ -1613,7 +1589,7 @@ export default function StudentRegistrationPage() {
                   minHeight: 0,
                   maxHeight: { xs: '60vh', xl: 'none' },
                   overflowY: 'auto',
-                  pr: 0.5,
+                  paddingInlineStart: 0.5,
                 }}
               >
                 {enrollment.items.map(
@@ -1658,13 +1634,9 @@ export default function StudentRegistrationPage() {
                             color="text.secondary"
                             sx={{ fontSize: 12 }}
                           >
-                            {shownCode(item.course.code) && `${item.course.code} • `}
-                            الشعبة{' '}
-                            {
-                              item
+                            {tr('section2', { v0: shownCode(item.course.code) && `${item.course.code} • `, sectionNumber: item
                                 .section
-                                .sectionNumber
-                            }
+                                .sectionNumber })}
                           </Typography>
                         </Box>
 
@@ -1717,7 +1689,7 @@ export default function StudentRegistrationPage() {
               <Typography
                 color="text.secondary"
               >
-                مجموع الساعات
+                {tr('totalHours')}
               </Typography>
 
               <Typography
@@ -1753,7 +1725,7 @@ export default function StudentRegistrationPage() {
                 void handleConfirm()
               }
             >
-              تأكيد التسجيل
+              {tr('confirmTheRegistration')}
             </Button>
 
             {registration
@@ -1767,9 +1739,7 @@ export default function StudentRegistrationPage() {
                   fontSize: 11,
                 }}
               >
-                بعد التأكيد سيتم إرسال
-                التسجيل إلى المرشد
-                الأكاديمي للموافقة.
+                {tr('afterConfirmationTheRegistrationIsSent')}
               </Typography>
             )}
           </CardContent>
@@ -1784,7 +1754,7 @@ export default function StudentRegistrationPage() {
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <WarningAmberRoundedIcon color="warning" />
-          لا يمكن إتمام العملية
+          {tr('theOperationCannotBeCompleted')}
         </DialogTitle>
 
         <DialogContent>
@@ -1793,7 +1763,7 @@ export default function StudentRegistrationPage() {
 
         <DialogActions sx={{ p: 2 }}>
           <Button variant="contained" onClick={() => setActionError(null)}>
-            حسنًا
+            {tr('ok')}
           </Button>
         </DialogActions>
       </Dialog>

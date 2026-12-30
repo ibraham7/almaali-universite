@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
@@ -235,7 +236,7 @@ function OverviewTab() {
   const cards: Array<[string, number, string]> = [['بانتظار ردّي', data.pendingReferrals, 'secondary.main'], ['ردود الـ30 يومًا', data.answeredLast30Days, 'success.main'], ['معاملات مفتوحة', data.open, 'primary.main'], ['متأخرة', data.overdue, 'error.main'], ['إجمالي المعاملات', data.total, 'text.primary']];
   return (
     <Stack spacing={2}>
-      <Typography color="text.secondary">{data.colleges.length ? `نطاقك: ${data.colleges.join('، ')}` : 'لا كليات مسندة إليك بعد، فلا تظهر معاملات. تُسند الكليات من «المستخدمون والصلاحيات».'}</Typography>
+      <Typography color="text.secondary">{data.colleges.length ? `نطاقك: ${joinList(data.colleges)}` : 'لا كليات مسندة إليك بعد، فلا تظهر معاملات. تُسند الكليات من «المستخدمون والصلاحيات».'}</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(5, 1fr)' }, gap: 1.5 }}>
         {cards.map(([label, value, color]) => <Paper key={label} variant="outlined" sx={{ p: 2, textAlign: 'center' }}><Typography sx={{ fontSize: 30, fontWeight: 800, color }}>{value}</Typography><Typography variant="body2" color="text.secondary">{label}</Typography></Paper>)}
       </Box>

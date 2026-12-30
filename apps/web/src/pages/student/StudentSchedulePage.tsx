@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { LIST_SEPARATOR, joinList, tc } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -30,21 +32,21 @@ const DAYS = [
 ] as const;
 
 const DAY_LABELS: Record<string, string> = {
-    SUNDAY: 'الأحد',
-    MONDAY: 'الاثنين',
-    TUESDAY: 'الثلاثاء',
-    WEDNESDAY: 'الأربعاء',
-    THURSDAY: 'الخميس',
-    FRIDAY: 'الجمعة',
-    SATURDAY: 'السبت',
+    SUNDAY: tr('sunday'),
+    MONDAY: tr('monday'),
+    TUESDAY: tr('tuesday'),
+    WEDNESDAY: tr('wednesday'),
+    THURSDAY: tr('thursday'),
+    FRIDAY: tr('friday'),
+    SATURDAY: tr('saturday'),
 
-    الأحد: 'الأحد',
-    الاثنين: 'الاثنين',
-    الثلاثاء: 'الثلاثاء',
-    الأربعاء: 'الأربعاء',
-    الخميس: 'الخميس',
-    الجمعة: 'الجمعة',
-    السبت: 'السبت',
+    الأحد: tr('sunday'),
+    الاثنين: tr('monday'),
+    الثلاثاء: tr('tuesday'),
+    الأربعاء: tr('wednesday'),
+    الخميس: tr('thursday'),
+    الجمعة: tr('friday'),
+    السبت: tr('saturday'),
 };
 
 function getErrorMessage(error: unknown) {
@@ -57,11 +59,11 @@ function getErrorMessage(error: unknown) {
             | undefined;
 
         if (data?.errors?.length) {
-            return data.errors.join('، ');
+            return joinList(data.errors);
         }
 
         if (Array.isArray(data?.message)) {
-            return data.message.join('، ');
+            return joinList(data.message);
         }
 
         if (typeof data?.message === 'string') {
@@ -73,34 +75,34 @@ function getErrorMessage(error: unknown) {
         return error.message;
     }
 
-    return 'حدث خطأ غير متوقع.';
+    return tc('anUnexpectedErrorOccurred');
 }
 
 function statusLabel(status?: string) {
     switch (status) {
         case 'DRAFT':
-            return 'مسودة';
+            return tr('draft');
 
         case 'PENDING':
-            return 'بانتظار موافقة المرشد';
+            return tr('waitingForTheAdvisorsApproval');
 
         case 'APPROVED':
-            return 'معتمد';
+            return tr('approved');
 
         case 'CONFIRMED':
-            return 'مؤكد';
+            return tr('confirmed');
 
         case 'REJECTED':
-            return 'مرفوض';
+            return tr('rejected');
 
         case 'DROPPED':
-            return 'منسحب';
+            return tr('withdrawn');
 
         case 'CANCELLED':
-            return 'ملغى';
+            return tr('cancelled');
 
         default:
-            return 'غير محدد';
+            return tr('notSpecified');
     }
 }
 
@@ -169,8 +171,8 @@ export default function StudentSchedulePage() {
                     setRegistration(data);
 
                     setError(
-                        data.errors?.join('، ') ??
-                        'تعذر تحميل الجدول الدراسي.',
+                        data.errors?.join(LIST_SEPARATOR) ??
+                        tr('theClassScheduleCouldNotBe'),
                     );
 
                     return;
@@ -304,7 +306,7 @@ export default function StudentSchedulePage() {
                     <CircularProgress />
 
                     <Typography color="text.secondary">
-                        جاري تحميل الجدول الدراسي...
+                        {tr('loadingTheClassSchedule')}
                     </Typography>
                 </Stack>
             </Box>
@@ -321,12 +323,12 @@ export default function StudentSchedulePage() {
                     variant="h4"
                     sx={{ mb: 3 }}
                 >
-                    جدولي الدراسي
+                    {tr('myClassSchedule')}
                 </Typography>
 
                 <Alert severity="error">
                     {error ??
-                        'تعذر تحميل الجدول الدراسي.'}
+                        tr('theClassScheduleCouldNotBe')}
                 </Alert>
             </Box>
         );
@@ -346,7 +348,7 @@ export default function StudentSchedulePage() {
                             mb: 0.8,
                         }}
                     >
-                        جدولي الدراسي
+                        {tr('myClassSchedule')}
                     </Typography>
 
                     <Typography
@@ -355,11 +357,11 @@ export default function StudentSchedulePage() {
                     >
                         {registration.academicYear
                             ?.nameAr ??
-                            'المستوى'}
+                            tr('level')}
                         {' • '}
                         {registration.semester
                             ?.nameAr ??
-                            'الفصل الدراسي'}
+                            tr('semester2')}
                     </Typography>
                 </Box>
 
@@ -393,8 +395,7 @@ export default function StudentSchedulePage() {
                     severity="info"
                     sx={{ mb: 2.5 }}
                 >
-                    لا يوجد تسجيل دراسي حالي
-                    للطالب.
+                    {tr('theStudentHasNoCurrentRegistration')}
                 </Alert>
             )}
 
@@ -404,8 +405,7 @@ export default function StudentSchedulePage() {
                         severity="warning"
                         sx={{ mb: 2.5 }}
                     >
-                        تسجيلك بانتظار موافقة
-                        المرشد الأكاديمي.
+                        {tr('yourRegistrationIsWaitingForThe')}
                     </Alert>
                 )}
 
@@ -415,8 +415,7 @@ export default function StudentSchedulePage() {
                         severity="error"
                         sx={{ mb: 2.5 }}
                     >
-                        تم رفض طلب التسجيل من
-                        المرشد الأكاديمي.
+                        {tr('theRegistrationRequestWasRejectedBy')}
                     </Alert>
                 )}
 
@@ -448,7 +447,7 @@ export default function StudentSchedulePage() {
                                     variant="caption"
                                     color="text.secondary"
                                 >
-                                    المقررات
+                                    {tr('courses')}
                                 </Typography>
 
                                 <Typography
@@ -480,7 +479,7 @@ export default function StudentSchedulePage() {
                                     variant="caption"
                                     color="text.secondary"
                                 >
-                                    الساعات المسجلة
+                                    {tr('registeredHours')}
                                 </Typography>
 
                                 <Typography
@@ -512,7 +511,7 @@ export default function StudentSchedulePage() {
                                     variant="caption"
                                     color="text.secondary"
                                 >
-                                    أيام الدراسة
+                                    {tr('studyDays')}
                                 </Typography>
 
                                 <Typography
@@ -544,7 +543,7 @@ export default function StudentSchedulePage() {
                                     variant="caption"
                                     color="text.secondary"
                                 >
-                                    المحاضرات
+                                    {tr('lectures')}
                                 </Typography>
 
                                 <Typography
@@ -583,15 +582,14 @@ export default function StudentSchedulePage() {
                                 variant="h6"
                                 sx={{ mb: 0.5 }}
                             >
-                                لا يوجد جدول دراسي
+                                {tr('noClassSchedule')}
                             </Typography>
 
                             <Typography
                                 color="text.secondary"
                                 sx={{ fontSize: 13 }}
                             >
-                                لم يتم تسجيل أي مقررات
-                                في الفصل الحالي.
+                                {tr('noCoursesAreRegisteredInThe')}
                             </Typography>
                         </Box>
                     </CardContent>
@@ -615,15 +613,13 @@ export default function StudentSchedulePage() {
                                 fontWeight: 700,
                             }}
                         >
-                            الجدول الأسبوعي
+                            {tr('weeklySchedule')}
                         </Typography>
 
                         {orderedDays.length ===
                             0 ? (
                             <Alert severity="info">
-                                المقررات مسجلة، لكن لا
-                                توجد مواعيد محددة للشعب
-                                حتى الآن.
+                                {tr('theCoursesAreRegisteredButThe')}
                             </Alert>
                         ) : (
                             orderedDays.map((day) => {
@@ -664,7 +660,7 @@ export default function StudentSchedulePage() {
 
                                                 <Chip
                                                     size="small"
-                                                    label={`${entries.length} محاضرة`}
+                                                    label={tr('lecture', { count: entries.length })}
                                                 />
                                             </Stack>
 
@@ -748,7 +744,7 @@ export default function StudentSchedulePage() {
                                                                     <Chip
                                                                         size="small"
                                                                         variant="outlined"
-                                                                        label={`الشعبة ${entry.item.section.sectionNumber}`}
+                                                                        label={tr('section3', { sectionNumber: entry.item.section.sectionNumber })}
                                                                     />
                                                                 </Stack>
 
@@ -808,7 +804,7 @@ export default function StudentSchedulePage() {
                                                                                 .section
                                                                                 .teacher
                                                                                 ?.name ??
-                                                                                'لم يحدد المدرس'}
+                                                                                tr('instructorNotSet')}
                                                                         </Typography>
                                                                     </Stack>
 
@@ -841,7 +837,7 @@ export default function StudentSchedulePage() {
                                                                                 .section
                                                                                 .classroom
                                                                                 ?.name ??
-                                                                                'لم تحدد القاعة'}
+                                                                                tr('roomNotSet')}
                                                                         </Typography>
                                                                     </Stack>
                                                                 </Stack>
@@ -879,7 +875,7 @@ export default function StudentSchedulePage() {
                                     mb: 2,
                                 }}
                             >
-                                المقررات المسجلة
+                                {tr('registeredCourses')}
                             </Typography>
 
                             <Divider sx={{ mb: 2 }} />
@@ -927,17 +923,9 @@ export default function StudentSchedulePage() {
                                                 fontSize: 12,
                                             }}
                                         >
-                                            الشعبة{' '}
-                                            {
-                                                item.section
-                                                    .sectionNumber
-                                            }
-                                            {' • '}
-                                            {
-                                                item.course
-                                                    .credits
-                                            }{' '}
-                                            ساعات
+                                            {tr('sectionHour', { sectionNumber: item.section
+                                                    .sectionNumber, count: item.course
+                                                    .credits })}
                                         </Typography>
                                     </Box>
                                 ))}
