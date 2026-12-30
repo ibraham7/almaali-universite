@@ -1,4 +1,5 @@
-import { joinList } from '../../i18n';
+import { tr } from './i18n';
+import { joinList, tTerm, tc } from '../../i18n';
 import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useAuth } from '../../auth/AuthContext';
@@ -76,6 +77,7 @@ const emptyForm: SectionForm = {
   schedules: [],
 };
 
+// i18n-data-start: تُحفظ في القاعدة كما هي، وتُعرض عبر tTerm.
 const days = [
   'الأحد',
   'الاثنين',
@@ -85,6 +87,7 @@ const days = [
   'الجمعة',
   'السبت',
 ];
+// i18n-data-end
 
 function getErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -103,7 +106,7 @@ function getErrorMessage(error: unknown) {
     return error.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 export default function SectionsPage() {
@@ -347,7 +350,7 @@ export default function SectionsPage() {
       schedules: [
         ...current.schedules,
         {
-          day: 'الأحد',
+          day: days[0],
           startTime: '08:00',
           endTime: '09:00',
         },
@@ -391,7 +394,7 @@ export default function SectionsPage() {
   const handleSave = async () => {
     if (!semesterId) {
       setError(
-        'اختر الفصل الدراسي أولًا.',
+        tr('chooseTheSemesterFirst'),
       );
       return;
     }
@@ -402,7 +405,7 @@ export default function SectionsPage() {
       !form.maxCapacity
     ) {
       setError(
-        'رقم الشعبة والمقرر والسعة حقول مطلوبة.',
+        tr('theSectionNumberCourseAndCapacity'),
       );
       return;
     }
@@ -421,7 +424,7 @@ export default function SectionsPage() {
       maxCapacity < 1
     ) {
       setError(
-        'سعة الشعبة يجب أن تكون عددًا صحيحًا أكبر من صفر.',
+        tr('theSectionCapacityMustBeA'),
       );
       return;
     }
@@ -432,7 +435,7 @@ export default function SectionsPage() {
         minEnrollment < 0)
     ) {
       setError(
-        'الحد الأدنى يجب أن يكون عددًا صحيحًا غير سالب.',
+        tr('theMinimumMustBeAWhole'),
       );
       return;
     }
@@ -464,7 +467,7 @@ export default function SectionsPage() {
         );
 
         setSuccess(
-          'تم تحديث الشعبة بنجاح.',
+          tr('theSectionWasUpdatedSuccessfully'),
         );
       } else {
         await createCourseSection(
@@ -472,7 +475,7 @@ export default function SectionsPage() {
         );
 
         setSuccess(
-          'تم إنشاء الشعبة بنجاح.',
+          tr('theSectionWasCreatedSuccessfully'),
         );
       }
 
@@ -490,7 +493,7 @@ export default function SectionsPage() {
     const capacity = Number(bulkCapacity);
 
     if (!semesterId || !Number.isInteger(capacity) || capacity < 1) {
-      setError('اكتب سعة صحيحة (عدد أكبر من صفر).');
+      setError(tr('enterAValidCapacityANumber'));
       return;
     }
 
@@ -502,8 +505,7 @@ export default function SectionsPage() {
       const result = await createSectionsForSemester(semesterId, capacity);
 
       setSuccess(
-        `تم إنشاء ${result.created} شعبة من أصل ${result.total} مقرر` +
-          (result.skipped ? ` (تخطّي ${result.skipped} لأن لها شعبة برقم 1 مسبقًا).` : '.'),
+        tr('sectionsWereCreatedOutOfCourses', { created: result.created, total: result.total, v2: result.skipped ? ` ${tr('skippedBecauseTheyAlreadyHaveA', { skipped: result.skipped })}` : '.' }),
       );
       setBulkOpen(false);
       await loadSections();
@@ -543,15 +545,14 @@ export default function SectionsPage() {
               mb: 0.8,
             }}
           >
-            إدارة الشعب الدراسية
+            {tr('courseSectionsManagement')}
           </Typography>
 
           <Typography
             color="text.secondary"
             sx={{ fontSize: 14 }}
           >
-            إدارة الشعب والسعة والمدرس
-            والقاعة ومواعيد المحاضرات.
+            {tr('manageTheSectionsCapacityInstructorRoom')}
           </Typography>
         </Box>
 
@@ -561,7 +562,7 @@ export default function SectionsPage() {
             disabled={!semesterId || actionLoading}
             onClick={() => setBulkOpen(true)}
           >
-            إنشاء شعبة لكل مقررات الفصل
+            {tr('createASectionForEveryCourse')}
           </Button>
 
           <Button
@@ -574,7 +575,7 @@ export default function SectionsPage() {
             }
             onClick={openCreateDialog}
           >
-            إضافة شعبة
+            {tr('addASection')}
           </Button>
         </Stack>}
       </PageHeader>
@@ -603,7 +604,7 @@ export default function SectionsPage() {
             variant="h6"
             sx={{ mb: 2.5 }}
           >
-            تحديد الفصل
+            {tr('chooseTheSemester')}
           </Typography>
 
           <Box
@@ -618,11 +619,11 @@ export default function SectionsPage() {
           >
             <FormControl fullWidth>
               <InputLabel>
-                الخطة الدراسية
+                {tr('studyPlan2')}
               </InputLabel>
               <Select
                 value={studyPlanId}
-                label="الخطة الدراسية"
+                label={tr('studyPlan2')}
                 onChange={(event) =>
                   setStudyPlanId(
                     event.target.value,
@@ -645,11 +646,11 @@ export default function SectionsPage() {
               disabled={!studyPlanId}
             >
               <InputLabel>
-                المستوى
+                {tr('level3')}
               </InputLabel>
               <Select
                 value={academicYearId}
-                label="المستوى"
+                label={tr('level3')}
                 onChange={(event) =>
                   setAcademicYearId(
                     event.target.value,
@@ -672,11 +673,11 @@ export default function SectionsPage() {
               disabled={!academicYearId}
             >
               <InputLabel>
-                الفصل
+                {tr('semester')}
               </InputLabel>
               <Select
                 value={semesterId}
-                label="الفصل"
+                label={tr('semester')}
                 onChange={(event) =>
                   setSemesterId(
                     event.target.value,
@@ -712,12 +713,12 @@ export default function SectionsPage() {
             }}
           >
             <Typography variant="h6">
-              الشعب
+              {tr('sections')}
             </Typography>
 
             <Chip
               variant="outlined"
-              label={`${sections.length} شعبة`}
+              label={tr('section', { count: sections.length })}
             />
           </Box>
 
@@ -750,7 +751,7 @@ export default function SectionsPage() {
                   }}
                 />
                 <Typography variant="h6">
-                  لا توجد شعب
+                  {tr('noSections')}
                 </Typography>
                 <Typography
                   color="text.secondary"
@@ -759,8 +760,7 @@ export default function SectionsPage() {
                     mt: 0.5,
                   }}
                 >
-                  أضف أول شعبة لهذا
-                  الفصل الدراسي.
+                  {tr('addTheFirstSectionForThis')}
                 </Typography>
               </Box>
             </Box>
@@ -808,7 +808,7 @@ export default function SectionsPage() {
 
                         <Chip
                           size="small"
-                          label={`شعبة ${section.sectionNumber}`}
+                          label={tr('section2', { sectionNumber: section.sectionNumber })}
                         />
 
                         <Chip
@@ -817,8 +817,8 @@ export default function SectionsPage() {
                           label={
                             section.status ===
                             'OPEN'
-                              ? 'مفتوحة'
-                              : 'مغلقة'
+                              ? tr('open')
+                              : tr('closed')
                           }
                         />
                       </Stack>
@@ -834,7 +834,7 @@ export default function SectionsPage() {
                         <Chip
                           size="small"
                           variant="outlined"
-                          label={`المسجلون ${section.enrolledCount}/${section.maxCapacity}`}
+                          label={tr('registered', { enrolledCount: section.enrolledCount, maxCapacity: section.maxCapacity })}
                         />
 
                         <Chip
@@ -846,7 +846,7 @@ export default function SectionsPage() {
                           label={
                             section.teacher
                               ?.name ??
-                            'بدون مدرس'
+                            tr('noInstructor')
                           }
                         />
 
@@ -859,7 +859,7 @@ export default function SectionsPage() {
                           label={
                             section.classroom
                               ?.name ??
-                            'بدون قاعة'
+                            tr('noRoom')
                           }
                         />
                       </Stack>
@@ -885,7 +885,7 @@ export default function SectionsPage() {
                                   `${section.id}-${index}`
                                 }
                                 size="small"
-                                label={`${schedule.day} ${schedule.startTime} - ${schedule.endTime}`}
+                                label={`${tTerm(schedule.day)} ${schedule.startTime} - ${schedule.endTime}`}
                               />
                             ),
                           )}
@@ -931,17 +931,17 @@ export default function SectionsPage() {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>إنشاء شعبة لكل مقررات الفصل</DialogTitle>
+        <DialogTitle>{tr('createASectionForEveryCourse')}</DialogTitle>
 
         <DialogContent>
           <Typography color="text.secondary" sx={{ mb: 2, fontSize: 14 }}>
-            بتنشئ شعبة رقم 1 مفتوحة لكل مقرر موضوع بالخطة في هذا الفصل. المقررات اللي إلها شعبة برقم 1 مسبقًا بتنتخطّى ولا بتتغيّر. بتقدر بعدها تعدّل المدرس والقاعة والمواعيد لكل شعبة.
+            {tr('createsAnOpenSectionNumber1')}
           </Typography>
 
           <TextField
             fullWidth
             type="number"
-            label="السعة القصوى لكل شعبة"
+            label={tr('maximumCapacityPerSection')}
             value={bulkCapacity}
             onChange={(event) => setBulkCapacity(event.target.value)}
             slotProps={{ htmlInput: { min: 1 } }}
@@ -950,10 +950,10 @@ export default function SectionsPage() {
 
         <DialogActions sx={{ p: 2 }}>
           <Button disabled={actionLoading} onClick={() => setBulkOpen(false)}>
-            إلغاء
+            {tc('cancel')}
           </Button>
           <Button variant="contained" disabled={actionLoading} onClick={() => void handleBulkCreate()}>
-            {actionLoading ? <CircularProgress size={20} color="inherit" /> : 'إنشاء الشعب'}
+            {actionLoading ? <CircularProgress size={20} color="inherit" /> : tr('createTheSections')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -970,8 +970,8 @@ export default function SectionsPage() {
       >
         <DialogTitle>
           {editingSection
-            ? 'تعديل الشعبة'
-            : 'إضافة شعبة'}
+            ? tr('editTheSection')
+            : tr('addASection')}
         </DialogTitle>
 
         <DialogContent>
@@ -990,7 +990,7 @@ export default function SectionsPage() {
               }}
             >
               <TextField
-                label="رقم الشعبة"
+                label={tr('sectionNumber')}
                 value={form.sectionNumber}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -1003,11 +1003,11 @@ export default function SectionsPage() {
 
               <FormControl fullWidth>
                 <InputLabel>
-                  المقرر
+                  {tr('course2')}
                 </InputLabel>
                 <Select
                   value={form.courseId}
-                  label="المقرر"
+                  label={tr('course2')}
                   onChange={(event) =>
                     setForm((current) => ({
                       ...current,
@@ -1031,11 +1031,11 @@ export default function SectionsPage() {
 
               <FormControl fullWidth>
                 <InputLabel>
-                  المدرس
+                  {tr('instructor')}
                 </InputLabel>
                 <Select
                   value={form.teacherId}
-                  label="المدرس"
+                  label={tr('instructor')}
                   onChange={(event) =>
                     setForm((current) => ({
                       ...current,
@@ -1045,7 +1045,7 @@ export default function SectionsPage() {
                   }
                 >
                   <MenuItem value="">
-                    بدون مدرس
+                    {tr('noInstructor')}
                   </MenuItem>
                   {teachers.map(
                     (teacher) => (
@@ -1062,13 +1062,13 @@ export default function SectionsPage() {
 
               <FormControl fullWidth>
                 <InputLabel>
-                  القاعة
+                  {tr('room')}
                 </InputLabel>
                 <Select
                   value={
                     form.classroomId
                   }
-                  label="القاعة"
+                  label={tr('room')}
                   onChange={(event) =>
                     setForm((current) => ({
                       ...current,
@@ -1078,7 +1078,7 @@ export default function SectionsPage() {
                   }
                 >
                   <MenuItem value="">
-                    بدون قاعة
+                    {tr('noRoom')}
                   </MenuItem>
                   {classrooms.map(
                     (classroom) => (
@@ -1098,7 +1098,7 @@ export default function SectionsPage() {
 
               <TextField
                 type="number"
-                label="السعة القصوى"
+                label={tr('maximumCapacity')}
                 value={form.maxCapacity}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -1111,7 +1111,7 @@ export default function SectionsPage() {
 
               <TextField
                 type="number"
-                label="الحد الأدنى للطلاب"
+                label={tr('minimumStudents')}
                 value={
                   form.minEnrollment
                 }
@@ -1126,11 +1126,11 @@ export default function SectionsPage() {
 
               <FormControl fullWidth>
                 <InputLabel>
-                  حالة الشعبة
+                  {tr('sectionStatus')}
                 </InputLabel>
                 <Select
                   value={form.status}
-                  label="حالة الشعبة"
+                  label={tr('sectionStatus')}
                   onChange={(event) =>
                     setForm((current) => ({
                       ...current,
@@ -1141,10 +1141,10 @@ export default function SectionsPage() {
                   }
                 >
                   <MenuItem value="OPEN">
-                    مفتوحة
+                    {tr('open')}
                   </MenuItem>
                   <MenuItem value="CLOSED">
-                    مغلقة
+                    {tr('closed')}
                   </MenuItem>
                 </Select>
               </FormControl>
@@ -1164,7 +1164,7 @@ export default function SectionsPage() {
                 <Typography
                   sx={{ fontWeight: 700 }}
                 >
-                  مواعيد الشعبة
+                  {tr('sectionTimes')}
                 </Typography>
 
                 <Button
@@ -1174,15 +1174,14 @@ export default function SectionsPage() {
                   }
                   onClick={addScheduleRow}
                 >
-                  إضافة موعد
+                  {tr('addATime')}
                 </Button>
               </Box>
 
               {form.schedules.length ===
               0 ? (
                 <Alert severity="info">
-                  لا توجد مواعيد مضافة
-                  للشعبة حاليًا.
+                  {tr('noTimesHaveBeenAddedTo')}
                 </Alert>
               ) : (
                 <Stack spacing={1.5}>
@@ -1206,13 +1205,13 @@ export default function SectionsPage() {
                       >
                         <FormControl fullWidth>
                           <InputLabel>
-                            اليوم
+                            {tr('day')}
                           </InputLabel>
                           <Select
                             value={
                               schedule.day
                             }
-                            label="اليوم"
+                            label={tr('day')}
                             onChange={(
                               event,
                             ) =>
@@ -1230,7 +1229,7 @@ export default function SectionsPage() {
                                   key={day}
                                   value={day}
                                 >
-                                  {day}
+                                  {tTerm(day)}
                                 </MenuItem>
                               ),
                             )}
@@ -1239,7 +1238,7 @@ export default function SectionsPage() {
 
                         <TextField
                           type="time"
-                          label="البداية"
+                          label={tr('start')}
                           value={
                             schedule.startTime
                           }
@@ -1262,7 +1261,7 @@ export default function SectionsPage() {
 
                         <TextField
                           type="time"
-                          label="النهاية"
+                          label={tr('end')}
                           value={
                             schedule.endTime
                           }
@@ -1311,7 +1310,7 @@ export default function SectionsPage() {
               setDialogOpen(false)
             }
           >
-            إلغاء
+            {tc('cancel')}
           </Button>
 
           <Button
@@ -1322,10 +1321,10 @@ export default function SectionsPage() {
             }
           >
             {actionLoading
-              ? 'جارٍ الحفظ...'
+              ? tr('saving2')
               : editingSection
-                ? 'حفظ التعديلات'
-                : 'إضافة الشعبة'}
+                ? tr('saveTheChanges')
+                : tr('addTheSection')}
           </Button>
         </DialogActions>
       </Dialog>

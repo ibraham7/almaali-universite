@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useMemo, useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { PROGRAM_LEVEL_OPTIONS, type College, type Department, type Program } from '../../api/academicStructure';
@@ -15,7 +16,7 @@ const programLabel = (p: Program) => {
 
 // اختيار النطاق متسلسلاً: النطاق ← الكلية ← القسم (إن كان للكلية أقسام) ← البرنامج.
 // القيمة النهائية scopeId هي معرّف الكلية (نطاق كلية) أو معرّف البرنامج (نطاق برنامج).
-export default function ScopePicker({ colleges, departments, programs, scope, scopeId, onChange, size, scopeLabel = 'نطاق التطبيق', minWidth }: {
+export default function ScopePicker({ colleges, departments, programs, scope, scopeId, onChange, size, scopeLabel = tr('scopeOfApplication'), minWidth }: {
   colleges: College[]; departments: Department[]; programs: Program[];
   scope: AcademicScope; scopeId: string; onChange: (scope: AcademicScope, scopeId: string) => void;
   size?: 'small'; scopeLabel?: string; minWidth?: number;
@@ -43,27 +44,27 @@ export default function ScopePicker({ colleges, departments, programs, scope, sc
         {(Object.keys(SCOPE_LABEL) as AcademicScope[]).map((s) => <MenuItem key={s} value={s}>{SCOPE_LABEL[s]}</MenuItem>)}
       </TextField>
       {scope === 'COLLEGE_TYPE' && (
-        <TextField select size={size} label="تصنيف الكلية" value={scopeId} sx={minWidth ? { minWidth } : undefined} onChange={(e) => onChange('COLLEGE_TYPE', e.target.value)}>
+        <TextField select size={size} label={tr('collegeClassification')} value={scopeId} sx={minWidth ? { minWidth } : undefined} onChange={(e) => onChange('COLLEGE_TYPE', e.target.value)}>
           {Object.entries(COLLEGE_TYPE_LABEL).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </TextField>
       )}
       {(scope === 'COLLEGE' || scope === 'PROGRAM') && (
-        <TextField select size={size} label="الكلية" value={collegeId} sx={minWidth ? { minWidth } : undefined}
+        <TextField select size={size} label={tr('college')} value={collegeId} sx={minWidth ? { minWidth } : undefined}
           onChange={(e) => { setCollegeId(e.target.value); setDepartmentId(null); onChange(scope, scope === 'COLLEGE' ? e.target.value : ''); }}>
           {colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}
         </TextField>
       )}
       {showDepartment && (
-        <TextField select size={size} label="القسم" value={departmentId} sx={minWidth ? { minWidth } : undefined}
+        <TextField select size={size} label={tr('department')} value={departmentId} sx={minWidth ? { minWidth } : undefined}
           onChange={(e) => { setDepartmentId(e.target.value); onChange('PROGRAM', ''); }}>
           {collegeDepartments.map((d) => <MenuItem key={d.id} value={d.id}>{d.nameAr}</MenuItem>)}
-          {hasDirect && <MenuItem value={DIRECT}>برامج الكلية المباشرة (بدون قسم)</MenuItem>}
+          {hasDirect && <MenuItem value={DIRECT}>{tr('programsDirectlyUnderTheCollegeNo')}</MenuItem>}
         </TextField>
       )}
       {scope === 'PROGRAM' && !!collegeId && !needsDepartmentChoice && (
-        <TextField select size={size} label="البرنامج" value={scopeId} sx={minWidth ? { minWidth } : undefined}
+        <TextField select size={size} label={tr('program')} value={scopeId} sx={minWidth ? { minWidth } : undefined}
           onChange={(e) => onChange('PROGRAM', e.target.value)}
-          helperText={visiblePrograms.length === 0 ? 'لا توجد برامج هنا.' : undefined}>
+          helperText={visiblePrograms.length === 0 ? tr('thereAreNoProgramsHere') : undefined}>
           {visiblePrograms.map((p) => <MenuItem key={p.id} value={p.id}>{programLabel(p)}</MenuItem>)}
         </TextField>
       )}

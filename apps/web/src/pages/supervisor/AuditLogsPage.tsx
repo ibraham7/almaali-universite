@@ -1,10 +1,11 @@
-import { locale } from '../../i18n';
+import { PreviousChevronIcon } from '../../components/directionIcons';
+import { tr } from './i18n';
+import { locale, start as startSide, tc } from '../../i18n';
 import { NextChevronIcon } from '../../components/directionIcons';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import { useCallback, useEffect, useState } from 'react';
@@ -33,7 +34,7 @@ export default function AuditLogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
-  const { user } = useAuth(); const title = user?.accountType === 'SUPER_ADMIN' ? 'سجل التدقيق' : 'سجل العمليات';
+  const { user } = useAuth(); const title = user?.accountType === 'SUPER_ADMIN' ? tr('auditLog') : tr('operationsLog');
   const [params] = useSearchParams(); const [initial] = useState(() => ({ ...EMPTY_FILTERS, action: params.get('action') ?? '', module: params.get('module') ?? '' }));
   const [form, setForm] = useState(initial);
   const [applied, setApplied] = useState<AuditLogFilters>(initial);
@@ -49,7 +50,7 @@ export default function AuditLogsPage() {
     let active = true;
     getAuditLogs(page, applied)
       .then((data) => { if (active) setResult(data); })
-      .catch(() => { if (active) setError('تعذر تحميل سجل العمليات. حاول مجددًا.'); })
+      .catch(() => { if (active) setError(tr('theOperationsLogCouldNotBe')); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [page, refresh, applied]);
@@ -68,10 +69,10 @@ export default function AuditLogsPage() {
       const { items } = await exportAuditLogs(applied);
       // نص فقط: الخلية التي تبدأ برمز معادلة تُسبق بفاصلة علوية.
       const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`;
-      const rows = [['التاريخ والوقت', 'المستخدم', 'نوع العملية', 'العنصر المتأثر', 'الوصف'], ...items.map((e) => [exportTime.format(new Date(e.createdAt)), e.userName ?? (e.userId ? 'مستخدم محذوف' : 'النظام'), actionLabel(e.action), `${entityLabel(e.entity)}${subjectOf(e.details) ? ` ${subjectOf(e.details)}` : ''}`, summaryOf(e.action, e.details)])];
+      const rows = [[tr('dateAndTime'), tr('user'), tr('operationType'), tr('affectedItem'), tr('description')], ...items.map((e) => [exportTime.format(new Date(e.createdAt)), e.userName ?? (e.userId ? tr('deletedUser') : tr('system')), actionLabel(e.action), `${entityLabel(e.entity)}${subjectOf(e.details) ? ` ${subjectOf(e.details)}` : ''}`, summaryOf(e.action, e.details)])];
       const link = URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = link; a.download = `${title}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(link), 10_000);
-    } catch { setError('تعذر تصدير السجل. حاول مجددًا.'); } finally { setSaving(false); }
+    } catch { setError(tr('theLogCouldNotBeExported')); } finally { setSaving(false); }
   }
 
   const invalidRange = Boolean(form.from && form.to && form.from > form.to);
@@ -86,37 +87,37 @@ export default function AuditLogsPage() {
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>{title}</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            كل ما تم على النظام: من نفّذ العملية ومتى وعلى ماذا. اضغط على أي سطر لعرض تفاصيله الكاملة.
+            {tr('everythingDoneInTheSystemWho')}
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', gap: 1 }}><Button startIcon={<DownloadRoundedIcon />} onClick={() => void save()} disabled={saving || loading || !result?.items.length}>تصدير Excel</Button><Button startIcon={<RefreshRoundedIcon />} onClick={reload} disabled={loading}>تحديث</Button></Box>
+        <Box sx={{ display: 'flex', gap: 1 }}><Button startIcon={<DownloadRoundedIcon />} onClick={() => void save()} disabled={saving || loading || !result?.items.length}>{tr('exportExcel')}</Button><Button startIcon={<RefreshRoundedIcon />} onClick={reload} disabled={loading}>{tr('refresh')}</Button></Box>
       </PageHeader>
 
       <Paper
         variant="outlined"
         component="form"
         role="search"
-        aria-label="بحث وتصفية سجل العمليات"
+        aria-label={tr('searchAndFilterTheOperationsLog')}
         onSubmit={(event) => { event.preventDefault(); if (!invalidRange) start(1, { ...form }); }}
         sx={{ p: 2, mb: 2 }}
       >
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
-          <TextField size="small" label="بحث" placeholder="كلمة من الوصف أو الاسم" value={form.q} onChange={(event) => setForm({ ...form, q: event.target.value })} sx={{ minWidth: 200, flex: 1 }} />
-          <TextField size="small" label="المستخدم" placeholder="اسم من نفّذ العملية" value={form.user} onChange={(event) => setForm({ ...form, user: event.target.value })} sx={{ minWidth: 180 }} />
-          <TextField select size="small" label="الوحدة" value={form.module} onChange={(event) => setForm({ ...form, module: event.target.value })} sx={{ minWidth: 170 }}>
-            <MenuItem value="">كل الوحدات</MenuItem>
+          <TextField size="small" label={tr('search')} placeholder={tr('aWordFromTheDescriptionOr')} value={form.q} onChange={(event) => setForm({ ...form, q: event.target.value })} sx={{ minWidth: 200, flex: 1 }} />
+          <TextField size="small" label={tr('user')} placeholder={tr('nameOfThePersonWhoDid')} value={form.user} onChange={(event) => setForm({ ...form, user: event.target.value })} sx={{ minWidth: 180 }} />
+          <TextField select size="small" label={tr('unit')} value={form.module} onChange={(event) => setForm({ ...form, module: event.target.value })} sx={{ minWidth: 170 }}>
+            <MenuItem value="">{tr('allUnits')}</MenuItem>
             {Object.entries(MODULES).map(([key, m]) => <MenuItem key={key} value={key}>{m.label}</MenuItem>)}
           </TextField>
-          <TextField select size="small" label="نوع العملية" value={form.action} onChange={(event) => setForm({ ...form, action: event.target.value })} sx={{ minWidth: 220 }}>
-            <MenuItem value="">كل العمليات</MenuItem>
+          <TextField select size="small" label={tr('operationType')} value={form.action} onChange={(event) => setForm({ ...form, action: event.target.value })} sx={{ minWidth: 220 }}>
+            <MenuItem value="">{tr('allOperations')}</MenuItem>
             {form.action && !actions.includes(form.action) && <MenuItem value={form.action}>{actionLabel(form.action)}</MenuItem>}
             {sortedActions.map((action) => <MenuItem key={action} value={action}>{actionLabel(action)}</MenuItem>)}
           </TextField>
-          <TextField size="small" type="date" label="من تاريخ" value={form.from} onChange={(event) => setForm({ ...form, from: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField size="small" type="date" label="إلى تاريخ" value={form.to} error={invalidRange} helperText={invalidRange ? 'تاريخ النهاية قبل البداية' : undefined} onChange={(event) => setForm({ ...form, to: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-          <Button type="submit" variant="contained" disabled={invalidRange || loading}>بحث</Button>
+          <TextField size="small" type="date" label={tr('fromDate')} value={form.from} onChange={(event) => setForm({ ...form, from: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField size="small" type="date" label={tr('toDate')} value={form.to} error={invalidRange} helperText={invalidRange ? tr('theEndDateIsBeforeThe') : undefined} onChange={(event) => setForm({ ...form, to: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+          <Button type="submit" variant="contained" disabled={invalidRange || loading}>{tr('search')}</Button>
           {(hasFilters || Object.values(form).some(Boolean)) && (
-            <Button onClick={() => { setForm(EMPTY_FILTERS); start(1, {}); }}>مسح التصفية</Button>
+            <Button onClick={() => { setForm(EMPTY_FILTERS); start(1, {}); }}>{tr('clearTheFilter')}</Button>
           )}
         </Stack>
       </Paper>
@@ -125,18 +126,18 @@ export default function AuditLogsPage() {
 
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress aria-label="جارٍ تحميل سجل العمليات" />
+          <CircularProgress aria-label={tr('loadingTheOperationsLog')} />
         </Box>
       ) : result?.items.length ? (
         <TableContainer component={Paper} variant="outlined">
-          <Table size="small" aria-label="سجل العمليات">
+          <Table size="small" aria-label={tr('operationsLog')}>
             <TableHead>
               <TableRow>
-                <TableCell>التاريخ والوقت</TableCell>
-                <TableCell>المستخدم</TableCell>
-                <TableCell>نوع العملية</TableCell>
-                <TableCell>العنصر المتأثر</TableCell>
-                <TableCell>الوصف</TableCell>
+                <TableCell>{tr('dateAndTime')}</TableCell>
+                <TableCell>{tr('user')}</TableCell>
+                <TableCell>{tr('operationType')}</TableCell>
+                <TableCell>{tr('affectedItem')}</TableCell>
+                <TableCell>{tr('description')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -152,7 +153,7 @@ export default function AuditLogsPage() {
                     sx={{ cursor: 'pointer' }}
                   >
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{dateFormatter.format(new Date(entry.createdAt))}</TableCell>
-                    <TableCell>{entry.userName ?? (entry.userId ? 'مستخدم محذوف' : 'النظام')}</TableCell>
+                    <TableCell>{entry.userName ?? (entry.userId ? tr('deletedUser') : tr('system'))}</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{actionLabel(entry.action)}</TableCell>
                     <TableCell>{entityLabel(entry.entity)}{subject ? ` · ${subject}` : ''}</TableCell>
                     <TableCell sx={{ maxWidth: 380, overflowWrap: 'anywhere' }}>{summaryOf(entry.action, entry.details)}</TableCell>
@@ -163,13 +164,13 @@ export default function AuditLogsPage() {
           </Table>
         </TableContainer>
       ) : !error ? (
-        <Alert severity="info">{hasFilters ? 'لا توجد عمليات مطابقة للبحث.' : 'لا توجد عمليات مسجلة في هذه الصفحة.'}</Alert>
+        <Alert severity="info">{hasFilters ? tr('noOperationsMatchTheSearch') : tr('thereAreNoOperationsRecordedOn')}</Alert>
       ) : null}
 
       <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 3, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Button startIcon={<ChevronRightRoundedIcon />} disabled={loading || page === 1} onClick={() => start(page - 1)}>السابق</Button>
-        <Typography variant="body2">صفحة {page}</Typography>
-        <Button endIcon={<NextChevronIcon />} disabled={loading || !result?.hasMore} onClick={() => start(page + 1)}>التالي</Button>
+        <Button startIcon={<PreviousChevronIcon />} disabled={loading || page === 1} onClick={() => start(page - 1)}>{tr('previous')}</Button>
+        <Typography variant="body2">{tr('page', { page })}</Typography>
+        <Button endIcon={<NextChevronIcon />} disabled={loading || !result?.hasMore} onClick={() => start(page + 1)}>{tr('next')}</Button>
       </Stack>
 
       <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} fullWidth maxWidth="sm" aria-labelledby="audit-detail-title">
@@ -178,18 +179,18 @@ export default function AuditLogsPage() {
             <DialogTitle id="audit-detail-title">{actionLabel(selected.action)}</DialogTitle>
             <DialogContent dividers>
               <Stack spacing={1.5}>
-                <Field label="التاريخ والوقت" value={dateFormatter.format(new Date(selected.createdAt))} />
-                <Field label="المستخدم الذي نفّذ العملية" value={selected.userName ?? (selected.userId ? 'مستخدم محذوف' : 'النظام')} />
-                <Field label="العنصر المتأثر" value={`${entityLabel(selected.entity)}${subjectOf(selected.details) ? ` · ${subjectOf(selected.details)}` : ''}`} />
-                <Field label="الوصف" value={summaryOf(selected.action, selected.details)} />
+                <Field label={tr('dateAndTime')} value={dateFormatter.format(new Date(selected.createdAt))} />
+                <Field label={tr('userWhoDidIt')} value={selected.userName ?? (selected.userId ? tr('deletedUser') : tr('system'))} />
+                <Field label={tr('affectedItem')} value={`${entityLabel(selected.entity)}${subjectOf(selected.details) ? ` · ${subjectOf(selected.details)}` : ''}`} />
+                <Field label={tr('description')} value={summaryOf(selected.action, selected.details)} />
                 {selectedDetails && typeof selectedDetails === 'object' && Object.entries(selectedDetails).map(([key, value]) => {
                   const label = detailKey(key); const text = readable(value, codeNames);
                   return label && text ? <Field key={key} label={label} value={text} /> : null;
                 })}
-                {typeof selectedDetails === 'string' && readable(selectedDetails, codeNames) && <Field label="تفاصيل" value={readable(selectedDetails, codeNames)} />}
+                {typeof selectedDetails === 'string' && readable(selectedDetails, codeNames) && <Field label={tr('details')} value={readable(selectedDetails, codeNames)} />}
               </Stack>
             </DialogContent>
-            <DialogActions><Button onClick={() => setSelected(null)}>إغلاق</Button></DialogActions>
+            <DialogActions><Button onClick={() => setSelected(null)}>{tc('close')}</Button></DialogActions>
           </>
         )}
       </Dialog>
@@ -201,7 +202,7 @@ function Field({ label, value, technical }: { label: string; value: string; tech
   return (
     <Box>
       <Typography variant="caption" color="text.secondary">{label}</Typography>
-      <Typography variant="body2" dir={technical ? 'ltr' : undefined} sx={{ overflowWrap: 'anywhere', textAlign: technical ? 'right' : undefined, fontFamily: technical ? 'monospace' : undefined }}>{value}</Typography>
+      <Typography variant="body2" dir={technical ? 'ltr' : undefined} sx={{ overflowWrap: 'anywhere', textAlign: technical ? startSide : undefined, fontFamily: technical ? 'monospace' : undefined }}>{value}</Typography>
     </Box>
   );
 }

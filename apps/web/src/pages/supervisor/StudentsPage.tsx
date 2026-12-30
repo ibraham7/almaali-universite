@@ -1,4 +1,6 @@
-import { joinList, locale } from '../../i18n';
+import { tr } from './i18n';
+import { isDeleteWord } from '../../components/deleteWord';
+import { joinList, locale, tc } from '../../i18n';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -67,7 +69,7 @@ function getErrorMessage(
         return error.message;
     }
 
-    return 'حدث خطأ غير متوقع.';
+    return tc('anUnexpectedErrorOccurred');
 }
 
 function fullName(
@@ -92,43 +94,43 @@ function statusLabel(
 ) {
     switch (status) {
         case 'ACTIVE':
-            return 'نشط';
+            return tr('active3');
 
         case 'SUSPENDED':
-            return 'موقوف';
+            return tr('paused');
 
         case 'LOCKED':
-            return 'مقفل';
+            return tr('locked');
 
         case 'DISABLED':
-            return 'معطل';
+            return tr('disabled');
 
         case 'PENDING_VERIFICATION':
-            return 'بانتظار التفعيل';
+            return tr('waitingForActivation');
 
         case 'DRAFT':
-            return 'مسودة';
+            return tr('draft');
 
         case 'PENDING':
-            return 'بانتظار الموافقة';
+            return tr('waitingForApproval2');
 
         case 'APPROVED':
-            return 'معتمد';
+            return tr('approved');
 
         case 'CONFIRMED':
-            return 'مؤكد';
+            return tr('confirmed2');
 
         case 'REJECTED':
-            return 'مرفوض';
+            return tr('rejected');
 
         case 'DROPPED':
-            return 'منسحب';
+            return tr('withdrawn');
 
         case 'CANCELLED':
-            return 'ملغى';
+            return tr('cancelled');
 
         default:
-            return status ?? 'غير محدد';
+            return status ?? tr('notSpecified');
     }
 }
 
@@ -139,8 +141,8 @@ function exportStudentsCsv(items: StudentListItem[]) {
         return `"${text.replaceAll('"', '""')}"`;
     };
     const rows = [
-        ['الرقم الجامعي', 'اسم الطالب', 'البريد', 'حالة الطالب', 'حالة الحساب', 'آخر دخول'],
-        ...items.map((student) => [student.universityId, fullName(student), student.user?.email ?? student.universityEmail ?? '', studentStatusLabel(student.status), student.user ? statusLabel(student.user.status) : 'لا يوجد حساب', student.user?.lastLoginAt ?? '']),
+        [tr('universityId'), tr('studentsName'), tr('email'), tr('studentStatus'), tr('accountStatus'), tr('lastSignIn')],
+        ...items.map((student) => [student.universityId, fullName(student), student.user?.email ?? student.universityEmail ?? '', studentStatusLabel(student.status), student.user ? statusLabel(student.user.status) : tr('noAccount'), student.user?.lastLoginAt ?? '']),
     ];
     const csv = `\uFEFF${rows.map((row) => row.map(cell).join(',')).join('\r\n')}`;
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -245,7 +247,7 @@ export default function StudentsPage() {
                     setPrograms(programItems);
                 }
             })
-            .catch(() => { if (active) setError('تعذر تحميل خيارات تصفية الطلاب.'); });
+            .catch(() => { if (active) setError(tr('theStudentFilterOptionsCouldNot')); });
         return () => { active = false; };
     }, []);
 
@@ -321,7 +323,7 @@ export default function StudentsPage() {
         setBulkDeleteBusy(true); setBulkDeleteError('');
         try {
             const result = await bulkDeleteStudents([...selectedIds], bulkDeleteWord);
-            setSuccess(`تم حذف ${result.deleted} طالب (وضع التجريب).`);
+            setSuccess(tr('studentWasDeletedTrialMode', { count: result.deleted }));
             setBulkDeleteOpen(false); setBulkDeleteWord(''); setSelectedIds(new Set()); setSelectMode(false);
             await loadStudents();
         } catch (requestError) { setBulkDeleteError(getErrorMessage(requestError)); }
@@ -375,7 +377,7 @@ export default function StudentsPage() {
                     <Typography
                         color="text.secondary"
                     >
-                        جاري تحميل الطلاب...
+                        {tr('loadingTheStudents')}
                     </Typography>
                 </Stack>
             </Box>
@@ -396,22 +398,20 @@ export default function StudentsPage() {
                         mb: 0.8,
                     }}
                 >
-                    الطلاب
+                    {tr('students')}
                 </Typography>
 
                 <Typography
                     color="text.secondary"
                     sx={{ fontSize: 14 }}
                 >
-                    استعراض الطلاب
-                    وبياناتهم الأكاديمية
-                    وحالة التسجيل.
+                    {tr('viewTheStudentsTheirAcademicData')}
                 </Typography>
               </Box>
               {canManage && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={() => exportStudentsCsv(filteredStudents)}>تصدير CSV</Button>
-                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" onClick={() => setImportOpen(true)}>استيراد Excel</Button>
-                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="contained" onClick={() => { setEditingStudent(null); setFormOpen(true); }}>إضافة طالب</Button>
+                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={() => exportStudentsCsv(filteredStudents)}>{tr('exportCsv')}</Button>
+                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" onClick={() => setImportOpen(true)}>{tr('importExcel')}</Button>
+                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="contained" onClick={() => { setEditingStudent(null); setFormOpen(true); }}>{tr('addAStudent')}</Button>
               </Stack>}
             </PageHeader>
 
@@ -451,7 +451,7 @@ export default function StudentsPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="ابحث بالاسم أو الرقم الجامعي أو البريد..."
+                            placeholder={tr('searchByNameUniversityIdOr')}
                             slotProps={{
                                 input: {
                                     startAdornment: (
@@ -480,7 +480,7 @@ export default function StudentsPage() {
                                 }
                             >
                                 <MenuItem value="">
-                                    جميع الحالات
+                                    {tr('allStatuses')}
                                 </MenuItem>
 
                                 <MenuItem value="PENDING_REGISTRATION">{STUDENT_STATUS_LABEL.PENDING_REGISTRATION}</MenuItem>
@@ -500,28 +500,28 @@ export default function StudentsPage() {
                             </Select>
                         </FormControl>
 
-                        {canManage && <TextField select label="حالة الحساب" value={accountStatus} onChange={(event) => setAccountStatus(event.target.value)}>
-                            <MenuItem value="">جميع الحسابات</MenuItem>
-                            <MenuItem value="NO_ACCOUNT">لا يوجد حساب</MenuItem>
-                            <MenuItem value="PENDING_VERIFICATION">بانتظار التفعيل</MenuItem>
-                            <MenuItem value="HAS_ACCOUNT">لديه حساب</MenuItem>
+                        {canManage && <TextField select label={tr('accountStatus')} value={accountStatus} onChange={(event) => setAccountStatus(event.target.value)}>
+                            <MenuItem value="">{tr('allAccounts')}</MenuItem>
+                            <MenuItem value="NO_ACCOUNT">{tr('noAccount')}</MenuItem>
+                            <MenuItem value="PENDING_VERIFICATION">{tr('waitingForActivation')}</MenuItem>
+                            <MenuItem value="HAS_ACCOUNT">{tr('hasAnAccount')}</MenuItem>
                         </TextField>}
 
                         {!isAdvisor && (
-                            <TextField select label="الكلية" value={collegeId}
+                            <TextField select label={tr('college')} value={collegeId}
                                 onChange={(event) => { setCollegeId(event.target.value); setDepartmentId(''); setProgramId(''); }}>
-                                <MenuItem value="">جميع الكليات</MenuItem>
+                                <MenuItem value="">{tr('allColleges2')}</MenuItem>
                                 {colleges.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
                             </TextField>
                         )}
-                        <TextField select label="القسم / التخصص" value={departmentId} disabled={!isAdvisor && !collegeId}
+                        <TextField select label={tr('departmentMajor')} value={departmentId} disabled={!isAdvisor && !collegeId}
                             onChange={(event) => { setDepartmentId(event.target.value); setProgramId(''); }}>
-                            <MenuItem value="">جميع الأقسام</MenuItem>
+                            <MenuItem value="">{tr('allDepartments')}</MenuItem>
                             {departments.filter((item) => (isAdvisor ? students.some((student) => student.collegeId === item.collegeId) : item.collegeId === collegeId)).map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
                         </TextField>
-                        <TextField select label="البرنامج (بكالوريوس، دبلوم...)" value={programId} disabled={!departmentId}
+                        <TextField select label={tr('programBachelorsDiploma')} value={programId} disabled={!departmentId}
                             onChange={(event) => setProgramId(event.target.value)}>
-                            <MenuItem value="">جميع البرامج</MenuItem>
+                            <MenuItem value="">{tr('allPrograms')}</MenuItem>
                             {programs.filter((item) => item.departmentId === departmentId).map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
                         </TextField>
                     </Box>
@@ -541,38 +541,38 @@ export default function StudentsPage() {
                     variant="h6"
                     sx={{ fontWeight: 700 }}
                 >
-                    قائمة الطلاب
+                    {tr('studentList')}
                 </Typography>
 
                 <Chip
-                    label={`${filteredStudents.length} طالب`}
+                    label={tr('student', { count: filteredStudents.length })}
                 />
             </Box>
 
             {studentsWithoutPlan > 0 && (
                 <Alert severity="info" sx={{ mb: 2 }}
-                    action={canManage ? <Button color="inherit" size="small" onClick={() => setApproveTargets(pendingStudents.map(toTarget))}>اعتماد التسجيل</Button> : undefined}>
-                    {`${studentsWithoutPlan} طالب بانتظار اعتماد التسجيل (غير مرتبطين بخطة دراسية، ولا يستطيعون تسجيل المقررات). عند الاعتماد يُربطون بالخطة. صفّ القائمة بالكلية أو القسم أو البحث أولاً لاعتماد مجموعة محددة.`}
+                    action={canManage ? <Button color="inherit" size="small" onClick={() => setApproveTargets(pendingStudents.map(toTarget))}>{tr('approveRegistration')}</Button> : undefined}>
+                    {tr('studentIsWaitingForRegistrationApproval', { count: studentsWithoutPlan })}
                 </Alert>
             )}
 
             {bulkDeleteAllowed && (
                 <Alert severity="warning" sx={{ mb: 2 }}
                     action={!selectMode ? (
-                        <Button color="inherit" size="small" onClick={() => setSelectMode(true)}>تحديد وحذف</Button>
+                        <Button color="inherit" size="small" onClick={() => setSelectMode(true)}>{tr('selectAndDelete')}</Button>
                     ) : undefined}>
-                    وضع التجريب: الحذف الجماعي للطلاب مفعَّل (مدير النظام فقط). يُحذف الطالب مع تسجيلاته ونتائجه وحسابه، ولا يمكن التراجع.
+                    {tr('trialModeBulkDeletionOfStudents')}
                     {selectMode && (
                         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
                             <Button size="small" variant="outlined" onClick={() => setSelectedIds(new Set(filteredStudents.map((student) => student.id)))}>
-                                {`تحديد الكل (${filteredStudents.length})`}
+                                {tr('selectAll', { count: filteredStudents.length })}
                             </Button>
-                            <Button size="small" variant="outlined" onClick={() => setSelectedIds(new Set())}>إلغاء التحديد</Button>
+                            <Button size="small" variant="outlined" onClick={() => setSelectedIds(new Set())}>{tr('clearTheSelection')}</Button>
                             <Button size="small" color="error" variant="contained" disabled={selectedIds.size === 0}
                                 onClick={() => { setBulkDeleteError(''); setBulkDeleteWord(''); setBulkDeleteOpen(true); }}>
-                                {`حذف المحدد (${selectedIds.size})`}
+                                {tr('deleteTheSelected', { size: selectedIds.size })}
                             </Button>
-                            <Button size="small" onClick={() => { setSelectMode(false); setSelectedIds(new Set()); }}>خروج من وضع التحديد</Button>
+                            <Button size="small" onClick={() => { setSelectMode(false); setSelectedIds(new Set()); }}>{tr('exitSelectionMode')}</Button>
                         </Stack>
                     )}
                 </Alert>
@@ -604,7 +604,7 @@ export default function StudentsPage() {
                                     variant="h6"
                                     sx={{ mb: 0.5 }}
                                 >
-                                    لا يوجد طلاب
+                                    {tr('noStudents')}
                                 </Typography>
 
                                 <Typography
@@ -613,8 +613,7 @@ export default function StudentsPage() {
                                         fontSize: 13,
                                     }}
                                 >
-                                    لا توجد نتائج مطابقة
-                                    للبحث الحالي.
+                                    {tr('noResultsMatchTheCurrentSearch')}
                                 </Typography>
                             </Box>
                         </Box>
@@ -742,14 +741,14 @@ export default function StudentsPage() {
                                                     <Chip
                                                         size="small"
                                                         color={studentStatusColor(student.status)}
-                                                        label={studentStatusLabel(student.status) + (student.status === 'DEFERRED' && student.deferredUntil ? ` حتى ${student.deferredUntil.slice(0, 10)}` : '')}
+                                                        label={studentStatusLabel(student.status) + (student.status === 'DEFERRED' && student.deferredUntil ? ` ${tr('until', { v0: student.deferredUntil.slice(0, 10) })}` : '')}
                                                     />
 
                                                     {(!student.nationalId || !student.birthPlace) && (
                                                         <Chip
                                                             size="small"
                                                             variant="outlined"
-                                                            label="بيانات الهوية غير مكتملة"
+                                                            label={tr('theIdentityDetailsAreNotComplete')}
                                                         />
                                                     )}
 
@@ -800,7 +799,7 @@ export default function StudentsPage() {
                                                                 student
                                                                     .user
                                                                     ?.email ??
-                                                                'لا يوجد بريد'}
+                                                                tr('noEmail')}
                                                         </Typography>
                                                     </Stack>
 
@@ -829,12 +828,11 @@ export default function StudentsPage() {
                                                                     12,
                                                             }}
                                                         >
-                                                            حالة التسجيل:{' '}
-                                                            {latestEnrollment
+                                                            {tr('registrationStatus', { v0: latestEnrollment
                                                                 ? statusLabel(
                                                                     latestEnrollment.status,
                                                                 )
-                                                                : 'لا يوجد تسجيل'}
+                                                                : tr('noRegistration') })}
                                                         </Typography>
                                                     </Stack>
                                                 </Stack>
@@ -857,14 +855,14 @@ export default function StudentsPage() {
                 maxWidth="md"
             >
                 <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    تفاصيل الطالب
+                    {tr('studentDetails')}
                     {selectedStudent && <Stack direction="row" spacing={1}>
-                        {canManage && <Button onClick={() => { setDialogOpen(false); setStatusOpen(true); }}>تغيير الحالة</Button>}
-                        {canManage && <Button color="warning" onClick={() => { setDialogOpen(false); setTransferOpen(true); }}>نقل إلى كلية أخرى</Button>}
-                        {canManage && !selectedStudent.studyPlanId && <Button variant="contained" color="success" onClick={() => { setDialogOpen(false); setApproveTargets([toTarget(selectedStudent)]); }}>اعتماد التسجيل</Button>}
-                        {selectedStudent.studyPlanId && selectedStudent.status === 'CONTINUING' && <Button variant="contained" startIcon={<MenuBookOutlinedIcon />} onClick={() => navigate(`/advisor/student-registration?universityId=${encodeURIComponent(selectedStudent.universityId)}`)}>تسجيل مقررات</Button>}
+                        {canManage && <Button onClick={() => { setDialogOpen(false); setStatusOpen(true); }}>{tr('changeTheStatus')}</Button>}
+                        {canManage && <Button color="warning" onClick={() => { setDialogOpen(false); setTransferOpen(true); }}>{tr('transferToAnotherCollege')}</Button>}
+                        {canManage && !selectedStudent.studyPlanId && <Button variant="contained" color="success" onClick={() => { setDialogOpen(false); setApproveTargets([toTarget(selectedStudent)]); }}>{tr('approveRegistration')}</Button>}
+                        {selectedStudent.studyPlanId && selectedStudent.status === 'CONTINUING' && <Button variant="contained" startIcon={<MenuBookOutlinedIcon />} onClick={() => navigate(`/advisor/student-registration?universityId=${encodeURIComponent(selectedStudent.universityId)}`)}>{tr('registerForCourses')}</Button>}
                         {canManage && <>
-                            <Button onClick={() => { setEditingStudent(selectedStudent); setDialogOpen(false); setFormOpen(true); }}>تعديل البيانات</Button>
+                            <Button onClick={() => { setEditingStudent(selectedStudent); setDialogOpen(false); setFormOpen(true); }}>{tr('editTheData')}</Button>
                         </>}
                     </Stack>}
                 </DialogTitle>
@@ -882,7 +880,7 @@ export default function StudentsPage() {
                         </Box>
                     ) : !selectedStudent ? (
                         <Alert severity="error">
-                            تعذر تحميل بيانات الطالب.
+                            {tr('theStudentsDataCouldNotBe2')}
                         </Alert>
                     ) : (
                         <Stack spacing={3}>
@@ -909,7 +907,7 @@ export default function StudentsPage() {
 
                                 {selectedStudent.numberHistory && selectedStudent.numberHistory.length > 0 && (
                                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                        {`أرقام جامعية سابقة: ${joinList(selectedStudent.numberHistory.map((item) => `${item.universityId} (حتى ${new Date(item.validTo).toLocaleDateString(locale('ar-SY'))})`))}`}
+                                        {tr('earlierUniversityIds', { v0: joinList(selectedStudent.numberHistory.map((item) => tr('until2', { universityId: item.universityId, v1: new Date(item.validTo).toLocaleDateString(locale('ar-SY')) }))) })}
                                     </Typography>
                                 )}
                             </Box>
@@ -933,7 +931,7 @@ export default function StudentsPage() {
                                         variant="caption"
                                         color="text.secondary"
                                     >
-                                        الحالة
+                                        {tr('status')}
                                     </Typography>
 
                                     <Typography
@@ -952,7 +950,7 @@ export default function StudentsPage() {
                                         variant="caption"
                                         color="text.secondary"
                                     >
-                                        البريد الجامعي
+                                        {tr('universityEmail')}
                                     </Typography>
 
                                     <Typography
@@ -971,7 +969,7 @@ export default function StudentsPage() {
                                         variant="caption"
                                         color="text.secondary"
                                     >
-                                        الجنسية
+                                        {tr('nationality')}
                                     </Typography>
 
                                     <Typography
@@ -990,7 +988,7 @@ export default function StudentsPage() {
                                         variant="caption"
                                         color="text.secondary"
                                     >
-                                        الهاتف
+                                        {tr('phone')}
                                     </Typography>
 
                                     <Typography
@@ -1009,7 +1007,7 @@ export default function StudentsPage() {
                                         variant="caption"
                                         color="text.secondary"
                                     >
-                                        معرف الخطة الدراسية
+                                        {tr('studyPlanId')}
                                     </Typography>
 
                                     <Typography
@@ -1030,7 +1028,7 @@ export default function StudentsPage() {
                                         variant="caption"
                                         color="text.secondary"
                                     >
-                                        معرف المستوى
+                                        {tr('levelId')}
                                     </Typography>
 
                                     <Typography
@@ -1066,7 +1064,7 @@ export default function StudentsPage() {
                                             fontWeight: 700,
                                         }}
                                     >
-                                        التسجيلات الدراسية
+                                        {tr('academicRegistrations')}
                                     </Typography>
                                 </Stack>
 
@@ -1074,8 +1072,7 @@ export default function StudentsPage() {
                                     .enrollments
                                     .length === 0 ? (
                                     <Alert severity="info">
-                                        لا توجد تسجيلات دراسية
-                                        لهذا الطالب.
+                                        {tr('thisStudentHasNoAcademicRegistrations')}
                                     </Alert>
                                 ) : (
                                     <Stack spacing={2}>
@@ -1110,7 +1107,7 @@ export default function StudentsPage() {
                                                                         700,
                                                                 }}
                                                             >
-                                                                التسجيل الدراسي
+                                                                {tr('academicRegistration')}
                                                             </Typography>
 
                                                             <Chip
@@ -1132,8 +1129,7 @@ export default function StudentsPage() {
                                                                         13,
                                                                 }}
                                                             >
-                                                                لا توجد مقررات
-                                                                ضمن هذا التسجيل.
+                                                                {tr('thereAreNoCoursesInThis')}
                                                             </Typography>
                                                         ) : (
                                                             <Stack
@@ -1180,20 +1176,11 @@ export default function StudentsPage() {
                                                                                         12,
                                                                                 }}
                                                                             >
-                                                                                {shownCode(item.course.code) && `${item.course.code} • `}
-                                                                                الشعبة{' '}
-                                                                                {
-                                                                                    item
+                                                                                {tr('sectionHours', { v0: shownCode(item.course.code) && `${item.course.code} • `, sectionNumber: item
                                                                                         .section
-                                                                                        .sectionNumber
-                                                                                }
-                                                                                {' • '}
-                                                                                {
-                                                                                    item
+                                                                                        .sectionNumber, credits: item
                                                                                         .course
-                                                                                        .credits
-                                                                                }{' '}
-                                                                                ساعات
+                                                                                        .credits })}
                                                                             </Typography>
                                                                         </Box>
                                                                     ),
@@ -1215,21 +1202,21 @@ export default function StudentsPage() {
                 onClose={() => setFormOpen(false)}
                 onSaved={() => { void loadStudents(); }} />}
             <Dialog open={bulkDeleteOpen} onClose={() => !bulkDeleteBusy && setBulkDeleteOpen(false)} maxWidth="xs" fullWidth>
-                <DialogTitle>تأكيد حذف الطلاب المحددين</DialogTitle>
+                <DialogTitle>{tr('confirmDeletingTheSelectedStudents')}</DialogTitle>
                 <DialogContent>
                     <Stack spacing={2} sx={{ pt: 1 }}>
                         {bulkDeleteError && <Alert severity="error">{bulkDeleteError}</Alert>}
                         <Alert severity="warning">
-                            {`سيُحذف ${selectedIds.size} طالب نهائياً مع تسجيلاتهم ونتائجهم وحساباتهم وتذاكر دعمهم. هذا للتجربة فقط ولا يمكن التراجع.`}
+                            {tr('studentWillBePermanentlyDeletedWith', { count: selectedIds.size })}
                         </Alert>
-                        <TextField autoFocus fullWidth label="اكتب كلمة «حذف» للتأكيد" value={bulkDeleteWord}
+                        <TextField autoFocus fullWidth label={tr('typeTheWordDeleteToConfirm')} value={bulkDeleteWord}
                             onChange={(event) => setBulkDeleteWord(event.target.value)} />
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button disabled={bulkDeleteBusy} onClick={() => setBulkDeleteOpen(false)}>إلغاء</Button>
-                    <Button color="error" variant="contained" disabled={bulkDeleteBusy || bulkDeleteWord.trim() !== 'حذف'} onClick={() => void confirmBulkDelete()}>
-                        {bulkDeleteBusy ? 'جارٍ الحذف...' : 'حذف نهائي'}
+                    <Button disabled={bulkDeleteBusy} onClick={() => setBulkDeleteOpen(false)}>{tc('cancel')}</Button>
+                    <Button color="error" variant="contained" disabled={bulkDeleteBusy || !isDeleteWord(bulkDeleteWord)} onClick={() => void confirmBulkDelete()}>
+                        {bulkDeleteBusy ? tr('deleting') : tr('deletePermanently2')}
                     </Button>
                 </DialogActions>
             </Dialog>

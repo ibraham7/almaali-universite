@@ -1,4 +1,5 @@
-import { locale } from '../../i18n';
+import { tr } from './i18n';
+import { locale, tc } from '../../i18n';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Avatar, Box, Button, Checkbox, Chip, IconButton, Menu, MenuItem, Paper, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -65,7 +66,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
   const safePage = Math.min(page, maxPage);
   const slice = users.slice(safePage * pageSize, safePage * pageSize + pageSize);
   const [now] = useState(() => Date.now());
-  const checkbox = (user: SystemUser) => selection && <Checkbox checked={selection.ids.has(user.id)} onChange={() => selection.toggle(user.id)} slotProps={{ input: { 'aria-label': `تحديد ${userDisplayName(user)}` } }} />;
+  const checkbox = (user: SystemUser) => selection && <Checkbox checked={selection.ids.has(user.id)} onChange={() => selection.toggle(user.id)} slotProps={{ input: { 'aria-label': tr('select', { user: userDisplayName(user) }) } }} />;
   const moreItems = Boolean(menu && isAdvisorUser(menu.user));
 
   return (
@@ -85,18 +86,18 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
                     </Box>
                     <StatusChip status={user.status} />
                   </Box>
-                  <Chip size="small" icon={<VerifiedUserRoundedIcon />} label={`المسؤولية: ${accountLabel(user)}`} sx={{ mt: 1.25, maxWidth: '100%', fontWeight: 700, bgcolor: TONES.gold.soft, color: TONES.gold.main, '& .MuiChip-icon': { color: 'inherit' } }} />
+                  <Chip size="small" icon={<VerifiedUserRoundedIcon />} label={tr('responsibility', { user: accountLabel(user) })} sx={{ mt: 1.25, maxWidth: '100%', fontWeight: 700, bgcolor: TONES.gold.soft, color: TONES.gold.main, '& .MuiChip-icon': { color: 'inherit' } }} />
                 </Box>
               </Box>
               <Box sx={{ mt: 1.75, pt: 1.5, borderTop: `1px solid ${universityColors.border}`, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: universityColors.textSecondary, fontSize: 12.5, flex: 1, minWidth: 180 }}>
                   <CalendarMonthRoundedIcon sx={{ fontSize: 17 }} />
-                  <span>آخر دخول: {fmt(user.lastLoginAt)}</span>
+                  <span>{tr('lastSignIn2', { lastLoginAt: fmt(user.lastLoginAt) })}</span>
                   <Box component="span" sx={{ fontWeight: 700, color: universityColors.navyDark }}>· {timeAgo(user.lastLoginAt, now)}</Box>
                 </Box>
-                {actions.onRoles && <Button size="small" variant="outlined" startIcon={<VerifiedUserRoundedIcon />} onClick={() => actions.onRoles?.(user)}>إدارة الأدوار</Button>}
-                <Button size="small" variant="outlined" startIcon={<VisibilityRoundedIcon />} onClick={() => actions.onDetails(user)}>عرض التفاصيل</Button>
-                <IconButton size="small" aria-label="المزيد" onClick={(e) => openMenu(e, user)} sx={{ border: `1px solid ${universityColors.border}`, borderRadius: '10px' }}><MoreHorizRoundedIcon /></IconButton>
+                {actions.onRoles && <Button size="small" variant="outlined" startIcon={<VerifiedUserRoundedIcon />} onClick={() => actions.onRoles?.(user)}>{tr('manageRoles')}</Button>}
+                <Button size="small" variant="outlined" startIcon={<VisibilityRoundedIcon />} onClick={() => actions.onDetails(user)}>{tc('showDetails')}</Button>
+                <IconButton size="small" aria-label={tr('more')} onClick={(e) => openMenu(e, user)} sx={{ border: `1px solid ${universityColors.border}`, borderRadius: '10px' }}><MoreHorizRoundedIcon /></IconButton>
               </Box>
             </Paper>
           ))}
@@ -105,7 +106,7 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
         <Paper elevation={0} sx={{ borderRadius: '16px', border: `1px solid ${universityColors.border}`, overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
-              <TableRow><TableCell>المستخدم</TableCell><TableCell>المسؤولية</TableCell><TableCell>الحالة</TableCell><TableCell>آخر دخول</TableCell><TableCell>تاريخ الإنشاء</TableCell><TableCell align="center">إجراءات</TableCell></TableRow>
+              <TableRow><TableCell>{tr('user')}</TableCell><TableCell>{tr('responsibility2')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell>{tr('lastSignIn')}</TableCell><TableCell>{tr('creationDate')}</TableCell><TableCell align="center">{tr('actions')}</TableCell></TableRow>
             </TableHead>
             <TableBody>
               {slice.map((user) => (
@@ -122,9 +123,9 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
                   <TableCell sx={{ fontSize: 12.5 }}>{fmt(user.lastLoginAt)}<Typography component="div" sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{timeAgo(user.lastLoginAt, now)}</Typography></TableCell>
                   <TableCell sx={{ fontSize: 12.5 }}>{fmt(user.createdAt)}</TableCell>
                   <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
-                    {actions.onRoles && <Button size="small" onClick={() => actions.onRoles?.(user)}>إدارة الأدوار</Button>}
-                    <Button size="small" onClick={() => actions.onDetails(user)}>التفاصيل</Button>
-                    <IconButton size="small" aria-label="المزيد" onClick={(e) => openMenu(e, user)}><MoreHorizRoundedIcon fontSize="small" /></IconButton>
+                    {actions.onRoles && <Button size="small" onClick={() => actions.onRoles?.(user)}>{tr('manageRoles')}</Button>}
+                    <Button size="small" onClick={() => actions.onDetails(user)}>{tr('details2')}</Button>
+                    <IconButton size="small" aria-label={tr('more')} onClick={(e) => openMenu(e, user)}><MoreHorizRoundedIcon fontSize="small" /></IconButton>
                   </TableCell>
                 </TableRow>
               ))}
@@ -135,14 +136,14 @@ export default function UsersListView({ users, view, page, pageSize, onPage, onP
       <TablePagination
         component="div" count={users.length} page={safePage} onPageChange={(_, p) => onPage(p)}
         rowsPerPage={pageSize} onRowsPerPageChange={(e) => onPageSize(Number(e.target.value))} rowsPerPageOptions={[10, 25, 50, 100]}
-        labelRowsPerPage="عرض في الصفحة" labelDisplayedRows={({ from, to, count }) => `${from}–${to} من ${count}`}
+        labelRowsPerPage={tr('rowsPerPage')} labelDisplayedRows={({ from, to, count }) => tr('of', { from, to, count })}
         sx={{ mt: 1 }}
       />
       <Menu anchorEl={menu?.el} open={Boolean(menu)} onClose={() => setMenu(null)}>
-        <MenuItem onClick={() => { if (menu) actions.onDetails(menu.user); setMenu(null); }}>عرض التفاصيل وتعديل الحساب</MenuItem>
-        {moreItems && <MenuItem onClick={() => { if (menu) actions.onScopes(menu.user); setMenu(null); }}>تعيين الكليات والاختصاصات</MenuItem>}
-        {moreItems && <MenuItem onClick={() => { if (menu) actions.onHistory(menu.user); setMenu(null); }}>سجل تعيين الصلاحيات</MenuItem>}
-        {actions.onDelete && <MenuItem sx={{ color: 'error.main' }} onClick={() => { if (menu) actions.onDelete?.(menu.user); setMenu(null); }}>حذف الحساب</MenuItem>}
+        <MenuItem onClick={() => { if (menu) actions.onDetails(menu.user); setMenu(null); }}>{tr('showDetailsAndEditTheAccount')}</MenuItem>
+        {moreItems && <MenuItem onClick={() => { if (menu) actions.onScopes(menu.user); setMenu(null); }}>{tr('assignCollegesAndMajors')}</MenuItem>}
+        {moreItems && <MenuItem onClick={() => { if (menu) actions.onHistory(menu.user); setMenu(null); }}>{tr('permissionAssignmentLog')}</MenuItem>}
+        {actions.onDelete && <MenuItem sx={{ color: 'error.main' }} onClick={() => { if (menu) actions.onDelete?.(menu.user); setMenu(null); }}>{tr('deleteTheAccount')}</MenuItem>}
       </Menu>
     </Box>
   );

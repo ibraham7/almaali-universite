@@ -1,4 +1,5 @@
-import { dir, joinList } from '../../i18n';
+import { tr } from './i18n';
+import { dir, joinList, tc } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -74,7 +75,7 @@ function getErrorMessage(
     return error.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 function getDownloadFilename(
@@ -272,7 +273,7 @@ export default function ResultsImportPage() {
   async function handleTemplate() {
     if (!semesterId) {
       setError(
-        'اختر الفصل أولًا.',
+        tr('chooseTheSemesterFirst2'),
       );
       return;
     }
@@ -303,7 +304,7 @@ export default function ResultsImportPage() {
       );
 
       setSuccess(
-        'تم تنزيل قالب Excel.',
+        tr('theExcelTemplateWasDownloaded'),
       );
     } catch (
     requestError
@@ -321,14 +322,14 @@ export default function ResultsImportPage() {
   async function handleImport() {
     if (!semesterId) {
       setError(
-        'اختر الفصل أولًا.',
+        tr('chooseTheSemesterFirst2'),
       );
       return;
     }
 
     if (!file) {
       setError(
-        'اختر ملف Excel أولًا.',
+        tr('chooseTheExcelFileFirst'),
       );
       return;
     }
@@ -359,7 +360,7 @@ export default function ResultsImportPage() {
       }
 
       setSuccess(
-        `تم استيراد ${response.imported} نتيجة بنجاح.`,
+        tr('resultWasImportedSuccessfully', { count: response.imported }),
       );
 
       setFile(null);
@@ -415,7 +416,7 @@ export default function ResultsImportPage() {
               universityColors.navyDark,
           }}
         >
-          استيراد النتائج
+          {tr('resultsImport')}
         </Typography>
 
         <Typography
@@ -426,9 +427,7 @@ export default function ResultsImportPage() {
               universityColors.textSecondary,
           }}
         >
-          حمّل القالب الجاهز للفصل،
-          أدخل الدرجات في عمود score،
-          ثم ارفع نفس الملف.
+          {tr('downloadTheReadyTemplateForThe')}
         </Typography>
         </Box>
       </PageHeader>
@@ -472,7 +471,7 @@ export default function ResultsImportPage() {
             <TextField
               select
               fullWidth
-              label="الفصل"
+              label={tr('semester')}
               value={semesterId}
               onChange={async (
                 event,
@@ -504,13 +503,7 @@ export default function ResultsImportPage() {
                       semester.id
                     }
                   >
-                    {semester.nameAr}
-                    {' — '}
-                    المستوى المرتبط:
-                    {' '}
-                    {
-                      semester.academicYearId
-                    }
+                    {tr('linkedLevel', { nameAr: semester.nameAr, academicYearId: semester.academicYearId })}
                   </MenuItem>
                 ),
               )}
@@ -545,7 +538,7 @@ export default function ResultsImportPage() {
                   void handleTemplate()
                 }
               >
-                تنزيل قالب Excel
+                {tr('downloadTheExcelTemplate')}
               </Button>
 
               <Button
@@ -555,7 +548,7 @@ export default function ResultsImportPage() {
                   <UploadFileRoundedIcon />
                 }
               >
-                اختيار ملف Excel
+                {tr('chooseAnExcelFile')}
 
                 <input
                   hidden
@@ -589,7 +582,7 @@ export default function ResultsImportPage() {
                 >
                   {file
                     ? file.name
-                    : 'لم يتم اختيار ملف'}
+                    : tr('noFileChosen')}
                 </Typography>
               </Box>
 
@@ -617,7 +610,7 @@ export default function ResultsImportPage() {
                   void handleImport()
                 }
               >
-                استيراد النتائج
+                {tr('resultsImport')}
               </Button>
             </Stack>
           </Stack>
@@ -630,9 +623,7 @@ export default function ResultsImportPage() {
           mb: 2.5,
         }}
       >
-        الاستيراد ذريّ: إذا وُجد خطأ
-        في أي صف فلن تُحفظ أي نتيجة من
-        الملف حتى يتم تصحيح جميع الأخطاء.
+        {tr('theImportIsAllOrNothing')}
       </Alert>
 
       <Typography
@@ -644,14 +635,13 @@ export default function ResultsImportPage() {
             universityColors.navyDark,
         }}
       >
-        النتائج المحفوظة
+        {tr('savedResults')}
       </Typography>
 
       <Stack spacing={1.25}>
         {results.length === 0 && (
           <Alert severity="info">
-            لا توجد نتائج محفوظة لهذا
-            الفصل حتى الآن.
+            {tr('thereAreNoSavedResultsFor')}
           </Alert>
         )}
 
@@ -735,15 +725,11 @@ export default function ResultsImportPage() {
                     </Box>
 
                     <Typography>
-                      الدرجة:{' '}
-                      {result.score}
+                      {tr('grade', { score: result.score })}
                     </Typography>
 
                     <Typography>
-                      التقدير:{' '}
-                      {
-                        result.gradeLabel
-                      }
+                      {tr('rating2', { gradeLabel: result.gradeLabel })}
                     </Typography>
 
                     <Typography
@@ -753,8 +739,8 @@ export default function ResultsImportPage() {
                       }}
                     >
                       {result.passed
-                        ? 'ناجح'
-                        : 'راسب'}
+                        ? tr('passed')
+                        : tr('failed')}
                     </Typography>
                   </Box>
                 </CardContent>

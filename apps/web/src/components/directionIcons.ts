@@ -8,3 +8,4 @@ import { isRtl } from '../i18n';
 export const NextArrowIcon = isRtl ? ArrowBackRoundedIcon : ArrowForwardRoundedIcon;
 export const PreviousArrowIcon = isRtl ? ArrowForwardRoundedIcon : ArrowBackRoundedIcon;
 export const NextChevronIcon = isRtl ? ChevronLeftRoundedIcon : ChevronRightRoundedIcon;
+export const PreviousChevronIcon = isRtl ? ChevronRightRoundedIcon : ChevronLeftRoundedIcon;

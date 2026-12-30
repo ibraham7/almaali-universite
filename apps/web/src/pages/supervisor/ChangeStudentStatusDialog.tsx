@@ -1,4 +1,5 @@
-import { joinList } from '../../i18n';
+import { tr } from './i18n';
+import { joinList, tc } from '../../i18n';
 import { useState } from 'react';
 import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -8,17 +9,17 @@ import { STUDENT_STATUS_LABEL, allowedStudentStatuses, changeStudentStatus, stud
 function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    return Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : 'تعذر تغيير الحالة.';
+    return Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : tr('theStatusCouldNotBeChanged');
   }
-  return 'تعذر تغيير الحالة.';
+  return tr('theStatusCouldNotBeChanged');
 }
 
 const WARNING: Record<string, string> = {
-  WITHDRAWN: 'المنسحب يعود لاحقاً كطالب جديد بسجل جديد، ولا يعود بنفس السجل.',
-  DISMISSED: 'المفصول يطّلع على بياناته فقط، ولا يسجّل مقررات ولا يقدّم طلبات. العودة بقرار استثنائي من مدير النظام.',
-  DEREGISTERED: 'ترقين القيد نهائي: يطّلع الطالب على بياناته فقط، ولا يسجّل مقررات ولا يقدّم طلبات.',
-  GRADUATED: 'التخرج نهائي. (سيتم لاحقاً تلقائياً عند استيفاء شروط التخرج.)',
-  DEFERRED: 'المؤجل لا يستطيع تسجيل المقررات حتى يعود إلى «مستمر».',
+  WITHDRAWN: tr('aWithdrawnStudentReturnsLaterAs'),
+  DISMISSED: tr('aDismissedStudentCanOnlyView'),
+  DEREGISTERED: tr('deregistrationIsFinalTheStudentCan'),
+  GRADUATED: tr('graduationIsFinalLaterItWill'),
+  DEFERRED: tr('aDeferredStudentCannotRegisterFor'),
 };
 
 // تغيير حالة الطالب الأكاديمية/الإدارية: الانتقالات المسموحة فقط، والسبب إلزامي.
@@ -44,34 +45,34 @@ export default function ChangeStudentStatusDialog({ open, student, role, onClose
     setBusy(true); setError('');
     try {
       await changeStudentStatus(student.id, { status, reason: reason.trim(), ...(status === 'DEFERRED' ? { returnDate } : {}) });
-      onDone(status === 'DEFERRED' && student.status === 'DEFERRED' ? `تم تعديل تاريخ عودة ${student.name} إلى ${returnDate}.` : `تم تغيير حالة ${student.name} إلى «${studentStatusLabel(status)}».${status === 'DEFERRED' ? ` يعود تلقائياً «مستمر» بتاريخ ${returnDate}.` : ''}`);
+      onDone(status === 'DEFERRED' && student.status === 'DEFERRED' ? tr('theReturnDateOfWasChanged', { name: student.name, returnDate }) : tr('theStatusOfWasChangedTo', { name: student.name, status: studentStatusLabel(status), v2: status === 'DEFERRED' ? ` ${tr('returnsToContinuingAutomaticallyOn', { returnDate })}` : '' }));
       setStatus(''); setReason(''); setReturnDate('');
       onClose();
     } catch (cause) { setError(errorText(cause)); } finally { setBusy(false); }
   }
 
   return <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-    <DialogTitle>تغيير حالة الطالب</DialogTitle>
+    <DialogTitle>{tr('changeTheStudentsStatus')}</DialogTitle>
     <DialogContent dividers>
       <Stack spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
-        {student && <Alert severity="info">{`${student.name} — ${student.universityId}. الحالة الحالية: «${studentStatusLabel(student.status)}».`}</Alert>}
-        {student && options.length === 0 && <Alert severity="warning">لا توجد انتقالات مسموحة من هذه الحالة لحسابك. بعض التغييرات قرارات استثنائية لا يقوم بها إلا مدير النظام، وبعضها نهائي.</Alert>}
-        <TextField select required label="الحالة الجديدة" value={status} disabled={options.length === 0} onChange={(event) => setStatus(event.target.value)}>
-          {options.map((value) => <MenuItem key={value} value={value}>{value === student?.status ? 'تعديل تاريخ العودة (يبقى مؤجلاً)' : STUDENT_STATUS_LABEL[value]}</MenuItem>)}
+        {student && <Alert severity="info">{tr('currentStatus', { name: student.name, universityId: student.universityId, status: studentStatusLabel(student.status) })}</Alert>}
+        {student && options.length === 0 && <Alert severity="warning">{tr('yourAccountHasNoAllowedChanges')}</Alert>}
+        <TextField select required label={tr('newStatus')} value={status} disabled={options.length === 0} onChange={(event) => setStatus(event.target.value)}>
+          {options.map((value) => <MenuItem key={value} value={value}>{value === student?.status ? tr('changeTheReturnDateStaysDeferred') : STUDENT_STATUS_LABEL[value]}</MenuItem>)}
         </TextField>
         {WARNING[status] && <Alert severity="warning">{WARNING[status]}</Alert>}
-        {status === 'DEFERRED' && <TextField required type="date" label="تاريخ العودة" value={returnDate} onChange={(event) => setReturnDate(event.target.value)}
+        {status === 'DEFERRED' && <TextField required type="date" label={tr('returnDate')} value={returnDate} onChange={(event) => setReturnDate(event.target.value)}
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: tomorrow } }}
-          helperText={student?.deferredUntil ? `التاريخ الحالي: ${student.deferredUntil.slice(0, 10)}. ` + 'عند هذا التاريخ يعود الطالب «مستمر» تلقائياً.' : 'عند هذا التاريخ يعود الطالب «مستمر» تلقائياً، ويستطيع بعدها تسجيل المقررات.'} />}
-        <TextField required label="سبب التغيير" value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2}
-          helperText="يُسجَّل السبب مع اسمك بسجل الطالب وسجل العمليات." slotProps={{ htmlInput: { maxLength: 500 } }} />
+          helperText={student?.deferredUntil ? tr('currentDateOnThisDateThe', { v0: student.deferredUntil.slice(0, 10) }) : tr('onThisDateTheStudentReturns')} />}
+        <TextField required label={tr('changeReason')} value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2}
+          helperText={tr('theReasonIsRecordedWithYour')} slotProps={{ htmlInput: { maxLength: 500 } }} />
       </Stack>
     </DialogContent>
     <DialogActions>
-      <Button disabled={busy} onClick={close}>إلغاء</Button>
+      <Button disabled={busy} onClick={close}>{tc('cancel')}</Button>
       <Button variant="contained" disabled={busy || !status || !reason.trim() || (status === 'DEFERRED' && !returnDate)} onClick={() => void save()}>
-        {busy ? <CircularProgress size={20} color="inherit" /> : 'تغيير الحالة'}
+        {busy ? <CircularProgress size={20} color="inherit" /> : tr('changeTheStatus')}
       </Button>
     </DialogActions>
   </Dialog>;

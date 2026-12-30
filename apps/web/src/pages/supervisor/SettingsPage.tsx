@@ -1,4 +1,5 @@
-import { dir, joinList, locale } from '../../i18n';
+import { tr } from './i18n';
+import { dir, joinList, locale, tc } from '../../i18n';
 import { SettingRow, SettingValue, WelcomeBanner } from '../../components/dashboard/DashboardKit';
 import { Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -92,7 +93,7 @@ function getErrorMessage(
         return error.message;
     }
 
-    return 'حدث خطأ غير متوقع.';
+    return tc('anUnexpectedErrorOccurred');
 }
 
 export default function SettingsPage() {
@@ -145,7 +146,7 @@ export default function SettingsPage() {
                     );
 
                     setError(
-                        'لا توجد جامعة مسجلة في النظام.',
+                        tr('thereIsNoUniversityRegisteredIn'),
                     );
 
                     return;
@@ -239,7 +240,7 @@ export default function SettingsPage() {
 
         if (!nameAr) {
             setError(
-                'اسم الجامعة بالعربية مطلوب.',
+                tr('theUniversityNameInArabicIs'),
             );
 
             return;
@@ -247,7 +248,7 @@ export default function SettingsPage() {
 
         if (!nameEn) {
             setError(
-                'اسم الجامعة بالإنجليزية مطلوب.',
+                tr('theUniversityNameInEnglishIs'),
             );
 
             return;
@@ -260,7 +261,7 @@ export default function SettingsPage() {
             minGpa < 0
         ) {
             setError(
-                'حد المعدل يجب أن يكون صفرًا أو أكبر.',
+                tr('theGpaLimitMustBeZero'),
             );
 
             return;
@@ -273,7 +274,7 @@ export default function SettingsPage() {
             allowedLevels < 0
         ) {
             setError(
-                'عدد المستويات المستقبلية يجب أن يكون عددًا صحيحًا صفرًا أو أكبر.',
+                tr('theNumberOfFutureLevelsMust'),
             );
 
             return;
@@ -286,7 +287,7 @@ export default function SettingsPage() {
             electiveCredits < 0
         ) {
             setError(
-                'الساعات الاختيارية المطلوبة يجب أن تكون عددًا صحيحًا صفرًا أو أكبر.',
+                tr('theRequiredElectiveHoursMustBe'),
             );
 
             return;
@@ -342,7 +343,7 @@ export default function SettingsPage() {
             });
 
             setSuccess(
-                'تم حفظ إعدادات النظام بنجاح.',
+                tr('theSystemSettingsWereSavedSuccessfully'),
             );
         } catch (requestError) {
             setError(
@@ -416,8 +417,7 @@ export default function SettingsPage() {
                                 universityColors.textSecondary,
                         }}
                     >
-                        جاري تحميل إعدادات
-                        النظام...
+                        {tr('loadingTheSystemSettings')}
                     </Typography>
                 </Stack>
             </Box>
@@ -435,8 +435,8 @@ export default function SettingsPage() {
         <Box dir={dir} sx={{ width: '100%' }}>
             <WelcomeBanner
                 icon={<SettingsRoundedIcon />}
-                title="إعدادات النظام"
-                description="إدارة الإعدادات العامة للمنظومة وقواعد التسجيل الأكاديمي المعتمدة."
+                title={tr('systemSettings')}
+                description={tr('manageTheGeneralSystemSettingsAnd')}
             />
 
             {error && <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>{error}</Alert>}
@@ -446,57 +446,57 @@ export default function SettingsPage() {
                 <>
                     <SettingRow
                         icon={<AccountBalanceRoundedIcon />}
-                        title="البيانات الأساسية للجامعة"
-                        description="اسم الجامعة المعتمد داخل النظام"
+                        title={tr('basicUniversityDetails')}
+                        description={tr('theUniversityNameUsedInThe')}
                         summary={(
                             <>
-                                <SettingValue label="الاسم بالعربية" value={form.nameAr} />
-                                <SettingValue label="الاسم بالإنجليزية" value={form.nameEn} ltr />
+                                <SettingValue label={tr('nameInArabic')} value={form.nameAr} />
+                                <SettingValue label={tr('nameInEnglish')} value={form.nameEn} ltr />
                             </>
                         )}
                     >
                         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-                            <TextField label="اسم الجامعة بالعربية" value={form.nameAr} onChange={(event) => updateField('nameAr', event.target.value)} fullWidth />
-                            <TextField label="اسم الجامعة بالإنجليزية" value={form.nameEn} onChange={(event) => updateField('nameEn', event.target.value)} fullWidth slotProps={{ htmlInput: { dir: 'ltr' } }} />
+                            <TextField label={tr('universityNameInArabic')} value={form.nameAr} onChange={(event) => updateField('nameAr', event.target.value)} fullWidth />
+                            <TextField label={tr('universityNameInEnglish')} value={form.nameEn} onChange={(event) => updateField('nameEn', event.target.value)} fullWidth slotProps={{ htmlInput: { dir: 'ltr' } }} />
                         </Box>
                     </SettingRow>
 
                     <SettingRow
                         icon={<TuneRoundedIcon />}
-                        title="قواعد التسجيل"
-                        description="القيم التي يعتمد عليها نظام التسجيل الأكاديمي"
+                        title={tr('registrationRules')}
+                        description={tr('theValuesTheAcademicRegistrationSystem')}
                         summary={(
                             <>
-                                <SettingValue label="حد المعدل للمستويات المستقبلية" value={form.minGpaForFutureYears} />
-                                <SettingValue label="المستويات المستقبلية المسموحة" value={form.allowedFutureYears} />
-                                <SettingValue label="الساعات الاختيارية المطلوبة" value={form.requiredElectiveCredits} />
+                                <SettingValue label={tr('gpaLimitForFutureLevels')} value={form.minGpaForFutureYears} />
+                                <SettingValue label={tr('futureLevelsAllowed')} value={form.allowedFutureYears} />
+                                <SettingValue label={tr('requiredElectiveHours')} value={form.requiredElectiveCredits} />
                             </>
                         )}
                     >
                         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
-                            <TextField type="number" label="حد المعدل للمستويات المستقبلية" value={form.minGpaForFutureYears} onChange={(event) => updateField('minGpaForFutureYears', event.target.value)} helperText="القيمة الافتراضية المعتمدة حاليًا: 2" fullWidth slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
-                            <TextField type="number" label="المستويات المستقبلية المسموحة" value={form.allowedFutureYears} onChange={(event) => updateField('allowedFutureYears', event.target.value)} helperText="عدد المستويات المستقبلية التي يسمح النظام بها" fullWidth slotProps={{ htmlInput: { min: 0, step: 1 } }} />
-                            <TextField type="number" label="الساعات الاختيارية المطلوبة" value={form.requiredElectiveCredits} onChange={(event) => updateField('requiredElectiveCredits', event.target.value)} helperText="إجمالي الساعات الاختيارية المطلوبة" fullWidth slotProps={{ htmlInput: { min: 0, step: 1 } }} />
+                            <TextField type="number" label={tr('gpaLimitForFutureLevels')} value={form.minGpaForFutureYears} onChange={(event) => updateField('minGpaForFutureYears', event.target.value)} helperText={tr('currentDefaultValue2')} fullWidth slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
+                            <TextField type="number" label={tr('futureLevelsAllowed')} value={form.allowedFutureYears} onChange={(event) => updateField('allowedFutureYears', event.target.value)} helperText={tr('numberOfFutureLevelsTheSystem')} fullWidth slotProps={{ htmlInput: { min: 0, step: 1 } }} />
+                            <TextField type="number" label={tr('requiredElectiveHours')} value={form.requiredElectiveCredits} onChange={(event) => updateField('requiredElectiveCredits', event.target.value)} helperText={tr('totalRequiredElectiveHours')} fullWidth slotProps={{ htmlInput: { min: 0, step: 1 } }} />
                         </Box>
                     </SettingRow>
 
                     <SettingRow
                         icon={<SecurityRoundedIcon />}
-                        title="المستخدمون والصلاحيات"
-                        description="أدوار المستخدمين وحالات الحسابات"
-                        summary={<Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>تتم الإدارة من صفحة المستخدمين.</Typography>}
+                        title={tr('usersAndPermissions')}
+                        description={tr('userRolesAndAccountStatuses')}
+                        summary={<Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>{tr('managedFromTheUsersPage')}</Typography>}
                     />
 
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1, mt: 2.5 }}>
                         <Button variant="contained" startIcon={saving ? <CircularProgress size={17} color="inherit" /> : <SaveRoundedIcon />} disabled={saving || !dirty} onClick={() => void handleSave()} sx={{ px: 3, borderRadius: '10px' }}>
-                            {saving ? 'جاري الحفظ...' : 'حفظ التغييرات'}
+                            {saving ? tr('saving') : tr('saveTheChanges2')}
                         </Button>
                         <Button variant="outlined" startIcon={<RefreshRoundedIcon />} disabled={saving || !dirty} onClick={handleReset} sx={{ px: 3, borderRadius: '10px' }}>
-                            إعادة ضبط القيم
+                            {tr('resetTheValues')}
                         </Button>
-                        <Button variant="text" startIcon={<GroupsRoundedIcon />} onClick={() => navigate('/users')}>إدارة المستخدمين</Button>
+                        <Button variant="text" startIcon={<GroupsRoundedIcon />} onClick={() => navigate('/users')}>{tr('manageUsers')}</Button>
                         <Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary, ms: 'auto' }}>
-                            آخر تحديث: {new Date(university.updatedAt).toLocaleString(locale('ar'))}
+                            {tr('lastUpdated2', { v0: new Date(university.updatedAt).toLocaleString(locale('ar')) })}
                         </Typography>
                     </Stack>
                 </>
