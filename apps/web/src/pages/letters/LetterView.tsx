@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -33,7 +34,7 @@ export default function LetterView({ id, onBack, onOpen }: { id: string; onBack:
       <Block title="الإحالات"><Grid heads={['إلى', 'المطلوب', 'الموعد', 'الحالة', 'الردّ']} count={l.referrals.length} empty="لم يُحَل الكتاب بعد.">{l.referrals.map((r) => <tr key={r.id}><td><b>{r.to}</b><Note>{r.on}{r.from ? ` — من ${r.from}` : ''}</Note></td><td>{r.instruction}</td><td>{r.dueOn ?? '—'}</td><td><Tag of={r.status} map={REFERRAL} /></td><td>{r.response ?? '—'}{r.respondedOn && <Note>{r.respondedOn}</Note>}</td></tr>)}</Grid></Block>
       {dlg === 'edit' && <FormDialog title="تعديل الكتاب" initial={{ ...l }} fields={letterFields(l.direction, l.canSecret)} onClose={() => setDlg(null)} onSave={async (v) => { await call('put', `/letters/${id}`, { confidential: l.confidential, ...v }); fb.setOk('حُفظ التعديل.'); reload(); }} />}
       {dlg === 'refer' && <FormDialog title="إحالة الكتاب" saveLabel="إحالة" initial={{}} fields={[{ key: 'toUserId', label: 'إلى (اسم الموظف)', type: 'find', find: people, full: true }, { key: 'instruction', label: 'المطلوب', type: 'area' }, { key: 'dueOn', label: 'الموعد', type: 'date' }]} onClose={() => setDlg(null)} onSave={(v) => post('/refer', v, 'أُحيل الكتاب ووصل إشعار للموظف.')} />}
-      {dlg === 'archive' && <FormDialog title="أرشفة الكتاب" saveLabel="أرشفة" initial={{}} fields={[{ key: 'archiveRef', label: 'رقم الحافظة أو مكان الحفظ' }, ...(l.waiting.length ? [{ key: 'force', label: `أرشفة رغم انتظار ردّ: ${l.waiting.join('، ')}`, type: 'bool' as const, full: true }] : [])]} onClose={() => setDlg(null)} onSave={(v) => post('/status', { ...v, archive: true }, 'أُرشف الكتاب.')} />}
+      {dlg === 'archive' && <FormDialog title="أرشفة الكتاب" saveLabel="أرشفة" initial={{}} fields={[{ key: 'archiveRef', label: 'رقم الحافظة أو مكان الحفظ' }, ...(l.waiting.length ? [{ key: 'force', label: `أرشفة رغم انتظار ردّ: ${joinList(l.waiting)}`, type: 'bool' as const, full: true }] : [])]} onClose={() => setDlg(null)} onSave={(v) => post('/status', { ...v, archive: true }, 'أُرشف الكتاب.')} />}
       {dlg === 'reply' && <FormDialog title={l.direction === 'IN' ? 'ردّ بكتاب صادر' : 'كتاب مرتبط'} initial={{ priority: 'NORMAL', party: l.party, subject: `ردّ: ${l.subject}`.slice(0, 300), confidential: l.confidential }} fields={letterFields(replyDir, l.canSecret)} onClose={() => setDlg(null)} onSave={async (v) => { onOpen((await call<{ id: string }>('post', '/letters', { ...v, direction: replyDir, replyToId: id })).id); }} />}
     </Box>
   );

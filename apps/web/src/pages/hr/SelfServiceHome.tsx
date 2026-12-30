@@ -1,7 +1,8 @@
+import { start } from '../../i18n';
+import { NextArrowIcon } from '../../components/directionIcons';
 import type { ReactNode } from 'react';
 import { Badge, Box, Button, Typography } from '@mui/material';
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
@@ -31,16 +32,16 @@ export default function SelfServiceHome({ unread, rows, onOpen }: HomeProps) {
             <Box sx={{ minWidth: 0 }}>
               <Typography component="h3" sx={{ fontSize: { xs: 16, md: 18.5 }, fontWeight: 800, color: C.navyDark }}>{c.title}</Typography>
               <Typography sx={{ fontSize: 13.5, color: C.text, mb: 1.25 }}>{c.text}</Typography>
-              <Button variant="contained" onClick={() => onOpen(c.view)} endIcon={<ArrowBackRoundedIcon />} sx={{ borderRadius: '20px', px: 3, minHeight: 38, bgcolor: c.color, color: '#FFFFFF', backgroundImage: 'none', '&:hover': { bgcolor: c.color, filter: 'brightness(0.9)' } }}>{c.action}</Button>
+              <Button variant="contained" onClick={() => onOpen(c.view)} endIcon={<NextArrowIcon />} sx={{ borderRadius: '20px', px: 3, minHeight: 38, bgcolor: c.color, color: '#FFFFFF', backgroundImage: 'none', '&:hover': { bgcolor: c.color, filter: 'brightness(0.9)' } }}>{c.action}</Button>
             </Box>
           </Box>
         ))}
       </Box>
       <Box component="section" sx={{ bgcolor: '#FFFFFF', border: '1px solid #DCE6F2', borderRadius: '16px', boxShadow: '0 4px 16px rgba(5, 39, 70, 0.05)', p: { xs: 1.5, md: 2 }, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25, color: C.navy }}><HistoryRoundedIcon sx={{ fontSize: 28 }} /><Typography component="h2" sx={{ flex: 1, fontSize: 18, fontWeight: 800, color: C.navyDark }}>آخر الطلبات</Typography><Button size="small" onClick={() => onOpen('mine')} endIcon={<ArrowBackRoundedIcon />}>عرض جميع الطلبات</Button></Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25, color: C.navy }}><HistoryRoundedIcon sx={{ fontSize: 28 }} /><Typography component="h2" sx={{ flex: 1, fontSize: 18, fontWeight: 800, color: C.navyDark }}>آخر الطلبات</Typography><Button size="small" onClick={() => onOpen('mine')} endIcon={<NextArrowIcon />}>عرض جميع الطلبات</Button></Box>
         {!rows && <Typography color="text.secondary" sx={{ p: 1.5 }}>جارٍ التحميل…</Typography>}
         {rows && !rows.length && <Typography color="text.secondary" sx={{ p: 1.5 }}>لا توجد طلبات بعد.</Typography>}
-        {rows && rows.length > 0 && <Box sx={{ overflowX: 'auto' }}><Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& th, & td': { p: 1.1, fontSize: 13.5, textAlign: 'right', px: { xs: 0.75, md: 1.1 } }, // على الجوال: النوع والحالة وتاريخ التقديم فقط، والباقي في «طلباتي».
+        {rows && rows.length > 0 && <Box sx={{ overflowX: 'auto' }}><Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& th, & td': { p: 1.1, fontSize: 13.5, textAlign: start, px: { xs: 0.75, md: 1.1 } }, // على الجوال: النوع والحالة وتاريخ التقديم فقط، والباقي في «طلباتي».
           '& :is(th, td):nth-of-type(2), & :is(th, td):nth-of-type(5)': { display: { xs: 'none', sm: 'table-cell' } }, '& th': { bgcolor: '#E6EFFB', color: C.navyDark, fontWeight: 800, whiteSpace: 'nowrap' }, '& tbody tr + tr td': { borderTop: `1px solid ${C.border}` } }}>
           <thead><tr>{['نوع الطلب', 'الجهة المعنية', 'الحالة', 'تاريخ التقديم', 'آخر تحديث'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>{rows.slice(0, 5).map((r) => <tr key={r.id}><td>{r.type}</td><td>{r.place}</td><td><StateChip state={r.state} /></td><td>{day(r.createdAt)}</td><td><Box component="span" sx={{ whiteSpace: 'nowrap' }}>{dayTime(r.updatedAt)}</Box></td></tr>)}</tbody>

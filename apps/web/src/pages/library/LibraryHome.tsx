@@ -1,3 +1,4 @@
+import { dir, locale } from '../../i18n';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
@@ -44,7 +45,7 @@ export default function LibraryHome({ can }: { can: Can }) {
     [a.missing, 'نسخة مفقودة', go('inventory', '&state=MISSING'), 'red'], [a.damaged, 'نسخة تالفة', go('inventory', '&state=DAMAGED'), 'gold'], [a.unsorted, 'مادة بلا تصنيف', go('holdings'), 'blue'],
   ] as const).filter(([n]) => Boolean(n));
   return (
-    <Box dir="rtl">
+    <Box dir={dir}>
       <StatRow>
         <StatTile label="إجمالي مقتنيات المكتبة" value={d.titles} hint={`${d.copies} نسخة ورقية`} icon={<LibraryBooksRoundedIcon />} tone="blue" to={go(list)} />
         <StatTile label="مواد رقمية" value={d.digital} hint="عرض التفاصيل" icon={<DevicesRoundedIcon />} tone="green" to={go(list, '&digital=1')} />
@@ -69,7 +70,7 @@ export default function LibraryHome({ can }: { can: Can }) {
         <Box sx={{ gridColumn: { lg: 'span 4' }, minWidth: 0 }}>
           <Panel title="المواعيد القادمة" icon={<EventRoundedIcon />}>
             {!d.events.length && <PanelEmpty text="لا توجد مواعيد قادمة." />}
-            {d.events.map((e, i) => <Box key={e.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', py: 1, borderTop: i ? `1px solid ${C.border}` : 'none' }}><Box sx={{ width: 46, flexShrink: 0, textAlign: 'center', borderRadius: '10px', bgcolor: TONES.gold.soft, color: TONES.gold.main, py: 0.5 }}><Typography sx={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{Number(e.onDate.slice(8))}</Typography><Typography sx={{ fontSize: 11 }}>{new Date(`${e.onDate}T00:00:00Z`).toLocaleDateString('ar-SY', { month: 'short', timeZone: 'UTC' })}</Typography></Box><Box sx={{ minWidth: 0 }}><Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{e.title}</Typography><Note>{[e.atTime, e.place].filter(Boolean).join(' — ') || (e.onDate === today() ? 'اليوم' : '')}</Note></Box></Box>)}
+            {d.events.map((e, i) => <Box key={e.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', py: 1, borderTop: i ? `1px solid ${C.border}` : 'none' }}><Box sx={{ width: 46, flexShrink: 0, textAlign: 'center', borderRadius: '10px', bgcolor: TONES.gold.soft, color: TONES.gold.main, py: 0.5 }}><Typography sx={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{Number(e.onDate.slice(8))}</Typography><Typography sx={{ fontSize: 11 }}>{new Date(`${e.onDate}T00:00:00Z`).toLocaleDateString(locale('ar-SY'), { month: 'short', timeZone: 'UTC' })}</Typography></Box><Box sx={{ minWidth: 0 }}><Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{e.title}</Typography><Note>{[e.atTime, e.place].filter(Boolean).join(' — ') || (e.onDate === today() ? 'اليوم' : '')}</Note></Box></Box>)}
           </Panel>
         </Box>
         <Box sx={{ gridColumn: { lg: 'span 4' }, minWidth: 0 }}>

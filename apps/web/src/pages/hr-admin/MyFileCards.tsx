@@ -1,6 +1,7 @@
+import { end, joinList, start } from '../../i18n';
+import { NextArrowIcon } from '../../components/directionIcons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import BusinessCenterRoundedIcon from '@mui/icons-material/BusinessCenterRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -38,7 +39,7 @@ export function FileTiles({ p, onOpen }: { p: Profile; onOpen: (tab: string) => 
   return (
     <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
       {tiles.map((t) => (
-        <ButtonBase key={t.tab} onClick={() => onOpen(t.tab)} sx={{ ...CARD, p: { xs: 1.5, md: 2 }, gap: { xs: 1.25, md: 2 }, justifyContent: 'flex-start', textAlign: 'right', fontFamily: 'inherit', backgroundImage: `linear-gradient(to left, ${t.bg}66 0%, #FFFFFF 60%)`, '&:hover': { boxShadow: '0 8px 24px rgba(5, 39, 70, 0.1)' } }}>
+        <ButtonBase key={t.tab} onClick={() => onOpen(t.tab)} sx={{ ...CARD, p: { xs: 1.5, md: 2 }, gap: { xs: 1.25, md: 2 }, justifyContent: 'flex-start', textAlign: start, fontFamily: 'inherit', backgroundImage: `linear-gradient(to ${end}, ${t.bg}66 0%, #FFFFFF 60%)`, '&:hover': { boxShadow: '0 8px 24px rgba(5, 39, 70, 0.1)' } }}>
           <Box sx={{ flexShrink: 0, width: { xs: 44, md: 62 }, height: { xs: 44, md: 62 }, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: t.bg, color: t.color, '& svg': { fontSize: { xs: 26, md: 36 } } }}>{t.icon}</Box>
           <Box sx={{ minWidth: 0 }}><Typography sx={{ fontSize: { xs: 12.5, md: 14.5 }, fontWeight: 700, color: C.navyDark }}>{t.label}</Typography><Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, color: C.navyDark }}>{t.n !== undefined && <Typography component="span" sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 800, lineHeight: 1.3 }}>{t.n}</Typography>}<Typography component="span" sx={{ fontSize: t.n === undefined ? { xs: 14, md: 18 } : 14, fontWeight: t.n === undefined ? 800 : 400, overflowWrap: 'anywhere' }}>{t.text}</Typography></Box></Box>
         </ButtonBase>
@@ -125,7 +126,7 @@ export function JobCard({ p }: { p: Profile }) {
   );
 }
 export function DegreesCard({ p }: { p: Profile }) {
-  return <Section title="المؤهلات والشهادات" icon={<SchoolRoundedIcon />}><Sheet heads={['المؤهل', 'الشهادة', 'الاختصاص', 'الجهة المانحة', 'تاريخ المنح', 'التقدير']} empty="لا توجد مؤهلات مسجّلة بعد." rows={p.qualifications.map((q) => ({ id: q.id, cells: [q.degree, q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), [q.institution, q.country].filter(Boolean).join('، '), dmy(q.grantedAt), q.grade] }))} /></Section>;
+  return <Section title="المؤهلات والشهادات" icon={<SchoolRoundedIcon />}><Sheet heads={['المؤهل', 'الشهادة', 'الاختصاص', 'الجهة المانحة', 'تاريخ المنح', 'التقدير']} empty="لا توجد مؤهلات مسجّلة بعد." rows={p.qualifications.map((q) => ({ id: q.id, cells: [q.degree, q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), joinList([q.institution, q.country].filter(Boolean)), dmy(q.grantedAt), q.grade] }))} /></Section>;
 }
 export function JobsCard({ p, brief, onAll }: { p: Profile; brief?: boolean; onAll?: () => void }) {
   const jobs = jobsOf(p); const shown = brief ? jobs.slice(0, 4) : jobs;
@@ -144,7 +145,7 @@ export function RecordsCard({ p, kinds, title, icon, always }: { p: Profile; kin
 /* ---------- أحدث التحديثات ---------- */
 interface Update { id: string; at: string; text: string; tone: string }
 const DOT: Record<string, string> = { JOB: '#2F7FD6', DEGREE: '#1C8A5F', RECORD: '#7B4FC0' };
-const More = ({ onClick }: { onClick?: () => void }) => <Button size="small" onClick={onClick} endIcon={<ArrowBackRoundedIcon />} sx={{ mt: 0.75, float: 'left' }}>عرض الكل</Button>;
+const More = ({ onClick }: { onClick?: () => void }) => <Button size="small" onClick={onClick} endIcon={<NextArrowIcon />} sx={{ mt: 0.75, float: 'left' }}>عرض الكل</Button>;
 const Lines = ({ rows }: { rows: Update[] }) => <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>{rows.map((u) => <Box component="li" key={u.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'center', py: 1, borderBottom: `1px solid ${C.border}`, '&:first-of-type': { bgcolor: '#F1F6FD' }, px: 1 }}><Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: DOT[u.tone] ?? DOT.JOB, flexShrink: 0 }} /><Typography sx={{ flex: 1, fontSize: 13.5, overflowWrap: 'anywhere' }}>{u.text}</Typography><Typography sx={{ fontSize: 13, color: C.textSecondary, whiteSpace: 'nowrap' }}>{new Date(u.at).toLocaleDateString('en-GB')}</Typography></Box>)}</Box>;
 export function UpdatesCard() {
   const { data, err } = useGet<Update[]>('/me/updates'); const [all, setAll] = useState(false);

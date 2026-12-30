@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -37,7 +38,7 @@ export function LeaveTypesTab({ onChanged }: { onChanged: () => void }) {
       <Bar><Note>لكل نوع رصيده وشروطه ومن يعتمده بالترتيب.</Note><Box sx={{ flex: 1 }} /><Button variant="contained" onClick={() => setEdit('new')}>إضافة نوع</Button></Bar>
       {!data && !err ? <Busy /> : <Grid heads={['النوع', 'الرصيد السنوي', 'الشروط', 'الأجر', 'مسار الاعتماد', 'الوضع', '']} count={data?.length ?? 0}>
         {data?.map((t) => <tr key={t.id}><td><b>{t.nameAr}</b></td><td>{t.annualBalance === null ? 'بلا حد' : amountText(t.annualBalance, t.unit)}{t.maxCarryOver ? <Box sx={{ fontSize: 11.5 }}>يُرحَّل حتى {t.maxCarryOver}</Box> : null}</td>
-          <td>{[t.category && `للكادر ال${CATEGORY[t.category]}`, t.gender && (t.gender === 'FEMALE' ? 'للموظفات' : 'للموظفين الذكور'), t.minServiceMonths ? `بعد ${t.minServiceMonths} شهر خدمة` : null, t.maxPerRequest ? `حتى ${amountText(t.maxPerRequest, t.unit)} للطلب` : null, t.maxTimesPerYear ? `${t.maxTimesPerYear} مرات بالسنة` : null, t.requiresAttachment && 'تتطلب مرفقاً', t.countHolidays && 'تشمل العطل'].filter(Boolean).join('، ') || '—'}</td>
+          <td>{joinList([t.category && `للكادر ال${CATEGORY[t.category]}`, t.gender && (t.gender === 'FEMALE' ? 'للموظفات' : 'للموظفين الذكور'), t.minServiceMonths ? `بعد ${t.minServiceMonths} شهر خدمة` : null, t.maxPerRequest ? `حتى ${amountText(t.maxPerRequest, t.unit)} للطلب` : null, t.maxTimesPerYear ? `${t.maxTimesPerYear} مرات بالسنة` : null, t.requiresAttachment && 'تتطلب مرفقاً', t.countHolidays && 'تشمل العطل'].filter(Boolean)) || '—'}</td>
           <td>{t.payPercent}%</td><td>{t.path.map((p) => p.label).join(' ← ')}</td><td><Chip size="small" label={t.isActive ? 'فعّال' : 'معطّل'} color={t.isActive ? 'success' : 'default'} /></td><td><Button size="small" onClick={() => setEdit(t)}>تعديل</Button></td></tr>)}
       </Grid>}
       {edit && <LeaveTypeDialog row={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => { reload(); onChanged(); }} />}
@@ -74,7 +75,7 @@ function LeaveTypeDialog({ row, onClose, onSaved }: { row: LeaveType | null; onC
 /* ---------- أنظمة الدوام والعطل ---------- */
 export function SchedulesTab({ o, onChanged }: { o: HrOptions; onChanged: () => void }) {
   const { data, err, reload } = useGet<Schedule[]>('/settings/schedules'); const hol = useGet<HolidayList>('/settings/holidays'); const [edit, setEdit] = useState<Schedule | 'new' | null>(null); const [adding, setAdding] = useState(false); const fb = useFeedback();
-  const who = (s: Schedule) => (s.appliesTo.length ? s.appliesTo.map((x) => (CATEGORY[x] ? `الكادر ال${CATEGORY[x]}` : o.lookups.find((l) => l.id === x)?.nameAr ?? '')).filter(Boolean).join('، ') : s.isDefault ? 'كل من لا نظام خاصاً له' : 'من يُحدَّد له في ملفه');
+  const who = (s: Schedule) => (s.appliesTo.length ? joinList(s.appliesTo.map((x) => (CATEGORY[x] ? `الكادر ال${CATEGORY[x]}` : o.lookups.find((l) => l.id === x)?.nameAr ?? '')).filter(Boolean)) : s.isDefault ? 'كل من لا نظام خاصاً له' : 'من يُحدَّد له في ملفه');
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       {fb.node}{err && <Alert severity="error">{err}</Alert>}

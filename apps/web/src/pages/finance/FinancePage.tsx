@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { start, tc } from '../../i18n';
 import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Box, Button, Card, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
@@ -54,42 +56,42 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
   const set = (i: number, patch: Partial<Installment>) => setPlan((cur) => cur.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const save = async () => {
     setErr(''); setMsg('');
-    try { const r = await financeApi.savePlan(picked, plan); setMsg(`تم حفظ خطة الدفعات في ${r.semesters} فصل.`); reload(); } catch (e) { setErr(accessError(e)); }
+    try { const r = await financeApi.savePlan(picked, plan); setMsg(tr('thePaymentPlanWasSavedFor', { count: r.semesters })); reload(); } catch (e) { setErr(accessError(e)); }
   };
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
       {msg && <Alert severity="success" onClose={() => setMsg('')}>{msg}</Alert>}
       <Card sx={{ p: 2, display: 'grid', gap: 1.5 }}>
-        <Typography sx={{ fontWeight: 800 }}>الدفعات (حد أدنى وأقصى للمبلغ، وآخر موعد للسداد)</Typography>
+        <Typography sx={{ fontWeight: 800 }}>{tr('paymentsMinimumAndMaximumAmountAnd')}</Typography>
         {plan.map((p, i) => (
           <Box key={p.number} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Chip label={`الدفعة ${p.number}`} color="primary" />
-            <TextField size="small" type="number" label="الحد الأدنى" value={p.minAmount} onChange={(e) => set(i, { minAmount: Number(e.target.value) })} />
-            <TextField size="small" type="number" label="الحد الأقصى" value={p.maxAmount} onChange={(e) => set(i, { maxAmount: Number(e.target.value) })} />
-            <TextField size="small" type="date" label="آخر موعد للسداد" slotProps={{ inputLabel: { shrink: true } }} value={p.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />
-            <FormControlLabel control={<Checkbox checked={p.requiredForRegistration} onChange={(e) => set(i, { requiredForRegistration: e.target.checked })} />} label="شرط لتثبيت التسجيل" />
+            <Chip label={tr('payment5', { number: p.number })} color="primary" />
+            <TextField size="small" type="number" label={tr('minimum')} value={p.minAmount} onChange={(e) => set(i, { minAmount: Number(e.target.value) })} />
+            <TextField size="small" type="number" label={tr('maximum')} value={p.maxAmount} onChange={(e) => set(i, { maxAmount: Number(e.target.value) })} />
+            <TextField size="small" type="date" label={tr('paymentDeadline')} slotProps={{ inputLabel: { shrink: true } }} value={p.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />
+            <FormControlLabel control={<Checkbox checked={p.requiredForRegistration} onChange={(e) => set(i, { requiredForRegistration: e.target.checked })} />} label={tr('requiredToConfirmRegistration')} />
           </Box>
         ))}
-        <Typography variant="body2" color="text.secondary">من لم يسدّد دفعة «شرط التثبيت» لا يُربط بخطة ولا يحق له تسجيل المقررات. الفصل بلا خطة دفعات لا قيد عليه.</Typography>
+        <Typography variant="body2" color="text.secondary">{tr('studentsWhoHaveNotPaidA')}</Typography>
       </Card>
       <Card sx={{ p: 2, display: 'grid', gap: 1 }}>
-        <Typography sx={{ fontWeight: 800 }}>طبّق على الفصول ({picked.length} مختار) — الدفعات تختلف من اختصاص لآخر</Typography>
-        <TextField select size="small" label="الاختصاص" value={programId} onChange={(e) => setProgramId(e.target.value)} sx={{ maxWidth: 320 }}>
-          <MenuItem value="">كل الاختصاصات</MenuItem>
+        <Typography sx={{ fontWeight: 800 }}>{tr('applyToSemestersSelectedPaymentsDiffer', { count: picked.length })}</Typography>
+        <TextField select size="small" label={tr('major')} value={programId} onChange={(e) => setProgramId(e.target.value)} sx={{ maxWidth: 320 }}>
+          <MenuItem value="">{tr('allMajors')}</MenuItem>
           {programs.map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
         </TextField>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button size="small" onClick={() => setPicked(shown.map((s) => s.id))}>تحديد المعروض</Button>
-          <Button size="small" onClick={() => setPicked([])}>إلغاء التحديد</Button>
+          <Button size="small" onClick={() => setPicked(shown.map((s) => s.id))}>{tr('selectTheShownOnes')}</Button>
+          <Button size="small" onClick={() => setPicked([])}>{tr('clearTheSelection')}</Button>
         </Box>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', maxHeight: 280, overflow: 'auto' }}>
           {shown.map((s) => (
             <FormControlLabel key={s.id} control={<Checkbox size="small" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} />}
-              label={<span>{semLabel(s)} {s.hasPlan && <Chip size="small" label="لها خطة" onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
+              label={<span>{semLabel(s)} {s.hasPlan && <Chip size="small" label={tr('hasAPlan')} onClick={(e) => { e.preventDefault(); void loadFrom(s.id); }} />}</span>} />
           ))}
         </Box>
-        <Button variant="contained" disabled={!picked.length} onClick={save}>حفظ خطة الدفعات</Button>
+        <Button variant="contained" disabled={!picked.length} onClick={save}>{tr('saveThePaymentPlan')}</Button>
       </Card>
     </Box>
   );
@@ -118,13 +120,13 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
     if (!dlg) return;
     try {
       const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate, method: form.method, cashboxId: form.cashboxId || undefined });
-      setOk(r.late ? 'سُجّلت الدفعة (متأخرة).' : 'سُجّلت الدفعة.'); setDlg(null); await reprint(r.id); setErr(''); await load();
+      setOk(r.late ? tr('thePaymentWasRecordedLate') : tr('thePaymentWasRecorded')); setDlg(null); await reprint(r.id); setErr(''); await load();
     } catch (e) { setErr(accessError(e)); }
   };
-  const reprint = async (id: string) => { try { if (!printReceipt(await financeApi.receipt(id))) setErr('المتصفح منع نافذة الطباعة، اسمح بالنوافذ المنبثقة.'); } catch (e) { setErr(accessError(e)); } };
+  const reprint = async (id: string) => { try { if (!printReceipt(await financeApi.receipt(id))) setErr(tr('theBrowserBlockedThePrintWindow')); } catch (e) { setErr(accessError(e)); } };
   const doVoid = async () => {
     if (!voidFor) return;
-    try { await financeApi.voidPayment(voidFor.id, reason); setVoidFor(null); setReason(''); setOk('أُلغيت الدفعة.'); await load(); } catch (e) { setErr(accessError(e)); }
+    try { await financeApi.voidPayment(voidFor.id, reason); setVoidFor(null); setReason(''); setOk(tr('thePaymentWasCancelled')); await load(); } catch (e) { setErr(accessError(e)); }
   };
   const planOf = (n: number) => data?.plan.find((p) => p.number === n);
   return (
@@ -132,28 +134,28 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
       {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-        <TextField select size="small" label="الفصل" value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 280 }}>
+        <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 280 }}>
           {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{semLabel(s)}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="الدفعة" value={installmentNo} onChange={(e) => setInstallmentNo(Number(e.target.value))} sx={{ minWidth: 120 }}>
-          <MenuItem value={0}>الكل</MenuItem>
-          {data?.plan.map((p) => <MenuItem key={p.number} value={p.number}>الدفعة {p.number}</MenuItem>)}
+        <TextField select size="small" label={tr('payment4')} value={installmentNo} onChange={(e) => setInstallmentNo(Number(e.target.value))} sx={{ minWidth: 120 }}>
+          <MenuItem value={0}>{tc('all')}</MenuItem>
+          {data?.plan.map((p) => <MenuItem key={p.number} value={p.number}>{tr('payment5', { number: p.number })}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 130 }}>
-          <MenuItem value="">الكل</MenuItem><MenuItem value="paid">سدّد</MenuItem><MenuItem value="unpaid">لم يسدّد</MenuItem>
+        <TextField select size="small" label={tr('status')} value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 130 }}>
+          <MenuItem value="">{tc('all')}</MenuItem><MenuItem value="paid">{tr('paid4')}</MenuItem><MenuItem value="unpaid">{tr('notPaid')}</MenuItem>
         </TextField>
-        <TextField size="small" label="بحث بالاسم أو الرقم الجامعي" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <TextField size="small" label={tr('searchByNameOrUniversityId')} value={search} onChange={(e) => setSearch(e.target.value)} />
       </Card>
-      {!withPlan.length && <Alert severity="info">لا فصل له خطة دفعات بعد. عرّفها من تبويب «خطة الدفعات».</Alert>}
+      {!withPlan.length && <Alert severity="info">{tr('noSemesterHasAPaymentPlan')}</Alert>}
       {data && (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {data.summary.map((s) => <Chip key={s.number} color="primary" variant="outlined" label={`الدفعة ${s.number}: ${s.paid} من ${s.total} سدّدوا`} />)}
+          {data.summary.map((s) => <Chip key={s.number} color="primary" variant="outlined" label={tr('paymentOfPaid', { number: s.number, paid: s.paid, total: s.total })} />)}
         </Box>
       )}
       {data && (
         <Card>
-          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { p: 1, textAlign: 'right', borderBottom: '1px solid', borderColor: 'divider' } }}>
-            <thead><tr><th>الرقم الجامعي</th><th>الاسم</th>{data.plan.map((p) => <th key={p.number}>الدفعة {p.number}<br /><small>حتى {p.dueDate}</small></th>)}<th>التثبيت</th></tr></thead>
+          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { p: 1, textAlign: start, borderBottom: '1px solid', borderColor: 'divider' } }}>
+            <thead><tr><th>{tr('universityId')}</th><th>{tr('name')}</th>{data.plan.map((p) => <th key={p.number}>{tr('payment5', { number: p.number })}<br /><small>{tr('until', { dueDate: p.dueDate })}</small></th>)}<th>{tr('confirmation')}</th></tr></thead>
             <tbody>
               {data.rows.map((r) => (
                 <tr key={r.id}>
@@ -161,40 +163,40 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
                   {r.installments.map((c) => (
                     <td key={c.number}>
                       {c.paid
-                        ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ' (متأخر)' : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: `${r.name} — الدفعة ${c.number}` }) : undefined} />
-                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>تسجيل سداد</Button>}
+                        ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ` ${tr('late2')}` : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: tr('payment6', { name: r.name, number: c.number }) }) : undefined} />
+                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>{tr('recordAPayment')}</Button>}
                     </td>
                   ))}
-                  <td>{r.cleared ? <Chip size="small" color="success" label="مثبّت مالياً" /> : <Chip size="small" color="error" label="غير مثبّت (لم يسدّد)" />}</td>
+                  <td>{r.cleared ? <Chip size="small" color="success" label={tr('financiallyConfirmed')} /> : <Chip size="small" color="error" label={tr('notConfirmedNotPaid')} />}</td>
                 </tr>
               ))}
-              {!data.rows.length && <tr><td colSpan={data.plan.length + 3}>لا طلاب في هذا الفصل.</td></tr>}
+              {!data.rows.length && <tr><td colSpan={data.plan.length + 3}>{tr('thereAreNoStudentsInThis')}</td></tr>}
             </tbody>
           </Box>
-          <Typography variant="caption" sx={{ p: 1, display: 'block' }}>{data.total} طالب{data.total > data.rows.length ? ` (أول ${data.rows.length}، ضيّق البحث)` : ''}</Typography>
+          <Typography variant="caption" sx={{ p: 1, display: 'block' }}>{tr('i0Student', { count: data.total, v1: data.total > data.rows.length ? ` ${tr('firstNarrowTheSearch', { rows: data.rows.length })}` : '' })}</Typography>
         </Card>
       )}
       <Dialog open={Boolean(dlg)} onClose={() => setDlg(null)} fullWidth maxWidth="xs">
-        <DialogTitle>تسجيل سداد — الدفعة {dlg?.no}</DialogTitle>
+        <DialogTitle>{tr('recordAPaymentPayment', { no: dlg?.no })}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
           <Typography variant="body2">{dlg?.row.name} ({dlg?.row.universityId})</Typography>
-          {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">المبلغ بين {planOf(dlg.no)!.minAmount} و{planOf(dlg.no)!.maxAmount} — آخر موعد {planOf(dlg.no)!.dueDate}</Typography>}
-          <TextField label="المبلغ" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} autoFocus />
-          <TextField select label="طريقة الدفع" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>{Object.entries(PAY_METHODS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}</TextField>
-          {boxes.length > 0 && <TextField select label="الصندوق" value={form.cashboxId} onChange={(e) => setForm({ ...form, cashboxId: e.target.value })}><MenuItem value="">بدون</MenuItem>{boxes.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>}
-          <TextField label="رقم الوصل (اتركه فارغاً ليُولَّد تلقائياً)" value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
-          <TextField label="ملاحظة" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-          <FormControlLabel control={<Checkbox checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} />} label="قبول بعد الموعد (يحتاج صلاحية خاصة)" />
+          {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">{tr('amountBetweenAndDeadline', { minAmount: planOf(dlg.no)!.minAmount, maxAmount: planOf(dlg.no)!.maxAmount, dueDate: planOf(dlg.no)!.dueDate })}</Typography>}
+          <TextField label={tr('amount')} type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} autoFocus />
+          <TextField select label={tr('paymentMethod2')} value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>{Object.entries(PAY_METHODS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}</TextField>
+          {boxes.length > 0 && <TextField select label={tr('cashbox')} value={form.cashboxId} onChange={(e) => setForm({ ...form, cashboxId: e.target.value })}><MenuItem value="">{tr('none')}</MenuItem>{boxes.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>}
+          <TextField label={tr('receiptNumberLeaveItEmptyTo')} value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
+          <TextField label={tr('note')} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+          <FormControlLabel control={<Checkbox checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} />} label={tr('acceptAfterTheDeadlineNeedsA')} />
         </DialogContent>
-        <DialogActions><Button onClick={() => setDlg(null)}>إلغاء</Button><Button variant="contained" disabled={!form.amount} onClick={pay}>تسجيل وطباعة الوصل</Button></DialogActions>
+        <DialogActions><Button onClick={() => setDlg(null)}>{tc('cancel')}</Button><Button variant="contained" disabled={!form.amount} onClick={pay}>{tr('recordAndPrintTheReceipt')}</Button></DialogActions>
       </Dialog>
       <Dialog open={Boolean(voidFor)} onClose={() => setVoidFor(null)} fullWidth maxWidth="xs">
-        <DialogTitle>إلغاء دفعة</DialogTitle>
+        <DialogTitle>{tr('cancelAPayment')}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
           <Typography variant="body2">{voidFor?.label}</Typography>
-          <TextField label="سبب الإلغاء" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+          <TextField label={tr('cancellationReason2')} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
         </DialogContent>
-        <DialogActions><Button onClick={() => setVoidFor(null)}>رجوع</Button><Button color="error" variant="contained" disabled={reason.trim().length < 3} onClick={doVoid}>إلغاء الدفعة</Button></DialogActions>
+        <DialogActions><Button onClick={() => setVoidFor(null)}>{tc('back')}</Button><Button color="error" variant="contained" disabled={reason.trim().length < 3} onClick={doVoid}>{tr('cancelThePayment')}</Button></DialogActions>
       </Dialog>
     </Box>
   );
@@ -222,16 +224,16 @@ export default function FinancePage() {
   if (!access) return <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box>;
   if (!current) {
     if (canOpenDashboard(access)) return <FinanceDashboardPage access={access} />;
-    return <Alert severity="info">لا تملك صلاحية على الشؤون المالية. تُمنح من إدارة الأدوار والصلاحيات أو بتفويض.</Alert>;
+    return <Alert severity="info">{tr('youDoNotHavePermissionFor')}</Alert>;
   }
-  if (!allowed) return <Alert severity="info">لا تملك صلاحية على هذه الصفحة المالية. تُمنح من إدارة الأدوار والصلاحيات أو بتفويض.</Alert>;
+  if (!allowed) return <Alert severity="info">{tr('youDoNotHavePermissionFor2')}</Alert>;
   const { section, sub } = current;
   return (
     <Box>
       <PageHeader icon={SECTION_ICON[section.id] ?? <PaymentsRoundedIcon />} tone="gold">
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>{sub.label}</Typography>
-          <Typography color="text.secondary" sx={{ fontSize: 14 }}>الشؤون المالية › {section.label}</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: 14 }}>{tr('finance', { label: section.label })}</Typography>
         </Box>
       </PageHeader>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}

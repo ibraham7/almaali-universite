@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Tab, Tabs, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -12,14 +13,14 @@ import { FINE, FINE_STATE, LOAN_STATE, MEMBER, REQUEST_KIND, REQUEST_STATE, stat
 interface Row { ref: string; name: string; no: string | null; place: string | null; open: number; late: number; max: number; blocked: boolean; reasons: string[] }
 interface Fine { id: string; title: string; reason: string; days: number; amount: number; status: string; on: string; settledOn: string | null; by: string | null; note: string | null }
 interface Member { ref: string; name: string; no: string | null; type: string; phone: string | null; college: string | null; department: string | null; open: number; late: number; max: number; unpaid: number; finesOn: boolean; total: number; reasons: string[]; block: { reason: string; until: string | null; by: string | null; on: string } | null; loans: Loan[]; requests: Array<{ id: string; kind: string; title: string; status: string; on: string }>; fines: Fine[]; blocks: Array<{ id: string; reason: string; until: string | null; by: string | null; on: string; liftedOn: string | null }> }
-const Fit = ({ reasons }: { reasons: string[] }) => reasons.length ? <><Chip size="small" color="error" label="غير مؤهل" /><Note>{reasons.join('، ')}</Note></> : <Chip size="small" color="success" label="مؤهل للاستعارة" />;
+const Fit = ({ reasons }: { reasons: string[] }) => reasons.length ? <><Chip size="small" color="error" label="غير مؤهل" /><Note>{joinList(reasons)}</Note></> : <Chip size="small" color="success" label="مؤهل للاستعارة" />;
 
 export default function MembersTab() {
   const [f, setF] = useState({ type: 'STUDENT', only: '', search: '', page: 1 }); const [open, setOpen] = useState<string | null>(null); const { data, err, reload } = useApi<Page<Row>>(`/library/members${query(f)}`);
   return (
     <Block action={<Box sx={{ flex: 1 }}><Tabs value={f.type} onChange={(_, type: string) => setF({ ...f, type, page: 1 })} variant="scrollable"><Tab value="STUDENT" label="الطلاب" /><Tab value="FACULTY" label="أعضاء الهيئة التدريسية" /><Tab value="STAFF" label="الموظفون" /></Tabs></Box>}>
       {err && <Alert inline severity="error">{err}</Alert>}
-      <Bar><Search label="بحث بالاسم أو الرقم" onChange={(search) => setF((o) => ({ ...o, search, page: 1 }))} /><Pick label="عرض" value={f.only} onChange={(only) => setF({ ...f, only, page: 1 })} options={[['ACTIVE', 'لديهم إعارات حالية'], ['LATE', 'لديهم متأخر'], ['BLOCKED', 'موقوفون عن الاستعارة']]} />{f.only && <Export title="مستفيدو المكتبة" heads={['الاسم', 'الرقم', 'الجهة', 'إعارات حالية', 'متأخر', 'الأهلية']} rows={async () => (await allRows<Row>((page) => `/library/members${query({ ...f, page })}`)).map((m) => [m.name, m.no ?? '', m.place ?? '', m.open, m.late, m.reasons.length ? m.reasons.join('، ') : 'مؤهل'])} />}</Bar>
+      <Bar><Search label="بحث بالاسم أو الرقم" onChange={(search) => setF((o) => ({ ...o, search, page: 1 }))} /><Pick label="عرض" value={f.only} onChange={(only) => setF({ ...f, only, page: 1 })} options={[['ACTIVE', 'لديهم إعارات حالية'], ['LATE', 'لديهم متأخر'], ['BLOCKED', 'موقوفون عن الاستعارة']]} />{f.only && <Export title="مستفيدو المكتبة" heads={['الاسم', 'الرقم', 'الجهة', 'إعارات حالية', 'متأخر', 'الأهلية']} rows={async () => (await allRows<Row>((page) => `/library/members${query({ ...f, page })}`)).map((m) => [m.name, m.no ?? '', m.place ?? '', m.open, m.late, m.reasons.length ? joinList(m.reasons) : 'مؤهل'])} />}</Bar>
       {!data && !err && <Busy />}
       {data && <><Grid heads={['الاسم', 'الجهة', 'الإعارات الحالية', 'الأهلية', '']} count={data.rows.length} empty="لا توجد نتائج.">{data.rows.map((m) => <tr key={m.ref}><td><b>{m.name}</b>{m.no && <Note>{m.no}</Note>}</td><td>{m.place ?? '—'}</td><td>{m.open} من {m.max}{m.late > 0 && <Note>متأخر {m.late}</Note>}</td><td><Fit reasons={m.reasons} /></td><td><Button size="small" variant="outlined" onClick={() => setOpen(m.ref)}>الملف</Button></td></tr>)}</Grid><Pager page={data.page} pages={data.pages} total={data.total} onChange={(page) => setF({ ...f, page })} /></>}
       {open && <MemberDialog id={open} onClose={() => setOpen(null)} onChange={reload} />}

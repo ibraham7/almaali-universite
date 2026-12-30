@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useRef, useState } from 'react';
 import { Box, Button, Checkbox, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -31,7 +32,7 @@ export function AttendanceDay({ o, can }: { o: HrOptions; can: (k: string) => bo
         <Bar><Box sx={{ flex: 1 }} />{data && <Export title={`دوام يوم ${data.date}`} heads={['الاسم', 'مكان العمل', 'الدخول', 'الخروج', 'الحالة', 'ساعات العمل', 'التأخير (دقيقة)']} rows={() => rows.map((r) => [r.fullName, r.place ?? '', r.checkIn ?? '', r.checkOut ?? '', DAY_STATE[r.state][0], hm(r.workedMinutes), r.lateMinutes])} />}
           {manage && <><input ref={input} type="file" hidden accept=".xlsx,.xls,.csv" onChange={(e) => void load(e.target.files?.[0])} /><Button variant="outlined" onClick={() => input.current?.click()}>استيراد من ملف البصمة</Button><Button variant="outlined" color="warning" onClick={() => void mark()}>تسجيل غياب الباقين</Button><Button variant="contained" disabled={!changed} onClick={() => void save()}>حفظ{changed ? ` (${changed})` : ''}</Button></>}</Bar>
         {manage && <Note>ملف الاستيراد: Excel أو CSV فيه أعمدة رقم الموظف (أو رقم البصمة) والتاريخ، ثم الدخول والخروج أو عمود الوقت. أول بصمة دخول وآخرها خروج، والمسجَّل يدوياً لا يُستبدل.</Note>}
-        {report && <Alert inline severity="warning" onClose={() => setReport(null)}>{report.unknown.length > 0 && <Box>أرقام غير معروفة: {report.unknown.join('، ')}. أضف رقم البصمة في ملف الموظف ثم أعد الاستيراد.</Box>}{report.errors.map((e) => <Box key={e}>{e}</Box>)}</Alert>}
+        {report && <Alert inline severity="warning" onClose={() => setReport(null)}>{report.unknown.length > 0 && <Box>أرقام غير معروفة: {joinList(report.unknown)}. أضف رقم البصمة في ملف الموظف ثم أعد الاستيراد.</Box>}{report.errors.map((e) => <Box key={e}>{e}</Box>)}</Alert>}
         {data?.holiday && <Alert inline severity="info">هذا اليوم عطلة رسمية.</Alert>}
         {data && <Info items={[['حضور', n('PRESENT', 'LATE', 'EARLY', 'LATE_EARLY', 'INCOMPLETE')], ['تأخير', n('LATE', 'LATE_EARLY')], ['غياب', n('ABSENT', 'EXCUSED')], ['إجازة', n('LEAVE')]]} />}
       </Block>

@@ -1,7 +1,7 @@
+import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, SvgIcon, TextField, Typography } from '@mui/material';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 import Alert from '../../components/FeedbackAlert';
 import SceneBanner from '../../components/SceneBanner';
@@ -80,16 +80,16 @@ export default function MyHrRequestsPage() {
   const ready = !!mine && (!!me || !!meErr);
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      <SceneBanner title={view ? VIEWS[view][0] : 'الخدمات الذاتية'} subtitle={view ? VIEWS[view][1] : 'جميع خدماتك وطلباتك في مكان واحد'} image="/self-service-banner.webp" icon={<><SvgIcon><path d={HAND} /></SvgIcon><SettingsRoundedIcon sx={{ top: 0, right: '26%', color: 'secondary.main' }} /></>} />
+      <SceneBanner title={view ? VIEWS[view][0] : 'الخدمات الذاتية'} subtitle={view ? VIEWS[view][1] : 'جميع خدماتك وطلباتك في مكان واحد'} image="/self-service-banner.webp" icon={<><SvgIcon><path d={HAND} /></SvgIcon><SettingsRoundedIcon sx={{ top: 0, insetInlineStart: '26%', color: 'secondary.main' }} /></>} />
       {meErr && !me && <Alert inline severity="error">{meErr}</Alert>}
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
       {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
       {!view && <SelfServiceHome unread={unread} rows={ready ? lastRows(leaves, rows) : null} onOpen={(v) => (v === 'notifications' ? navigate('/notifications') : openView(v))} />}
-      {view && <Box><Button startIcon={<ArrowForwardRoundedIcon />} onClick={() => setParams({})}>العودة إلى الخدمات الذاتية</Button></Box>}
+      {view && <Box><Button startIcon={<PreviousArrowIcon />} onClick={() => setParams({})}>العودة إلى الخدمات الذاتية</Button></Box>}
       {(view === 'hr' || view === 'finance') && (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
           {view === 'hr' && leaveTypes.length > 0 && <RequestCard title="طلب إجازة أو إذن" hint="بحسب رصيدك، ومسار الموافقة يتبع نوع الإجازة" onApply={() => setAdding(true)} />}
-          {services.map((t) => <RequestCard key={t.type} title={t.label} hint={`الموافقات بالتسلسل: ${t.steps.map((s) => s.label).join(' ← ')}`} onApply={() => { setSel(t); setVals({}); setAmount(''); setNote(''); }} />)}
+          {services.map((t) => <RequestCard key={t.type} title={t.label} hint={`الموافقات بالتسلسل: ${t.steps.map((s) => s.label).join(' ${ARROW} ')}`} onApply={() => { setSel(t); setVals({}); setAmount(''); setNote(''); }} />)}
         </Box>
       )}
       {view === 'mine' && (

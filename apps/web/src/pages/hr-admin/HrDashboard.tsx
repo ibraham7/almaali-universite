@@ -1,3 +1,4 @@
+import { end } from '../../i18n';
 import { useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
@@ -16,7 +17,7 @@ function Bars({ title, rows }: { title: string; rows: Array<{ label: string; val
   const max = Math.max(1, ...rows.map((r) => r.value)); const total = rows.reduce((a, r) => a + r.value, 0);
   return (
     <Block title={title} action={rows.length > 0 && <Export title={title} heads={['البند', 'العدد']} rows={() => rows.map((r) => [r.label, r.value])} foot={['المجموع', total]} />}>
-      {rows.slice(0, 12).map((r) => <Box key={r.label} sx={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 38%) 1fr 34px', gap: 1, alignItems: 'center' }}><Typography sx={{ fontSize: 13 }}>{r.label}</Typography><Box sx={{ height: 10, borderRadius: 1, bgcolor: '#EEF2F7' }}><Box sx={{ height: 1, borderRadius: 1, bgcolor: '#2F6DB5', width: `${(r.value / max) * 100}%` }} /></Box><Typography sx={{ fontSize: 13, fontWeight: 700, textAlign: 'left' }}>{r.value}</Typography></Box>)}
+      {rows.slice(0, 12).map((r) => <Box key={r.label} sx={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 38%) 1fr 34px', gap: 1, alignItems: 'center' }}><Typography sx={{ fontSize: 13 }}>{r.label}</Typography><Box sx={{ height: 10, borderRadius: 1, bgcolor: '#EEF2F7' }}><Box sx={{ height: 1, borderRadius: 1, bgcolor: '#2F6DB5', width: `${(r.value / max) * 100}%` }} /></Box><Typography sx={{ fontSize: 13, fontWeight: 700, textAlign: end }}>{r.value}</Typography></Box>)}
       {rows.length > 12 && <Note>و{rows.length - 12} غيرها في الطباعة والتصدير.</Note>}{!rows.length && <Note>لا توجد بيانات.</Note>}
     </Block>
   );

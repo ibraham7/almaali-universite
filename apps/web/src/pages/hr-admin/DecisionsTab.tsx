@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -32,7 +33,7 @@ export function DecisionsPanel({ o, can, employee, onChanged }: { o: HrOptions; 
       {fb.node}{err && <Alert severity="error">{err}</Alert>}
       <Bar>
         {!employee && <><Pick label="نوع القرار" value={typeId} onChange={setTypeId} options={active(o, 'DECISION')} /><DateInput label="من" value={from} onChange={setFrom} /><DateInput label="إلى" value={to} onChange={setTo} /></>}
-        <Box sx={{ flex: 1 }} />{data && <Export title={employee ? `القرارات الوظيفية — ${employee.name}` : 'القرارات الوظيفية'} heads={heads} rows={() => data.map((d) => [d.employee, d.type, d.number ?? '', d.decidedAt, d.effectiveAt, d.changes.map((c) => `${c.label}: ${c.to}`).join('، '), d.cancelled ? 'ملغى' : d.pending ? 'لم يحن موعده' : 'نافذ', d.note ?? ''])} />}
+        <Box sx={{ flex: 1 }} />{data && <Export title={employee ? `القرارات الوظيفية — ${employee.name}` : 'القرارات الوظيفية'} heads={heads} rows={() => data.map((d) => [d.employee, d.type, d.number ?? '', d.decidedAt, d.effectiveAt, joinList(d.changes.map((c) => `${c.label}: ${c.to}`)), d.cancelled ? 'ملغى' : d.pending ? 'لم يحن موعده' : 'نافذ', d.note ?? ''])} />}
         {manage && <Button variant="contained" onClick={() => setAdding(true)}>تسجيل قرار</Button>}
       </Bar>
       {!data && !err ? <Busy /> : <Grid heads={[...(employee ? [] : ['الموظف']), 'القرار', 'تاريخ القرار', 'النفاذ', 'التغيير', 'ملاحظات', 'سجّله', '']} count={data?.length ?? 0} empty="لا توجد قرارات.">

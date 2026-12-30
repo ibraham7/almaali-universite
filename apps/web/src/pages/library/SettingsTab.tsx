@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Button } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -21,7 +22,7 @@ export default function SettingsTab() {
       </Block>
       <Block title="صلاحيات موظفي المكتبة">
         {staff.err && <Alert inline severity="error">{staff.err}</Alert>}{!staff.data && !staff.err && <Busy />}
-        {staff.data && <Grid heads={['الموظف', ...GRANTS.map(([, l]) => l)]} count={staff.data.length} empty="لا يوجد موظف بصلاحيات المكتبة.">{staff.data.map((u) => <tr key={u.id}><td><b>{u.name}</b><Note>{u.roles.join('، ') || 'منحة مباشرة'}</Note></td>{GRANTS.map(([k]) => <td key={k}>{u.keys.includes(k) ? 'نعم' : '—'}</td>)}</tr>)}</Grid>}
+        {staff.data && <Grid heads={['الموظف', ...GRANTS.map(([, l]) => l)]} count={staff.data.length} empty="لا يوجد موظف بصلاحيات المكتبة.">{staff.data.map((u) => <tr key={u.id}><td><b>{u.name}</b><Note>{joinList(u.roles) || 'منحة مباشرة'}</Note></td>{GRANTS.map(([k]) => <td key={k}>{u.keys.includes(k) ? 'نعم' : '—'}</td>)}</tr>)}</Grid>}
         <Note>منح الصلاحية أو سحبها من مدير النظام في صفحة «الأدوار والصلاحيات».</Note>
       </Block>
       {edit && <FormDialog wide title="سياسة الإعارة" initial={{ ...p }} onClose={() => setEdit(false)} onSave={async (v) => { await call('put', '/library/policy', v); fb.setOk('حُفظت السياسة.'); reload(); }} fields={[

@@ -10,7 +10,7 @@ export default function LinesEditor({ items, lines, onChange, qtyLabel = 'الك
         const it = items.find((x) => x.id === l.itemId) ?? null;
         return (
           <Box key={i} sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'minmax(0, 1fr) 120px auto', alignItems: 'start' }}>
-            <Autocomplete size="small" popupIcon={null} sx={{ '& .MuiOutlinedInput-root .MuiAutocomplete-endAdornment': { right: 'auto', left: 8 } }} options={items.filter((x) => x.id === l.itemId || !lines.some((y) => y.itemId === x.id))} value={it} getOptionLabel={(o) => o.nameAr} isOptionEqualToValue={(a, b) => a.id === b.id} onChange={(_, v) => set(i, { itemId: v?.id ?? '' })} noOptionsText="لا نتائج" renderInput={(p) => <TextField {...p} label="المادة" helperText={it && hint?.(it.id)} />} />
+            <Autocomplete size="small" popupIcon={null} sx={{ '& .MuiOutlinedInput-root .MuiAutocomplete-endAdornment': { insetInlineStart: 'auto', insetInlineEnd: 8 } }} options={items.filter((x) => x.id === l.itemId || !lines.some((y) => y.itemId === x.id))} value={it} getOptionLabel={(o) => o.nameAr} isOptionEqualToValue={(a, b) => a.id === b.id} onChange={(_, v) => set(i, { itemId: v?.id ?? '' })} noOptionsText="لا نتائج" renderInput={(p) => <TextField {...p} label="المادة" helperText={it && hint?.(it.id)} />} />
             <TextField size="small" type="number" label={it ? `${qtyLabel} (${it.unit})` : qtyLabel} value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} slotProps={{ htmlInput: { min: 0, step: 'any' } }} />
             <Button size="small" color="error" disabled={lines.length === 1} onClick={() => onChange(lines.filter((_, j) => j !== i))}>حذف</Button>
           </Box>

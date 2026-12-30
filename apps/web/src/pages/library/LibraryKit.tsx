@@ -1,3 +1,4 @@
+import { locale } from '../../i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Link, TextField, Typography } from '@mui/material';
 import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded';
@@ -25,7 +26,7 @@ export function Cover({ id, title, width = 46 }: { id: string | null; title: str
 }
 
 /* ---------- حركة الإعارة والإرجاع ---------- */
-const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('ar-SY', { month: 'long', timeZone: 'UTC' });
+const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(locale('ar-SY'), { month: 'long', timeZone: 'UTC' });
 const LOANS = C.blue; const RETURNS = C.goldDark;
 const W = 640; const H = 220; const LEFT = 40; const BASE = H - 28; const TOP = 14;
 export function MonthChart({ months }: { months: Array<{ month: string; loans: number; returns: number }> }) {

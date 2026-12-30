@@ -33,6 +33,11 @@ const TRANSLATED = [
   'pages/scheduling',
   'pages/exams',
   'pages/supervisor',
+  'pages/finance',
+];
+// ملفات الطباعة: تُترجَم في مرحلة التقارير والطباعة.
+const PRINT_LATER = [
+  'pages/finance/receipt.ts', 'pages/finance/statement.ts', 'pages/finance/tablePrint.ts', 'pages/finance/voucherPrint.ts', 'pages/hr-admin/hrPrint.ts', 'pages/hr/hrPrint.ts',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];
@@ -57,7 +62,7 @@ for (const file of new Set(['ar', 'en'].flatMap((lng) => fs.readdirSync(path.joi
 
 // ما بين «i18n-data-start» و«i18n-data-end» (وثيقة رسمية عربية) وسطر عليه (أو فوقه) «i18n-data»: قيم تُحفظ في القاعدة أو تُقارَن كما هي، وعرضها يمر عبر tTerm.
 const list = (target) => (fs.statSync(target).isDirectory() ? fs.readdirSync(target).flatMap((name) => list(path.join(target, name))) : /\.tsx?$/.test(target) ? [target] : []);
-for (const file of TRANSLATED.flatMap((entry) => list(path.join(src, entry)))) {
+for (const file of TRANSLATED.flatMap((entry) => list(path.join(src, entry))).filter((file) => !PRINT_LATER.includes(path.relative(src, file).split(path.sep).join('/')))) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const lines = source.text.split('\n');
   let region = false;

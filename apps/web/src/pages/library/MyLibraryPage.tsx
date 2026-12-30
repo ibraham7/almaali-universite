@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Card, Tab, Tabs, Typography } from '@mui/material';
 import LocalLibraryRoundedIcon from '@mui/icons-material/LocalLibraryRounded';
@@ -43,7 +44,7 @@ export default function MyLibraryPage() {
           </Box><Pager page={data.page} pages={data.pages} total={data.total} onChange={(page) => setF({ ...f, page })} /></>}
         </>}
         {tab === 1 && (!me ? (mine.err ? <Alert inline severity="error">{mine.err}</Alert> : <Busy />) : <>
-          {me.reasons.length > 0 && <Alert inline severity="warning">لا يمكنك استعارة كتاب جديد الآن: {me.reasons.join('، ')}.</Alert>}
+          {me.reasons.length > 0 && <Alert inline severity="warning">لا يمكنك استعارة كتاب جديد الآن: {joinList(me.reasons)}.</Alert>}
           <Block title="إعاراتي"><Note>مدة الإعارة {me.policy.days} يوماً، وحتى {me.policy.max} كتب معاً، والتجديد {['غير متاح', 'مرة واحدة', 'مرتين'][me.policy.maxRenewals] ?? `حتى ${me.policy.maxRenewals} مرات`}.</Note><Grid heads={['الكتاب', 'الإعارة', 'موعد الإعادة', 'الحالة', '']} count={me.loans.length} empty="لا توجد إعارات.">
             {me.loans.map((l) => <tr key={l.id}><td><b>{l.title}</b></td><td>{l.loanedOn}</td><td>{l.dueOn}{l.renewals > 0 && <Note>مُدّد {l.renewals}</Note>}</td><td><Tag of={stateOf(l)} map={LOAN_STATE} /></td><td>{l.status === 'ACTIVE' && (l.asked ? <Note>طلب التمديد قيد المعالجة</Note> : me.policy.selfRenew && !l.late && l.renewals < me.policy.maxRenewals ? <Button size="small" variant="outlined" onClick={() => void act(() => call('post', `/library/mine/loans/${l.id}/renew`), 'مُدّدت الإعارة.')}>تمديد</Button> : <Button size="small" onClick={() => setAsk({ url: `/library/mine/loans/${l.id}/extend`, title: `طلب تمديد «${l.title}»`, label: 'سبب التمديد', ok: 'أُرسل طلب التمديد إلى المكتبة.' })}>طلب تمديد</Button>)}</td></tr>)}
           </Grid></Block>

@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Tab, Tabs, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -31,7 +32,7 @@ export function ProfileAcademic({ p, edit }: { p: Profile; edit?: { q: (x: Quali
       {p.category === 'ACADEMIC' && <Block title="الرتبة والاختصاص"><Info items={[['الرتبة العلمية', p.names.rank], ['الاختصاص العام', p.generalSpecialty], ['الاختصاص الدقيق', p.fineSpecialty], ['النصاب الخاص', p.quotaHours === null ? 'حسب الرتبة' : `${p.quotaHours} ساعة`]]} /></Block>}
       <Block title="المؤهلات والشهادات" action={edit && <Button size="small" variant="outlined" onClick={() => edit.q(null)}>إضافة مؤهل</Button>}>
         <Grid heads={['المؤهل', 'الشهادة', 'الاختصاص', 'الجهة المانحة', 'تاريخ المنح', 'التقدير', ...(edit ? [''] : [])]} count={p.qualifications.length} empty="لا توجد مؤهلات مسجّلة.">
-          {p.qualifications.map((q) => <tr key={q.id}><td>{q.degree ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{[q.institution, q.country].filter(Boolean).join('، ') || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{q.grade ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>تعديل</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>حذف</Button></td>}</tr>)}
+          {p.qualifications.map((q) => <tr key={q.id}><td>{q.degree ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{joinList([q.institution, q.country].filter(Boolean)) || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{q.grade ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>تعديل</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>حذف</Button></td>}</tr>)}
         </Grid>
       </Block>
       <Block title="الخبرات والمهارات والأبحاث والدورات" action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>إضافة سجل</Button>}>

@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -31,13 +32,13 @@ export default function LoadTab({ o, can }: { o: HrOptions; can: (k: string) => 
         <Bar>
           <Pick label="الفصل" value={termId || term?.id || ''} onChange={(v) => { setTermId(v); setOpenId(null); }} options={o.terms.map((t) => [t.id, `${termName(t)}${t.status === 'ARCHIVED' ? ' (مؤرشف)' : ''}`])} all={null} width={220} />
           <Pick label="الكلية" value={collegeId} onChange={setCollegeId} options={o.colleges.map((c) => [c.id, c.nameAr])} /><Pick label="وضع النصاب" value={state} onChange={setState} options={Object.entries(LOAD_STATE).map(([k, v]) => [k, v[0]])} /><Search onChange={setSearch} />
-          <Box sx={{ flex: 1 }} />{data && <Export title={`العبء التدريسي${term ? ` — ${termName(term)}` : ''}`} heads={['الاسم', 'الرتبة', 'الكلية', 'النصاب', 'الساعات', 'الفرق', 'الوضع', 'المقررات']} rows={() => rows.map((r) => [r.fullName, r.rank ?? '', r.college ?? '', r.quota ?? '', r.total, diff(r), LOAD_STATE[r.state][0], [...r.sections, ...r.manual].map((x) => `${x.title} (${fmt(x.hours)})`).join('، ')])} />}
+          <Box sx={{ flex: 1 }} />{data && <Export title={`العبء التدريسي${term ? ` — ${termName(term)}` : ''}`} heads={['الاسم', 'الرتبة', 'الكلية', 'النصاب', 'الساعات', 'الفرق', 'الوضع', 'المقررات']} rows={() => rows.map((r) => [r.fullName, r.rank ?? '', r.college ?? '', r.quota ?? '', r.total, diff(r), LOAD_STATE[r.state][0], joinList([...r.sections, ...r.manual].map((x) => `${x.title} (${fmt(x.hours)})`))])} />}
           {manage && data?.timetable && <Button variant="outlined" onClick={() => void pull()}>نقل من البرنامج الأسبوعي</Button>}
         </Bar>
         <Note>الساعات تُحتسب تلقائياً من مواعيد شعب المدرّس في الفصل، والمحاضرة المشتركة لأكثر من شعبة تُحتسب مرة واحدة. النصاب من رتبته العلمية ما لم يُحدَّد له نصاب خاص في ملفه.</Note>
         {data && !term && <Alert inline severity="info">لا يوجد فصل جامعي مفتوح.</Alert>}
         {term && !term.linkedSemesters && <Alert inline severity="warning">هذا الفصل غير مرتبط بفصول دراسية في التقويم الأكاديمي، لذلك لا تظهر شعبه. يمكن نقل الساعات من البرنامج الأسبوعي.</Alert>}
-        {Boolean(data?.withoutFile.length) && <Alert inline severity="warning">لهم شعب في هذا الفصل ولا ملفات وظيفية لهم: {data!.withoutFile.slice(0, 15).join('، ')}{data!.withoutFile.length > 15 ? ` و${data!.withoutFile.length - 15} غيرهم` : ''}.</Alert>}
+        {Boolean(data?.withoutFile.length) && <Alert inline severity="warning">لهم شعب في هذا الفصل ولا ملفات وظيفية لهم: {joinList(data!.withoutFile.slice(0, 15))}{data!.withoutFile.length > 15 ? ` و${data!.withoutFile.length - 15} غيرهم` : ''}.</Alert>}
       </Block>
       {open && (
         <Block title={`عبء ${open.fullName}`} action={<>{manage && <Button size="small" variant="contained" onClick={() => setForm({ row: open })}>إضافة تكليف</Button>}<Button size="small" onClick={() => setOpenId(null)}>إغلاق</Button></>}>

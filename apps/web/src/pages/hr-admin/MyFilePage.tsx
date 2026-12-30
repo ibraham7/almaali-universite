@@ -37,7 +37,7 @@ export default function MyFilePage() {
   const wanted = params.get('tab') ?? ''; const tab = [...file, ...extra].some(([k]) => k === wanted) ? wanted : [...file, ...extra][0][0]; const go = (t: string) => setParams({ tab: t }, { replace: true });
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      <SceneBanner title="ملفي الوظيفي" subtitle={p ? 'بياناتك المهنية والشخصية في مكان واحد' : 'لا يوجد ملف وظيفي مرتبط بحسابك'} image="/my-file-banner.webp" icon={<><PersonOutlineRoundedIcon /><WorkRoundedIcon sx={{ bottom: 2, left: -6 }} /></>} />
+      <SceneBanner title="ملفي الوظيفي" subtitle={p ? 'بياناتك المهنية والشخصية في مكان واحد' : 'لا يوجد ملف وظيفي مرتبط بحسابك'} image="/my-file-banner.webp" icon={<><PersonOutlineRoundedIcon /><WorkRoundedIcon sx={{ bottom: 2, insetInlineEnd: -6 }} /></>} />
       {!p && <Alert inline severity="info">لا يوجد ملف وظيفي مرتبط بحسابك. إن كنت موظفاً راجع الموارد البشرية لربطه.</Alert>}
       {p && <FileTiles p={p} onOpen={go} />}
       <FileTabs file={file} extra={extra} tab={tab} onChange={go} />
