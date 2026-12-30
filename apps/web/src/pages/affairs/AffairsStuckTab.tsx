@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -15,7 +17,7 @@ export default function AffairsStuckTab({ role }: { role: string }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => getStuckRequests().then((result) => { setData(result); setError(''); }).catch((cause) => setError(errorText(cause, 'تعذر تحميل المعاملات المتعثرة.'))), []);
+  const load = useCallback(() => getStuckRequests().then((result) => { setData(result); setError(''); }).catch((cause) => setError(errorText(cause, tr('theStalledTransactionsCouldNotBe')))), []);
   useEffect(() => { void load(); }, [load]);
 
   async function save() {
@@ -26,40 +28,40 @@ export default function AffairsStuckTab({ role }: { role: string }) {
 
   return (
     <Stack spacing={2}>
-      <Alert severity="info">معاملات مفتوحة تجاوزت موعدها، أو عند جهة أكثر من 3 أيام، أو بانتظار استكمال الطالب أكثر من 7 أيام، أو جديدة بلا مالك أكثر من يومين. سجّل سبب التأخير لكل معاملة ليظهر هنا وللمتابعة.</Alert>
+      <Alert severity="info">{tr('openTransactionsThatArePastTheir')}</Alert>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {data && (
         <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
-          <Chip color={data.total ? 'warning' : 'success'} label={`متعثرة: ${data.total}`} />
-          <Chip color={data.withoutReason ? 'error' : 'default'} variant={data.withoutReason ? 'filled' : 'outlined'} label={`بلا سبب مسجّل: ${data.withoutReason}`} />
+          <Chip color={data.total ? 'warning' : 'success'} label={tr('stalled', { total: data.total })} />
+          <Chip color={data.withoutReason ? 'error' : 'default'} variant={data.withoutReason ? 'filled' : 'outlined'} label={tr('noReasonRecorded', { withoutReason: data.withoutReason })} />
         </Stack>
       )}
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label="المعاملات المتعثرة">
-          <TableHead><TableRow><TableCell>الطلب</TableCell><TableCell>الطالب</TableCell><TableCell>الحالة</TableCell><TableCell>المالك</TableCell><TableCell>سبب التعثر</TableCell><TableCell>سبب التأخير المسجَّل</TableCell><TableCell /></TableRow></TableHead>
+        <Table size="small" aria-label={tr('stalledTransactions')}>
+          <TableHead><TableRow><TableCell>{tr('request')}</TableCell><TableCell>{tc('student')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell>{tr('owner')}</TableCell><TableCell>{tr('whyItIsStalled')}</TableCell><TableCell>{tr('recordedDelayReason')}</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
             {(data?.items ?? []).map((item) => (
               <TableRow key={item.id} hover>
                 <TableCell sx={{ fontWeight: 700 }}>{item.number}<br /><small>{item.serviceName}</small></TableCell>
                 <TableCell>{item.studentName}<br /><small>{item.studentUniversityId}</small></TableCell>
                 <TableCell><StatusChip status={item.status} /></TableCell>
-                <TableCell>{item.owner ?? <Typography component="span" color="error" variant="body2">بلا مالك</Typography>}</TableCell>
+                <TableCell>{item.owner ?? <Typography component="span" color="error" variant="body2">{tr('noOwner')}</Typography>}</TableCell>
                 <TableCell>{item.reasons.map((r) => <Box key={r.kind} component="div" sx={{ fontSize: 13 }}>{r.label}</Box>)}</TableCell>
-                <TableCell sx={{ maxWidth: 260 }}>{item.delayReason ? <><Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{item.delayReason}</Typography><Typography variant="caption" color="text.secondary">{formatDate(item.delayReasonAt, true)}</Typography></> : <Typography variant="body2" color="warning.main">لم يُسجَّل</Typography>}</TableCell>
+                <TableCell sx={{ maxWidth: 260 }}>{item.delayReason ? <><Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{item.delayReason}</Typography><Typography variant="caption" color="text.secondary">{formatDate(item.delayReasonAt, true)}</Typography></> : <Typography variant="body2" color="warning.main">{tr('notRecorded')}</Typography>}</TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <Button size="small" onClick={() => { setEditing(item); setReason(item.delayReason ?? ''); }}>{item.delayReason ? 'تعديل السبب' : 'تسجيل السبب'}</Button>
-                  <Button size="small" onClick={() => setOpenId(item.id)}>فتح</Button>
+                  <Button size="small" onClick={() => { setEditing(item); setReason(item.delayReason ?? ''); }}>{item.delayReason ? tr('editTheReason') : tr('recordTheReason')}</Button>
+                  <Button size="small" onClick={() => setOpenId(item.id)}>{tr('open5')}</Button>
                 </TableCell>
               </TableRow>
             ))}
-            {data && data.items.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد معاملات متعثرة حاليًا.</TableCell></TableRow>}
+            {data && data.items.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoStalledTransactionsAt')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
       <Dialog open={Boolean(editing)} onClose={busy ? undefined : () => setEditing(null)} fullWidth maxWidth="sm">
-        <DialogTitle>سبب التأخير — {editing?.number}</DialogTitle>
-        <DialogContent><TextField autoFocus fullWidth multiline minRows={3} sx={{ mt: 1 }} label="سبب التأخير (داخلي، لا يراه الطالب)" value={reason} onChange={(event) => setReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 1000 } }} /></DialogContent>
-        <DialogActions><Button onClick={() => setEditing(null)} disabled={busy}>إلغاء</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !reason.trim()}>حفظ</Button></DialogActions>
+        <DialogTitle>{tr('delayReason2', { number: editing?.number })}</DialogTitle>
+        <DialogContent><TextField autoFocus fullWidth multiline minRows={3} sx={{ mt: 1 }} label={tr('delayReasonInternalNotShownTo')} value={reason} onChange={(event) => setReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 1000 } }} /></DialogContent>
+        <DialogActions><Button onClick={() => setEditing(null)} disabled={busy}>{tc('cancel')}</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !reason.trim()}>{tc('save')}</Button></DialogActions>
       </Dialog>
       {openId && <AffairsRequestDialog requestId={openId} role={role} onClose={() => { setOpenId(null); void load(); }} onChanged={() => void load()} />}
     </Stack>

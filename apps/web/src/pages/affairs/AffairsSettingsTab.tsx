@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -5,13 +7,13 @@ import { getAffairsSettings, updateAffairsSettings, type SettingsView } from '..
 import { errorText } from './affairsUi';
 
 const FIXED_RULES = [
-  'الأدوار الأساسية ثابتة: طالب، مشرف أكاديمي، مسجل (موظف شؤون الطلاب)، مدير النظام. إنشاء الحسابات وتعيين الأدوار من صفحة «المستخدمون والصلاحيات».',
-  'مدير النظام يملك كل الإجراءات ولا تقيّده هذه المفاتيح، وكذلك مدير الوحدة (موظف يحمل علامة «مدير وحدة» على ملفه).',
-  'مدير الوحدة يسند الطلبات ويعيد توزيعها ويتابع حجم عمل الجميع والتقارير الكاملة. تعيينه من مدير النظام. لا يعمل على طلب غير مسند إليه إلا بعد إسناده لنفسه.',
-  'الموظف يعمل فقط على الطلبات المسندة إليه، ويقدر يستلم طلباً جديداً غير مسند إذا كان المفتاح مفعّلاً.',
-  'الطالب يرى طلباته ووثائقه فقط، ولا يرى الملاحظات الداخلية ولا تفاصيل الإحالات.',
-  'لا حذف نهائي لأي سجل: الطلبات والمرفقات والوثائق والإحالات تُغلق أو تُلغى أو تُؤرشف بسبب.',
-  'التحقق من الصلاحيات يتم في الخادم، وليس بإخفاء الأزرار فقط.',
+  tr('theBasicRolesAreFixedStudent'),
+  tr('theSystemAdministratorCanPerformAll'),
+  tr('theUnitManagerAssignsAndRedistributes'),
+  tr('anEmployeeWorksOnlyOnThe'),
+  tr('aStudentSeesOnlyTheirOwn'),
+  tr('noRecordIsEverPermanentlyDeleted'),
+  tr('permissionsAreCheckedOnTheServer'),
 ];
 
 export default function AffairsSettingsTab({ role }: { role: string }) {
@@ -22,9 +24,9 @@ export default function AffairsSettingsTab({ role }: { role: string }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { getAffairsSettings().then(setView).catch((cause) => setError(errorText(cause, 'تعذر تحميل الإعدادات.'))); }, []);
+  useEffect(() => { getAffairsSettings().then(setView).catch((cause) => setError(errorText(cause, tr('theSettingsCouldNotBeLoaded')))); }, []);
 
-  if (!view) return error ? <Alert severity="error">{error}</Alert> : <Typography color="text.secondary">جارٍ التحميل...</Typography>;
+  if (!view) return error ? <Alert severity="error">{error}</Alert> : <Typography color="text.secondary">{tr('loading')}</Typography>;
 
   const value = (key: string) => (key in draft ? draft[key] : view.values[key]);
   const changed = Object.entries(draft).filter(([k, v]) => v !== view.values[k]);
@@ -40,18 +42,18 @@ export default function AffairsSettingsTab({ role }: { role: string }) {
         const def = view.definitions.find((d) => d.key === k);
         payload[k] = def?.type === 'int' ? Number(v) : (v as boolean);
       }
-      setView(await updateAffairsSettings(payload)); setDraft({}); setMessage('تم حفظ الإعدادات.');
+      setView(await updateAffairsSettings(payload)); setDraft({}); setMessage(tr('theSettingsWereSaved'));
     } catch (cause) { setError(errorText(cause)); } finally { setBusy(false); }
   }
 
   return (
     <Stack spacing={2}>
-      {!isAdmin && <Alert severity="info">تعديل الإعدادات لمدير النظام فقط. يمكنك الاطلاع عليها.</Alert>}
+      {!isAdmin && <Alert severity="info">{tr('onlyTheSystemAdministratorCanEdit')}</Alert>}
       {message && <Alert severity="success" onClose={() => setMessage('')}>{message}</Alert>}
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
 
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography sx={{ fontWeight: 700, mb: 1 }}>إعدادات عامة</Typography>
+        <Typography sx={{ fontWeight: 700, mb: 1 }}>{tr('generalSettings')}</Typography>
         <Stack spacing={1.5}>
           {general.map((d) => (
             <Box key={d.key} sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -68,16 +70,16 @@ export default function AffairsSettingsTab({ role }: { role: string }) {
       </Paper>
 
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography sx={{ fontWeight: 700, mb: 1 }}>صلاحيات الأدوار (داخل الأدوار الثابتة)</Typography>
+        <Typography sx={{ fontWeight: 700, mb: 1 }}>{tr('rolePermissionsWithinTheFixedRoles')}</Typography>
         <TableContainer>
-          <Table size="small" aria-label="مصفوفة الصلاحيات">
-            <TableHead><TableRow><TableCell>الإجراء</TableCell><TableCell>موظف شؤون الطلاب (مسجل)</TableCell><TableCell>مدير النظام</TableCell><TableCell>الطالب</TableCell></TableRow></TableHead>
+          <Table size="small" aria-label={tr('permissionMatrix')}>
+            <TableHead><TableRow><TableCell>{tr('action')}</TableCell><TableCell>{tr('studentAffairsOfficerRegistrar')}</TableCell><TableCell>{tr('systemAdministrator')}</TableCell><TableCell>{tc('student')}</TableCell></TableRow></TableHead>
             <TableBody>
               {caps.map((d) => (
                 <TableRow key={d.key}>
                   <TableCell><b>{d.label}</b><br /><Typography variant="caption" color="text.secondary">{d.description}</Typography></TableCell>
-                  <TableCell><Switch checked={Boolean(value(d.key))} disabled={!isAdmin || busy} onChange={(e) => setDraft({ ...draft, [d.key]: e.target.checked })} slotProps={{ input: { 'aria-label': `${d.label} للموظف` } }} /></TableCell>
-                  <TableCell><Chip size="small" color="success" label="دائماً" /></TableCell>
+                  <TableCell><Switch checked={Boolean(value(d.key))} disabled={!isAdmin || busy} onChange={(e) => setDraft({ ...draft, [d.key]: e.target.checked })} slotProps={{ input: { 'aria-label': tr('forTheEmployee', { label: d.label }) } }} /></TableCell>
+                  <TableCell><Chip size="small" color="success" label={tr('always')} /></TableCell>
                   <TableCell><Chip size="small" variant="outlined" label="—" /></TableCell>
                 </TableRow>
               ))}
@@ -88,13 +90,13 @@ export default function AffairsSettingsTab({ role }: { role: string }) {
 
       {isAdmin && (
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" disabled={busy || changed.length === 0} onClick={save}>حفظ التغييرات{changed.length ? ` (${changed.length})` : ''}</Button>
-          <Button disabled={busy || changed.length === 0} onClick={() => setDraft({})}>تراجع</Button>
+          <Button variant="contained" disabled={busy || changed.length === 0} onClick={save}>{tr('saveTheChanges', { v0: changed.length ? ` (${changed.length})` : '' })}</Button>
+          <Button disabled={busy || changed.length === 0} onClick={() => setDraft({})}>{tr('goBack')}</Button>
         </Stack>
       )}
 
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography sx={{ fontWeight: 700, mb: 1 }}>قواعد ثابتة</Typography>
+        <Typography sx={{ fontWeight: 700, mb: 1 }}>{tr('fixedRules')}</Typography>
         <Stack component="ul" spacing={0.5} sx={{ m: 0, ps: 2 }}>
           {FIXED_RULES.map((r) => <Typography component="li" variant="body2" key={r}>{r}</Typography>)}
         </Stack>

@@ -1,10 +1,12 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { exportReport, getAffairsServices, getReportCatalog, runReport, type AffairsServiceItem, type CatalogSource, type RunReportResult } from '../../api/affairs';
 import { STATUS_LABEL, errorText, saveBlob } from './affairsUi';
 
-const STATUS_NAMES: Record<string, string> = { ...STATUS_LABEL, ACTIVE: 'نشطة', REVOKED: 'ملغاة', PENDING: 'بانتظار الرد', ANSWERED: 'تم الرد' };
+const STATUS_NAMES: Record<string, string> = { ...STATUS_LABEL, ACTIVE: tr('active'), REVOKED: tr('cancelled'), PENDING: tr('waitingForAReply'), ANSWERED: tr('answered') };
 
 // Report builder: the user can only pick things from the server's catalogue (source, columns, grouping, filters). No free SQL.
 export default function ReportBuilder() {
@@ -23,7 +25,7 @@ export default function ReportBuilder() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getReportCatalog().then(setCatalog).catch((cause) => setError(errorText(cause, 'تعذر تحميل كتالوج التقارير.')));
+    getReportCatalog().then(setCatalog).catch((cause) => setError(errorText(cause, tr('theReportCatalogueCouldNotBe'))));
     getAffairsServices().then(setServices).catch(() => undefined);
   }, []);
 
@@ -50,38 +52,38 @@ export default function ReportBuilder() {
 
   return (
     <Stack spacing={2}>
-      <Alert severity="info">اختر مصدر البيانات والأعمدة والمرشحات من القوائم الجاهزة. لا يوجد إدخال استعلامات حرة. الحد الأقصى 10000 صف.</Alert>
+      <Alert severity="info">{tr('chooseTheDataSourceColumnsAnd')}</Alert>
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={2}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
-            <TextField select size="small" label="المصدر" value={sourceId} onChange={(e) => changeSource(e.target.value)}>
+            <TextField select size="small" label={tr('source')} value={sourceId} onChange={(e) => changeSource(e.target.value)}>
               {catalog.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
             </TextField>
-            <TextField select size="small" label="تجميع حسب (اختياري)" value={groupBy} onChange={(e) => setGroupBy(e.target.value)} helperText={groupBy ? 'يظهر العدد لكل مجموعة' : 'بدون تجميع تظهر الصفوف نفسها'}>
-              <MenuItem value="">بدون تجميع (قائمة)</MenuItem>
+            <TextField select size="small" label={tr('groupByOptional')} value={groupBy} onChange={(e) => setGroupBy(e.target.value)} helperText={groupBy ? tr('theCountIsShownForEach') : tr('withoutGroupingTheRowsThemselvesAre')}>
+              <MenuItem value="">{tr('noGroupingList')}</MenuItem>
               {source?.dimensions.map((d) => <MenuItem key={d.id} value={d.id}>{d.label}</MenuItem>)}
             </TextField>
-            <TextField select size="small" label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <MenuItem value="">كل الحالات</MenuItem>
+            <TextField select size="small" label={tr('status')} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <MenuItem value="">{tr('allStatuses')}</MenuItem>
               {source?.statuses.map((s) => <MenuItem key={s} value={s}>{STATUS_NAMES[s] ?? s}</MenuItem>)}
             </TextField>
-            <TextField size="small" type="date" label={`من (${source?.dateLabel ?? 'التاريخ'})`} value={from} onChange={(e) => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField size="small" type="date" label="إلى" value={to} onChange={(e) => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            <TextField size="small" type="date" label={tr('from2', { v0: source?.dateLabel ?? tr('date') })} value={from} onChange={(e) => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            <TextField size="small" type="date" label={tr('to')} value={to} onChange={(e) => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             {sourceId === 'requests' && (
-              <TextField select size="small" label="الخدمة" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-                <MenuItem value="">كل الخدمات</MenuItem>
+              <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+                <MenuItem value="">{tr('allServices')}</MenuItem>
                 {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
               </TextField>
             )}
             {sourceId === 'requests' && (
-              <TextField select size="small" label="المصدر (إلكتروني/حضوري)" value={channel} onChange={(e) => setChannel(e.target.value)}>
-                <MenuItem value="">الكل</MenuItem><MenuItem value="ONLINE">إلكتروني</MenuItem><MenuItem value="IN_PERSON">حضوري</MenuItem>
+              <TextField select size="small" label={tr('sourceOnlineInPerson')} value={channel} onChange={(e) => setChannel(e.target.value)}>
+                <MenuItem value="">{tc('all')}</MenuItem><MenuItem value="ONLINE">{tr('online')}</MenuItem><MenuItem value="IN_PERSON">{tr('inPerson')}</MenuItem>
               </TextField>
             )}
           </Box>
           {!groupBy && source && (
             <Box>
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>الأعمدة</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>{tr('columns')}</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
                 {source.columns.map((c) => (
                   <FormControlLabel key={c.id} label={c.label} control={<Checkbox size="small" checked={columns.includes(c.id)} onChange={(e) => setColumns(e.target.checked ? [...columns, c.id] : columns.filter((x) => x !== c.id))} />} />
@@ -90,8 +92,8 @@ export default function ReportBuilder() {
             </Box>
           )}
           <Stack direction="row" spacing={1}>
-            <Button variant="contained" onClick={run} disabled={!canRun}>عرض التقرير</Button>
-            <Button variant="outlined" onClick={download} disabled={!canRun}>تصدير CSV</Button>
+            <Button variant="contained" onClick={run} disabled={!canRun}>{tr('showTheReport')}</Button>
+            <Button variant="outlined" onClick={download} disabled={!canRun}>{tr('exportCsv')}</Button>
           </Stack>
         </Stack>
       </Paper>
@@ -99,15 +101,15 @@ export default function ReportBuilder() {
       {result && (
         <Stack spacing={1}>
           <Typography variant="body2" color="text.secondary">
-            {result.groupBy ? `${result.total} سجل ضمن المجموعات التالية.` : `${result.total} صف${result.shown !== undefined && result.shown < result.total ? ` (يُعرض أول ${result.shown}، والتصدير يشمل الكل)` : ''}.`}
-            {result.truncated && ' تم الاقتصار على أول 10000 سجل.'}
+            {result.groupBy ? tr('recordInTheGroupsBelow', { count: result.total }) : tr('row', { count: result.total, v1: result.shown !== undefined && result.shown < result.total ? ` ${tr('theFirstAreShownTheExport', { shown: result.shown })}` : '' })}
+            {result.truncated && ` ${tr('limitedToTheFirst10000Records')}`}
           </Typography>
           <TableContainer component={Paper} variant="outlined">
-            <Table size="small" aria-label="نتيجة التقرير">
+            <Table size="small" aria-label={tr('reportResult')}>
               <TableHead><TableRow>{result.columns.map((c) => <TableCell key={c.id}>{c.label}</TableCell>)}</TableRow></TableHead>
               <TableBody>
                 {result.rows.map((row, i) => <TableRow key={i}>{result.columns.map((c) => <TableCell key={c.id}>{row[c.id] === '' || row[c.id] === undefined ? '—' : row[c.id]}</TableCell>)}</TableRow>)}
-                {result.rows.length === 0 && <TableRow><TableCell colSpan={result.columns.length} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا توجد بيانات.</TableCell></TableRow>}
+                {result.rows.length === 0 && <TableRow><TableCell colSpan={result.columns.length} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereIsNoData')}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>

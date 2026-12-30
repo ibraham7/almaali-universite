@@ -28,6 +28,7 @@ const TRANSLATED = [
   'pages/reminders',
   'pages/surveys',
   'pages/insights',
+  'pages/affairs',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];

@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, MenuItem, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
@@ -11,19 +13,19 @@ import { StatusChip } from './AffairsBits';
 import { useLiveRefresh } from '../../api/liveNotifications';
 
 const VIEWS = [
-  { value: 'all', label: 'الكل' },
-  { value: 'open', label: 'المفتوحة' },
-  { value: 'new', label: 'الجديدة' },
-  { value: 'mine', label: 'المسندة لي' },
-  { value: 'waiting', label: 'بانتظار الاستكمال' },
-  { value: 'referred', label: 'المحالة' },
-  { value: 'done', label: 'المنجزة والمرفوضة' },
+  { value: 'all', label: tc('all') },
+  { value: 'open', label: tr('open4') },
+  { value: 'new', label: tr('new') },
+  { value: 'mine', label: tr('assignedToMe2') },
+  { value: 'waiting', label: tr('waitingForCompletion') },
+  { value: 'referred', label: tr('referred2') },
+  { value: 'done', label: tr('completedAndRejected') },
 ];
 
 // Filters that arrive in the address (from a home counter or a report) and are shown as removable chips.
 const URL_FILTERS: { key: string; label: string }[] = [
-  { key: 'overdue', label: 'متأخرة' }, { key: 'closedToday', label: 'منجزة اليوم' }, { key: 'status', label: 'حالة محددة' },
-  { key: 'from', label: 'من تاريخ' }, { key: 'to', label: 'إلى تاريخ' }, { key: 'serviceId', label: 'خدمة محددة' }, { key: 'staffId', label: 'موظف محدد' }, { key: 'collegeId', label: 'كلية محددة' },
+  { key: 'overdue', label: tr('overdue') }, { key: 'closedToday', label: tr('completedToday') }, { key: 'status', label: tr('specificStatus') },
+  { key: 'from', label: tr('fromDate') }, { key: 'to', label: tr('toDate') }, { key: 'serviceId', label: tr('specificService') }, { key: 'staffId', label: tr('specificEmployee') }, { key: 'collegeId', label: tr('specificCollege') },
 ];
 
 export default function AffairsRequestsTab({ role }: { role: string }) {
@@ -51,7 +53,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
 
   const load = useCallback(() => getAffairsRequests({ view, search: query || undefined, serviceId: serviceId || extra.serviceId || undefined, channel: channel || undefined, status: extra.status, overdue: extra.overdue, closedToday: extra.closedToday, from: extra.from, to: extra.to, staffId: extra.staffId, collegeId: extra.collegeId, page })
     .then((result) => { setRows(result.items); setTotal(result.total); setPageSize(result.pageSize); setError(''); })
-    .catch((cause) => setError(errorText(cause, 'تعذر تحميل الطلبات.'))), [view, query, serviceId, channel, extra, page]);
+    .catch((cause) => setError(errorText(cause, tr('theRequestsCouldNotBeLoaded')))), [view, query, serviceId, channel, extra, page]);
 
   useLiveRefresh(load, (kind) => kind.startsWith('REQUEST_') || kind.startsWith('REFERRAL') || kind.startsWith('DEADLINE_') || ['UNASSIGNED', 'ATTACHMENT_FROM_STUDENT', 'OVERDUE', 'WAITING'].includes(kind));
   useEffect(() => { void load(); }, [load]);
@@ -66,17 +68,17 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
               onClick={() => { setView(v.value); setPage(1); }} />
           ))}
         </Stack>
-        <Button variant="contained" onClick={() => setCreating(true)}>طلب جديد</Button>
+        <Button variant="contained" onClick={() => setCreating(true)}>{tr('newRequest')}</Button>
       </Stack>
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-        <TextField size="small" label="بحث (رقم الطلب، الرقم الجامعي، اسم الطالب)" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1 }} />
-        <TextField select size="small" label="الخدمة" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setPage(1); }} sx={{ minWidth: 200 }}>
-          <MenuItem value="">كل الخدمات</MenuItem>
+        <TextField size="small" label={tr('searchRequestNumberUniversityIdStudent')} value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1 }} />
+        <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setPage(1); }} sx={{ minWidth: 200 }}>
+          <MenuItem value="">{tr('allServices')}</MenuItem>
           {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="المصدر" value={channel} onChange={(e) => { setChannel(e.target.value); setPage(1); }} sx={{ minWidth: 140 }}>
-          <MenuItem value="">الكل</MenuItem>
+        <TextField select size="small" label={tr('source')} value={channel} onChange={(e) => { setChannel(e.target.value); setPage(1); }} sx={{ minWidth: 140 }}>
+          <MenuItem value="">{tc('all')}</MenuItem>
           <MenuItem value="ONLINE">{CHANNEL_LABEL.ONLINE}</MenuItem>
           <MenuItem value="IN_PERSON">{CHANNEL_LABEL.IN_PERSON}</MenuItem>
         </TextField>
@@ -84,7 +86,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
 
       {Object.keys(extra).length > 0 && (
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-          <Chip size="small" color="info" label="مرشحات من المؤشر" />
+          <Chip size="small" color="info" label={tr('filtersFromTheIndicator')} />
           {URL_FILTERS.filter((f) => extra[f.key]).map((f) => (
             <Chip key={f.key} size="small" variant="outlined" label={f.key === 'from' || f.key === 'to' ? `${f.label}: ${extra[f.key]}` : f.label}
               onDelete={() => { const next = { ...extra }; delete next[f.key]; setExtra(next); const p = new URLSearchParams(urlParams); p.delete(f.key); setUrlParams(p, { replace: true }); setPage(1); }} />
@@ -95,11 +97,11 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
       {error && <Alert severity="error">{error}</Alert>}
 
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label="الطلبات">
+        <Table size="small" aria-label={tr('requests')}>
           <TableHead>
             <TableRow>
-              <TableCell>الرقم</TableCell><TableCell>الطالب</TableCell><TableCell>الخدمة</TableCell><TableCell>المصدر</TableCell><TableCell>الحالة</TableCell>
-              <TableCell>الموظف</TableCell><TableCell>التاريخ</TableCell><TableCell>آخر تحديث</TableCell><TableCell>الموعد</TableCell>
+              <TableCell>{tr('number')}</TableCell><TableCell>{tc('student')}</TableCell><TableCell>{tr('service')}</TableCell><TableCell>{tr('source')}</TableCell><TableCell>{tr('status')}</TableCell>
+              <TableCell>{tr('employee')}</TableCell><TableCell>{tr('date')}</TableCell><TableCell>{tr('lastUpdated2')}</TableCell><TableCell>{tr('dueDate')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -115,11 +117,11 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
                   <TableCell>{row.assignedStaff?.name ?? '—'}</TableCell>
                   <TableCell>{formatDate(row.createdAt)}</TableCell>
                   <TableCell>{formatDate(row.updatedAt)}</TableCell>
-                  <TableCell sx={late ? { color: 'error.main', fontWeight: 700 } : undefined}>{formatDate(row.dueAt)}{late ? ' (متأخر)' : ''}</TableCell>
+                  <TableCell sx={late ? { color: 'error.main', fontWeight: 700 } : undefined}>{formatDate(row.dueAt)}{late ? ` ${tr('overdue2')}` : ''}</TableCell>
                 </TableRow>
               );
             })}
-            {rows.length === 0 && <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد طلبات.</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoRequests')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
@@ -127,7 +129,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
 
       {openId && <AffairsRequestDialog requestId={openId} role={role} onClose={() => setOpenId(null)} onChanged={() => void load()} onOpenStudent={setFileId} />}
       {fileId && <StudentFileDialog studentId={fileId} onClose={() => setFileId(null)} />}
-      {creating && <AffairsNewRequestDialog onClose={() => setCreating(false)} onCreated={(number) => { setCreating(false); setMessage(`تم تقديم الطلب ${number}.`); void load(); }} />}
+      {creating && <AffairsNewRequestDialog onClose={() => setCreating(false)} onCreated={(number) => { setCreating(false); setMessage(tr('requestWasSubmitted', { number })); void load(); }} />}
     </Stack>
   );
 }

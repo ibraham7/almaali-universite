@@ -1,10 +1,12 @@
+import { tr } from './i18n';
+import { joinList, locale } from '../../i18n';
 import axios from 'axios';
 import type { ReferralOutcome, ReferralTarget, RequestChannel, RequestStatus, ServiceChannel, ServiceOutcome } from '../../api/affairs';
 
 // "Assigned" is a new request that already has an owner but has not been reviewed yet.
 export const STATUS_LABEL: Record<RequestStatus, string> = {
-  NEW: 'جديد', ASSIGNED: 'جديد (مسند)', IN_PROGRESS: 'قيد المراجعة', WAITING_COMPLETION: 'بانتظار الاستكمال',
-  REFERRED: 'بانتظار جهة أخرى', ACCEPTED: 'مقبول', COMPLETED: 'مكتمل', REJECTED: 'مرفوض', CANCELLED: 'ملغى',
+  NEW: tr('new2'), ASSIGNED: tr('newAssigned'), IN_PROGRESS: tr('underReview'), WAITING_COMPLETION: tr('waitingForCompletion'),
+  REFERRED: tr('waitingForAnotherParty'), ACCEPTED: tr('accepted'), COMPLETED: tr('completed3'), REJECTED: tr('rejected2'), CANCELLED: tr('cancelled3'),
 };
 
 export const STATUS_COLOR: Record<RequestStatus, 'default' | 'info' | 'primary' | 'warning' | 'secondary' | 'success' | 'error'> = {
@@ -16,41 +18,41 @@ export const STATUS_COLOR: Record<RequestStatus, 'default' | 'info' | 'primary' 
 export const REASON_REQUIRED: RequestStatus[] = ['REJECTED', 'CANCELLED', 'REFERRED', 'WAITING_COMPLETION'];
 
 export const EVENT_LABEL: Record<string, string> = {
-  CREATED: 'تم تقديم الطلب', ASSIGNED: 'أُسند الطلب إلى موظف', REASSIGNED: 'أُعيد إسناد الطلب',
-  STATUS_CHANGED: 'تغيّرت حالة الطلب', COMMENT: 'ملاحظة داخلية',
-  REFERRAL_SENT: 'إحالة إلى جهة', REFERRAL_ANSWERED: 'رد الجهة', REFERRAL_CANCELLED: 'إلغاء الإحالة',
-  ATTACHMENT_ADDED: 'أُضيف مرفق', ATTACHMENT_ARCHIVED: 'أُرشف مرفق',
-  DOCUMENT_ISSUED: 'صدرت وثيقة', DOCUMENT_REVOKED: 'أُلغيت وثيقة',
+  CREATED: tr('theRequestWasSubmitted'), ASSIGNED: tr('theRequestWasAssignedToAn'), REASSIGNED: tr('theRequestWasReassigned'),
+  STATUS_CHANGED: tr('theRequestStatusChanged'), COMMENT: tr('internalNote'),
+  REFERRAL_SENT: tr('referralToAParty'), REFERRAL_ANSWERED: tr('thePartysReply'), REFERRAL_CANCELLED: tr('cancelTheReferral'),
+  ATTACHMENT_ADDED: tr('anAttachmentWasAdded'), ATTACHMENT_ARCHIVED: tr('anAttachmentWasArchived'),
+  DOCUMENT_ISSUED: tr('aDocumentWasIssued'), DOCUMENT_REVOKED: tr('aDocumentWasCancelled'),
 };
 
-export const CHANNEL_LABEL: Record<RequestChannel, string> = { ONLINE: 'إلكتروني', IN_PERSON: 'حضوري' };
-export const SERVICE_CHANNEL_LABEL: Record<ServiceChannel, string> = { ONLINE: 'إلكترونية', IN_PERSON: 'حضورية', BOTH: 'إلكترونية وحضورية' };
-export const OUTCOME_SERVICE_LABEL: Record<ServiceOutcome, string> = { NONE: 'غير محددة', DOCUMENT: 'إصدار وثيقة', ACTION: 'تنفيذ إجراء', BOTH: 'وثيقة وإجراء' };
-export const TARGET_LABEL: Record<ReferralTarget, string> = { ACADEMIC_AFFAIRS: 'الشؤون العلمية', FINANCIAL_AFFAIRS: 'الشؤون المالية', COLLEGE: 'الكلية', OTHER: 'جهة أخرى' };
-export const MODE_LABEL = { OPINION: 'طلب رأي/موافقة', EXECUTION: 'إحالة للتنفيذ' } as const;
-export const EVENT_LABEL_EXTRA: Record<string, string> = { DELAY_NOTED: 'سبب التأخير' };
-export const REFERRAL_STATUS_LABEL = { PENDING: 'بانتظار الرد', ANSWERED: 'تم الرد', CANCELLED: 'ملغاة' } as const;
-export const REFERRAL_OUTCOME_LABEL: Record<ReferralOutcome, string> = { APPROVED: 'موافقة', REJECTED: 'رفض', NOTES: 'ملاحظات', DONE: 'تم التنفيذ', NOT_DONE: 'لم يتم التنفيذ', NEEDS_INFO: 'طلب استكمال معلومات أو وثائق' };
+export const CHANNEL_LABEL: Record<RequestChannel, string> = { ONLINE: tr('online'), IN_PERSON: tr('inPerson') };
+export const SERVICE_CHANNEL_LABEL: Record<ServiceChannel, string> = { ONLINE: tr('online2'), IN_PERSON: tr('inPerson2'), BOTH: tr('onlineAndInPerson') };
+export const OUTCOME_SERVICE_LABEL: Record<ServiceOutcome, string> = { NONE: tr('notSet'), DOCUMENT: tr('issueADocument2'), ACTION: tr('carryOutAnAction'), BOTH: tr('documentAndAction') };
+export const TARGET_LABEL: Record<ReferralTarget, string> = { ACADEMIC_AFFAIRS: tr('academicAffairs'), FINANCIAL_AFFAIRS: tr('financialAffairs'), COLLEGE: tr('college'), OTHER: tr('otherParty') };
+export const MODE_LABEL = { OPINION: tr('opinionApprovalRequest'), EXECUTION: tr('referralForExecution') } as const;
+export const EVENT_LABEL_EXTRA: Record<string, string> = { DELAY_NOTED: tr('delayReason3') };
+export const REFERRAL_STATUS_LABEL = { PENDING: tr('waitingForAReply'), ANSWERED: tr('answered'), CANCELLED: tr('cancelled') } as const;
+export const REFERRAL_OUTCOME_LABEL: Record<ReferralOutcome, string> = { APPROVED: tr('approval'), REJECTED: tr('rejection'), NOTES: tr('notes'), DONE: tr('carriedOut'), NOT_DONE: tr('notCarriedOut'), NEEDS_INFO: tr('requestForMoreInformationOrDocuments') };
 
-export const DOCUMENT_STATUS_LABEL = { ACTIVE: 'نشطة', REVOKED: 'ملغاة' } as const;
+export const DOCUMENT_STATUS_LABEL = { ACTIVE: tr('active'), REVOKED: tr('cancelled') } as const;
 
 export const ALLOWED_UPLOAD_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
-export function errorText(error: unknown, fallback = 'تعذر تنفيذ العملية.') {
+export function errorText(error: unknown, fallback = tr('theOperationCouldNotBeCompleted')) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string' && error.response?.status !== 413) return message;
-    if (error.response?.status === 413) return 'حجم الملف أكبر من 5 ميغابايت.';
-    if (!error.response) return 'تعذر الاتصال بالخادم.';
+    if (error.response?.status === 413) return tr('theFileIsLargerThan5');
+    if (!error.response) return tr('couldNotConnectToTheServer');
   }
   return fallback;
 }
 
 export function formatDate(value?: string | null, withTime = false) {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('ar-SY-u-nu-latn', withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value));
+  return new Intl.DateTimeFormat(locale(), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value));
 }
 
 export function formatSize(bytes: number) {
@@ -59,8 +61,8 @@ export function formatSize(bytes: number) {
 
 // Client-side pre-check (the server checks the real content again).
 export function checkUpload(file: File): string | null {
-  if (file.size > MAX_UPLOAD_BYTES) return 'حجم الملف أكبر من 5 ميغابايت.';
-  if (file.type && !ALLOWED_UPLOAD_TYPES.includes(file.type)) return 'النوع غير مسموح: PDF أو JPG أو PNG فقط.';
+  if (file.size > MAX_UPLOAD_BYTES) return tr('theFileIsLargerThan5');
+  if (file.type && !ALLOWED_UPLOAD_TYPES.includes(file.type)) return tr('fileTypeNotAllowedPdfJpg');
   return null;
 }
 

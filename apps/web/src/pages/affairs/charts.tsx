@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { Box, Typography } from '@mui/material';
 
 // Plain bars and columns (no chart library): every bar also shows its number, so nothing depends on color or hover.
@@ -22,7 +23,7 @@ export function BarList({ rows, color = 'primary.main', onSelect }: {
           </Box>
         </Box>
       ))}
-      {rows.length === 0 && <Typography variant="body2" color="text.secondary">لا توجد بيانات في هذه الفترة.</Typography>}
+      {rows.length === 0 && <Typography variant="body2" color="text.secondary">{tr('thereIsNoDataInThis')}</Typography>}
     </Box>
   );
 }
