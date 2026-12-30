@@ -1,3 +1,4 @@
+import { tr, trLater, trTermLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -26,15 +27,15 @@ export class FinanceOrderService {
 
   // إنشاء أمر (أو عدة أوامر بالمبلغ نفسه لعدة مستفيدين، مثل العيدية).
   async create(actor: Actor, b: { kind?: string; partyIds?: string[]; amount?: number; reason?: string }) {
-    if (!b.kind || !ORDER_KINDS[b.kind]) throw new BadRequestException('نوع الأمر غير صالح.');
+    if (!b.kind || !ORDER_KINDS[b.kind]) throw new BadRequestException(tr('finance:theOrderTypeIsNotValid'));
     const amount = Math.round(Number(b.amount) * 100) / 100;
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) throw new BadRequestException('المبلغ يجب أن يكون أكبر من صفر.');
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) throw new BadRequestException(tr('finance:theAmountMustBeGreaterThanZero2'));
     const reason = (b.reason ?? '').trim();
-    if (!reason) throw new BadRequestException('السبب/البيان مطلوب.');
+    if (!reason) throw new BadRequestException(tr('finance:aReasonDescriptionIsRequired'));
     const ids = [...new Set(b.partyIds ?? [])];
-    if (!ids.length || ids.length > 300) throw new BadRequestException('اختر مستفيداً واحداً على الأقل (حتى 300).');
+    if (!ids.length || ids.length > 300) throw new BadRequestException(tr('finance:chooseAtLeastOneBeneficiaryUpTo'));
     const parties = await this.prisma.financeParty.findMany({ where: { id: { in: ids }, isActive: true, kind: { in: ['EMPLOYEE', 'TEACHER'] } } });
-    if (parties.length !== ids.length) throw new BadRequestException('المستفيدون يجب أن يكونوا موظفين أو مدرسين مسجَّلين وفعّالين.');
+    if (parties.length !== ids.length) throw new BadRequestException(tr('finance:beneficiariesMustBeRegisteredAndActiveEmployees'));
     const by = await this.nameOf(actor.id);
     const out = [];
     for (const p of parties) {
@@ -52,21 +53,21 @@ export class FinanceOrderService {
     return { total, rows: rows.map(row) };
   }
 
-  async get(id: string) { const o = await this.prisma.paymentOrder.findUnique({ where: { id } }); if (!o) throw new NotFoundException('الأمر غير موجود.'); return row(o); }
+  async get(id: string) { const o = await this.prisma.paymentOrder.findUnique({ where: { id } }); if (!o) throw new NotFoundException(tr('finance:theOrderDoesNotExist')); return row(o); }
 
   // «موافقة الصرف»: تفعيل الإدارة. لا يجوز لمُنشئ الأمر تفعيله.
   async activate(actor: Actor, id: string) {
     const o = await this.get(id);
-    if (!nextStatus('activate', o.status as never)) throw new ConflictException('لا يمكن تفعيل هذا الأمر في حالته الحالية.');
-    if (o.createdById === actor.id) throw new ForbiddenException('لا يجوز لمن أنشأ الأمر أن يفعّله.');
+    if (!nextStatus('activate', o.status as never)) throw new ConflictException(tr('finance:thisOrderCannotBeActivatedInIts'));
+    if (o.createdById === actor.id) throw new ForbiddenException(tr('finance:thePersonWhoCreatedTheOrderMay'));
     await this.prisma.paymentOrder.update({ where: { id }, data: { status: 'ACTIVATED', activatedById: actor.id, activatedByName: await this.nameOf(actor.id), activatedAt: new Date() } });
     return { ok: true };
   }
 
   async reject(actor: Actor, id: string, note?: string) {
     const o = await this.get(id);
-    if (!nextStatus('reject', o.status as never)) throw new ConflictException('لا يمكن رفض هذا الأمر في حالته الحالية.');
-    if (!note?.trim()) throw new BadRequestException('اذكر سبب الرفض.');
+    if (!nextStatus('reject', o.status as never)) throw new ConflictException(tr('finance:thisOrderCannotBeRejectedInIts'));
+    if (!note?.trim()) throw new BadRequestException(tr('common:giveTheRejectionReason'));
     await this.prisma.paymentOrder.update({ where: { id }, data: { status: 'REJECTED', decisionNote: note.trim().slice(0, 300), activatedById: actor.id, activatedByName: await this.nameOf(actor.id), activatedAt: new Date() } });
     return { ok: true };
   }
@@ -74,18 +75,18 @@ export class FinanceOrderService {
   // الصرف الفعلي: لا يتم إلا بعد التفعيل، ويُصدر سند دفع تلقائياً.
   async pay(actor: Actor, id: string, b: { cashboxId?: string; method?: string }) {
     const o = await this.get(id);
-    if (!nextStatus('pay', o.status as never)) throw new ConflictException(o.status === 'PENDING' ? 'الأمر لم يُفعَّل من الإدارة بعد.' : 'لا يمكن صرف هذا الأمر في حالته الحالية.');
+    if (!nextStatus('pay', o.status as never)) throw new ConflictException(o.status === 'PENDING' ? tr('finance:theOrderHasNotBeenActivatedBy') : tr('finance:thisOrderCannotBePaidInIts'));
     const v = await this.vouchers.create(actor, { kind: 'PAYMENT', partyId: o.partyId, category: String(o.kindLabel), amount: o.amount, method: b.method, cashboxId: b.cashboxId, description: `صرف أمر ${o.number} — ${o.reason}` });
     await this.prisma.paymentOrder.update({ where: { id }, data: { status: 'PAID', voucherNumber: v.number, paidAt: new Date() } });
     const party = await this.prisma.financeParty.findUnique({ where: { id: o.partyId }, select: { refId: true } });
-    await notifyUsers(this.prisma, [party?.refId], { kind: 'PAYMENT_ORDER', title: `صُرف لك: ${o.kindLabel}`, body: `المبلغ ${o.amount} — أمر ${o.number}`, link: null }).catch(() => undefined);
+    await notifyUsers(this.prisma, [party?.refId], { kind: 'PAYMENT_ORDER', title: trLater('finance:paidToYouKindlabel', { kindLabel: trTermLater(o.kindLabel) }), body: trLater('finance:amountAmountOrderNumber', { amount: o.amount, number: o.number }), link: null }).catch(() => undefined);
     return { voucherNumber: v.number };
   }
 
   async void(id: string, note?: string) {
     const o = await this.get(id);
-    if (!nextStatus('void', o.status as never)) throw new ConflictException('لا يمكن إلغاء أمر مصروف أو مغلق.');
-    if (!note?.trim()) throw new BadRequestException('سبب الإلغاء مطلوب.');
+    if (!nextStatus('void', o.status as never)) throw new ConflictException(tr('finance:aPaidOrClosedOrderCannotBe'));
+    if (!note?.trim()) throw new BadRequestException(tr('common:aCancellationReasonIsRequired'));
     await this.prisma.paymentOrder.update({ where: { id }, data: { status: 'VOIDED', decisionNote: note.trim().slice(0, 300) } });
     return { ok: true };
   }

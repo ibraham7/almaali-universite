@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AffairsUser } from './affairs.service.js';
@@ -29,18 +30,18 @@ export class AffairsAttachmentsService {
   constructor(private readonly prisma: PrismaService, private readonly settings: AffairsSettingsService) {}
 
   private async validate(file: UploadedBinary | undefined) {
-    if (!file || !file.buffer?.length) throw new BadRequestException('اختر ملفاً.');
+    if (!file || !file.buffer?.length) throw new BadRequestException(tr('common:chooseAFile'));
     const maxMb = await this.settings.get<number>('maxAttachmentMb');
-    if (file.buffer.length > Math.min(maxMb, 5) * 1024 * 1024) throw new BadRequestException(`حجم الملف أكبر من ${maxMb} ميغابايت.`);
+    if (file.buffer.length > Math.min(maxMb, 5) * 1024 * 1024) throw new BadRequestException(tr('common:theFileIsLargerThanMaxmbMb', { maxMb }));
     const type = detectType(file.buffer);
-    if (!type) throw new BadRequestException('النوع غير مسموح: PDF أو JPG أو PNG فقط.');
+    if (!type) throw new BadRequestException(tr('students:fileTypeNotAllowedPdfJpgOr'));
     return type;
   }
 
   private async store(tx: any, requestId: string, file: UploadedBinary, user: AffairsUser, visibleToStudent: boolean) {
     const type = await this.validate(file);
     const count = await tx.studentRequestAttachment.count({ where: { requestId, isArchived: false } });
-    if (count >= Math.min(await this.settings.get<number>('maxAttachmentsPerRequest'), MAX_ATTACHMENTS_PER_REQUEST)) throw new BadRequestException('وصلت للحد الأقصى من المرفقات لهذا الطلب.');
+    if (count >= Math.min(await this.settings.get<number>('maxAttachmentsPerRequest'), MAX_ATTACHMENTS_PER_REQUEST)) throw new BadRequestException(tr('students:youHaveReachedTheMaximumNumberOf'));
     const row = await tx.studentRequestAttachment.create({
       data: { requestId, fileName: safeName(file.originalname, type.ext), mimeType: type.mime, sizeBytes: file.buffer.length, data: file.buffer, visibleToStudent, uploadedByUserId: user.id },
       select: { id: true, fileName: true, mimeType: true, sizeBytes: true, visibleToStudent: true, createdAt: true },
@@ -53,7 +54,7 @@ export class AffairsAttachmentsService {
   async addByStaff(requestId: string, file: UploadedBinary | undefined, user: AffairsUser) {
     return this.prisma.$transaction(async (tx) => {
       const request = await loadRequestForAction(tx as never, requestId, user);
-      if (isTerminal(request.status as RequestStatus)) throw new BadRequestException('الطلب منتهٍ ولا يمكن إضافة مرفقات.');
+      if (isTerminal(request.status as RequestStatus)) throw new BadRequestException(tr('students:theRequestIsClosedSoAttachmentsCannot'));
       const row = await this.store(tx, requestId, file as UploadedBinary, user, false);
       await audit(tx, 'AFFAIRS_ATTACHMENT_ADDED', requestId, user.id, { number: request.number, attachmentId: row.id, by: 'staff' });
       return row;
@@ -64,13 +65,13 @@ export class AffairsAttachmentsService {
   async addByStudent(requestId: string, file: UploadedBinary | undefined, user: AffairsUser) {
     return this.prisma.$transaction(async (tx) => {
       const student = await tx.student.findUnique({ where: { userId: user.id }, select: { id: true } });
-      if (!student) throw new ForbiddenException('حسابك غير مرتبط بملف طالب.');
+      if (!student) throw new ForbiddenException(tr('students:yourAccountIsNotLinkedToA'));
       const request = await tx.studentRequest.findFirst({ where: { id: requestId, studentId: student.id }, select: { id: true, number: true, status: true, assignedStaff: { select: { userId: true } } } });
-      if (!request) throw new NotFoundException('الطلب غير موجود.');
-      if (isTerminal(request.status as RequestStatus)) throw new BadRequestException('الطلب منتهٍ ولا يمكن إضافة مرفقات.');
+      if (!request) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+      if (isTerminal(request.status as RequestStatus)) throw new BadRequestException(tr('students:theRequestIsClosedSoAttachmentsCannot'));
       const row = await this.store(tx, requestId, file as UploadedBinary, user, true);
       await audit(tx, 'AFFAIRS_ATTACHMENT_ADDED', requestId, user.id, { number: request.number, attachmentId: row.id, by: 'student' });
-      await notifyUsers(tx, [request.assignedStaff?.userId], { kind: 'ATTACHMENT_FROM_STUDENT', title: 'أضاف الطالب مرفقاً', body: `الطلب ${request.number}`, requestId });
+      await notifyUsers(tx, [request.assignedStaff?.userId], { kind: 'ATTACHMENT_FROM_STUDENT', title: trLater('students:theStudentAddedAnAttachment'), body: trLater('students:requestNumber', { number: request.number }), requestId });
       return row;
     });
   }
@@ -78,11 +79,11 @@ export class AffairsAttachmentsService {
   // Archive (never delete) with a reason.
   async archive(requestId: string, attachmentId: string, reason: string, user: AffairsUser) {
     const why = (reason ?? '').trim();
-    if (!why) throw new BadRequestException('سبب الأرشفة مطلوب.');
+    if (!why) throw new BadRequestException(tr('students:anArchivingReasonIsRequired'));
     return this.prisma.$transaction(async (tx) => {
       const request = await loadRequestForAction(tx as never, requestId, user);
       const att = await tx.studentRequestAttachment.findFirst({ where: { id: attachmentId, requestId, isArchived: false }, select: { id: true, fileName: true } });
-      if (!att) throw new NotFoundException('المرفق غير موجود.');
+      if (!att) throw new NotFoundException(tr('common:theAttachmentDoesNotExist'));
       await tx.studentRequestAttachment.update({ where: { id: att.id }, data: { isArchived: true, archivedReason: why } });
       await tx.studentRequestEvent.create({ data: { requestId, type: 'ATTACHMENT_ARCHIVED', note: `${att.fileName}: ${why}`, visibleToStudent: false, actorUserId: user.id } });
       await audit(tx, 'AFFAIRS_ATTACHMENT_ARCHIVED', requestId, user.id, { number: request.number, attachmentId: att.id, reason: why });
@@ -93,7 +94,7 @@ export class AffairsAttachmentsService {
   // Staff download (any staff member may read, like the request itself).
   async downloadForStaff(requestId: string, attachmentId: string) {
     const att = await this.prisma.studentRequestAttachment.findFirst({ where: { id: attachmentId, requestId, isArchived: false } });
-    if (!att) throw new NotFoundException('المرفق غير موجود.');
+    if (!att) throw new NotFoundException(tr('common:theAttachmentDoesNotExist'));
     return att;
   }
 
@@ -102,7 +103,7 @@ export class AffairsAttachmentsService {
     const att = await this.prisma.studentRequestAttachment.findFirst({
       where: { id: attachmentId, requestId, isArchived: false, visibleToStudent: true, request: { student: { userId: user.id } } },
     });
-    if (!att) throw new NotFoundException('المرفق غير موجود.');
+    if (!att) throw new NotFoundException(tr('common:theAttachmentDoesNotExist'));
     return att;
   }
 }

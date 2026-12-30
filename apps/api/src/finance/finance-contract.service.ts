@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -46,18 +47,18 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
 
   private async clean(b: ContractBody) {
     const title = (b.title ?? '').trim();
-    if (!title || title.length > 150) throw new BadRequestException('عنوان العقد مطلوب (حتى 150 حرفاً).');
-    if (!CONTRACT_TYPES.some((x) => x.value === b.type)) throw new BadRequestException('نوع العقد غير صالح.');
+    if (!title || title.length > 150) throw new BadRequestException(tr('finance:theContractTitleIsRequiredUpTo'));
+    if (!CONTRACT_TYPES.some((x) => x.value === b.type)) throw new BadRequestException(tr('finance:theContractTypeIsNotValid'));
     const startDate = dayOf(b.startDate); const endDate = dayOf(b.endDate);
-    if (!startDate || !endDate) throw new BadRequestException('تاريخا البداية والنهاية مطلوبان.');
-    if (endDate <= startDate) throw new BadRequestException('تاريخ النهاية يجب أن يكون بعد البداية.');
+    if (!startDate || !endDate) throw new BadRequestException(tr('finance:theStartAndEndDatesAreRequired'));
+    if (endDate <= startDate) throw new BadRequestException(tr('finance:theEndDateMustBeAfterThe'));
     const value = round2(Number(b.value ?? 0));
-    if (!Number.isFinite(value) || value < 0 || value > 1e12) throw new BadRequestException('قيمة العقد غير صالحة.');
+    if (!Number.isFinite(value) || value < 0 || value > 1e12) throw new BadRequestException(tr('finance:theContractValueIsNotValid'));
     const alertDays = Number(b.alertDays ?? 30);
-    if (!Number.isInteger(alertDays) || alertDays < 1 || alertDays > 365) throw new BadRequestException('مدة التنبيه بين 1 و365 يوماً.');
+    if (!Number.isInteger(alertDays) || alertDays < 1 || alertDays > 365) throw new BadRequestException(tr('finance:theAlertPeriodMustBeBetween1'));
     let counterparty = (b.counterparty ?? '').trim(); let supplierId: string | null = null;
-    if (b.supplierId) { const s = await this.prisma.supplier.findUnique({ where: { id: b.supplierId } }); if (!s) throw new BadRequestException('المورّد غير موجود.'); supplierId = s.id; counterparty = counterparty || s.name; }
-    if (!counterparty) throw new BadRequestException('الجهة المتعاقدة مطلوبة (اختر مورّداً أو اكتب الاسم).');
+    if (b.supplierId) { const s = await this.prisma.supplier.findUnique({ where: { id: b.supplierId } }); if (!s) throw new BadRequestException(tr('finance:theSupplierDoesNotExist')); supplierId = s.id; counterparty = counterparty || s.name; }
+    if (!counterparty) throw new BadRequestException(tr('finance:theContractingPartyIsRequiredChooseA'));
     return { title, type: b.type!, supplierId, counterparty: counterparty.slice(0, 150), startDate, endDate, value, paymentTerms: t(b.paymentTerms), alertDays, note: t(b.note) };
   }
 
@@ -70,36 +71,36 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
       try { return await this.prisma.contract.create({ data: { ...data, number, createdByName: by, events: { create: { kind: 'CREATED', byName: by, note: 'إنشاء العقد (مسودة)' } } } }); }
       catch (e) { if ((e as { code?: string }).code !== 'P2002' || i === 2) throw e; }
     }
-    throw new ConflictException('تعذّر توليد رقم العقد.');
+    throw new ConflictException(tr('finance:theContractNumberCouldNotBeGenerated'));
   }
 
   async update(id: string, b: ContractBody) {
     const c = await this.prisma.contract.findUnique({ where: { id } });
-    if (!c) throw new NotFoundException('العقد غير موجود.');
-    if (c.status !== 'DRAFT') throw new BadRequestException('العقد المعتمد لا يُعدَّل مباشرة؛ استخدم «تعديل بند/قيمة» أو «تجديد».');
+    if (!c) throw new NotFoundException(tr('common:theContractDoesNotExist'));
+    if (c.status !== 'DRAFT') throw new BadRequestException(tr('finance:anApprovedContractCannotBeEditedDirectly'));
     return this.prisma.contract.update({ where: { id }, data: await this.clean(b) });
   }
 
-  private async load(id: string) { const c = await this.prisma.contract.findUnique({ where: { id } }); if (!c) throw new NotFoundException('العقد غير موجود.'); return c; }
+  private async load(id: string) { const c = await this.prisma.contract.findUnique({ where: { id } }); if (!c) throw new NotFoundException(tr('common:theContractDoesNotExist')); return c; }
 
   // الاعتماد: من أنشأ العقد لا يعتمده.
   async approve(actor: Actor, id: string) {
     const c = await this.load(id); const by = await this.me(actor);
-    if (c.status !== 'DRAFT') throw new BadRequestException('العقد معتمد أو منتهٍ مسبقاً.');
-    if (c.createdByName && c.createdByName === by) throw new ForbiddenException('لا يعتمد المرء عقداً أنشأه بنفسه.');
+    if (c.status !== 'DRAFT') throw new BadRequestException(tr('finance:theContractIsAlreadyApprovedOrExpired'));
+    if (c.createdByName && c.createdByName === by) throw new ForbiddenException(tr('finance:youCannotApproveAContractYouCreated'));
     const r = await this.prisma.contract.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'ACTIVE', approvedByName: by, approvedAt: new Date() } });
-    if (!r.count) throw new ConflictException('اعتُمد العقد للتو.');
+    if (!r.count) throw new ConflictException(tr('finance:theContractHasJustBeenApproved'));
     await this.prisma.contractEvent.create({ data: { contractId: id, kind: 'APPROVED', byName: by, note: 'اعتماد العقد' } });
     return this.get(id);
   }
 
   async renew(actor: Actor, id: string, b: { newEndDate?: string; newValue?: number; note?: string }) {
     const c = await this.load(id);
-    if (c.status !== 'ACTIVE') throw new BadRequestException('التجديد للعقود السارية فقط.');
+    if (c.status !== 'ACTIVE') throw new BadRequestException(tr('finance:onlyContractsInForceCanBeRenewed'));
     const end = dayOf(b.newEndDate);
-    if (!end || end <= c.endDate) throw new BadRequestException('تاريخ النهاية الجديد يجب أن يكون بعد النهاية الحالية.');
+    if (!end || end <= c.endDate) throw new BadRequestException(tr('finance:theNewEndDateMustBeAfter'));
     const value = b.newValue === undefined || b.newValue === null ? null : round2(Number(b.newValue));
-    if (value !== null && (!Number.isFinite(value) || value < 0)) throw new BadRequestException('القيمة الجديدة غير صالحة.');
+    if (value !== null && (!Number.isFinite(value) || value < 0)) throw new BadRequestException(tr('finance:theNewValueIsNotValid'));
     await this.prisma.$transaction([
       this.prisma.contract.update({ where: { id }, data: { endDate: end, ...(value === null ? {} : { value }), lastAlertKey: null } }),
       this.prisma.contractEvent.create({ data: { contractId: id, kind: 'RENEWAL', newEndDate: end, newValue: value, note: t(b.note), byName: await this.me(actor) } }),
@@ -109,10 +110,10 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
 
   async amend(actor: Actor, id: string, b: { note?: string; newEndDate?: string; newValue?: number; paymentTerms?: string }) {
     const c = await this.load(id);
-    if (c.status !== 'ACTIVE') throw new BadRequestException('التعديل للعقود السارية فقط.');
-    if (!b.note?.trim()) throw new BadRequestException('وصف التعديل مطلوب.');
-    const end = b.newEndDate ? dayOf(b.newEndDate) : null; if (b.newEndDate && (!end || end <= c.startDate)) throw new BadRequestException('تاريخ النهاية غير صالح.');
-    const value = b.newValue === undefined || b.newValue === null ? null : round2(Number(b.newValue)); if (value !== null && (!Number.isFinite(value) || value < 0)) throw new BadRequestException('القيمة غير صالحة.');
+    if (c.status !== 'ACTIVE') throw new BadRequestException(tr('finance:onlyContractsInForceCanBeAmended'));
+    if (!b.note?.trim()) throw new BadRequestException(tr('finance:anAmendmentDescriptionIsRequired'));
+    const end = b.newEndDate ? dayOf(b.newEndDate) : null; if (b.newEndDate && (!end || end <= c.startDate)) throw new BadRequestException(tr('finance:theEndDateIsNotValid'));
+    const value = b.newValue === undefined || b.newValue === null ? null : round2(Number(b.newValue)); if (value !== null && (!Number.isFinite(value) || value < 0)) throw new BadRequestException(tr('finance:theValueIsNotValid'));
     await this.prisma.$transaction([
       this.prisma.contract.update({ where: { id }, data: { ...(end ? { endDate: end, lastAlertKey: null } : {}), ...(value === null ? {} : { value }), ...(b.paymentTerms?.trim() ? { paymentTerms: b.paymentTerms.trim().slice(0, 300) } : {}) } }),
       this.prisma.contractEvent.create({ data: { contractId: id, kind: 'AMENDMENT', newEndDate: end, newValue: value, note: b.note.trim().slice(0, 300), byName: await this.me(actor) } }),
@@ -122,8 +123,8 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
 
   async terminate(actor: Actor, id: string, reason?: string) {
     const c = await this.load(id);
-    if (c.status === 'TERMINATED') throw new BadRequestException('العقد مفسوخ مسبقاً.');
-    if (!reason?.trim()) throw new BadRequestException('سبب الفسخ مطلوب.');
+    if (c.status === 'TERMINATED') throw new BadRequestException(tr('finance:theContractHasAlreadyBeenTerminated'));
+    if (!reason?.trim()) throw new BadRequestException(tr('finance:aTerminationReasonIsRequired'));
     await this.prisma.$transaction([
       this.prisma.contract.update({ where: { id }, data: { status: 'TERMINATED', terminateReason: reason.trim().slice(0, 300) } }),
       this.prisma.contractEvent.create({ data: { contractId: id, kind: 'TERMINATION', note: reason.trim().slice(0, 300), byName: await this.me(actor) } }),
@@ -135,18 +136,18 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
 
   async addObligation(id: string, b: { title?: string; amount?: number; dueDate?: string }) {
     const c = await this.load(id);
-    if (c.status === 'TERMINATED') throw new BadRequestException('العقد مفسوخ.');
+    if (c.status === 'TERMINATED') throw new BadRequestException(tr('finance:theContractIsTerminated'));
     const amount = round2(Number(b.amount)); const due = dayOf(b.dueDate); const title = (b.title ?? '').trim();
-    if (!title) throw new BadRequestException('وصف الدفعة مطلوب.');
-    if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException('مبلغ الدفعة غير صالح.');
-    if (!due) throw new BadRequestException('تاريخ الاستحقاق غير صالح.');
+    if (!title) throw new BadRequestException(tr('finance:aPaymentDescriptionIsRequired'));
+    if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException(tr('finance:thePaymentAmountIsNotValid'));
+    if (!due) throw new BadRequestException(tr('finance:theDueDateIsNotValid'));
     return this.prisma.contractObligation.create({ data: { contractId: id, title: title.slice(0, 150), amount, dueDate: due } });
   }
 
   async deleteObligation(id: string) {
     const o = await this.prisma.contractObligation.findUnique({ where: { id } });
-    if (!o) throw new NotFoundException('الدفعة غير موجودة.');
-    if (o.paidAt) throw new BadRequestException('دفعة مسدَّدة لا تُحذف.');
+    if (!o) throw new NotFoundException(tr('finance:thePaymentDoesNotExist'));
+    if (o.paidAt) throw new BadRequestException(tr('finance:aSettledPaymentCannotBeDeleted'));
     await this.prisma.contractObligation.delete({ where: { id } });
     return { ok: true };
   }
@@ -154,11 +155,11 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
   // تسديد دفعة: إن كان للعقد مورّد يُصدر سند دفع على حسابه، وإلا تُعلَّم مسددة فقط.
   async payObligation(actor: Actor, id: string, b: { cashboxId?: string; method?: string }) {
     const o = await this.prisma.contractObligation.findUnique({ where: { id }, include: { contract: { include: { supplier: true } } } });
-    if (!o) throw new NotFoundException('الدفعة غير موجودة.');
-    if (o.paidAt) throw new BadRequestException('الدفعة مسدَّدة مسبقاً.');
-    if (o.contract.status !== 'ACTIVE') throw new BadRequestException('الدفع للعقود السارية فقط.');
+    if (!o) throw new NotFoundException(tr('finance:thePaymentDoesNotExist'));
+    if (o.paidAt) throw new BadRequestException(tr('finance:thePaymentHasAlreadyBeenSettled'));
+    if (o.contract.status !== 'ACTIVE') throw new BadRequestException(tr('finance:paymentsAreForContractsInForceOnly'));
     const claimed = await this.prisma.contractObligation.updateMany({ where: { id, paidAt: null }, data: { paidAt: new Date() } });
-    if (!claimed.count) throw new ConflictException('سُدّدت الدفعة للتو.');
+    if (!claimed.count) throw new ConflictException(tr('finance:thePaymentHasJustBeenSettled'));
     let voucherNumber: string | null = null;
     try {
       if (o.contract.supplier) {
@@ -187,7 +188,7 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
 
   async get(id: string) {
     const c = await this.prisma.contract.findUnique({ where: { id }, include: { events: { orderBy: { createdAt: 'desc' } }, obligations: { orderBy: { dueDate: 'asc' } }, supplier: { select: { id: true, name: true, code: true } } } });
-    if (!c) throw new NotFoundException('العقد غير موجود.');
+    if (!c) throw new NotFoundException(tr('common:theContractDoesNotExist'));
     return { ...this.shape(c, c.obligations), supplier: c.supplier, events: c.events.map((e) => ({ id: e.id, kind: e.kind, note: e.note, newEndDate: iso(e.newEndDate), newValue: e.newValue === null ? null : num(e.newValue), byName: e.byName, at: e.createdAt.toISOString().slice(0, 10) })), obligations: c.obligations.map((o) => ({ id: o.id, title: o.title, amount: num(o.amount), dueDate: iso(o.dueDate), paidAt: iso(o.paidAt), voucherNumber: o.voucherNumber, overdue: !o.paidAt && o.dueDate < todayUtc() })) };
   }
 
@@ -213,14 +214,14 @@ export class FinanceContractService implements OnModuleInit, OnModuleDestroy {
       const key = `${iso(c.endDate)}:${st.state}`; if (c.lastAlertKey === key) continue;
       const claimed = await this.prisma.contract.updateMany({ where: { id: c.id, OR: [{ lastAlertKey: null }, { lastAlertKey: { not: key } }] }, data: { lastAlertKey: key } });
       if (!claimed.count) continue;
-      await notifyUsers(this.prisma, recipients, { kind: 'CONTRACT', title: st.state === 'EXPIRED' ? `انتهى العقد ${c.number}` : `عقد ${c.number} ينتهي خلال ${st.daysLeft} يوماً`, body: `${c.title} — ${c.counterparty} — النهاية ${iso(c.endDate)}`, link: '/finance' }).catch(() => undefined);
+      await notifyUsers(this.prisma, recipients, { kind: 'CONTRACT', title: st.state === 'EXPIRED' ? trLater('finance:contractNumberHasExpired', { number: c.number }) : trLater('finance:contractNumberExpiresInDaysleftDays', { number: c.number, daysLeft: st.daysLeft }), body: trLater('finance:titleCounterpartyEndsEnddate', { title: c.title, counterparty: c.counterparty, endDate: iso(c.endDate) }), link: '/finance' }).catch(() => undefined);
       sent += 1;
     }
     const due = await this.prisma.contractObligation.findMany({ where: { paidAt: null, alertedAt: null, dueDate: { lte: new Date(todayUtc().getTime() + 7 * MS) }, contract: { status: 'ACTIVE' } }, include: { contract: { select: { number: true, counterparty: true } } } });
     for (const o of due) {
       const claimed = await this.prisma.contractObligation.updateMany({ where: { id: o.id, alertedAt: null }, data: { alertedAt: new Date() } });
       if (!claimed.count) continue;
-      await notifyUsers(this.prisma, recipients, { kind: 'CONTRACT', title: `دفعة عقد ${o.contract.number} مستحقة ${iso(o.dueDate)}`, body: `${o.title} — ${num(o.amount)} — ${o.contract.counterparty}`, link: '/finance' }).catch(() => undefined);
+      await notifyUsers(this.prisma, recipients, { kind: 'CONTRACT', title: trLater('finance:aPaymentOfContractNumberIsDue', { number: o.contract.number, dueDate: iso(o.dueDate) }), body: `${o.title} — ${num(o.amount)} — ${o.contract.counterparty}`, link: '/finance' }).catch(() => undefined);
       sent += 1;
     }
     return sent;

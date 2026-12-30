@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SiteMediaService } from './site-media.service.js';
@@ -77,13 +78,13 @@ export class SiteAdminService {
     const entries = Object.entries(input);
     for (const [key, raw] of entries) {
       const def = SETTING_DEFS.find((item) => item.key === key);
-      if (!def || !SETTING_KEYS.has(key)) throw new BadRequestException(`حقل غير معروف: ${key}`);
-      if (typeof raw !== 'string') throw new BadRequestException(`قيمة غير صالحة: ${def.label}`);
-      if (raw.length > def.max) throw new BadRequestException(`«${def.label}» أطول من ${def.max} حرفًا.`);
+      if (!def || !SETTING_KEYS.has(key)) throw new BadRequestException(tr('site:unknownFieldKey', { key }));
+      if (typeof raw !== 'string') throw new BadRequestException(tr('site:invalidValueLabel', { label: trTerm(def.label) }));
+      if (raw.length > def.max) throw new BadRequestException(tr('site:labelIsLongerThanMaxCharacters', { label: trTerm(def.label), max: def.max }));
       const value = raw.trim();
-      if (value && def.kind === 'url' && !/^https:\/\/[^\s]+$/i.test(value)) throw new BadRequestException(`«${def.label}» يجب أن يكون رابط https.`);
-      if (value && def.kind === 'link' && !(/^\/(?!\/)[^\s]*$/.test(value) || /^https:\/\/[^\s]+$/i.test(value))) throw new BadRequestException(`«${def.label}» يجب أن يبدأ بـ / (صفحة داخلية) أو https://`);
-      if (value && def.key === 'contactEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new BadRequestException('البريد الإلكتروني غير صالح.');
+      if (value && def.kind === 'url' && !/^https:\/\/[^\s]+$/i.test(value)) throw new BadRequestException(tr('site:labelMustBeAnHttpsLink', { label: trTerm(def.label) }));
+      if (value && def.kind === 'link' && !(/^\/(?!\/)[^\s]*$/.test(value) || /^https:\/\/[^\s]+$/i.test(value))) throw new BadRequestException(tr('site:labelMustStartWithInternalPageOr', { label: trTerm(def.label) }));
+      if (value && def.key === 'contactEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new BadRequestException(tr('common:theEmailIsNotValid'));
       if (value && def.kind === 'media') await this.media.assertImage(value);
     }
     return this.prisma.$transaction(async (tx) => {
@@ -105,15 +106,15 @@ export class SiteAdminService {
   private async checkItemExtra(kind: string, extra: string | undefined, selfId?: string) {
     const value = extra?.trim() ?? '';
     if (kind === 'QUICK_LINK') {
-      if (!value || !(/^\/(?!\/)/.test(value) || /^https:\/\/[^\s]+$/i.test(value))) throw new BadRequestException('الرابط يجب أن يبدأ بـ / (صفحة داخلية) أو https://');
+      if (!value || !(/^\/(?!\/)/.test(value) || /^https:\/\/[^\s]+$/i.test(value))) throw new BadRequestException(tr('site:theLinkMustStartWithInternalPage'));
     }
     if (kind === 'ORG_NODE' && value) {
-      if (value === selfId) throw new BadRequestException('لا يمكن جعل الوحدة تابعة لنفسها.');
+      if (value === selfId) throw new BadRequestException(tr('site:aUnitCannotBelongToItself'));
       let cursor: string | null = value;
       for (let depth = 0; cursor && depth < 12; depth += 1) {
         const parent: { id: string; kind: string; extra: string | null } | null = await this.prisma.siteContentItem.findUnique({ where: { id: cursor }, select: { id: true, kind: true, extra: true } });
-        if (!parent || parent.kind !== 'ORG_NODE') throw new BadRequestException('الوحدة الأعلى غير موجودة.');
-        if (selfId && parent.extra === selfId) throw new BadRequestException('هذا الاختيار يُنشئ حلقة مغلقة في الهيكل.');
+        if (!parent || parent.kind !== 'ORG_NODE') throw new BadRequestException(tr('site:theParentUnitDoesNotExist'));
+        if (selfId && parent.extra === selfId) throw new BadRequestException(tr('site:thisChoiceCreatesAClosedLoopIn'));
         cursor = parent.extra;
       }
     }
@@ -130,7 +131,7 @@ export class SiteAdminService {
 
   async updateItem(id: string, dto: UpdateItemDto, userId: string) {
     const found = await this.prisma.siteContentItem.findUnique({ where: { id }, select: { id: true, kind: true } });
-    if (!found) throw new NotFoundException('العنصر غير موجود.');
+    if (!found) throw new NotFoundException(tr('common:theItemDoesNotExist'));
     if (dto.extra !== undefined) await this.checkItemExtra(found.kind, dto.extra, id);
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.siteContentItem.update({ where: { id }, data: {
@@ -145,7 +146,7 @@ export class SiteAdminService {
   async setItemStatus(id: string, status: Status, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteContentItem.findUnique({ where: { id }, select: { id: true, status: true } });
-      if (!found) throw new NotFoundException('العنصر غير موجود.');
+      if (!found) throw new NotFoundException(tr('common:theItemDoesNotExist'));
       const item = await tx.siteContentItem.update({ where: { id }, data: { status, updatedById: userId } });
       await this.audit(tx, 'SITE_ITEM_STATUS', 'SiteContentItem', id, userId, { from: found.status, to: status });
       return item;
@@ -168,7 +169,7 @@ export class SiteAdminService {
 
   async updateNews(id: string, dto: UpdateNewsDto, userId: string) {
     const found = await this.prisma.siteNews.findUnique({ where: { id }, select: { id: true } });
-    if (!found) throw new NotFoundException('الخبر غير موجود.');
+    if (!found) throw new NotFoundException(tr('site:theNewsItemDoesNotExist'));
     const coverMediaId = dto.coverMediaId === undefined ? undefined : await this.media.assertImage(dto.coverMediaId);
     return this.prisma.$transaction(async (tx) => {
       const news = await tx.siteNews.update({ where: { id }, data: {
@@ -185,8 +186,8 @@ export class SiteAdminService {
   async setNewsStatus(id: string, status: Status, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteNews.findUnique({ where: { id }, select: { id: true, status: true, publishedAt: true, title: true } });
-      if (!found) throw new NotFoundException('الخبر غير موجود.');
-      if (status === 'PUBLISHED' && !found.title.trim()) throw new BadRequestException('اكتب عنوان الخبر قبل النشر.');
+      if (!found) throw new NotFoundException(tr('site:theNewsItemDoesNotExist'));
+      if (status === 'PUBLISHED' && !found.title.trim()) throw new BadRequestException(tr('site:enterTheNewsTitleBeforePublishing'));
       const news = await tx.siteNews.update({ where: { id }, data: { status, updatedById: userId, ...(status === 'PUBLISHED' && !found.publishedAt ? { publishedAt: new Date() } : {}) } });
       await this.audit(tx, 'SITE_NEWS_STATUS', 'SiteNews', id, userId, { from: found.status, to: status });
       return news;
@@ -208,7 +209,7 @@ export class SiteAdminService {
 
   async updateTestimonial(id: string, dto: UpdateTestimonialDto, userId: string) {
     const found = await this.prisma.siteTestimonial.findUnique({ where: { id }, select: { id: true } });
-    if (!found) throw new NotFoundException('الشهادة غير موجودة.');
+    if (!found) throw new NotFoundException(tr('site:theTestimonialDoesNotExist'));
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.siteTestimonial.update({ where: { id }, data: {
         ...(dto.text !== undefined ? { text: dto.text.trim() } : {}), ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
@@ -222,7 +223,7 @@ export class SiteAdminService {
   async setTestimonialStatus(id: string, status: Status, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteTestimonial.findUnique({ where: { id }, select: { id: true, status: true } });
-      if (!found) throw new NotFoundException('الشهادة غير موجودة.');
+      if (!found) throw new NotFoundException(tr('site:theTestimonialDoesNotExist'));
       const row = await tx.siteTestimonial.update({ where: { id }, data: { status, updatedById: userId } });
       await this.audit(tx, 'SITE_TESTIMONIAL_STATUS', 'SiteTestimonial', id, userId, { from: found.status, to: status });
       return row;
@@ -253,11 +254,11 @@ export class SiteAdminService {
   }
 
   async upsertProfile(kind: string, refId: string, dto: UpsertProfileDto, userId: string) {
-    if (!(PROFILE_KINDS as readonly string[]).includes(kind)) throw new BadRequestException('نوع غير معروف.');
+    if (!(PROFILE_KINDS as readonly string[]).includes(kind)) throw new BadRequestException(tr('site:unknownType'));
     const exists = kind === 'COLLEGE' ? await this.prisma.college.findUnique({ where: { id: refId }, select: { id: true } })
       : kind === 'DEPARTMENT' ? await this.prisma.department.findUnique({ where: { id: refId }, select: { id: true } })
         : await this.prisma.program.findUnique({ where: { id: refId }, select: { id: true } });
-    if (!exists) throw new NotFoundException('العنصر غير موجود بالهيكل الأكاديمي.');
+    if (!exists) throw new NotFoundException(tr('site:theItemDoesNotExistInThe'));
     const mediaId = dto.mediaId === undefined ? undefined : await this.media.assertImage(dto.mediaId);
     return this.prisma.$transaction(async (tx) => {
       const data = {
@@ -278,7 +279,7 @@ export class SiteAdminService {
   async setMessageStatus(id: string, status: 'NEW' | 'READ' | 'ARCHIVED', userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteContactMessage.findUnique({ where: { id }, select: { id: true, status: true } });
-      if (!found) throw new NotFoundException('الرسالة غير موجودة.');
+      if (!found) throw new NotFoundException(tr('site:theMessageDoesNotExist'));
       const row = await tx.siteContactMessage.update({ where: { id }, data: { status, handledById: status === 'NEW' ? null : userId, handledAt: status === 'NEW' ? null : new Date() }, select: { id: true, status: true } });
       await this.audit(tx, 'SITE_MESSAGE_STATUS', 'SiteContactMessage', id, userId, { from: found.status, to: status });
       return row;
@@ -287,10 +288,10 @@ export class SiteAdminService {
 
   async replyToMessage(id: string, replyText: string, userId: string) {
     const text = replyText.trim();
-    if (text.length < 2) throw new BadRequestException('اكتب نص الرد.');
+    if (text.length < 2) throw new BadRequestException(tr('site:enterTheReplyText'));
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteContactMessage.findUnique({ where: { id }, select: { id: true, status: true } });
-      if (!found) throw new NotFoundException('الرسالة غير موجودة.');
+      if (!found) throw new NotFoundException(tr('site:theMessageDoesNotExist'));
       const now = new Date();
       const row = await tx.siteContactMessage.update({ where: { id }, data: { status: 'REPLIED', replyText: text, repliedById: userId, repliedAt: now, handledById: userId, handledAt: now }, select: { id: true, status: true, repliedAt: true } });
       await this.audit(tx, 'SITE_MESSAGE_REPLY', 'SiteContactMessage', id, userId, { from: found.status });
@@ -307,7 +308,7 @@ export class SiteAdminService {
     if (value === undefined) return undefined;
     if (value === null || value === '') return null;
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) throw new BadRequestException(`${label} غير صحيح.`);
+    if (Number.isNaN(date.getTime())) throw new BadRequestException(tr('site:labelIsNotValid', { label: trTerm(label) }));
     return date;
   }
 
@@ -316,25 +317,25 @@ export class SiteAdminService {
     const unique = [...new Set(ids)].slice(0, MAX_GALLERY);
     if (unique.length === 0) return [];
     const rows = await this.prisma.siteMedia.findMany({ where: { id: { in: unique }, isArchived: false, mimeType: { startsWith: 'image/' } }, select: { id: true } });
-    if (rows.length !== unique.length) throw new BadRequestException('إحدى صور المعرض غير موجودة أو مؤرشفة.');
+    if (rows.length !== unique.length) throw new BadRequestException(tr('site:oneOfTheGalleryImagesDoesNot'));
     return unique;
   }
 
   private checkVideos(list: string[] | undefined) {
     if (list === undefined) return undefined;
     const clean = [...new Set(list.map((value) => value.trim()).filter(Boolean))];
-    if (clean.length > MAX_VIDEOS) throw new BadRequestException(`الحد الأقصى ${MAX_VIDEOS} روابط فيديو.`);
-    for (const link of clean) if (!YOUTUBE_RE.test(link) && !VIDEO_FILE_RE.test(link)) throw new BadRequestException('رابط الفيديو يجب أن يكون من يوتيوب أو ملف mp4/webm/ogg بعنوان https.');
+    if (clean.length > MAX_VIDEOS) throw new BadRequestException(tr('site:theMaximumIsV0VideoLinks', { v0: MAX_VIDEOS }));
+    for (const link of clean) if (!YOUTUBE_RE.test(link) && !VIDEO_FILE_RE.test(link)) throw new BadRequestException(tr('site:theVideoLinkMustBeFromYoutube2'));
     return clean;
   }
 
   private checkCategory(kind: string, category: string | undefined) {
     const allowed = ENTRY_CATEGORIES[kind as keyof typeof ENTRY_CATEGORIES] ?? [];
-    if (category && allowed.length > 0 && !allowed.includes(category)) throw new BadRequestException('التصنيف غير معروف لهذا النوع.');
+    if (category && allowed.length > 0 && !allowed.includes(category)) throw new BadRequestException(tr('site:thisCategoryIsUnknownForThisType'));
   }
 
   private checkDates(startsAt: Date | null | undefined, endsAt: Date | null | undefined) {
-    if (startsAt && endsAt && endsAt < startsAt) throw new BadRequestException('تاريخ النهاية قبل تاريخ البداية.');
+    if (startsAt && endsAt && endsAt < startsAt) throw new BadRequestException(tr('site:theEndDateIsBeforeTheStart'));
   }
 
   async createEntry(dto: CreateEntryDto, userId: string) {
@@ -357,7 +358,7 @@ export class SiteAdminService {
 
   async updateEntry(id: string, dto: UpdateEntryDto, userId: string) {
     const found = await this.prisma.siteEntry.findUnique({ where: { id }, select: { id: true, kind: true, startsAt: true, endsAt: true } });
-    if (!found) throw new NotFoundException('العنصر غير موجود.');
+    if (!found) throw new NotFoundException(tr('common:theItemDoesNotExist'));
     this.checkCategory(found.kind, dto.category?.trim());
     const startsAt = this.parseDate(dto.startsAt, 'تاريخ البداية');
     const endsAt = this.parseDate(dto.endsAt, 'تاريخ النهاية');
@@ -380,9 +381,9 @@ export class SiteAdminService {
   async setEntryStatus(id: string, status: Status, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteEntry.findUnique({ where: { id }, select: { id: true, status: true, publishedAt: true, title: true, kind: true, startsAt: true } });
-      if (!found) throw new NotFoundException('العنصر غير موجود.');
-      if (status === 'PUBLISHED' && !found.title.trim()) throw new BadRequestException('اكتب العنوان قبل النشر.');
-      if (status === 'PUBLISHED' && found.kind === 'EVENT' && !found.startsAt) throw new BadRequestException('حدّد تاريخ الفعالية قبل النشر.');
+      if (!found) throw new NotFoundException(tr('common:theItemDoesNotExist'));
+      if (status === 'PUBLISHED' && !found.title.trim()) throw new BadRequestException(tr('site:enterTheTitleBeforePublishing'));
+      if (status === 'PUBLISHED' && found.kind === 'EVENT' && !found.startsAt) throw new BadRequestException(tr('site:setTheEventDateBeforePublishing'));
       const row = await tx.siteEntry.update({ where: { id }, data: { status, updatedById: userId, ...(status === 'PUBLISHED' && !found.publishedAt ? { publishedAt: new Date() } : {}) } });
       await this.audit(tx, 'SITE_ENTRY_STATUS', 'SiteEntry', id, userId, { from: found.status, to: status });
       return row;
@@ -393,7 +394,7 @@ export class SiteAdminService {
   async deleteEntry(id: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteEntry.findUnique({ where: { id }, select: { id: true, title: true, kind: true } });
-      if (!found) throw new NotFoundException('العنصر غير موجود.');
+      if (!found) throw new NotFoundException(tr('common:theItemDoesNotExist'));
       await tx.siteEntry.delete({ where: { id } });
       await this.audit(tx, 'SITE_ENTRY_DELETED', 'SiteEntry', id, userId, { kind: found.kind, title: found.title });
       return { ok: true };

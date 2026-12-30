@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -41,8 +42,8 @@ export class CentralOpsService {
   }
   async requestBackup(actor: Actor, kind: unknown) {
     await this.gate.need(actor, 'central.backup.create');
-    if (kind !== 'MANUAL' && kind !== 'RESTORE_TEST') throw new BadRequestException('الطلب غير صحيح.');
-    const p = this.prisma; if (await p.backupRun.count({ where: { status: { in: ['REQUESTED', 'RUNNING'] } } })) throw new BadRequestException('توجد عملية نسخ قيد التنفيذ. انتظر انتهاءها.');
+    if (kind !== 'MANUAL' && kind !== 'RESTORE_TEST') throw new BadRequestException(tr('system:theRequestIsNotValid'));
+    const p = this.prisma; if (await p.backupRun.count({ where: { status: { in: ['REQUESTED', 'RUNNING'] } } })) throw new BadRequestException(tr('system:aBackupIsAlreadyInProgressWait'));
     const user = await p.user.findUnique({ where: { id: actor.id }, select: { displayName: true, username: true, email: true } });
     const run = await p.backupRun.create({ data: { kind, requestedById: actor.id, requestedByName: user?.displayName?.trim() || user?.username || user?.email } });
     await p.auditLog.create({ data: { action: kind === 'MANUAL' ? 'BACKUP_REQUESTED' : 'BACKUP_TEST_REQUESTED', entity: 'BackupRun', entityId: run.id, userId: actor.id } });

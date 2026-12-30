@@ -1,3 +1,4 @@
+import { tr, trLater, trNow, type Message } from '../i18n/index.js';
 // حسابات مكتب الجودة: دوال خالصة بلا قاعدة بيانات.
 export type Rating = 'MET' | 'PARTIAL' | 'NOT_MET' | 'NA';
 export const RATINGS: Record<Rating, string> = { MET: 'مستوفٍ', PARTIAL: 'مستوفٍ جزئياً', NOT_MET: 'غير مستوفٍ', NA: 'لا ينطبق' };
@@ -25,7 +26,8 @@ export function reminderStage(due: string, today: string): number | null {
   const late = -left;
   return late < 3 ? -1 : late < 7 ? -3 : -Math.floor(late / 7) * 7;
 }
-export const reminderText = (left: number) => (left > 2 ? `بقي ${left} أيام` : left === 2 ? 'بقي يومان' : left === 1 ? 'بقي يوم واحد' : left === 0 ? 'الموعد اليوم' : left === -1 ? 'متأخر يوماً واحداً' : left === -2 ? 'متأخر يومين' : `متأخر ${-left} ${-left <= 10 ? 'أيام' : 'يوماً'}`);
+export const reminderMessage = (left: number): Message => (left > 2 ? trLater('quality:leftDaysLeft', { left }) : left === 2 ? trLater('quality:text2DaysLeft') : left === 1 ? trLater('quality:text1DayLeft') : left === 0 ? trLater('quality:dueToday') : left === -1 ? trLater('quality:text1DayOverdue') : left === -2 ? trLater('quality:text2DaysOverdue') : trLater('quality:v0V1Overdue', { v0: -left, v1: -left <= 10 ? trLater('quality:days') : trLater('quality:days2') }));
+export const reminderText = (left: number) => trNow(reminderMessage(left));
 
 // نسبة تحقق المؤشر. مع قيمة ابتدائية تُقاس المسافة المقطوعة منها إلى المستهدف.
 export function achievement(k: { direction: string; baseline: number | null; target: number }, value: number | null): number | null {
@@ -47,8 +49,8 @@ export const onTime = (a: { dueOn: string; firstOnTime: boolean | null }, today:
 
 // ما ينقص الاستجابة قبل إرسالها: كل متطلب يحتاج تقديراً ذاتياً وشرحاً أو دليلاً، والدليل الإلزامي لا يُستغنى عنه.
 export function missing(r: { evidenceRequired: boolean }, a: { text: string | null; selfRating: string | null; docs: number } | undefined): string | null {
-  if (!a || !isRating(a.selfRating)) return 'حدّد التقدير الذاتي';
-  if (a.selfRating === 'NA') return a.text ? null : 'اذكر سبب عدم الانطباق';
-  if (r.evidenceRequired && !a.docs && a.selfRating !== 'NOT_MET') return 'أرفق دليلاً';
-  return a.text || a.docs ? null : 'اكتب شرحاً أو أرفق دليلاً';
+  if (!a || !isRating(a.selfRating)) return tr('quality:setTheSelfAssessmentRating');
+  if (a.selfRating === 'NA') return a.text ? null : tr('quality:giveTheReasonItDoesNotApply');
+  if (r.evidenceRequired && !a.docs && a.selfRating !== 'NOT_MET') return tr('quality:attachEvidence');
+  return a.text || a.docs ? null : tr('quality:enterAnExplanationOrAttachEvidence');
 }

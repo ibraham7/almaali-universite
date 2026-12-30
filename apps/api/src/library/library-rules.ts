@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { STUDENT_STATUS_LABEL, type StudentStatus } from '../students/student-status.js';
 
 // قواعد المكتبة الخالصة (بلا قاعدة بيانات).
@@ -24,12 +25,12 @@ const ENDED = ['WITHDRAWN', 'DISMISSED', 'GRADUATED', 'DEREGISTERED'];
 // أسباب منع الاستعارة؛ قائمة فارغة = مؤهل.
 export function whyNot(m: { type: MemberType; studentStatus?: string | null; accountActive: boolean; open: number; late: number; unpaid: number; block?: { reason: string; until: string | null } | null }, p: PolicyShape): string[] {
   const out: string[] = [];
-  if (m.block) out.push(`موقوف عن الاستعارة${m.block.until ? ` حتى ${m.block.until}` : ''}: ${m.block.reason}`);
-  if (m.studentStatus && ENDED.includes(m.studentStatus)) out.push(`حالة الطالب: ${STUDENT_STATUS_LABEL[m.studentStatus as StudentStatus]}`);
-  if (m.type !== 'STUDENT' && !m.accountActive) out.push('حسابه في النظام غير نشط');
-  if (m.late) out.push(m.late === 1 ? 'لديه كتاب متأخر، يُعيده أولاً' : `لديه ${m.late} كتب متأخرة، يُعيدها أولاً`);
-  if (p.finesOn && p.blockFines && m.unpaid > 0) out.push('عليه غرامة غير مسدَّدة');
-  const max = loanMax(p, m.type); if (m.open >= max) out.push(`بلغ الحد الأقصى للكتب معاً (${max})`);
+  if (m.block) out.push(tr('library:borrowingIsSuspendedV0Reason', { v0: m.block.until ? tr('library:untilUntil', { until: m.block.until }) : '', reason: m.block.reason }));
+  if (m.studentStatus && ENDED.includes(m.studentStatus)) out.push(tr('library:studentStatusLabel', { label: trTerm(STUDENT_STATUS_LABEL[m.studentStatus as StudentStatus]) }));
+  if (m.type !== 'STUDENT' && !m.accountActive) out.push(tr('library:theMembersSystemAccountIsNotActive'));
+  if (m.late) out.push(m.late === 1 ? tr('library:theMemberHasAnOverdueBookAnd') : tr('library:overdueBooksTheMemberMustReturnFirst', { late: m.late }));
+  if (p.finesOn && p.blockFines && m.unpaid > 0) out.push(tr('library:theMemberHasAnUnpaidFine'));
+  const max = loanMax(p, m.type); if (m.open >= max) out.push(tr('library:theMemberHasReachedTheMaximumNumber', { max }));
   return out;
 }
 

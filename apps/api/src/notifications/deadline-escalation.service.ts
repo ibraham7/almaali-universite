@@ -1,3 +1,4 @@
+import { storeTexts, trLater, trTermLater, type Text } from '../i18n/index.js';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OPEN_STATUSES } from '../affairs/affairs.rules.js';
@@ -59,8 +60,8 @@ export class DeadlineEscalationService implements OnModuleInit, OnModuleDestroy 
           const owner = r.assignedStaff?.isActive ? [r.assignedStaff.userId] : [];
           const recipients = await this.recipientsFor(tx, level, owner, getManagers);
           created += await this.send(tx, recipients, level, 'REQ', r.id, {
-            title: `${LEVEL_TITLE[level]} الطلب ${r.number}`,
-            body: `${r.service?.nameAr ?? 'طلب'} — الموعد ${r.dueAt.toISOString().slice(0, 10)}`,
+            title: trLater('system:deadlineOfRequest', { level: trTermLater(LEVEL_TITLE[level]), number: r.number }),
+            body: trLater('system:serviceDueOn', { service: r.service?.nameAr ?? trLater('system:request'), date: r.dueAt.toISOString().slice(0, 10) }),
             requestId: r.id,
           });
         }
@@ -76,8 +77,8 @@ export class DeadlineEscalationService implements OnModuleInit, OnModuleDestroy 
           const owner = [...holders, ...(f.referredByUserId ? [f.referredByUserId] : [])];
           const recipients = await this.recipientsFor(tx, level, owner, getManagers);
           created += await this.send(tx, recipients, level, 'REF', f.id, {
-            title: `${LEVEL_TITLE[level]} الإحالة على الطلب ${f.request.number}`,
-            body: `الموعد ${f.dueAt.toISOString().slice(0, 10)}`,
+            title: trLater('system:deadlineOfReferral', { level: trTermLater(LEVEL_TITLE[level]), number: f.request.number }),
+            body: trLater('system:dueOn', { date: f.dueAt.toISOString().slice(0, 10) }),
             requestId: f.requestId,
           });
         }
@@ -96,7 +97,7 @@ export class DeadlineEscalationService implements OnModuleInit, OnModuleDestroy 
     return [...(await getManagers()), ...admins.map((a: { id: string }) => a.id)];
   }
 
-  private async send(tx: any, userIds: string[], level: EscalationLevel, entity: 'REQ' | 'REF', id: string, msg: { title: string; body: string; requestId: string }): Promise<number> {
+  private async send(tx: any, userIds: string[], level: EscalationLevel, entity: 'REQ' | 'REF', id: string, msg: { title: Text; body: Text; requestId: string }): Promise<number> {
     const unique = [...new Set(userIds)];
     if (!unique.length) return 0;
     const dedupeKey = dedupeKeyFor(entity, id, level);
@@ -105,8 +106,9 @@ export class DeadlineEscalationService implements OnModuleInit, OnModuleDestroy 
     const fresh = unique.filter((u) => !already.has(u));
     if (!fresh.length) return 0;
     const kind = `DEADLINE_${level}`;
-    await tx.affairsNotification.createMany({ data: fresh.map((userId) => ({ userId, kind, title: msg.title, body: msg.body, requestId: msg.requestId, level, dedupeKey })), skipDuplicates: true });
-    await publishLive(tx, fresh, { kind, title: msg.title, body: msg.body, requestId: msg.requestId, level });
+    const texts = storeTexts(msg.title, msg.body);
+    await tx.affairsNotification.createMany({ data: fresh.map((userId) => ({ userId, kind, ...texts, requestId: msg.requestId, level, dedupeKey })), skipDuplicates: true });
+    await publishLive(tx, fresh, { kind, ...texts, requestId: msg.requestId, level });
     return fresh.length;
   }
 }

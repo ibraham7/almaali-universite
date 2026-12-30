@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -28,11 +29,11 @@ export class EnrollmentMessagesService {
     });
 
     if (!student) {
-      throw new NotFoundException('سجل الطالب غير موجود');
+      throw new NotFoundException(tr('students:theStudentRecordDoesNotExist'));
     }
 
     if (!student.semesterId) {
-      throw new BadRequestException('الطالب غير مرتبط بفصل دراسي');
+      throw new BadRequestException(tr('students:theStudentIsNotLinkedToA'));
     }
 
     const enrollment = await this.prisma.studentEnrollment.findUnique({
@@ -45,7 +46,7 @@ export class EnrollmentMessagesService {
     });
 
     if (!enrollment) {
-      throw new NotFoundException('لا يوجد طلب تسجيل حالي للطالب');
+      throw new NotFoundException(tr('students:theStudentHasNoCurrentRegistrationRequest'));
     }
 
     return enrollment;
@@ -64,12 +65,12 @@ export class EnrollmentMessagesService {
     });
 
     if (!approval) {
-      throw new NotFoundException('طلب الموافقة غير موجود');
+      throw new NotFoundException(tr('students:theApprovalRequestDoesNotExist'));
     }
 
     if (approval.advisorId !== advisorId) {
       throw new ForbiddenException(
-        'لا يمكنك الوصول إلى محادثة طلب تابع لمرشد آخر',
+        tr('students:youCannotAccessTheConversationOfA'),
       );
     }
 
@@ -80,12 +81,12 @@ export class EnrollmentMessagesService {
     const normalized = message.trim();
 
     if (!normalized) {
-      throw new BadRequestException('نص الرسالة مطلوب');
+      throw new BadRequestException(tr('students:theMessageTextIsRequired'));
     }
 
     if (normalized.length > 2000) {
       throw new BadRequestException(
-        'الرسالة طويلة جدًا. الحد الأقصى 2000 حرف',
+        tr('students:theMessageIsTooLongTheMaximum'),
       );
     }
 
@@ -124,7 +125,7 @@ export class EnrollmentMessagesService {
     const approval = await this.prisma.advisorApproval.findFirst({ where: { enrollmentId: enrollment.id }, orderBy: { createdAt: 'desc' }, select: { advisorId: true } });
     await notifyAfter(this.prisma, [approval?.advisorId], async () => {
       const student = await this.prisma.student.findFirst({ where: { userId }, select: { fullName: true, firstName: true, middleName: true, familyName: true, universityId: true } });
-      return { kind: 'ENROLLMENT_MESSAGE', title: `رسالة جديدة من ${studentLabel(student)}`, body: preview(created.message), link: LINKS.advisorRegistrations };
+      return { kind: 'ENROLLMENT_MESSAGE', title: trLater('common:newMessageFromStudent', { student: studentLabel(student) }), body: preview(created.message), link: LINKS.advisorRegistrations };
     });
 
     return created;
@@ -170,7 +171,7 @@ export class EnrollmentMessagesService {
 
     // الطالب صاحب التسجيل يصله إشعار برسالة مرشده.
     const enrollment = await this.prisma.studentEnrollment.findUnique({ where: { id: enrollmentId }, select: { student: { select: { userId: true } } } });
-    await notifyAfter(this.prisma, [enrollment?.student.userId], { kind: 'ENROLLMENT_MESSAGE', title: 'رسالة جديدة من مرشدك الأكاديمي', body: preview(created.message), link: LINKS.studentRegistration });
+    await notifyAfter(this.prisma, [enrollment?.student.userId], { kind: 'ENROLLMENT_MESSAGE', title: trLater('students:newMessageFromYourAcademicAdvisor'), body: preview(created.message), link: LINKS.studentRegistration });
 
     return created;
   }

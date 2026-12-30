@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -50,26 +51,26 @@ export class LibraryCatalog {
   }
   // تفاصيل المادة مع نسخها؛ حركة النسخ وأسماء المستعيرين لموظفي المكتبة فقط.
   async item(actor: Actor, id: string, manage = false) {
-    const r = await this.db.libraryItem.findUnique({ where: { id }, include: COUNTED }); if (!r || (!manage && !r.isActive)) throw new NotFoundException('المادة غير موجودة.');
+    const r = await this.db.libraryItem.findUnique({ where: { id }, include: COUNTED }); if (!r || (!manage && !r.isActive)) throw new NotFoundException(tr('library:theItemDoesNotExist'));
     const [files, granted, copies, waiting, loans] = await Promise.all([this.media([id]), manage ? null : this.granted(actor, [id]), this.db.libraryCopy.findMany({ where: { itemId: id, ...(manage ? {} : { status: { in: OWNED } }) }, orderBy: { no: 'asc' }, include: { loans: { where: { status: 'ACTIVE' }, select: { borrowerName: true, dueOn: true } }, requests: { where: { status: 'READY' }, select: { borrowerName: true, holdUntil: true } } } }), this.db.libraryRequest.count({ where: { itemId: id, kind: 'BORROW', status: 'PENDING' } }), this.db.libraryLoan.count({ where: { itemId: id } })]);
     return { ...this.view(r, files, granted), waiting, ...(manage ? { loans } : {}), copyList: copies.map((c) => ({ ...this.copyRow(c, r.location), due: day(c.loans[0]?.dueOn), ...(manage ? { holder: c.loans[0]?.borrowerName ?? c.requests[0]?.borrowerName ?? null } : { note: null, seenOn: null, barcode: null }) })) };
   }
   private copyRow(c: { id: string; no: number; barcode: string | null; status: string; shelf: string | null; note: string | null; seenOn: Date | null }, location: string | null) { return { id: c.id, no: copyNo(c.no), barcode: c.barcode, status: c.status, shelf: c.shelf ?? location, ownShelf: c.shelf, note: c.note, seenOn: day(c.seenOn) }; }
 
-  private async category(v: unknown) { const id = text(v, 60); if (!id) return null; if (!(await this.db.libraryCategory.count({ where: { id } }))) throw new BadRequestException('التصنيف غير موجود.'); return id; }
+  private async category(v: unknown) { const id = text(v, 60); if (!id) return null; if (!(await this.db.libraryCategory.count({ where: { id } }))) throw new BadRequestException(tr('common:theCategoryDoesNotExist')); return id; }
   async saveItem(actor: Actor, b: Body, id?: string) {
-    const url = text(b.url, 500); if (url && !/^https?:\/\/[^\s]+$/i.test(url)) throw new BadRequestException('الرابط يجب أن يبدأ بـ http أو https.');
-    const kind = String(b.kind ?? 'BOOK'); if (!ITEM_KINDS[kind]) throw new BadRequestException('نوع المادة غير صالح.');
-    const access = String(b.access ?? 'OPEN'); if (!['OPEN', 'REQUEST'].includes(access)) throw new BadRequestException('طريقة الوصول غير صالحة.');
+    const url = text(b.url, 500); if (url && !/^https?:\/\/[^\s]+$/i.test(url)) throw new BadRequestException(tr('library:theLinkMustStartWithHttpOr'));
+    const kind = String(b.kind ?? 'BOOK'); if (!ITEM_KINDS[kind]) throw new BadRequestException(tr('library:theItemTypeIsNotValid'));
+    const access = String(b.access ?? 'OPEN'); if (!['OPEN', 'REQUEST'].includes(access)) throw new BadRequestException(tr('library:theAccessMethodIsNotValid'));
     const isDigital = Boolean(b.isDigital); const year = numOrNull(b.year, 'سنة النشر', 1, 2200); const terms = (v: unknown, max: number) => joinTerms(splitTerms(text(v, max)));
     const data = { kind, title: need(b.title, 'العنوان', 300), author: terms(b.author, 500), keywords: terms(b.keywords, 500), publisher: text(b.publisher), year: year === null ? null : Math.trunc(year), isbn: text(b.isbn, 40), categoryId: await this.category(b.categoryId), callNumber: text(b.callNumber, 60), location: isDigital ? null : text(b.location, 100), url: isDigital ? url : null, summary: text(b.summary, 2000), isDigital, access: isDigital ? access : 'OPEN', lendable: b.lendable === undefined ? true : Boolean(b.lendable), isActive: b.isActive === undefined ? true : Boolean(b.isActive) };
     return this.db.$transaction(async (tx) => {
       if (id) {
         const old = await this.core.lock(tx, id);
-        if (isDigital && !old.isDigital && (await tx.libraryCopy.count({ where: { itemId: id } }))) throw new ConflictException('للمادة نسخ ورقية، فلا تتحوّل إلى رقمية. أضف مادة رقمية مستقلة.');
+        if (isDigital && !old.isDigital && (await tx.libraryCopy.count({ where: { itemId: id } }))) throw new ConflictException(tr('library:theItemHasPhysicalCopiesSoIt'));
         const r = await tx.libraryItem.update({ where: { id }, data }); await this.core.log(tx, actor, 'LIBRARY_ITEM_UPDATED', id, { title: r.title }); return { id: r.id };
       }
-      const copies = isDigital ? 0 : numOrNull(b.copies, 'عدد النسخ', 0, 500) ?? 1; if (!Number.isInteger(copies)) throw new BadRequestException('عدد النسخ رقم صحيح.');
+      const copies = isDigital ? 0 : numOrNull(b.copies, 'عدد النسخ', 0, 500) ?? 1; if (!Number.isInteger(copies)) throw new BadRequestException(tr('library:theNumberOfCopiesMustBeA'));
       const r = await tx.libraryItem.create({ data }); await this.addTo(tx, r.id, copies, null, await this.core.nameOf(tx, actor)); await this.core.log(tx, actor, 'LIBRARY_ITEM_CREATED', r.id, { title: r.title, النسخ: copies }); return { id: r.id };
     });
   }
@@ -77,7 +78,7 @@ export class LibraryCatalog {
   async removeItem(actor: Actor, id: string) {
     return this.db.$transaction(async (tx) => {
       const i = await this.core.lock(tx, id); const used = (await tx.libraryLoan.count({ where: { itemId: id } })) + (await tx.libraryRequest.count({ where: { itemId: id } })) + (await tx.libraryStocktakeLine.count({ where: { copy: { itemId: id } } }));
-      if (used) throw new ConflictException('للمادة إعارات أو طلبات أو جرد سابق، فلا تُحذف. أخفها من الفهرس بدلاً من ذلك.');
+      if (used) throw new ConflictException(tr('library:theItemHasLoansRequestsOrEarlier'));
       await tx.libraryCopyMove.deleteMany({ where: { copy: { itemId: id } } }); await tx.libraryCopy.deleteMany({ where: { itemId: id } }); await tx.attachment.deleteMany({ where: { ownerType: { in: ['LIBRARY_ITEM', 'LIBRARY_COVER'] }, ownerId: id } }); await tx.libraryItem.delete({ where: { id } });
       await this.core.log(tx, actor, 'LIBRARY_ITEM_DELETED', id, { title: i.title }); return { ok: true };
     });
@@ -85,9 +86,9 @@ export class LibraryCatalog {
   async keepOneCover(itemId: string, keep: string) { await this.db.attachment.deleteMany({ where: { ownerType: 'LIBRARY_COVER', ownerId: itemId, id: { not: keep } } }); }
   // ملف مادة رقمية: لمن يحق له الوصول، ولموظفي المكتبة دائماً. الغلاف لكل مستخدم مسجَّل.
   async canRead(actor: Actor, itemId: string, cover: boolean) {
-    const i = await this.db.libraryItem.findUnique({ where: { id: itemId }, select: { isActive: true, access: true, isDigital: true } }); if (!i) throw new NotFoundException('المادة غير موجودة.');
+    const i = await this.db.libraryItem.findUnique({ where: { id: itemId }, select: { isActive: true, access: true, isDigital: true } }); if (!i) throw new NotFoundException(tr('library:theItemDoesNotExist'));
     if (i.isActive && (cover || !i.isDigital || i.access === 'OPEN')) return; if (await this.core.access.has(actor, ANY)) return;
-    if (!i.isActive) throw new ForbiddenException('المادة موقوفة.'); if (!(await this.granted(actor, [itemId])).size) throw new ForbiddenException('اطلب الوصول إلى هذه المادة من المكتبة.');
+    if (!i.isActive) throw new ForbiddenException(tr('library:theItemIsSuspended')); if (!(await this.granted(actor, [itemId])).size) throw new ForbiddenException(tr('library:requestAccessToThisItemFromThe'));
   }
 
   /* ---------- النسخ ---------- */
@@ -97,9 +98,9 @@ export class LibraryCatalog {
     return out;
   }
   async addCopies(actor: Actor, itemId: string, b: Body) {
-    const n = numOrNull(b.count, 'عدد النسخ', 1, 200) ?? 1; if (!Number.isInteger(n)) throw new BadRequestException('عدد النسخ رقم صحيح.');
+    const n = numOrNull(b.count, 'عدد النسخ', 1, 200) ?? 1; if (!Number.isInteger(n)) throw new BadRequestException(tr('library:theNumberOfCopiesMustBeA'));
     return this.db.$transaction(async (tx) => {
-      const i = await this.core.lock(tx, itemId); if (i.isDigital) throw new BadRequestException('المادة الرقمية بلا نسخ ورقية.');
+      const i = await this.core.lock(tx, itemId); if (i.isDigital) throw new BadRequestException(tr('library:digitalItemsHaveNoPhysicalCopies'));
       const by = await this.core.nameOf(tx, actor); const ids = await this.addTo(tx, itemId, n, text(b.shelf, 100), by); const offered: string[] = [];
       for (const id of ids) { const who = await this.core.offer(tx, id, itemId, by); if (who) offered.push(who); }
       await this.core.log(tx, actor, 'LIBRARY_COPIES_ADDED', itemId, { title: i.title, النسخ: n }); return { added: n, offered };
@@ -107,14 +108,14 @@ export class LibraryCatalog {
   }
   // تعديل بيانات نسخة أو حالتها. المعارة والمحجوزة تتغيّر حالتها من الإعارة والحجز فقط.
   async saveCopy(actor: Actor, id: string, b: Body) {
-    const c0 = await this.db.libraryCopy.findUnique({ where: { id }, select: { itemId: true } }); if (!c0) throw new NotFoundException('النسخة غير موجودة.');
+    const c0 = await this.db.libraryCopy.findUnique({ where: { id }, select: { itemId: true } }); if (!c0) throw new NotFoundException(tr('library:theCopyDoesNotExist'));
     return this.db.$transaction(async (tx) => {
       const i = await this.core.lock(tx, c0.itemId); const c = (await tx.libraryCopy.findUnique({ where: { id } }))!; const by = await this.core.nameOf(tx, actor); const note = text(b.note, 300);
-      const barcode = b.barcode === undefined ? c.barcode : text(b.barcode, 60); if (barcode && (await tx.libraryCopy.count({ where: { barcode, id: { not: id } } }))) throw new ConflictException('الباركود مستعمل لنسخة أخرى.');
+      const barcode = b.barcode === undefined ? c.barcode : text(b.barcode, 60); if (barcode && (await tx.libraryCopy.count({ where: { barcode, id: { not: id } } }))) throw new ConflictException(tr('library:thisBarcodeIsUsedForAnotherCopy'));
       const shelf = b.shelf === undefined ? c.shelf : text(b.shelf, 100); const status = b.status === undefined ? c.status : String(b.status);
       if (status !== c.status) {
-        if (!['AVAILABLE', 'DAMAGED', 'MISSING', 'WITHDRAWN'].includes(status)) throw new BadRequestException('حالة النسخة غير صالحة.');
-        if (c.status === 'LOANED') throw new ConflictException('النسخة معارة. سجّل إرجاعها أو فقدانها من الإعارات.'); if (c.status === 'HELD') throw new ConflictException('النسخة محجوزة لقارئ. ألغِ الحجز أولاً.');
+        if (!['AVAILABLE', 'DAMAGED', 'MISSING', 'WITHDRAWN'].includes(status)) throw new BadRequestException(tr('library:theCopyStatusIsNotValid'));
+        if (c.status === 'LOANED') throw new ConflictException(tr('library:theCopyIsOnLoanRecordIts')); if (c.status === 'HELD') throw new ConflictException(tr('library:theCopyIsReservedForAReader'));
       }
       await tx.libraryCopy.update({ where: { id }, data: { barcode, shelf, note: b.note === undefined ? c.note : note, status } });
       if (shelf !== c.shelf) await this.core.move(tx, id, 'MOVED', by, `من ${c.shelf ?? i.location ?? 'بلا رف'} إلى ${shelf ?? i.location ?? 'بلا رف'}`);
@@ -130,7 +131,7 @@ export class LibraryCatalog {
     return { page, pages: pagesOf(total), total, counts: Object.fromEntries(groups.map((g) => [g.status, g._count._all])), rows: rows.map((c) => ({ ...this.copyRow(c, c.item.location), itemId: c.item.id, title: c.item.title, holder: c.loans[0]?.borrowerName ?? null })) };
   }
   async copyMoves(id: string) {
-    const c = await this.db.libraryCopy.findUnique({ where: { id }, include: { item: { select: { title: true, location: true } }, moves: { orderBy: { createdAt: 'desc' }, take: 200 } } }); if (!c) throw new NotFoundException('النسخة غير موجودة.');
+    const c = await this.db.libraryCopy.findUnique({ where: { id }, include: { item: { select: { title: true, location: true } }, moves: { orderBy: { createdAt: 'desc' }, take: 200 } } }); if (!c) throw new NotFoundException(tr('library:theCopyDoesNotExist'));
     return { ...this.copyRow(c, c.item.location), title: c.item.title, moves: c.moves.map((m) => ({ id: m.id, kind: m.kind, note: m.note, by: m.byName, at: m.createdAt })) };
   }
 
@@ -142,18 +143,18 @@ export class LibraryCatalog {
   }
   async saveCategory(actor: Actor, b: Body, id?: string) {
     const nameAr = need(b.nameAr, 'اسم التصنيف', 100); const parentId = await this.category(b.parentId); const data = { nameAr, code: text(b.code, 20), parentId };
-    if (id && !(await this.db.libraryCategory.count({ where: { id } }))) throw new NotFoundException('التصنيف غير موجود.');
-    if (parentId) { const p = await this.db.libraryCategory.findUnique({ where: { id: parentId } }); if (parentId === id || p?.parentId) throw new BadRequestException('اختر تصنيفاً رئيسياً.'); if (id && (await this.db.libraryCategory.count({ where: { parentId: id } }))) throw new ConflictException('لهذا التصنيف تصنيفات فرعية، فيبقى رئيسياً.'); }
-    if (await this.db.libraryCategory.count({ where: { nameAr, parentId, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException('التصنيف موجود.');
+    if (id && !(await this.db.libraryCategory.count({ where: { id } }))) throw new NotFoundException(tr('common:theCategoryDoesNotExist'));
+    if (parentId) { const p = await this.db.libraryCategory.findUnique({ where: { id: parentId } }); if (parentId === id || p?.parentId) throw new BadRequestException(tr('library:chooseAMainCategory')); if (id && (await this.db.libraryCategory.count({ where: { parentId: id } }))) throw new ConflictException(tr('library:thisCategoryHasSubcategoriesSoItStays')); }
+    if (await this.db.libraryCategory.count({ where: { nameAr, parentId, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException(tr('library:theCategoryAlreadyExists'));
     return this.db.$transaction(async (tx) => { const r = id ? await tx.libraryCategory.update({ where: { id }, data }) : await tx.libraryCategory.create({ data }); await this.core.log(tx, actor, 'LIBRARY_CATEGORY_SAVED', r.id, { nameAr }, 'LibraryCategory'); return r; });
   }
   async removeCategory(actor: Actor, id: string) {
-    const c = await this.db.libraryCategory.findUnique({ where: { id }, include: { _count: { select: { items: true, children: true } } } }); if (!c) throw new NotFoundException('التصنيف غير موجود.');
-    if (c._count.items || c._count.children) throw new ConflictException('التصنيف مستعمل. انقل مواده وتصنيفاته الفرعية أولاً.');
+    const c = await this.db.libraryCategory.findUnique({ where: { id }, include: { _count: { select: { items: true, children: true } } } }); if (!c) throw new NotFoundException(tr('common:theCategoryDoesNotExist'));
+    if (c._count.items || c._count.children) throw new ConflictException(tr('library:theCategoryIsInUseMoveIts'));
     return this.db.$transaction(async (tx) => { await tx.libraryCategory.delete({ where: { id } }); await this.core.log(tx, actor, 'LIBRARY_CATEGORY_DELETED', id, { nameAr: c.nameAr }, 'LibraryCategory'); return { ok: true }; });
   }
 
-  private kind(k: string): TermKind { if (!Object.hasOwn(TERM_KINDS, k)) throw new BadRequestException('القائمة غير معروفة.'); return k as TermKind; }
+  private kind(k: string): TermKind { if (!Object.hasOwn(TERM_KINDS, k)) throw new BadRequestException(tr('library:unknownList')); return k as TermKind; }
   private async used(tx: Tx, kind: TermKind) {
     const f = TERM_KINDS[kind]; const items = await tx.libraryItem.findMany({ where: { [f]: { not: null } }, select: { id: true, author: true, publisher: true, keywords: true, location: true } }); return items.map((i) => ({ id: i.id, value: i[f] }));
   }
@@ -166,10 +167,10 @@ export class LibraryCatalog {
     return [...names].sort(col.compare).map((nameAr) => ({ nameAr, note: saved.find((s) => s.nameAr === nameAr)?.note ?? null, items: count.get(nameAr)?.size ?? 0 }));
   }
   async saveTerm(actor: Actor, k: string, b: Body) {
-    const kind = this.kind(k); const nameAr = need(b.nameAr, 'الاسم', 150); const old = text(b.old, 150); const note = text(b.note, 300); if (/[؛;]/.test(nameAr)) throw new BadRequestException('أدخل اسماً واحداً بلا فاصلة منقوطة.');
+    const kind = this.kind(k); const nameAr = need(b.nameAr, 'الاسم', 150); const old = text(b.old, 150); const note = text(b.note, 300); if (/[؛;]/.test(nameAr)) throw new BadRequestException(tr('library:enterOneNameWithoutASemicolon'));
     return this.db.$transaction(async (tx) => {
       const exists = (await tx.libraryTerm.count({ where: { kind, nameAr } })) > 0; let changed = 0;
-      if (!old && exists) throw new ConflictException('موجود في القائمة.');
+      if (!old && exists) throw new ConflictException(tr('library:itIsAlreadyInTheList'));
       // تغيير الاسم يصحّحه في كل المواد. وإن كان الاسم الجديد موجوداً تُدمج القيمتان.
       if (old && old !== nameAr) {
         for (const u of await this.used(tx, kind)) if (termsOf(kind, u.value).includes(old)) { await tx.libraryItem.update({ where: { id: u.id }, data: { [TERM_KINDS[kind]]: replaceTerm(kind, u.value, old, nameAr) } }); changed += 1; }
@@ -181,7 +182,7 @@ export class LibraryCatalog {
     }, { timeout: 30_000 });
   }
   async removeTerm(k: string, name: string) {
-    const kind = this.kind(k); const row = (await this.terms(kind)).find((t) => t.nameAr === name); if (!row) throw new NotFoundException('غير موجود.'); if (row.items) throw new ConflictException('مستعمل في مواد المكتبة.');
+    const kind = this.kind(k); const row = (await this.terms(kind)).find((t) => t.nameAr === name); if (!row) throw new NotFoundException(tr('common:itDoesNotExist')); if (row.items) throw new ConflictException(tr('library:itIsUsedInLibraryItems'));
     await this.db.libraryTerm.deleteMany({ where: { kind, nameAr: name } }); return { ok: true };
   }
   // قيم تعبئة نموذج المادة والبحث المتقدم.

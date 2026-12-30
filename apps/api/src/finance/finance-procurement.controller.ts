@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -130,8 +131,8 @@ export class FinanceProcurementController {
   @Get('files/:fid')
   async download(@Param('fid') fid: string, @Req() req: AuthRequest, @Res() res: Response) {
     const a = await this.files.get(fid);
-    if (a.ownerType.startsWith('HR_')) throw new ForbiddenException('هذا المرفق يخص الموارد البشرية.');
-    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.view' : a.ownerType === 'EXPENSE' ? 'finance.expenses.view' : a.ownerType === 'CUSTODY' ? 'finance.custody.view' : 'finance.suppliers.view']))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    if (a.ownerType.startsWith('HR_')) throw new ForbiddenException(tr('finance:thisAttachmentBelongsToHumanResources'));
+    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.view' : a.ownerType === 'EXPENSE' ? 'finance.expenses.view' : a.ownerType === 'CUSTODY' ? 'finance.custody.view' : 'finance.suppliers.view']))) throw new ForbiddenException(tr('common:youDoNotHaveThePermissionRequired'));
     res.setHeader('Content-Type', a.mimeType);
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.fileName)}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -140,8 +141,8 @@ export class FinanceProcurementController {
   @Delete('files/:fid')
   async removeFile(@Param('fid') fid: string, @Req() req: AuthRequest) {
     const a = await this.files.get(fid);
-    if (a.ownerType.startsWith('HR_')) throw new ForbiddenException('هذا المرفق يخص الموارد البشرية.');
-    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.manage' : a.ownerType === 'EXPENSE' ? 'finance.expenses.create' : a.ownerType === 'CUSTODY' ? 'finance.custody.manage' : 'finance.suppliers.manage']))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    if (a.ownerType.startsWith('HR_')) throw new ForbiddenException(tr('finance:thisAttachmentBelongsToHumanResources'));
+    if (!(await this.access.has(req.user, [a.ownerType === 'CONTRACT' ? 'finance.contracts.manage' : a.ownerType === 'EXPENSE' ? 'finance.expenses.create' : a.ownerType === 'CUSTODY' ? 'finance.custody.manage' : 'finance.suppliers.manage']))) throw new ForbiddenException(tr('common:youDoNotHaveThePermissionRequired'));
     return this.files.remove(fid);
   }
 }

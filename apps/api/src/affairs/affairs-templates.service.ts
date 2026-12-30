@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -23,7 +24,7 @@ export class AffairsTemplatesService {
   constructor(private readonly prisma: PrismaService, private readonly settings: AffairsSettingsService) {}
 
   private audit(action: string, entityId: string, userId: string, details: unknown) { return this.prisma.auditLog.create({ data: { action, entity: 'DocumentTemplate', entityId, userId, details: JSON.stringify(details) } }); }
-  private async one(id: string) { const t = await this.prisma.documentTemplate.findUnique({ where: { id }, include: { type: true } }); if (!t) throw new NotFoundException('القالب غير موجود.'); return t; }
+  private async one(id: string) { const t = await this.prisma.documentTemplate.findUnique({ where: { id }, include: { type: true } }); if (!t) throw new NotFoundException(tr('students:theTemplateDoesNotExist')); return t; }
 
   async setup(user: AffairsUser) {
     const canEdit = await this.settings.assertCapability(user, CAP).then(() => true, () => false);
@@ -44,16 +45,16 @@ export class AffairsTemplatesService {
   private async who(id: string) { const u = await this.prisma.user.findUnique({ where: { id }, select: { displayName: true, username: true } }); return u?.displayName || u?.username || null; }
 
   private parse(file: UploadedBinary | undefined) {
-    if (!file?.buffer?.length) throw new BadRequestException('اختر ملف Word.');
+    if (!file?.buffer?.length) throw new BadRequestException(tr('students:chooseAWordFile'));
     let slots: Slot[]; try { slots = readTemplate(file.buffer); } catch (e) { throw new BadRequestException((e as Error).message); }
-    if (!slots.length) throw new BadRequestException('لم نجد في الملف أي خانة. ضع في مكان كل معلومة نقاطاً ‎(.........) أو اسمها بين قوسين مزدوجين مثل {{اسم الطالب}} ثم ارفعه من جديد.');
-    if (slots.length > 200) throw new BadRequestException('الملف فيه أكثر من 200 خانة. راجعه وارفعه من جديد.');
+    if (!slots.length) throw new BadRequestException(tr('students:noFieldsWereFoundInTheFile'));
+    if (slots.length > 200) throw new BadRequestException(tr('students:theFileHasMoreThan200Fields'));
     return { slots, file };
   }
 
   async upload(typeId: string, input: UploadedBinary | undefined, user: AffairsUser) {
     await this.settings.assertCapability(user, CAP); const { slots, file } = this.parse(input);
-    if (!(await this.prisma.documentType.findUnique({ where: { id: typeId }, select: { id: true } }))) throw new NotFoundException('نوع الوثيقة غير موجود.');
+    if (!(await this.prisma.documentType.findUnique({ where: { id: typeId }, select: { id: true } }))) throw new NotFoundException(tr('students:theDocumentTypeDoesNotExist'));
     // الربط السابق للنوع نفسه يُستعاد للخانات المسماة بالاسم ذاته.
     const last = await this.prisma.documentTemplate.findFirst({ where: { typeId }, orderBy: { createdAt: 'desc' }, select: { fields: true, addVerify: true } }); const old = (last?.fields ?? {}) as unknown as Links; const links = suggestLinks(slots);
     for (const s of slots) if (s.kind === 'NAMED' && old[s.id]) links[s.id] = old[s.id];
@@ -71,7 +72,7 @@ export class AffairsTemplatesService {
     await this.settings.assertCapability(user, CAP); this.parse(input);
     const typeId = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "AffairsService" WHERE "id" = ${serviceId} FOR UPDATE`;
-      const s = await tx.affairsService.findUnique({ where: { id: serviceId } }); if (!s) throw new NotFoundException('الخدمة غير موجودة.'); if (s.documentTypeId) return s.documentTypeId;
+      const s = await tx.affairsService.findUnique({ where: { id: serviceId } }); if (!s) throw new NotFoundException(tr('students:theServiceDoesNotExist')); if (s.documentTypeId) return s.documentTypeId;
       const code = `SVC_${s.code}`.slice(0, 40); const taken = await tx.documentType.findUnique({ where: { code }, select: { id: true } });
       const t = await tx.documentType.create({ data: { code: taken ? `SVC_${randomUUID().slice(0, 8).toUpperCase()}` : code, nameAr: s.nameAr, titleAr: s.nameAr, issuingBody: 'دائرة شؤون الطلاب', bodyTemplate: '' } });
       await tx.affairsService.update({ where: { id: serviceId }, data: { documentTypeId: t.id } }); return t.id;
@@ -83,11 +84,11 @@ export class AffairsTemplatesService {
   private clean(slots: Slot[], input: Given): Links {
     const out: Links = {};
     for (const s of slots) {
-      const f = input?.[s.id]; if (!f?.source) continue; if (!SOURCE.has(f.source)) throw new BadRequestException(`مصدر غير معروف للخانة «${s.label}».`);
-      const text = f.source === 'fixed' ? String(f.text ?? '').trim().slice(0, 1000) : undefined; if (f.source === 'fixed' && !text) throw new BadRequestException(`اكتب النص الثابت للخانة «${s.label}».`);
+      const f = input?.[s.id]; if (!f?.source) continue; if (!SOURCE.has(f.source)) throw new BadRequestException(tr('students:unknownSourceForTheFieldLabel', { label: trTerm(s.label) }));
+      const text = f.source === 'fixed' ? String(f.text ?? '').trim().slice(0, 1000) : undefined; if (f.source === 'fixed' && !text) throw new BadRequestException(tr('students:enterTheFixedTextForTheField', { label: trTerm(s.label) }));
       if (f.source === 'student') {
         const type = FIELD_TYPES.includes(f.type as never) ? f.type : 'text'; const options = type === 'choice' ? [...new Set((Array.isArray(f.options) ? f.options : []).map((x) => String(x).trim().slice(0, 150)).filter(Boolean))].slice(0, 50) : [];
-        if (type === 'choice' && options.length < 2) throw new BadRequestException(`اكتب خيارين على الأقل للخانة «${s.label}».`);
+        if (type === 'choice' && options.length < 2) throw new BadRequestException(tr('students:enterAtLeastTwoOptionsForThe', { label: trTerm(s.label) }));
         const label = String(f.label ?? '').trim().slice(0, 200); out[s.id] = { source: 'student', type, required: f.required !== false, ...(label && label !== s.label ? { label } : {}), ...(options.length ? { options } : {}) }; continue;
       }
       out[s.id] = text ? { source: f.source, text } : { source: f.source };
@@ -102,7 +103,7 @@ export class AffairsTemplatesService {
   private async republish(t: Awaited<ReturnType<AffairsTemplatesService['one']>>, links: Links, addVerify: boolean, note: string | null, user: AffairsUser) {
     const by = await this.who(user.id); const now = new Date();
     return this.prisma.$transaction(async (tx) => {
-      await this.lock(tx, t.typeId); const live = await tx.documentTemplate.findUnique({ where: { id: t.id }, select: { status: true } }); if (live?.status !== t.status) throw new ConflictException('تغيّر القالب قبل قليل. أعد فتحه ثم كرر التعديل.');
+      await this.lock(tx, t.typeId); const live = await tx.documentTemplate.findUnique({ where: { id: t.id }, select: { status: true } }); if (live?.status !== t.status) throw new ConflictException(tr('students:theTemplateHasJustChangedOpenIt'));
       await tx.documentTemplate.updateMany({ where: { typeId: t.typeId, status: 'ACTIVE' }, data: { status: 'OLD', stoppedAt: now } });
       return tx.documentTemplate.create({ data: { typeId: t.typeId, fileName: t.fileName, data: t.data, slots: t.slots as never, fields: links as never, addVerify, status: 'ACTIVE', version: await this.nextVersion(tx, t.typeId), note, uploadedById: user.id, uploadedByName: by, activatedByName: by, activatedAt: now }, select: { id: true, version: true } });
     });
@@ -110,14 +111,14 @@ export class AffairsTemplatesService {
 
   async save(id: string, b: TemplateFieldsDto, user: AffairsUser) {
     await this.settings.assertCapability(user, CAP); const t = await this.one(id); const slots = t.slots as unknown as Slot[]; const links = this.clean(slots, b.fields);
-    if (t.status === 'OLD') throw new BadRequestException('هذه نسخة سابقة محفوظة في السجل. استعملها من جديد أولاً ثم عدّلها.');
+    if (t.status === 'OLD') throw new BadRequestException(tr('students:thisIsAnEarlierVersionKeptIn'));
     if (t.status === 'DRAFT') { await this.prisma.documentTemplate.update({ where: { id }, data: { fields: links as never, addVerify: b.addVerify } }); await this.audit('AFFAIRS_TEMPLATE_LINKED', id, user.id, { type: t.type.nameAr }); return { id }; }
     this.complete(slots, links); if (t.addVerify === b.addVerify && JSON.stringify(this.clean(slots, t.fields as never)) === JSON.stringify(links)) return { id };
     const n = await this.republish(t, links, b.addVerify, b.note?.trim() || 'تعديل ربط الخانات', user); await this.audit('AFFAIRS_TEMPLATE_LINKED', n.id, user.id, { type: t.type.nameAr, version: n.version }); return { id: n.id };
   }
 
   private complete(slots: Slot[], links: Links) {
-    const left = this.unlinked(slots, links); if (left.length) throw new BadRequestException(`خانات لم تُربط بعد: ${left.slice(0, 5).map((s) => `«${s.label}»`).join('، ')}${left.length > 5 ? ` و${left.length - 5} غيرها` : ''}. اختر مصدرها أو «يُترك فارغاً».`);
+    const left = this.unlinked(slots, links); if (left.length) throw new BadRequestException(tr('students:fieldsNotLinkedYetV0V1Choose', { v0: left.slice(0, 5).map((s) => `«${trTerm(s.label)}»`).join(tr('common:listSeparator')), v1: left.length > 5 ? tr('students:andV0More', { v0: left.length - 5 }) : '' }));
   }
 
   async activate(id: string, note: string | undefined, user: AffairsUser) {
@@ -128,7 +129,7 @@ export class AffairsTemplatesService {
       const by = await this.who(user.id); const now = new Date();
       await this.prisma.$transaction(async (tx) => {
         await this.lock(tx, t.typeId); await tx.documentTemplate.updateMany({ where: { typeId: t.typeId, status: 'ACTIVE' }, data: { status: 'OLD', stoppedAt: now } }); out.version = await this.nextVersion(tx, t.typeId);
-        if (!(await tx.documentTemplate.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'ACTIVE', activatedAt: now, activatedByName: by, version: out.version, note: note?.trim() || null } })).count) throw new ConflictException('تغيّر القالب قبل قليل. أعد فتحه.');
+        if (!(await tx.documentTemplate.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'ACTIVE', activatedAt: now, activatedByName: by, version: out.version, note: note?.trim() || null } })).count) throw new ConflictException(tr('students:theTemplateHasJustChangedOpenIt2'));
       });
     }
     await this.audit('AFFAIRS_TEMPLATE_ACTIVATED', out.id, user.id, { type: t.type.nameAr, fileName: t.fileName, version: out.version }); return { id: out.id };
@@ -136,8 +137,8 @@ export class AffairsTemplatesService {
 
   // العودة إلى القالب الموحد للموقع: يبقى الملف في السجل ويمكن استعماله من جديد.
   async stop(id: string, user: AffairsUser) {
-    await this.settings.assertCapability(user, CAP); const t = await this.one(id); if (t.status !== 'ACTIVE') throw new BadRequestException('هذا القالب غير مستعمل حالياً.');
-    if (!t.type.bodyTemplate.trim()) throw new BadRequestException('لا يوجد نص للقالب الموحد لهذا النوع. اكتب نصه أولاً من «تعديل»، أو أوقف النوع نفسه.');
+    await this.settings.assertCapability(user, CAP); const t = await this.one(id); if (t.status !== 'ACTIVE') throw new BadRequestException(tr('students:thisTemplateIsNotCurrentlyInUse'));
+    if (!t.type.bodyTemplate.trim()) throw new BadRequestException(tr('students:thereIsNoStandardTemplateTextFor'));
     await this.prisma.documentTemplate.update({ where: { id }, data: { status: 'OLD', stoppedAt: new Date() } }); await this.audit('AFFAIRS_TEMPLATE_STOPPED', id, user.id, { type: t.type.nameAr }); return { ok: true };
   }
 
@@ -147,7 +148,7 @@ export class AffairsTemplatesService {
   async preview(id: string, b: TemplateFieldsDto, user: AffairsUser) {
     await this.settings.assertCapability(user, CAP); const t = await this.one(id); const slots = t.slots as unknown as Slot[]; const links = this.clean(slots, b.fields); const sample = sampleData(links, slots); const no = b.universityId?.trim(); const w = { ...sample, links, addVerify: b.addVerify };
     if (no) {
-      const s = await this.prisma.student.findUnique({ where: { universityId: no } }); if (!s) throw new NotFoundException('لا يوجد طالب بهذا الرقم الجامعي.'); const need = keysOf(links);
+      const s = await this.prisma.student.findUnique({ where: { universityId: no } }); if (!s) throw new NotFoundException(tr('common:thereIsNoStudentWithThisUniversity')); const need = keysOf(links);
       Object.assign(w, await collect(this.prisma as never, s, need, { issuingBody: t.type.issuingBody, number: sample.values.number, code: sample.values.code, requestNumber: sample.values.requestNumber, requestSubject: sample.values.requestSubject, issuedBy: sample.values.issuedBy, now: new Date() }));
     }
     return { data: await buildWord(t.data, w, sample.values.number, sample.values.code), missing: no ? missingOf(keysOf(links), w.values, w.rows) : [] };

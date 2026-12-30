@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -15,7 +16,7 @@ export class HrLoadService {
 
   private async term(id?: string) {
     const t = id ? await this.prisma.universityTerm.findUnique({ where: { id }, include: { semesters: { select: { semesterId: true } } } }) : await this.prisma.universityTerm.findFirst({ where: { status: { in: ['OPEN', 'EXAMS', 'GRADING', 'READY', 'PREPARING'] } }, orderBy: { startDate: 'desc' }, include: { semesters: { select: { semesterId: true } } } });
-    if (!t && id) throw new NotFoundException('الفصل غير موجود.');
+    if (!t && id) throw new NotFoundException(tr('common:theSemesterDoesNotExist'));
     return t;
   }
 
@@ -60,8 +61,8 @@ export class HrLoadService {
 
   private async target(actor: Actor, employeeId: unknown, termId: unknown) {
     const e = await this.core.employee(actor, String(employeeId ?? ''), 'hr.load.manage');
-    const term = await this.term(String(termId ?? '')); if (!term) throw new BadRequestException('اختر الفصل.');
-    if (term.status === 'ARCHIVED') throw new BadRequestException('الفصل مؤرشف ولا يُعدَّل عبؤه.');
+    const term = await this.term(String(termId ?? '')); if (!term) throw new BadRequestException(tr('common:chooseTheSemester'));
+    if (term.status === 'ARCHIVED') throw new BadRequestException(tr('hr:theSemesterIsArchivedSoItsLoad'));
     return { e, term };
   }
 
@@ -69,7 +70,7 @@ export class HrLoadService {
   async override(actor: Actor, b: { employeeId?: string; termId?: string; sectionId?: string; hours?: number | null; note?: string }) {
     const { e, term } = await this.target(actor, b.employeeId, b.termId);
     const s = await this.prisma.courseSection.findUnique({ where: { id: String(b.sectionId ?? '') }, include: { course: { select: { nameAr: true } } } });
-    if (!s || !e.teacherId || s.teacherId !== e.teacherId || !term.semesters.some((x) => x.semesterId === s.semesterId)) throw new BadRequestException('الشعبة غير مسندة لهذا المدرّس في الفصل المختار.');
+    if (!s || !e.teacherId || s.teacherId !== e.teacherId || !term.semesters.some((x) => x.semesterId === s.semesterId)) throw new BadRequestException(tr('hr:theSectionIsNotAssignedToThis'));
     const hours = numOrNull(b.hours, 'الساعات', 0, 60); const title = `${s.course.nameAr} — شعبة ${s.sectionNumber}`; const key = { termId: term.id, employeeId: e.id, sectionId: s.id };
     const old = await this.prisma.hrLoadAssignment.findUnique({ where: { termId_employeeId_sectionId: key } });
     if (hours === null) { if (old) await this.prisma.hrLoadAssignment.delete({ where: { id: old.id } }); }
@@ -79,17 +80,17 @@ export class HrLoadService {
   }
 
   async saveManual(actor: Actor, id: string | null, b: { employeeId?: string; termId?: string; title?: string; typeId?: string; hours?: number; note?: string }) {
-    const old = id ? await this.prisma.hrLoadAssignment.findUnique({ where: { id } }) : null; if (id && !old) throw new NotFoundException('التكليف غير موجود.');
+    const old = id ? await this.prisma.hrLoadAssignment.findUnique({ where: { id } }) : null; if (id && !old) throw new NotFoundException(tr('hr:theAssignmentDoesNotExist'));
     const { e, term } = await this.target(actor, old?.employeeId ?? b.employeeId, old?.termId ?? b.termId);
     const type = b.typeId ? await this.core.lookup('LOAD_TYPE', b.typeId, 'نوع التكليف') : null;
-    const hours = numOrNull(b.hours, 'الساعات', 0.25, 60); if (hours === null) throw new BadRequestException('عدد الساعات مطلوب.');
+    const hours = numOrNull(b.hours, 'الساعات', 0.25, 60); if (hours === null) throw new BadRequestException(tr('common:theNumberOfHoursIsRequired'));
     const data = { title: need(b.title, 'المقرر أو التكليف', 200), typeId: type?.id ?? null, hours, note: text(b.note, 300) };
     if (old) await this.prisma.hrLoadAssignment.update({ where: { id: old.id }, data }); else await this.prisma.hrLoadAssignment.create({ data: { ...data, termId: term.id, employeeId: e.id, createdByName: await this.core.nameOf(actor.id) } });
     await this.core.audit(actor, old ? 'HR_LOAD_UPDATED' : 'HR_LOAD_CREATED', 'HrEmployee', e.id, `تكليف ${data.title} — ${e.fullName}`, [{ label: 'الساعات', from: old ? String(num(old.hours)) : 'غير محدد', to: String(hours) }]);
     return { ok: true };
   }
   async removeManual(actor: Actor, id: string) {
-    const old = await this.prisma.hrLoadAssignment.findUnique({ where: { id } }); if (!old) throw new NotFoundException('التكليف غير موجود.');
+    const old = await this.prisma.hrLoadAssignment.findUnique({ where: { id } }); if (!old) throw new NotFoundException(tr('hr:theAssignmentDoesNotExist'));
     const { e } = await this.target(actor, old.employeeId, old.termId);
     await this.prisma.hrLoadAssignment.delete({ where: { id } });
     await this.core.audit(actor, 'HR_LOAD_DELETED', 'HrEmployee', e.id, `تكليف ${old.title} — ${e.fullName}`);
@@ -98,9 +99,9 @@ export class HrLoadService {
 
   // نقل تكليفات البرنامج الأسبوعي النشط إلى الفصل، لمن لا شعب مسندة له فيه. إعادة النقل تستبدل المنقول سابقاً.
   async fromTimetable(actor: Actor, termId: string) {
-    const scope = await this.core.scope(actor, 'hr.load.manage'); const term = await this.term(termId); if (!term) throw new BadRequestException('اختر الفصل.');
-    if (term.status === 'ARCHIVED') throw new BadRequestException('الفصل مؤرشف ولا يُعدَّل عبؤه.');
-    const batch = await this.prisma.timetableBatch.findFirst({ where: { isActive: true }, orderBy: { createdAt: 'desc' } }); if (!batch) throw new BadRequestException('لا يوجد برنامج أسبوعي نشط.');
+    const scope = await this.core.scope(actor, 'hr.load.manage'); const term = await this.term(termId); if (!term) throw new BadRequestException(tr('common:chooseTheSemester'));
+    if (term.status === 'ARCHIVED') throw new BadRequestException(tr('hr:theSemesterIsArchivedSoItsLoad'));
+    const batch = await this.prisma.timetableBatch.findFirst({ where: { isActive: true }, orderBy: { createdAt: 'desc' } }); if (!batch) throw new BadRequestException(tr('hr:thereIsNoActiveWeeklySchedule'));
     const employees = await this.prisma.hrEmployee.findMany({ where: { AND: [scope, { teacherId: { not: null } }] }, select: { id: true, teacherId: true, teacher: { select: { sections: { where: { semesterId: { in: term.semesters.map((s) => s.semesterId) } }, select: { id: true }, take: 1 } } } } });
     const entries = await this.prisma.timetableEntry.findMany({ where: { batchId: batch.id, teacherIds: { isEmpty: false } } });
     const by = await this.core.nameOf(actor.id); const data: Array<{ termId: string; employeeId: string; sectionId: string; title: string; hours: number; note: string; createdByName: string }> = []; let skipped = 0; const touched: string[] = [];

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import { EligibilityService } from './eligibility.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -22,7 +23,7 @@ export class AppealsService {
 
   private async studentOf(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     return st;
   }
 
@@ -32,7 +33,7 @@ export class AppealsService {
       where: { id: semesterId },
       include: { academicYear: { include: { studyPlan: { include: { program: { include: { college: true, department: { include: { college: true } } } } } } } } },
     });
-    if (!sem) throw new NotFoundException('الفصل غير موجود.');
+    if (!sem) throw new NotFoundException(tr('common:theSemesterDoesNotExist'));
     const program = sem.academicYear.studyPlan.program;
     return { programId: program.id, universityId: program.college?.universityId ?? program.department?.college.universityId ?? '', label: `${sem.academicYear.levelNumber ? `المستوى ${sem.academicYear.levelNumber} - ` : ''}${sem.nameAr}` };
   }
@@ -65,15 +66,15 @@ export class AppealsService {
   async submit(userId: string, body: { courseResultId?: string; reason?: string }) {
     const st = await this.studentOf(userId);
     const reason = (body.reason ?? '').trim();
-    if (reason.length < 10) throw new BadRequestException('اكتب سبب التظلّم (10 أحرف على الأقل).');
-    if (reason.length > 1000) throw new BadRequestException('سبب التظلّم طويل (الحد 1000 حرف).');
+    if (reason.length < 10) throw new BadRequestException(tr('exams:enterTheAppealReasonAtLeast10'));
+    if (reason.length > 1000) throw new BadRequestException(tr('exams:theAppealReasonIsTooLongLimit'));
     const result = await this.prisma.courseResult.findFirst({ where: { id: body.courseResultId ?? '', studentId: st.id } });
-    if (!result || !result.sourceSheetId) throw new NotFoundException('النتيجة غير موجودة.');
+    if (!result || !result.sourceSheetId) throw new NotFoundException(tr('exams:theResultDoesNotExist'));
     await assertSemesterWritable(this.prisma, result.semesterId, result.createdAt);
     const sheet = await this.prisma.gradeSheet.findUnique({ where: { id: result.sourceSheetId }, select: { publishedAt: true } });
-    if (!sheet?.publishedAt || Date.now() > sheet.publishedAt.getTime() + APPEAL_WINDOW_DAYS * 86400000) throw new ConflictException(`انتهت مدة التظلّم (${APPEAL_WINDOW_DAYS} أيام من نشر النتيجة).`);
+    if (!sheet?.publishedAt || Date.now() > sheet.publishedAt.getTime() + APPEAL_WINDOW_DAYS * 86400000) throw new ConflictException(tr('exams:theAppealPeriodHasEndedV0Days', { v0: APPEAL_WINDOW_DAYS }));
     const prior = await this.prisma.gradeAppeal.findFirst({ where: { courseResultId: result.id, status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'ACCEPTED', 'REJECTED'] } } });
-    if (prior) throw new ConflictException('سبق تقديم تظلّم على هذه النتيجة.');
+    if (prior) throw new ConflictException(tr('exams:anAppealHasAlreadyBeenSubmittedFor'));
     const a = await this.prisma.gradeAppeal.create({ data: { studentId: st.id, courseResultId: result.id, courseId: result.courseId, semesterId: result.semesterId, sheetId: result.sourceSheetId, reason, oldScore: result.score } });
     await this.audit(userId, 'GRADE_APPEAL_SUBMITTED', a.id, { courseResultId: result.id, oldScore: Number(result.score) });
     return { id: a.id };
@@ -82,7 +83,7 @@ export class AppealsService {
   async withdraw(userId: string, id: string) {
     const st = await this.studentOf(userId);
     const res = await this.prisma.gradeAppeal.updateMany({ where: { id, studentId: st.id, status: 'SUBMITTED' }, data: { status: 'WITHDRAWN' } });
-    if (res.count !== 1) throw new ConflictException('لا يمكن سحب هذا التظلّم (بدأت مراجعته أو أُغلق).');
+    if (res.count !== 1) throw new ConflictException(tr('exams:thisAppealCannotBeWithdrawnItsReview'));
     await this.audit(userId, 'GRADE_APPEAL_WITHDRAWN', id, {});
     return { status: 'WITHDRAWN' };
   }
@@ -124,37 +125,37 @@ export class AppealsService {
 
   private async load(actor: Actor, id: string, key: 'results.appeals.view' | 'results.appeals.approve') {
     const a = await this.prisma.gradeAppeal.findUnique({ where: { id } });
-    if (!a) throw new NotFoundException('التظلّم غير موجود.');
+    if (!a) throw new NotFoundException(tr('exams:theAppealDoesNotExist'));
     const sc = await this.scopeOfSemester(a.semesterId);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
-    if (!(await has(key))) throw new ForbiddenException('لا تملك صلاحية على هذا التظلّم.');
+    if (!(await has(key))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThis'));
     return { a, sc };
   }
 
   async review(actor: Actor, id: string) {
     const { a } = await this.load(actor, id, 'results.appeals.view');
     const res = await this.prisma.gradeAppeal.updateMany({ where: { id: a.id, status: 'SUBMITTED' }, data: { status: 'UNDER_REVIEW', reviewedById: actor.id } });
-    if (res.count !== 1) throw new ConflictException('تغيّرت حالة التظلّم. حدّث الصفحة.');
+    if (res.count !== 1) throw new ConflictException(tr('exams:theAppealStatusHasChangedRefreshThe'));
     await this.audit(actor.id, 'GRADE_APPEAL_REVIEW_STARTED', id, {});
     return { status: 'UNDER_REVIEW' };
   }
 
   async decide(actor: Actor, id: string, body: { accept?: boolean; newScore?: unknown; response?: string }) {
     const { a, sc } = await this.load(actor, id, 'results.appeals.approve');
-    if (!(OPEN as readonly string[]).includes(a.status)) throw new ConflictException('التظلّم مُغلق مسبقاً.');
+    if (!(OPEN as readonly string[]).includes(a.status)) throw new ConflictException(tr('exams:theAppealIsAlreadyClosed'));
     const response = (body.response ?? '').trim();
-    if (response.length < 3) throw new BadRequestException('اكتب ردّ اللجنة على الطالب.');
+    if (response.length < 3) throw new BadRequestException(tr('exams:enterTheCommitteesReplyToTheStudent'));
     if (body.accept !== true) {
       const res = await this.prisma.gradeAppeal.updateMany({ where: { id, status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } }, data: { status: 'REJECTED', response, decidedById: actor.id, decidedAt: new Date() } });
-      if (res.count !== 1) throw new ConflictException('تغيّرت حالة التظلّم. حدّث الصفحة.');
+      if (res.count !== 1) throw new ConflictException(tr('exams:theAppealStatusHasChangedRefreshThe'));
       await this.audit(actor.id, 'GRADE_APPEAL_REJECTED', id, { response });
       return { status: 'REJECTED' };
     }
     const n = typeof body.newScore === 'number' ? body.newScore : Number.NaN;
-    if (!Number.isFinite(n) || n < 0 || n > 100 || Math.round(n * 100) / 100 !== n) throw new BadRequestException('العلامة الجديدة يجب أن تكون بين 0 و100 بحد أقصى منزلتين عشريتين.');
-    if (n === Number(a.oldScore)) throw new BadRequestException('العلامة الجديدة مطابقة للقديمة. ارفض التظلّم بدلاً من قبوله.');
+    if (!Number.isFinite(n) || n < 0 || n > 100 || Math.round(n * 100) / 100 !== n) throw new BadRequestException(tr('exams:theNewGradeMustBeBetween0'));
+    if (n === Number(a.oldScore)) throw new BadRequestException(tr('exams:theNewGradeIsTheSameAs'));
     const result = await this.prisma.courseResult.findUnique({ where: { id: a.courseResultId } });
-    if (!result) throw new ConflictException('النتيجة لم تعد منشورة (سُحب نشرها). لا يمكن تعديلها.');
+    if (!result) throw new ConflictException(tr('exams:theResultIsNoLongerPublishedIts'));
     const scales = await this.prisma.gradeScale.findMany({ where: { universityId: sc.universityId, isActive: true } });
     const m = findScale(scales, n);
     if (!m.scale) throw new BadRequestException(m.error);

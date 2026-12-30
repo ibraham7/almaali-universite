@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import {
   BadRequestException,
   Injectable,
@@ -91,10 +92,10 @@ export class UsersService {
 
   async updateName(id: string, value: unknown, actingUserId: string) {
     const displayName = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-    if (displayName.length < 2 || displayName.length > 100) throw new BadRequestException('اكتب الاسم الكامل (حرفان على الأقل).');
+    if (displayName.length < 2 || displayName.length > 100) throw new BadRequestException(tr('system:enterTheFullNameAtLeastTwo'));
     const user = await this.prisma.user.findUnique({ where: { id }, select: { displayName: true, student: { select: { id: true } } } });
-    if (!user) throw new NotFoundException('الحساب غير موجود.');
-    if (user.student) throw new BadRequestException('اسم الطالب يُعدّل من سجله في «الطلاب».');
+    if (!user) throw new NotFoundException(tr('common:theAccountDoesNotExist'));
+    if (user.student) throw new BadRequestException(tr('system:aStudentsNameIsEditedFromTheir'));
     if (user.displayName === displayName) return { id, displayName };
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id }, data: { displayName } }),
@@ -107,9 +108,9 @@ export class UsersService {
     const username = input.username.trim().toLowerCase();
     const displayName = input.displayName.trim();
     const studentWithUsername = await this.prisma.student.findUnique({ where: { universityId: username }, select: { id: true } });
-    if (studentWithUsername) throw new BadRequestException('اسم الدخول مستخدم كرقم جامعي. اختر اسمًا آخر.');
+    if (studentWithUsername) throw new BadRequestException(tr('system:thisUsernameIsUsedAsAUniversity'));
     const role = await this.prisma.role.findUnique({ where: { code: input.roleCode } });
-    if (!role?.isActive) throw new BadRequestException('الدور المحدد غير متاح.');
+    if (!role?.isActive) throw new BadRequestException(tr('system:theSelectedRoleIsNotAvailable'));
 
     try {
       const user = await this.prisma.user.create({
@@ -144,7 +145,7 @@ export class UsersService {
       return user;
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
-        throw new BadRequestException('اسم الدخول مستخدم مسبقًا. اختر اسمًا آخر.');
+        throw new BadRequestException(tr('system:thisUsernameIsAlreadyTakenChooseAnother'));
       }
       throw error;
     }
@@ -311,7 +312,7 @@ export class UsersService {
 
   async avatarOf(id: string) {
     const u = await this.prisma.user.findUnique({ where: { id }, select: { avatarMime: true, avatarData: true } });
-    if (!u?.avatarMime || !u.avatarData) throw new NotFoundException('لا توجد صورة.');
+    if (!u?.avatarMime || !u.avatarData) throw new NotFoundException(tr('system:thereIsNoPhoto'));
     return { mime: u.avatarMime, data: Buffer.from(u.avatarData) };
   }
 
@@ -526,7 +527,7 @@ export class UsersService {
   ) {
     // نوع الحساب الأساسي فقط (الأدوار الوظيفية تُسند من «إدارة الأدوار»).
     if (!isAccountType(roleCode)) {
-      throw new BadRequestException('اختر نوع حساب صحيحاً.');
+      throw new BadRequestException(tr('system:chooseAValidAccountType'));
     }
 
     const user =
@@ -572,7 +573,7 @@ export class UsersService {
       roleCode !== user.role.code
     ) {
       throw new BadRequestException(
-        'لا يمكنك تغيير نوع حسابك بنفسك.',
+        tr('system:youCannotChangeYourOwnAccountType'),
       );
     }
 

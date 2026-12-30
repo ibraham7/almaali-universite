@@ -1,3 +1,4 @@
+import { tr, trLater, trTermLater, type Text } from '../i18n/index.js';
 import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,7 +17,7 @@ export class RequestsService {
 
   private async studentOf(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     return st;
   }
 
@@ -47,32 +48,32 @@ export class RequestsService {
   async create(userId: string, body: CreateBody) {
     const st = await this.studentOf(userId);
     const def = body.type ? TYPES[body.type] : undefined;
-    if (!body.type || !def) throw new BadRequestException('نوع الطلب غير صالح.');
+    if (!body.type || !def) throw new BadRequestException(tr('common:theRequestTypeIsNotValid'));
     const data: ReqData = {};
     if (def.kinds) {
       const k = def.kinds.find((x) => x.value === body.kind);
-      if (!k) throw new BadRequestException('اختر نوع الدورة.');
+      if (!k) throw new BadRequestException(tr('students:chooseTheExamSessionType'));
       data.kind = k.value; data.kindLabel = k.label;
     }
     if (def.courses) {
       const ids = [...new Set(body.courseIds ?? [])];
-      if (!ids.length) throw new BadRequestException('اختر مقرراً واحداً على الأقل.');
+      if (!ids.length) throw new BadRequestException(tr('students:chooseAtLeastOneCourse'));
       const allowed = (await this.options(userId))[def.courses];
       const picked = ids.map((id) => allowed.find((c) => c.id === id));
-      if (picked.some((c) => !c)) throw new BadRequestException('أحد المقررات المختارة غير مسموح لهذا الطلب.');
+      if (picked.some((c) => !c)) throw new BadRequestException(tr('students:oneOfTheSelectedCoursesIsNot'));
       data.courseIds = ids; data.courses = picked.map((c) => ({ id: c!.id, code: c!.code, name: c!.name }));
     }
     const open = await this.prisma.studentForm.findMany({ where: { studentId: st.id, type: body.type, status: 'SUBMITTED' } });
     const overlap = open.some((o) => { const d = o.data as ReqData; return !def.courses || (d.courseIds ?? []).some((c) => data.courseIds?.includes(c)); });
-    if (overlap) throw new ConflictException('لديك طلب مماثل قيد الدراسة لنفس المقررات/الغرض.');
+    if (overlap) throw new ConflictException(tr('students:youAlreadyHaveASimilarRequestUnder'));
     const number = await this.nextNumber();
     const row = await this.prisma.studentForm.create({ data: { number, type: body.type, studentId: st.id, data: data as never, note: body.note?.trim().slice(0, 500) || null, steps: { create: def.steps.map((dept) => ({ dept })) } }, include: { steps: true } });
     // إشعار موظفي الجهات المعنية.
-    await this.notifyApprovers(def.steps, `طلب جديد: ${def.label}`, `رقم الطلب ${number}`);
+    await this.notifyApprovers(def.steps, trLater('students:newRequestLabel', { label: trTermLater(def.label) }), trLater('common:requestNumberNumber', { number }));
     return row;
   }
 
-  private async notifyApprovers(depts: Dept[], title: string, body: string) {
+  private async notifyApprovers(depts: Dept[], title: Text, body: Text) {
     const keys = depts.map((d) => DEPT_PERMISSION[d]);
     const grants = await this.prisma.jobRolePermission.findMany({ where: { permission: { key: { in: keys } } }, select: { jobRole: { select: { assignments: { select: { userId: true } } } } } }).catch(() => []);
     const ids = grants.flatMap((g) => g.jobRole.assignments.map((a) => a.userId));
@@ -88,8 +89,8 @@ export class RequestsService {
   async cancel(userId: string, id: string) {
     const st = await this.studentOf(userId);
     const r = await this.prisma.studentForm.findUnique({ where: { id }, include: { steps: true } });
-    if (!r || r.studentId !== st.id) throw new NotFoundException('الطلب غير موجود.');
-    if (r.status !== 'SUBMITTED' || r.steps.some((s) => s.status !== 'PENDING')) throw new ConflictException('لا يمكن إلغاء طلب بدأت دراسته.');
+    if (!r || r.studentId !== st.id) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (r.status !== 'SUBMITTED' || r.steps.some((s) => s.status !== 'PENDING')) throw new ConflictException(tr('common:aRequestWhoseReviewHasStartedCannot'));
     await this.prisma.studentForm.update({ where: { id }, data: { status: 'CANCELLED', decidedAt: new Date() } });
     return { ok: true };
   }
@@ -111,7 +112,7 @@ export class RequestsService {
 
   async list(actor: Actor, q: { status?: string; type?: string; search?: string }) {
     const { depts, all } = await this.myDepts(actor);
-    if (!depts.length && !all) throw new ForbiddenException('لا تملك صلاحية على طلبات الطلاب.');
+    if (!depts.length && !all) throw new ForbiddenException(tr('students:youDoNotHavePermissionForStudent'));
     const rows = await this.prisma.studentForm.findMany({
       where: { ...(q.status ? { status: q.status as never } : {}), ...(q.type ? { type: q.type as never } : {}), ...(all ? {} : { steps: { some: { dept: { in: depts } } } }) },
       include: { steps: true }, orderBy: { createdAt: 'desc' }, take: 200,
@@ -128,16 +129,16 @@ export class RequestsService {
 
   async decide(actor: Actor & { name?: string }, id: string, body: { dept?: Dept; approve?: boolean; note?: string }) {
     const dept = body.dept;
-    if (!dept || !(dept in DEPT_PERMISSION)) throw new BadRequestException('الجهة غير صالحة.');
-    if (!(await this.access.has(actor, [DEPT_PERMISSION[dept]]))) throw new ForbiddenException('لا تملك صلاحية البتّ في بند هذه الجهة.');
+    if (!dept || !(dept in DEPT_PERMISSION)) throw new BadRequestException(tr('common:thePartyIsNotValid'));
+    if (!(await this.access.has(actor, [DEPT_PERMISSION[dept]]))) throw new ForbiddenException(tr('common:youDoNotHavePermissionToDecide'));
     const note = body.note?.trim().slice(0, 500) || null;
-    if (body.approve === false && !note) throw new BadRequestException('اذكر سبب الرفض.');
+    if (body.approve === false && !note) throw new BadRequestException(tr('common:giveTheRejectionReason'));
     const r = await this.prisma.studentForm.findUnique({ where: { id }, include: { steps: true } });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
-    if (r.status !== 'SUBMITTED') throw new ConflictException('الطلب مغلق.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (r.status !== 'SUBMITTED') throw new ConflictException(tr('common:theRequestIsClosed'));
     const step = r.steps.find((s) => s.dept === dept);
-    if (!step) throw new BadRequestException('هذه الجهة ليست ضمن مسار هذا الطلب.');
-    if (step.status !== 'PENDING') throw new ConflictException('سبق البتّ في هذا البند.');
+    if (!step) throw new BadRequestException(tr('common:thisPartyIsNotPartOfThis'));
+    if (step.status !== 'PENDING') throw new ConflictException(tr('common:thisItemHasAlreadyBeenDecided'));
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { fullName: true, email: true } }).catch(() => null);
     const name = me?.fullName || me?.email || actor.id;
     let applied: string | null = null;
@@ -158,7 +159,7 @@ export class RequestsService {
     });
     if (finalStatus !== 'SUBMITTED') {
       const st = await this.prisma.student.findUnique({ where: { id: r.studentId }, select: { userId: true } });
-      await notifyUsers(this.prisma, [st?.userId], { kind: 'STUDENT_REQUEST', title: `${finalStatus === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${TYPES[r.type as ReqType].label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/student/forms' }).catch(() => undefined);
+      await notifyUsers(this.prisma, [st?.userId], { kind: 'STUDENT_REQUEST', title: trLater('common:v0YourRequestLabel', { v0: finalStatus === 'APPROVED' ? trLater('common:approved') : trLater('common:rejected'), label: trTermLater(TYPES[r.type as ReqType].label) }), body: trLater('common:requestNumberNumberV1', { number: r.number, v1: applied ? ` — ${applied}` : '' }), link: '/student/forms' }).catch(() => undefined);
     }
     return { status: finalStatus, applied };
   }
@@ -172,11 +173,11 @@ export class RequestsService {
   // بيانات النموذج المطبوع (للطالب صاحب الطلب أو للموظف).
   async form(actor: Actor, id: string) {
     const r = await this.prisma.studentForm.findUnique({ where: { id }, include: { steps: true } });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
     const st = await this.prisma.student.findUnique({ where: { id: r.studentId }, select: { id: true, userId: true, universityId: true, firstName: true, fullName: true, middleName: true, familyName: true, programId: true } });
     const prog = st?.programId ? await this.prisma.program.findUnique({ where: { id: st.programId }, select: { nameAr: true } }) : null;
     const own = st?.userId === actor.id;
-    if (!own) { const m = await this.myDepts(actor); if (!m.depts.length && !m.all) throw new ForbiddenException('لا تملك صلاحية عرض هذا الطلب.'); }
+    if (!own) { const m = await this.myDepts(actor); if (!m.depts.length && !m.all) throw new ForbiddenException(tr('common:youDoNotHavePermissionToView')); }
     return { ...this.shape(r), studentName: st ? fullName(st) : '—', universityId: st?.universityId ?? '—', program: prog?.nameAr ?? '—' };
   }
 }

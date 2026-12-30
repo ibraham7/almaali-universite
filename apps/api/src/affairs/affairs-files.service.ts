@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TRANSFER_ACTION } from './affairs-board.service.js';
@@ -76,7 +77,7 @@ export class AffairsFilesService {
         },
       },
     });
-    if (!s) throw new NotFoundException('الطالب غير موجود.');
+    if (!s) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
 
     const collegeIds = [...new Set([s.collegeId, ...s.numberHistory.map((h) => h.collegeId)].filter((x): x is string => !!x))];
     const [colleges, department, program, advisor, actors] = await Promise.all([

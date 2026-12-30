@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -24,15 +25,15 @@ export class LibraryCore {
   policy(tx: Tx = this.prisma) { return tx.libraryPolicy.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} }); }
   async nameOf(tx: Tx, a: Actor) { const u = await tx.user.findUnique({ where: { id: a.id }, select: { displayName: true, username: true } }); return u?.displayName ?? u?.username ?? null; }
   // قفل المادة يرتّب كل ما يغيّر حالة نسخها.
-  async lock(tx: Tx, id: string) { await tx.$queryRaw`SELECT "id" FROM "LibraryItem" WHERE "id" = ${id} FOR UPDATE`; const i = await tx.libraryItem.findUnique({ where: { id } }); if (!i) throw new NotFoundException('المادة غير موجودة.'); return i; }
+  async lock(tx: Tx, id: string) { await tx.$queryRaw`SELECT "id" FROM "LibraryItem" WHERE "id" = ${id} FOR UPDATE`; const i = await tx.libraryItem.findUnique({ where: { id } }); if (!i) throw new NotFoundException(tr('library:theItemDoesNotExist')); return i; }
   async move(tx: Tx, copyId: string, kind: string, byName: string | null, note: string | null = null) { await tx.libraryCopyMove.create({ data: { copyId, kind, note, byName } }); }
 
   async person(tx: Tx, ref: string): Promise<Person> {
     const [k, id] = [ref.slice(0, 2), ref.slice(2)];
     const ofStudent = (s: { id: string; userId: string | null; universityId: string; status: string; fullName: string | null; firstName: string; middleName: string | null; familyName: string }): Person => ({ ref: `s:${s.id}`, studentId: s.id, userId: s.userId, borrowerName: fullName(s), borrowerNo: s.universityId, borrowerType: 'STUDENT', studentStatus: s.status, accountActive: true });
-    if (k === 's:') { const s = await tx.student.findUnique({ where: { id } }); if (!s) throw new NotFoundException('الطالب غير موجود.'); return ofStudent(s); }
-    if (k !== 'u:') throw new BadRequestException('اختر المستعير.');
-    const u = await tx.user.findUnique({ where: { id }, include: { student: true, role: true, teacherProfile: { select: { id: true } } } }); if (!u) throw new NotFoundException('المستعير غير موجود.');
+    if (k === 's:') { const s = await tx.student.findUnique({ where: { id } }); if (!s) throw new NotFoundException(tr('common:theStudentDoesNotExist')); return ofStudent(s); }
+    if (k !== 'u:') throw new BadRequestException(tr('library:chooseTheBorrower'));
+    const u = await tx.user.findUnique({ where: { id }, include: { student: true, role: true, teacherProfile: { select: { id: true } } } }); if (!u) throw new NotFoundException(tr('library:theBorrowerDoesNotExist'));
     if (u.student) return ofStudent(u.student);
     return { ref: `u:${u.id}`, studentId: null, userId: u.id, borrowerName: u.displayName ?? u.username ?? 'موظف', borrowerNo: null, borrowerType: u.teacherProfile || u.role.code === 'FACULTY_STAFF' ? 'FACULTY' : 'STAFF', studentStatus: null, accountActive: u.status === 'ACTIVE' };
   }
@@ -61,7 +62,7 @@ export class LibraryCore {
     await tx.libraryCopy.update({ where: { id: copyId }, data: { status: 'HELD' } });
     await tx.libraryRequest.update({ where: { id: r.id }, data: { status: 'READY', copyId, holdUntil: at(until), decidedAt: new Date(), decidedBy: by } });
     await this.move(tx, copyId, 'HELD', by, `${r.borrowerName} حتى ${until}`);
-    await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: 'حجزك جاهز للاستلام', body: `«${r.item.title}» محفوظ لك في المكتبة حتى ${until}.`, link: '/my-library' });
+    await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: trLater('library:yourReservationIsReadyForPickup'), body: trLater('library:titleIsHeldForYouInThe', { title: r.item.title, until }), link: '/my-library' });
   }
   // حجوزات لم تُستلم في موعدها: تنتهي وتنتقل النسخة لمن بعدها.
   async expireHolds() {
@@ -69,7 +70,7 @@ export class LibraryCore {
     for (const o of old) await this.prisma.$transaction(async (tx) => {
       const item = await this.lock(tx, o.itemId); const r = await tx.libraryRequest.findUnique({ where: { id: o.id } }); if (r?.status !== 'READY') return;
       await tx.libraryRequest.update({ where: { id: r.id }, data: { status: 'EXPIRED' } });
-      await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: 'انتهت مدة حجزك', body: `لم يُستلم «${item.title}» في موعده، فأُلغي الحجز.`, link: '/my-library' });
+      await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: trLater('library:yourReservationHasExpired'), body: trLater('library:titleWasNotPickedUpInTime', { title: item.title }), link: '/my-library' });
       if (r.copyId) { await this.move(tx, r.copyId, 'HOLD_ENDED', null, r.borrowerName); await this.offer(tx, r.copyId, r.itemId, null); }
     });
   }

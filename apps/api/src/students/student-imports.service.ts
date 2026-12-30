@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -99,13 +100,13 @@ export class StudentImportsService {
   }
 
   private openWorkbook(file?: ImportFile) {
-    if (!file?.buffer?.length) throw new BadRequestException('لم يتم رفع ملف، اختر ملف Excel بامتداد .xlsx');
+    if (!file?.buffer?.length) throw new BadRequestException(tr('common:noFileWasUploadedChooseAnExcel'));
     // يُفحص محتوى الملف لا اسمه: ملفات الواتساب والتنزيلات قد يكون اسمها غير منتهٍ بـ .xlsx
     if (file.buffer.subarray(0, 2).toString() !== 'PK') {
-      throw new BadRequestException('الملف ليس ملف Excel بصيغة .xlsx (قد يكون .xls قديماً أو .csv). احفظه من Excel بصيغة «مصنف Excel (.xlsx)» ثم أعد المحاولة');
+      throw new BadRequestException(tr('students:theFileIsNotAnExcelXlsx'));
     }
     try { return XLSX.read(file.buffer, { type: 'buffer', cellDates: true }); }
-    catch { throw new BadRequestException('تعذر قراءة ملف Excel، تأكد أنه غير تالف ولا محمي بكلمة سر'); }
+    catch { throw new BadRequestException(tr('students:theExcelFileCouldNotBeRead')); }
   }
 
   private sheetGrid(workbook: XLSX.WorkBook, sheetName: string) {
@@ -113,10 +114,10 @@ export class StudentImportsService {
     if (!sheet?.['!ref']) return [] as string[][];
     const bounds = XLSX.utils.decode_range(sheet['!ref']);
     if (bounds.e.c + 1 > IMPORT_LIMITS.maxColumns) {
-      throw new BadRequestException(`عدد الأعمدة في ورقة «${sheetName}» أكبر من الحد المسموح (${IMPORT_LIMITS.maxColumns} عموداً)`);
+      throw new BadRequestException(tr('students:theNumberOfColumnsInSheetSheetname', { sheetName, maxColumns: IMPORT_LIMITS.maxColumns }));
     }
     if (bounds.e.r + 1 > IMPORT_LIMITS.maxRows + 50) {
-      throw new BadRequestException(`عدد الصفوف في ورقة «${sheetName}» أكبر من الحد المسموح (${IMPORT_LIMITS.maxRows} طالب في الملف الواحد). قسّم الملف إلى أجزاء`);
+      throw new BadRequestException(tr('students:theNumberOfRowsInSheetSheetname', { sheetName, maxRows: IMPORT_LIMITS.maxRows }));
     }
     const grid: string[][] = [];
     for (let r = 0; r <= bounds.e.r; r++) {
@@ -164,9 +165,9 @@ export class StudentImportsService {
     }));
     const sheet = options.sheet && workbook.SheetNames.includes(options.sheet)
       ? options.sheet : (sheets.find((item) => item.rowCount > 0)?.name ?? workbook.SheetNames[0]);
-    if (!sheet) throw new BadRequestException('الملف لا يحتوي على أي ورقة عمل');
+    if (!sheet) throw new BadRequestException(tr('students:theFileDoesNotContainAnyWorksheet'));
     const grid = this.sheetGrid(workbook, sheet);
-    if (!grid.some((row) => row.some(Boolean))) throw new BadRequestException(`ورقة العمل «${sheet}» فارغة`);
+    if (!grid.some((row) => row.some(Boolean))) throw new BadRequestException(tr('students:theWorksheetSheetIsEmpty', { sheet }));
     const headerRow = options.headerRow && options.headerRow >= 1 ? options.headerRow : this.detectHeaderRow(grid);
     const headers = (grid[headerRow - 1] ?? []).map((value) => value.trim());
     const dataRows = grid.slice(headerRow).filter((row) => row.some(Boolean));
@@ -193,23 +194,23 @@ export class StudentImportsService {
     const universityIdColumn = mapping.universityId;
     const uniMode = options.universityIdSource?.mode ?? 'column';
     if (uniMode === 'generate' && !normalizeText(options.universityIdSource?.prefix ?? '')) {
-      fileErrors.push({ rowNumber: 0, universityId: '', column: 'الرقم الجامعي', message: 'اكتب بادئة الرقم الجامعي المولَّد (مثل 2026) حتى لا تتكرر الأرقام' });
+      fileErrors.push({ rowNumber: 0, universityId: '', column: trTerm('الرقم الجامعي'), message: tr('students:enterAPrefixForTheGeneratedUniversity') });
     }
     if (uniMode === 'byCollege') {
       const year = options.universityIdSource?.year;
       if (!Number.isInteger(year) || (year as number) < 2000 || (year as number) > 2099) {
-        fileErrors.push({ rowNumber: 0, universityId: '', column: 'الرقم الجامعي', message: 'اكتب سنة القبول بأربع خانات (مثل 2027) لتوليد الرقم الجامعي' });
+        fileErrors.push({ rowNumber: 0, universityId: '', column: trTerm('الرقم الجامعي'), message: tr('students:enterAFourDigitAdmissionYearSuch') });
       }
       if (!options.defaults?.collegeId) {
-        fileErrors.push({ rowNumber: 0, universityId: '', column: 'الرقم الجامعي', message: 'اختر الكلية لتوليد الرقم الجامعي (السنة + رمز الكلية + التسلسل)' });
+        fileErrors.push({ rowNumber: 0, universityId: '', column: trTerm('الرقم الجامعي'), message: tr('students:chooseTheCollegeToGenerateTheUniversity') });
       }
     }
     if (uniMode === 'column' && (universityIdColumn === null || universityIdColumn === undefined)) {
-      fileErrors.push({ rowNumber: 0, universityId: '', column: 'الرقم الجامعي', message: 'الحقل «الرقم الجامعي» غير مربوط بأي عمود. اربطه بعمود الرقم الجامعي، أو اختر استخدام رقم الاكتتاب أو توليد الرقم تلقائياً' });
+      fileErrors.push({ rowNumber: 0, universityId: '', column: trTerm('الرقم الجامعي'), message: tr('students:theUniversityIdFieldIsNotLinked') });
     }
     const unmappedRequired = IMPORT_FIELDS.filter((field) => field.required && field.key !== 'universityId' && (mapping[field.key] === null || mapping[field.key] === undefined));
     for (const field of unmappedRequired) {
-      fileErrors.push({ rowNumber: 0, universityId: '', column: field.label, message: `الحقل المطلوب «${field.label}» غير مربوط بأي عمود` });
+      fileErrors.push({ rowNumber: 0, universityId: '', column: trTerm(field.label), message: tr('students:theRequiredFieldLabelIsNotLinked', { label: trTerm(field.label) }) });
     }
     const records = grid.slice(info.headerRow).map((values, index) => ({
       rowNumber: info.headerRow + index + 1,
@@ -218,9 +219,9 @@ export class StudentImportsService {
         return column === null || column === undefined ? '' : String(values[column] ?? '').trim();
       }),
     })).filter((row) => row.cells.some(Boolean));
-    if (!records.length) throw new BadRequestException('لا توجد صفوف بيانات بعد صف العناوين في الورقة المحددة');
+    if (!records.length) throw new BadRequestException(tr('students:thereAreNoDataRowsAfterThe'));
     if (records.length > IMPORT_LIMITS.maxRows) {
-      throw new BadRequestException(`عدد الطلاب في الملف (${records.length}) أكبر من الحد المسموح (${IMPORT_LIMITS.maxRows}). قسّم الملف إلى أجزاء`);
+      throw new BadRequestException(tr('students:theNumberOfStudentsInTheFile', { length: records.length, maxRows: IMPORT_LIMITS.maxRows }));
     }
     return {
       records, fileErrors, mapping, columnHeaders,
@@ -234,12 +235,12 @@ export class StudentImportsService {
     const dmy = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/.exec(iso);
     if (dmy) iso = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
-      errors.push(`${label}: استخدم YYYY-MM-DD أو DD/MM/YYYY (القيمة بالملف: «${value}»)`);
+      errors.push(tr('students:labelUseYyyyMmDdOrDd', { label: trTerm(label), value }));
       return null;
     }
     const date = new Date(`${iso}T00:00:00.000Z`);
     if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) {
-      errors.push(`${label}: تاريخ غير صالح («${value}»)`);
+      errors.push(tr('students:labelTheDateIsNotValidValue', { label: trTerm(label), value }));
       return null;
     }
     return date;
@@ -251,9 +252,9 @@ export class StudentImportsService {
     if (uniMode === 'applicationNumber') for (const row of parsed) row.cells[0] = normalizeDigits(row.cells[22].trim());
     const fieldByLabel = new Map(IMPORT_FIELDS.map((field) => [field.label, field]));
     const columnOf = (label: string) => {
-      const field = fieldByLabel.get(label);
+      const field = fieldByLabel.get(label) ?? IMPORT_FIELDS.find((item) => trTerm(item.label) === label);
       const index = field ? mapping[field.key] : null;
-      return index === null || index === undefined ? label : `${columnHeaders.get(index) ?? label}`;
+      return index === null || index === undefined ? trTerm(label) : `${columnHeaders.get(index) ?? trTerm(label)}`;
     };
     const [colleges, departments, programs, plans, years, semesters, advisors, existing] = await Promise.all([
       this.prisma.college.findMany(), this.prisma.department.findMany(),
@@ -276,7 +277,7 @@ export class StudentImportsService {
         // الرقم = السنة (خانتان) + رمز الكلية (رقمان) + تسلسل 3 خانات. التسلسل لكل (سنة، كلية).
         const year = options.universityIdSource?.year;
         const collegeCode = colleges.find((item) => item.id === options.defaults?.collegeId)?.code ?? '';
-        if (!collegeCode) fileErrors.push({ rowNumber: 0, universityId: '', column: 'الرقم الجامعي', message: 'الكلية المختارة ليس لها رمز. أضف رمز الكلية (رقمين) من شاشة الهيكل الأكاديمي' });
+        if (!collegeCode) fileErrors.push({ rowNumber: 0, universityId: '', column: trTerm('الرقم الجامعي'), message: tr('students:theSelectedCollegeHasNoCodeAdd') });
         prefixForNew = `${String(year ?? '').slice(-2)}${collegeCode}`;
         sequenceDigits = 3;
       }
@@ -303,7 +304,7 @@ export class StudentImportsService {
         else if (uniMode === 'generate' || uniMode === 'byCollege') {
           counter += 1;
           if (uniMode === 'byCollege' && counter > 999) {
-            fileErrors.push({ rowNumber: row.rowNumber, universityId: '', column: 'الرقم الجامعي', message: 'تجاوز التسلسل 999 لهذه الكلية والسنة' });
+            fileErrors.push({ rowNumber: row.rowNumber, universityId: '', column: trTerm('الرقم الجامعي'), message: tr('students:theSequenceHasPassed999ForThis') });
             continue;
           }
           row.cells[0] = `${prefixForNew}${String(counter).padStart(sequenceDigits, '0')}`;
@@ -353,14 +354,14 @@ export class StudentImportsService {
       if (field.required && column !== null && column !== undefined && parsed.every((row) => !row.cells[index])) {
         emptyColumns.add(field.key);
         errors.push({ rowNumber: 0, universityId: '', column: columnOf(field.label), message: field.key === 'universityId'
-          ? 'العمود فارغ في كل الصفوف (الرقم الجامعي تعطيه الجامعة). عبّئه في الملف، أو اختر من «مصدر الرقم الجامعي» توليداً تلقائياً أو استخدام رقم الاكتتاب'
-          : 'العمود فارغ في كل الصفوف. عبّئه في الملف أو اختر عموداً آخر' });
+          ? tr('students:theColumnIsEmptyInEveryRow')
+          : tr('students:theColumnIsEmptyInEveryRow2') });
       }
     });
     const defaults = options.defaults ?? {};
     for (const [label, list, id] of [['الكلية', colleges, defaults.collegeId], ['القسم', departments, defaults.departmentId], ['البرنامج', programs, defaults.programId]] as const) {
       const item = (list as Array<{ id: string; nameAr: string; isActive?: boolean }>).find((entry) => entry.id === id);
-      if (item && item.isActive === false) errors.push({ rowNumber: 0, universityId: '', message: `${label} «${item.nameAr}» معطّلة. فعّلها أو اختر غيرها.` });
+      if (item && item.isActive === false) errors.push({ rowNumber: 0, universityId: '', message: tr('students:labelNamearIsDeactivatedActivateItOr', { label: trTerm(label), nameAr: item.nameAr }) });
     }
     const ignored = new Map<string, number>();
     const defaultNames = {
@@ -415,7 +416,7 @@ export class StudentImportsService {
         applicationNumber: normalizedApplicationNumber || (previous?.applicationNumber ? normalizeDigits(previous.applicationNumber) : ''),
         birthPlace: normalizeText(birthPlace) || previous?.birthPlace || '',
       };
-      if (normalizedFamilyName.length > 100) problems.push('اسم العائلة: أطول من المسموح (100 حرف)');
+      if (normalizedFamilyName.length > 100) problems.push(tr('students:familyNameLongerThanAllowed100Characters'));
       for (const [label, key, value, max] of [
         ['الرقم الجامعي', 'universityId', normalizedUniversityId, 50], ['الاسم الأول', 'firstName', normalizedFirstName, 100],
         ['اسم الأب', 'middleName', values.middleName, 100],
@@ -424,9 +425,9 @@ export class StudentImportsService {
         const uniUnmapped = key === 'universityId' && uniMode === 'column' && (mapping.universityId === null || mapping.universityId === undefined);
         if (!value && !unmappedRequiredKeys.has(key) && !uniUnmapped) {
           // العمود الفارغ بكل الصفوف أُبلغ عنه مرة واحدة: يبقى الصف غير صالح دون تكرار الرسالة
-          problems.push(emptyColumns.has(key) ? SILENT : `${label}: مطلوب لإنشاء حساب الطالب`);
+          problems.push(emptyColumns.has(key) ? SILENT : tr('students:labelRequiredToCreateTheStudentsAccount', { label: trTerm(label) }));
         }
-        if (value.length > max) problems.push(`${label}: أطول من المسموح (${max} حرفاً)`);
+        if (value.length > max) problems.push(tr('students:labelLongerThanAllowedMaxCharacters', { label: trTerm(label), max }));
       }
       if (values.nationalId && !isSyrianNationalId(values.nationalId)) {
         invalidNationalIdCount++;
@@ -435,38 +436,38 @@ export class StudentImportsService {
           values.nationalId = previous?.nationalId && isSyrianNationalId(normalizeDigits(previous.nationalId)) ? normalizeDigits(previous.nationalId) : '';
         }
       }
-      if (values.nationalId.length > 100) problems.push('الرقم الوطني: أطول من المسموح (100 حرف)');
-      if (values.birthPlace.length > 100) problems.push('مكان الولادة: أطول من المسموح (100 حرف)');
-      if (universityEmail.length > 200) problems.push('البريد الجامعي: أطول من المسموح (200 حرف)');
-      if (phone.length > 50) problems.push('رقم الهاتف: أطول من المسموح (50 حرفاً)');
+      if (values.nationalId.length > 100) problems.push(tr('students:nationalIdNumberLongerThanAllowed100'));
+      if (values.birthPlace.length > 100) problems.push(tr('students:placeOfBirthLongerThanAllowed100'));
+      if (universityEmail.length > 200) problems.push(tr('students:universityEmailLongerThanAllowed200Characters'));
+      if (phone.length > 50) problems.push(tr('students:phoneNumberLongerThanAllowed50Characters'));
       for (const [label, value] of [['الاسم الأول', normalizedFirstName], ['اسم الأب', values.middleName],
         ['اسم العائلة', normalizedFamilyName], ['اسم الأم', values.motherName]] as const) {
-        if (value && !isPersonName(value)) problems.push(`${label}: استخدم الحروف والمسافات والشرطة أو الفاصلة العليا فقط`);
+        if (value && !isPersonName(value)) problems.push(tr('students:labelUseLettersSpacesHyphensOrApostrophes', { label: trTerm(label) }));
       }
-      if (englishName && !isPersonName(englishName)) problems.push('الاسم بالإنجليزية: يحتوي على محارف غير مسموحة');
-      if (values.nationalId && !isDigitsOnly(values.nationalId)) problems.push('الرقم الوطني: أرقام فقط');
-      else if (values.nationalId && !isSyrianNationalId(values.nationalId)) problems.push(`الرقم الوطني: أدخل 11 رقمًا (الموجود بالملف ${values.nationalId.length} ${values.nationalId.length >= 3 && values.nationalId.length <= 10 ? 'خانات' : 'خانة'})`);
-      if (values.applicationNumber && !isDigitsOnly(values.applicationNumber)) problems.push('رقم الاكتتاب: أرقام فقط');
-      if (phone && !isSyrianMobile(phone)) problems.push('رقم الهاتف: أدخل رقمًا سوريًا محليًا من 10 أرقام يبدأ بـ 09');
-      if (gender && !normalizedGender) problems.push('الجنس: استخدم ذكر أو أنثى');
-      if (nationality && !isPersonName(nationality)) problems.push('الجنسية: استخدم الحروف والمسافات فقط');
-      if (values.birthPlace && !isPlaceName(values.birthPlace)) problems.push('مكان الولادة: أدخل اسم المكان بصيغة صحيحة');
+      if (englishName && !isPersonName(englishName)) problems.push(tr('students:nameInEnglishContainsCharactersThatAre'));
+      if (values.nationalId && !isDigitsOnly(values.nationalId)) problems.push(tr('common:nationalIdNumberDigitsOnly'));
+      else if (values.nationalId && !isSyrianNationalId(values.nationalId)) problems.push(tr('students:nationalIdNumberEnter11DigitsThe', { length: values.nationalId.length, v1: values.nationalId.length >= 3 && values.nationalId.length <= 10 ? tr('students:digits') : tr('students:digits2') }));
+      if (values.applicationNumber && !isDigitsOnly(values.applicationNumber)) problems.push(tr('common:subscriptionNumberDigitsOnly'));
+      if (phone && !isSyrianMobile(phone)) problems.push(tr('students:phoneNumberEnterALocalSyrianNumber'));
+      if (gender && !normalizedGender) problems.push(tr('students:genderUseMaleOrFemale'));
+      if (nationality && !isPersonName(nationality)) problems.push(tr('students:nationalityUseLettersAndSpacesOnly'));
+      if (values.birthPlace && !isPlaceName(values.birthPlace)) problems.push(tr('students:placeOfBirthEnterAValidPlace'));
       const repeatedInFile = Boolean(normalizedUniversityId && seen.has(normalizedUniversityId));
-      if (repeatedInFile) problems.push('الرقم الجامعي: مكرر داخل الملف');
+      if (repeatedInFile) problems.push(tr('students:universityIdRepeatedInTheFile'));
       seen.add(normalizedUniversityId);
       const repeatedNationalInFile = Boolean(values.nationalId && seenNationalIds.has(values.nationalId));
-      if (repeatedNationalInFile) problems.push('الرقم الوطني: مكرر داخل الملف');
+      if (repeatedNationalInFile) problems.push(tr('students:nationalIdNumberRepeatedInTheFile'));
       if (repeatedInFile || repeatedNationalInFile) duplicateCount++;
       if (values.nationalId) seenNationalIds.add(values.nationalId);
       const existingStudent = existingById.get(normalizedUniversityId);
       const repeatedApplicationInFile = Boolean(values.applicationNumber && seenApplicationNumbers.has(values.applicationNumber));
-      if (repeatedApplicationInFile) { problems.push('رقم الاكتتاب: مكرر داخل الملف'); if (!repeatedInFile && !repeatedNationalInFile) duplicateCount++; }
+      if (repeatedApplicationInFile) { problems.push(tr('students:subscriptionNumberRepeatedInTheFile')); if (!repeatedInFile && !repeatedNationalInFile) duplicateCount++; }
       if (values.applicationNumber) seenApplicationNumbers.add(values.applicationNumber);
       const applicationOwner = values.applicationNumber ? existingByApplication.get(values.applicationNumber) : undefined;
-      if (applicationOwner && applicationOwner.universityId !== normalizedUniversityId) problems.push('رقم الاكتتاب: مسجل لطالب آخر بالنظام');
+      if (applicationOwner && applicationOwner.universityId !== normalizedUniversityId) problems.push(tr('students:subscriptionNumberRegisteredToAnotherStudentIn'));
       const nationalOwner = existingByNationalId.get(values.nationalId);
-      if (nationalOwner && nationalOwner.universityId !== normalizedUniversityId) problems.push('الرقم الوطني: مسجل لطالب آخر بالنظام');
-      if (universityEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(universityEmail)) problems.push('البريد الجامعي: غير صالح');
+      if (nationalOwner && nationalOwner.universityId !== normalizedUniversityId) problems.push(tr('students:nationalIdNumberRegisteredToAnotherStudent'));
+      if (universityEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(universityEmail)) problems.push(tr('students:universityEmailNotValid'));
       const dateOfBirth = birth ? this.parseDate(birth, 'تاريخ الميلاد', problems) : existingStudent?.dateOfBirth ?? null;
       const admissionDate = admitted ? this.parseDate(admitted, 'تاريخ القبول', problems) : existingStudent?.admissionDate ?? null;
 
@@ -475,7 +476,7 @@ export class StudentImportsService {
           if (!fallbackId) return null;
           const previous = entries.find((entry) => entry.id === fallbackId);
           if (!previous || (parentKey && previous[parentKey] !== parentId)) {
-            problems.push(`${label}: أدخل القيمة لتتوافق مع المستوى الأكاديمي الجديد`);
+            problems.push(tr('students:labelEnterAValueThatMatchesThe', { label: trTerm(label) }));
             return null;
           }
           return fallbackId;
@@ -483,7 +484,7 @@ export class StudentImportsService {
         if (parentKey && !parentId) {
           // الخطة غير محددة (تُحدَّد عند اعتماد التسجيل): تُتجاهل هذه الخلية ويُنبَّه المستخدم بدل اعتبارها خطأ
           if (skipWhenNoParent) { ignored.set(label, (ignored.get(label) ?? 0) + 1); return null; }
-          problems.push(`${label}: اختر المستوى الأكاديمي السابق`);
+          problems.push(tr('students:labelChooseTheAcademicLevelFirst', { label: trTerm(label) }));
           return null;
         }
         const scoped = entries.filter((entry) => !parentKey || entry[parentKey] === parentId);
@@ -497,7 +498,7 @@ export class StudentImportsService {
         ];
         let matches: T[] = [];
         for (const attempt of attempts) { matches = scoped.filter(attempt); if (matches.length === 1) break; if (matches.length > 1) break; }
-        if (matches.length !== 1) problems.push(`${label}: القيمة «${name}» غير موجودة بالنظام أو غير محددة بشكل فريد`);
+        if (matches.length !== 1) problems.push(tr('students:labelTheValueNameDoesNotExist', { label: trTerm(label), name }));
         return matches.length === 1 ? matches[0].id : null;
       };
       const collegeId = resolve(collegeName, colleges, null, undefined, 'الكلية', existingStudent?.collegeId);
@@ -508,7 +509,7 @@ export class StudentImportsService {
       // الكلية/القسم/البرنامج المعطّلة لا تُعتمد لطلاب جدد (الطالب الموجود الباقي فيها لا يتأثر).
       const offCollege = (id: string | null) => colleges.find((item) => item.id === id && item.isActive === false);
       const checkActive = (label: string, id: string | null, current: string | null | undefined, name: string | undefined) => {
-        if (id && id !== current && name) problems.push(`${label}: «${name}» معطّلة ولا يمكن الاستيراد إليها`);
+        if (id && id !== current && name) problems.push(tr('students:labelNameIsDeactivatedSoStudentsCannot', { label: trTerm(label), name }));
       };
       const dep = departments.find((item) => item.id === departmentId);
       const prog = programs.find((item) => item.id === programId);
@@ -519,7 +520,7 @@ export class StudentImportsService {
       const academicYearId = resolve(yearName, years, studyPlanId, 'studyPlanId', 'المستوى الأكاديمي', existingStudent?.academicYearId, true, true);
       const semesterId = resolve(semesterName, semesters, academicYearId, 'academicYearId', 'الفصل الدراسي', existingStudent?.semesterId, true, true);
       const matchingAdvisors = advisorEmail ? advisors.filter((person) => person.email.toLowerCase() === advisorEmail.toLowerCase()) : [];
-      if (advisorEmail && matchingAdvisors.length !== 1) problems.push('بريد المرشد: غير موجود أو الحساب غير نشط');
+      if (advisorEmail && matchingAdvisors.length !== 1) problems.push(tr('students:advisorsEmailItDoesNotExistOr'));
 
       if (problems.length) {
         rowsWithErrors++;
@@ -556,9 +557,9 @@ export class StudentImportsService {
       }
     }
 
-    const notes = [...ignored].map(([label, count]) => `تم تجاهل «${label}» في ${count} صف لأن الخطة الدراسية غير محددة. يُربط الطالب بالخطة والمستوى والفصل لاحقاً عند اعتماد التسجيل من صفحة الطلاب.`);
+    const notes = [...ignored].map(([label, count]) => tr('students:labelWasIgnoredInCountRowsBecause', { label: trTerm(label), count }));
     if (options.ignoreInvalidNationalId && invalidNationalIdCount) {
-      notes.push(`تم تجاهل الرقم الوطني في ${invalidNationalIdCount} صف لأنه ليس 11 رقماً، ويُستكمل لاحقاً. باقي بيانات الطلاب تُستورد كما هي.`);
+      notes.push(tr('students:rowsInWhichTheNationalIdNumber', { invalidNationalIdCount }));
     }
     const globalErrors = errors.filter((item) => item.rowNumber === 0).length;
     const actionOf = (item: (typeof valid)[number]) => !item.isUpdate ? 'إضافة' : item.changes.length ? 'تحديث' : 'مطابق';
@@ -583,7 +584,7 @@ export class StudentImportsService {
 
   async confirm(file: ImportFile | undefined, actingUserId: string, options: ImportOptions = {}) {
     const result = await this.validate(file, options);
-    if (result.errors.length) throw new BadRequestException('يوجد أخطاء بالملف. صحّحها وأعد معاينة الملف قبل الاستيراد');
+    if (result.errors.length) throw new BadRequestException(tr('students:theFileHasErrorsCorrectThemAnd'));
     let imported = 0;
     let updated = 0;
     let unchanged = 0;

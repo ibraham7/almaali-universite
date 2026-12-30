@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 // Pure business rules for student-affairs requests (no database access, easy to unit test).
 
 export type RequestStatus =
@@ -68,6 +69,6 @@ export interface ServiceDraft {
 // يرجع أسماء الحقول الناقصة. activeStaff: عدد الموظفين الفعّالين المرتبطين بالخدمة (يُتحقق منه عند التفعيل فقط: pass undefined لتخطيه).
 export function serviceMissing(service: ServiceDraft, activeStaff?: number): string[] {
   const missing = SERVICE_REQUIRED_FIELDS.filter(([key]) => !service[key]?.trim()).map(([, label]) => label);
-  if (activeStaff !== undefined && activeStaff < 1) missing.push('موظف مسؤول واحد على الأقل (اربطه من تبويب الموظفين)');
+  if (activeStaff !== undefined && activeStaff < 1) missing.push(tr('students:atLeastOneResponsibleEmployeeLinkOne'));
   return missing;
 }

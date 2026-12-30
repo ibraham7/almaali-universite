@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -104,7 +105,7 @@ export class SitePublicService {
 
   async newsOne(id: string) {
     const row = await this.prisma.siteNews.findFirst({ where: { id, status: 'PUBLISHED' }, select: { id: true, type: true, title: true, category: true, summary: true, body: true, coverMediaId: true, publishedAt: true } });
-    if (!row) throw new NotFoundException('الخبر غير موجود.');
+    if (!row) throw new NotFoundException(tr('site:theNewsItemDoesNotExist'));
     return row;
   }
 
@@ -113,8 +114,8 @@ export class SitePublicService {
     const name = dto.name.trim();
     const contact = dto.contact.trim();
     const message = dto.message.trim();
-    if (!name || !contact || !message) throw new BadRequestException('أكمل الاسم ووسيلة التواصل والرسالة.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && !/^[+\d][\d\s()-]{6,}$/.test(contact)) throw new BadRequestException('اكتب بريدًا إلكترونيًا أو رقم هاتف صحيحًا.');
+    if (!name || !contact || !message) throw new BadRequestException(tr('site:fillInTheNameAContactMethod'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && !/^[+\d][\d\s()-]{6,}$/.test(contact)) throw new BadRequestException(tr('site:enterAValidEmailOrPhoneNumber'));
     if (dto.website?.trim()) return { ok: true };
     const secret = process.env.JWT_SECRET ?? 'site';
     await this.prisma.siteContactMessage.create({ data: { name, contact, subject: dto.subject?.trim() ?? '', message, ipHash: createHash('sha256').update(`${secret}:${ip}`).digest('hex') } });
@@ -145,7 +146,7 @@ export class SitePublicService {
 
   async entryOne(id: string) {
     const row = await this.prisma.siteEntry.findFirst({ where: { id, status: 'PUBLISHED' }, select: { id: true, kind: true, category: true, title: true, summary: true, body: true, location: true, startsAt: true, endsAt: true, coverMediaId: true, galleryIds: true, videos: true, publishedAt: true } });
-    if (!row) throw new NotFoundException('غير موجود.');
+    if (!row) throw new NotFoundException(tr('common:itDoesNotExist'));
     return row;
   }
 

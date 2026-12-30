@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -29,11 +30,11 @@ export class ScheduleService {
 
   async saveRoom(id: string | null, body: { name?: string; capacity?: number | null }, userId: string) {
     const name = (body.name ?? '').trim();
-    if (name.length < 1 || name.length > 60) throw new BadRequestException('اسم القاعة مطلوب (حتى 60 حرفاً).');
+    if (name.length < 1 || name.length > 60) throw new BadRequestException(tr('common:theRoomNameIsRequiredUpTo'));
     const cap = body.capacity;
-    if (cap != null && (!Number.isInteger(cap) || cap < 1 || cap > 2000)) throw new BadRequestException('السعة عدد صحيح بين 1 و2000.');
+    if (cap != null && (!Number.isInteger(cap) || cap < 1 || cap > 2000)) throw new BadRequestException(tr('common:theCapacityMustBeAWholeNumber'));
     const row = id
-      ? await this.prisma.classroom.update({ where: { id }, data: { name, capacity: cap ?? null } }).catch(() => { throw new NotFoundException('القاعة غير موجودة.'); })
+      ? await this.prisma.classroom.update({ where: { id }, data: { name, capacity: cap ?? null } }).catch(() => { throw new NotFoundException(tr('common:theRoomDoesNotExist')); })
       : await this.prisma.classroom.create({ data: { name, capacity: cap ?? null } });
     await this.audit(userId, id ? 'EXAM_ROOM_UPDATED' : 'EXAM_ROOM_CREATED', row.id, { name, capacity: cap ?? null });
     return row;
@@ -50,11 +51,11 @@ export class ScheduleService {
   }
 
   async list(actor: Actor, semesterId: string | undefined) {
-    if (!semesterId) throw new BadRequestException('اختر الفصل.');
+    if (!semesterId) throw new BadRequestException(tr('common:chooseTheSemester'));
     const has = await this.checker(actor, semesterId);
     const [view, update, manage, invigilation] = await Promise.all(['results.exam_schedule.view', 'results.exam_schedule.update', 'results.exam_schedule.manage', 'results.invigilation.manage'].map(has));
     // مسؤول المراقبين يحتاج قائمة المواعيد ليعيّن عليها (عرض فقط).
-    if (!view && !update && !manage && !invigilation) throw new ForbiddenException('لا تملك صلاحية على جدول هذا الفصل.');
+    if (!view && !update && !manage && !invigilation) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThis4'));
     const [sessions, sections] = await Promise.all([
       this.prisma.examSession.findMany({ where: { semesterId, status: { not: 'CANCELLED' } }, include: { rooms: { include: { classroom: true } }, _count: { select: { seats: true } } }, orderBy: [{ date: 'asc' }, { startTime: 'asc' }] }),
       this.prisma.courseSection.findMany({ where: { semesterId }, select: { course: { select: { id: true, code: true, nameAr: true } }, teacher: { select: { name: true } } } }),
@@ -76,23 +77,23 @@ export class ScheduleService {
 
   private async validate(body: SaveBody, existingId: string | null) {
     const title = (body.title ?? '').trim();
-    if (title.length < 2 || title.length > 40) throw new BadRequestException('عنوان الامتحان مطلوب (مثل: نهائي).');
+    if (title.length < 2 || title.length > 40) throw new BadRequestException(tr('exams:theExamTitleIsRequiredSuchAs'));
     const slot = validateSlot(body.startTime, body.endTime);
     if (slot) throw new BadRequestException(slot);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date ?? '') || Number.isNaN(day(body.date as string).getTime())) throw new BadRequestException('تاريخ غير صالح (YYYY-MM-DD).');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date ?? '') || Number.isNaN(day(body.date as string).getTime())) throw new BadRequestException(tr('exams:theDateIsNotValidYyyyMm'));
     const roomIds = [...new Set(body.roomIds ?? [])];
-    if (!roomIds.length) throw new BadRequestException('اختر قاعة واحدة على الأقل.');
+    if (!roomIds.length) throw new BadRequestException(tr('exams:chooseAtLeastOneRoom'));
     const rooms = await this.prisma.classroom.findMany({ where: { id: { in: roomIds } } });
-    if (rooms.length !== roomIds.length) throw new BadRequestException('قاعة غير موجودة.');
+    if (rooms.length !== roomIds.length) throw new BadRequestException(tr('exams:aRoomDoesNotExist'));
     const noCap = rooms.find((r) => !r.capacity);
-    if (noCap) throw new BadRequestException(`حدّد سعة القاعة «${noCap.name}» أولاً.`);
+    if (noCap) throw new BadRequestException(tr('exams:setTheCapacityOfRoomNameFirst', { name: noCap.name }));
     const date = day(body.date as string);
     // تضارب القاعات: لا يجوز استعمال قاعة في موعد متقاطع.
     const others = await this.prisma.examSession.findMany({ where: { date, status: { not: 'CANCELLED' }, ...(existingId ? { NOT: { id: existingId } } : {}) }, include: { rooms: true } });
     for (const o of others) {
       if (!overlaps(body.startTime as string, body.endTime as string, o.startTime, o.endTime)) continue;
       const clash = o.rooms.find((r) => roomIds.includes(r.classroomId));
-      if (clash) throw new ConflictException(`القاعة «${rooms.find((r) => r.id === clash.classroomId)?.name}» محجوزة لامتحان آخر في هذا الوقت.`);
+      if (clash) throw new ConflictException(tr('exams:roomNameIsBookedForAnotherExam', { name: rooms.find((r) => r.id === clash.classroomId)?.name }));
     }
     return { title, date, rooms, others };
   }
@@ -111,18 +112,18 @@ export class ScheduleService {
     let courseId = body.courseId; let semesterId = body.semesterId;
     if (id) {
       const cur = await this.prisma.examSession.findUnique({ where: { id } });
-      if (!cur) throw new NotFoundException('الموعد غير موجود.');
-      if (cur.status !== 'DRAFT') throw new ConflictException('الموعد منشور أو ملغى. اسحب النشر أولاً لتعديله.');
+      if (!cur) throw new NotFoundException(tr('exams:theExamDateDoesNotExist'));
+      if (cur.status !== 'DRAFT') throw new ConflictException(tr('exams:theExamDateIsPublishedOrCancelled'));
       courseId = cur.courseId; semesterId = cur.semesterId;
     }
-    if (!courseId || !semesterId) throw new BadRequestException('اختر المقرر والفصل.');
+    if (!courseId || !semesterId) throw new BadRequestException(tr('exams:chooseTheCourseAndTheSemester'));
     const has = await this.checker(actor, semesterId);
-    if (!(await has('results.exam_schedule.update'))) throw new ForbiddenException('لا تملك صلاحية إعداد جدول هذا الفصل.');
+    if (!(await has('results.exam_schedule.update'))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionToPrepare'));
     const course = await this.prisma.courseSection.findFirst({ where: { courseId, semesterId }, select: { id: true } });
-    if (!course) throw new BadRequestException('لا توجد شعب لهذا المقرر في الفصل.');
+    if (!course) throw new BadRequestException(tr('exams:thisCourseHasNoSectionsInThe'));
     const v = await this.validate(body, id);
     const conflicts = await this.studentConflicts(courseId, semesterId, v.date, body.startTime as string, body.endTime as string, v.others);
-    if (conflicts && body.allowStudentConflicts !== true) throw new ConflictException(`${conflicts} طالب لديهم امتحان آخر في الوقت نفسه. غيّر الموعد أو أكّد السماح بالتعارض.`);
+    if (conflicts && body.allowStudentConflicts !== true) throw new ConflictException(tr('exams:studentsWhoHaveAnotherExamAtThe', { conflicts }));
     const data = { title: v.title, date: v.date, startTime: body.startTime as string, endTime: body.endTime as string, note: body.note?.trim().slice(0, 300) || null };
     const roomData = v.rooms.map((r) => ({ classroomId: r.id }));
     try {
@@ -135,28 +136,28 @@ export class ScheduleService {
       await this.audit(actor.id, id ? 'EXAM_SESSION_UPDATED' : 'EXAM_SESSION_CREATED', row.id, { ...data, date: iso(v.date), rooms: v.rooms.map((r) => r.name), studentConflicts: conflicts });
       return { id: row.id, studentConflicts: conflicts };
     } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('يوجد موعد بنفس العنوان لهذا المقرر في الفصل.');
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException(tr('exams:thereIsAnExamDateWithThe'));
       throw e;
     }
   }
 
   private async load(actor: Actor, id: string, key: string) {
     const s = await this.prisma.examSession.findUnique({ where: { id }, include: { rooms: { include: { classroom: true } } } });
-    if (!s) throw new NotFoundException('الموعد غير موجود.');
+    if (!s) throw new NotFoundException(tr('exams:theExamDateDoesNotExist'));
     const has = await this.checker(actor, s.semesterId);
-    if (!(await has(key))) throw new ForbiddenException('لا تملك الصلاحية على هذا الموعد.');
+    if (!(await has(key))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThis5'));
     return s;
   }
 
   // توزيع الطلاب المؤهلين على مقاعد القاعات المختارة (يُستبدل أي توزيع سابق).
   async allocate(actor: Actor, id: string) {
     const s = await this.load(actor, id, 'results.exam_schedule.update');
-    if (s.status !== 'DRAFT') throw new ConflictException('اسحب النشر قبل إعادة التوزيع.');
+    if (s.status !== 'DRAFT') throw new ConflictException(tr('exams:withdrawPublicationBeforeReassigningSeats'));
     const items = (await this.studentsOf(s.courseId, s.semesterId)).sort((a, b) => a.enrollment.student.universityId.localeCompare(b.enrollment.student.universityId));
     const ev = await this.elig.evaluateItems(items.map((i) => i.id), s.semesterId);
     const eligible = items.filter((i) => ev.map.get(i.id)?.allowed !== false);
     const plan = allocateSeats(eligible.map((i) => i.id), s.rooms.map((r) => ({ id: r.classroomId, capacity: r.classroom.capacity ?? 0 })));
-    if (plan.shortage > 0) throw new ConflictException(`سعة القاعات تنقص ${plan.shortage} مقعداً. أضف قاعة.`);
+    if (plan.shortage > 0) throw new ConflictException(tr('exams:seatsMissingInTheRoomsShortageAdd', { shortage: plan.shortage }));
     await this.prisma.$transaction([
       this.prisma.examSeat.deleteMany({ where: { sessionId: id } }),
       this.prisma.examSeat.createMany({ data: plan.seats.map((x) => ({ sessionId: id, enrollmentItemId: x.key, classroomId: x.roomId, seatNumber: x.seat })) }),
@@ -176,18 +177,18 @@ export class ScheduleService {
 
   async publish(actor: Actor, id: string) {
     const s = await this.load(actor, id, 'results.exam_schedule.manage');
-    if (s.status !== 'DRAFT') throw new ConflictException('الموعد ليس مسودة.');
+    if (s.status !== 'DRAFT') throw new ConflictException(tr('exams:theExamDateIsNotADraft'));
     const seated = await this.prisma.examSeat.count({ where: { sessionId: id } });
-    if (!seated) throw new BadRequestException('وزّع الطلاب على المقاعد قبل النشر.');
+    if (!seated) throw new BadRequestException(tr('exams:assignTheStudentsToSeatsBeforePublishing'));
     const r = await this.prisma.examSession.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
-    if (r.count !== 1) throw new ConflictException('تغيّرت الحالة. حدّث الصفحة.');
+    if (r.count !== 1) throw new ConflictException(tr('common:theStatusHasChangedRefreshThePage'));
     await this.audit(actor.id, 'EXAM_SESSION_PUBLISHED', id, { seated });
     return { status: 'PUBLISHED' };
   }
 
   async unpublish(actor: Actor, id: string) {
     const s = await this.load(actor, id, 'results.exam_schedule.manage');
-    if (s.status !== 'PUBLISHED') throw new ConflictException('الموعد غير منشور.');
+    if (s.status !== 'PUBLISHED') throw new ConflictException(tr('exams:theExamDateIsNotPublished'));
     await this.prisma.examSession.update({ where: { id }, data: { status: 'DRAFT', publishedAt: null } });
     await this.audit(actor.id, 'EXAM_SESSION_UNPUBLISHED', id, {});
     return { status: 'DRAFT' };
@@ -195,7 +196,7 @@ export class ScheduleService {
 
   async cancel(actor: Actor, id: string) {
     const s = await this.load(actor, id, 'results.exam_schedule.manage');
-    if (s.status === 'CANCELLED') throw new ConflictException('الموعد ملغى مسبقاً.');
+    if (s.status === 'CANCELLED') throw new ConflictException(tr('exams:theExamDateIsAlreadyCancelled'));
     await this.prisma.$transaction([this.prisma.examSeat.deleteMany({ where: { sessionId: id } }), this.prisma.examSession.update({ where: { id }, data: { status: 'CANCELLED' } })]);
     await this.audit(actor.id, 'EXAM_SESSION_CANCELLED', id, {});
     return { status: 'CANCELLED' };

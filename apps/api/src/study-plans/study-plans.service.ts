@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { isMandatorySemesterNumber } from '../semesters/semester-type.js';
 import {
   BadRequestException,
@@ -10,7 +11,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { getAdvisorAllowedProgramIds } from '../advisors/advisor-scope.js';
 import { assertSelectable } from '../academic-structure/active-structure.js';
-import { assertPlanEditable, cohortRangeLabel, planLabel } from './plan-status.js';
+import { assertPlanEditable, cohortRange, planLabel } from './plan-status.js';
 import { effectiveCredits, effectivePrerequisites } from './plan-course-rules.js';
 import { pickPlanForAdmission } from './plan-selection.js';
 import { checkDistribution } from './plan-distribution.js';
@@ -30,13 +31,13 @@ export class StudyPlansService {
   private async assertProgramAccess(programId: string, actor: { id: string; role: string }) {
     const allowed = await this.assignedProgramIds(actor);
     if (allowed && !allowed.includes(programId)) {
-      throw new ForbiddenException('لا تملك صلاحية إدارة هذا الاختصاص.');
+      throw new ForbiddenException(tr('academic:youDoNotHavePermissionToManage5'));
     }
   }
 
   private async assertPlanAccess(id: string, actor: { id: string; role: string }) {
     const plan = await this.prisma.studyPlan.findUnique({ where: { id }, select: { id: true, programId: true } });
-    if (!plan) throw new NotFoundException('الخطة الدراسية غير موجودة');
+    if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
     await this.assertProgramAccess(plan.programId, actor);
     return plan;
   }
@@ -73,21 +74,21 @@ export class StudyPlansService {
   private parseCohortRange(from?: number | null, to?: number | null) {
     const cohortYear = this.parseCohort(from);
     const cohortToYear = this.parseCohort(to);
-    if (cohortToYear !== null && cohortYear === null) throw new BadRequestException('حدّد «من دفعة» أيضًا، أو اترك الدفعتين فارغتين لخطة عامة.');
-    if (cohortYear !== null && cohortToYear !== null && cohortToYear < cohortYear) throw new BadRequestException('«إلى دفعة» لا يمكن أن تسبق «من دفعة».');
+    if (cohortToYear !== null && cohortYear === null) throw new BadRequestException(tr('academic:setFromCohortAsWellOrLeave'));
+    if (cohortYear !== null && cohortToYear !== null && cohortToYear < cohortYear) throw new BadRequestException(tr('academic:toCohortCannotBeBeforeFromCohort'));
     return { cohortYear, cohortToYear };
   }
 
   private parseCohort(value?: number | null) {
     if (value === undefined || value === null) return null;
-    if (!Number.isInteger(value) || value < 2000 || value > 2100) throw new BadRequestException('الدفعة: أدخل سنة القبول (مثل 2026).');
+    if (!Number.isInteger(value) || value < 2000 || value > 2100) throw new BadRequestException(tr('academic:cohortEnterTheAdmissionYearSuchAs'));
     return value;
   }
 
   private parseDate(value?: string | null) {
     if (!value) return null;
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) throw new BadRequestException('تاريخ بدء التطبيق غير صالح.');
+    if (Number.isNaN(date.getTime())) throw new BadRequestException(tr('academic:theStartDateOfApplicationIsNot'));
     return date;
   }
 
@@ -132,13 +133,13 @@ export class StudyPlansService {
       where: { id },
       include: { academicYears: { select: { id: true, nameAr: true, _count: { select: { semesters: true } } } }, _count: { select: { planCourses: { where: { status: 'ACTIVE' } } } } },
     });
-    if (!plan) throw new NotFoundException('الخطة الدراسية غير موجودة');
-    if (plan.status !== 'DRAFT') throw new BadRequestException('هذه الخطة معتمدة أصلاً.');
+    if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
+    if (plan.status !== 'DRAFT') throw new BadRequestException(tr('academic:thisPlanIsAlreadyApproved'));
     const problems: string[] = [];
-    if (plan.academicYears.length === 0) problems.push('أضف مستوى واحدًا على الأقل');
-    for (const level of plan.academicYears) if (level._count.semesters === 0) problems.push(`المستوى «${level.nameAr}» بلا فصول`);
-    if (plan._count.planCourses === 0) problems.push('أضف مقررًا واحدًا على الأقل');
-    if (problems.length) throw new BadRequestException(`لا يمكن اعتماد الخطة: ${problems.join('، ')}.`);
+    if (plan.academicYears.length === 0) problems.push(tr('academic:addAtLeastOneLevel'));
+    for (const level of plan.academicYears) if (level._count.semesters === 0) problems.push(tr('academic:theLevelNamearHasNoSemesters', { nameAr: level.nameAr }));
+    if (plan._count.planCourses === 0) problems.push(tr('academic:addAtLeastOneCourse'));
+    if (problems.length) throw new BadRequestException(tr('academic:thePlanCannotBeApprovedV0', { v0: problems.join(tr('common:listSeparator')) }));
     if (plan.cohortYear) {
       // تداخل مدى الدفعات مع خطة معتمدة أخرى للبرنامج نفسه (النهاية الفارغة = مفتوحة). الخطة العامة لا تتعارض مع المحددة.
       const clash = await this.prisma.studyPlan.findFirst({
@@ -151,11 +152,11 @@ export class StudyPlansService {
         },
         select: { nameAr: true, versionNumber: true, cohortYear: true, cohortToYear: true },
       });
-      if (clash) throw new ConflictException(`تتداخل دفعات هذه الخطة (${cohortRangeLabel(plan.cohortYear, plan.cohortToYear)}) مع خطة معتمدة أخرى لنفس البرنامج: «${clash.nameAr}» إصدار ${clash.versionNumber} (${cohortRangeLabel(clash.cohortYear, clash.cohortToYear)}). حدّد «إلى دفعة» للخطة الأقدم بإصدار جديد منها، أو غيّر الدفعات.`);
+      if (clash) throw new ConflictException(tr('academic:theCohortsOfThisPlanCohorttoyearOverlap', { cohortToYear: cohortRange(plan.cohortYear, plan.cohortToYear), nameAr: clash.nameAr, versionNumber: clash.versionNumber, cohortToYear3: cohortRange(clash.cohortYear, clash.cohortToYear) }));
     }
     return this.prisma.$transaction(async (tx) => {
       const approved = await tx.studyPlan.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'APPROVED', approvedAt: new Date(), approvedById: actor.id || null } });
-      if (approved.count !== 1) throw new ConflictException('تغيّرت حالة الخطة. حدّث الصفحة وأعد المحاولة.');
+      if (approved.count !== 1) throw new ConflictException(tr('academic:thePlanStatusHasChangedRefreshThe'));
       await tx.studyPlan.updateMany({ where: { planKey: plan.planKey, status: 'APPROVED', id: { not: id } }, data: { status: 'SUPERSEDED' } });
       await tx.auditLog.create({ data: { action: 'STUDY_PLAN_APPROVED', entity: 'StudyPlan', entityId: id, userId: actor.id || null, details: JSON.stringify({ plan: planLabel(plan) }) } });
       return tx.studyPlan.findUniqueOrThrow({ where: { id } });
@@ -174,10 +175,10 @@ export class StudyPlansService {
         curriculumQuotas: true,
       },
     });
-    if (!source) throw new NotFoundException('الخطة الدراسية غير موجودة');
-    if (source.status !== 'APPROVED') throw new BadRequestException(source.status === 'DRAFT' ? 'هذه مسودة: عدّلها مباشرة ثم اعتمدها.' : 'أنشئ الإصدار الجديد من الإصدار المعتمد الحالي لهذه الخطة.');
+    if (!source) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
+    if (source.status !== 'APPROVED') throw new BadRequestException(source.status === 'DRAFT' ? tr('academic:thisIsADraftEditItDirectly') : tr('academic:createTheNewVersionFromTheCurrent'));
     const open = await this.prisma.studyPlan.findFirst({ where: { planKey: source.planKey, status: 'DRAFT' }, select: { versionNumber: true } });
-    if (open) throw new ConflictException(`يوجد مسودة (إصدار ${open.versionNumber}) لهذه الخطة. أكملها أو اعتمدها أولاً.`);
+    if (open) throw new ConflictException(tr('academic:thereIsADraftVersionVersionnumberOf', { versionNumber: open.versionNumber }));
     const last = await this.prisma.studyPlan.findFirst({ where: { planKey: source.planKey }, orderBy: { versionNumber: 'desc' }, select: { versionNumber: true } });
     const versionNumber = (last?.versionNumber ?? source.versionNumber) + 1;
 
@@ -241,7 +242,7 @@ export class StudyPlansService {
         },
       },
     });
-    if (!plan) throw new NotFoundException('الخطة الدراسية غير موجودة');
+    if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
     const rows = plan.planCourses.map((row) => ({
       id: row.id, courseId: row.courseId, code: row.course.code, nameAr: row.course.nameAr, priority: row.priority,
       academicYearId: row.academicYearId, semesterId: row.semesterId,
@@ -369,11 +370,11 @@ export class StudyPlansService {
   // حذف خطة بكل محتواها (مستويات، فصول، مقررات، متطلبات). الحذف النهائي ممنوع عادةً بقاعدة البيانات؛ يُسمح به هنا فقط.
   // يُرفض إن كانت لفصول الخطة شعب أو تسجيلات أو نتائج أو فترات تسجيل (بياناتها حقيقية). الطلاب المرتبطون يُفك ارتباطهم فقط.
   async deleteForTest(id: string, confirm: string, user: { id: string; role: string }) {
-    if (!StudyPlansService.deleteEnabled()) throw new ForbiddenException('حذف الخطط مغلق. يُفعَّل لمرحلة التجريب فقط من إعدادات السيرفر.');
-    if (user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('حذف الخطط لمدير النظام فقط.');
-    if ((confirm ?? '').trim() !== 'حذف') throw new BadRequestException('اكتب كلمة «حذف» للتأكيد.');
+    if (!StudyPlansService.deleteEnabled()) throw new ForbiddenException(tr('academic:deletingPlansIsDisabledItCanBe'));
+    if (user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException(tr('academic:onlyTheSystemAdministratorCanDeletePlans'));
+    if ((confirm ?? '').trim() !== 'حذف') throw new BadRequestException(tr('common:typeTheWordToConfirm'));
     const plan = await this.prisma.studyPlan.findUnique({ where: { id }, select: { id: true, nameAr: true, versionNumber: true, status: true, academicYears: { select: { id: true, semesters: { select: { id: true } } } } } });
-    if (!plan) throw new NotFoundException('الخطة غير موجودة.');
+    if (!plan) throw new NotFoundException(tr('academic:thePlanDoesNotExist'));
     const semesterIds = plan.academicYears.flatMap((year) => year.semesters.map((semester) => semester.id));
     const [sections, enrollments, results, periods] = await Promise.all([
       this.prisma.courseSection.count({ where: { semesterId: { in: semesterIds } } }),
@@ -382,7 +383,7 @@ export class StudyPlansService {
       this.prisma.registrationPeriod.count({ where: { semesterId: { in: semesterIds } } }),
     ]);
     if (sections || enrollments || results || periods) {
-      throw new ConflictException(`لا يمكن حذف الخطة لأن لفصولها بيانات مرتبطة: ${sections} شعبة، ${enrollments} تسجيل، ${results} نتيجة، ${periods} فترة تسجيل.`);
+      throw new ConflictException(tr('academic:thePlanCannotBeDeletedBecauseIts', { sections, enrollments, results, periods }));
     }
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT set_config('app.allow_hard_delete', 'on', true)`;

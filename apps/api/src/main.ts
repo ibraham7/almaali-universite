@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { json, urlencoded } from 'express';
 
 import { AppModule } from './app.module.js';
+import { languageMiddleware } from './i18n/language.middleware.js';
 
 async function bootstrap() {
   // في الإنتاج: سر التوقيع قصير أو افتراضي = تزوير توكنات. نوقف التشغيل بدل أن نعمل بإعداد غير آمن.
@@ -29,6 +30,7 @@ async function bootstrap() {
     referrerPolicy: { policy: 'no-referrer' },
   }));
   // ضغط الردود النصية (JSON) فتصل أسرع؛ الصور والملفات المضغوطة أصلًا تُترك كما هي
+  app.use(languageMiddleware);
   app.use(compression());
   app.use(json({ limit: '512kb' }));
   app.use(urlencoded({ limit: '512kb', extended: true }));

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { AffairsUser } from './affairs.service.js';
 
@@ -15,9 +16,9 @@ export async function loadRequestForAction(
   user: AffairsUser,
 ) {
   const request = await tx.studentRequest.findUnique({ where: { id }, include: { assignedStaff: { select: { userId: true } } } });
-  if (!request) throw new NotFoundException('الطلب غير موجود.');
+  if (!request) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
   const isOwner = request.assignedStaff?.userId === user.id;
-  if (user.role !== 'SYSTEM_ADMIN' && !(isAffairsStaffRole(user.role) && isOwner)) throw new ForbiddenException('هذا الطلب غير مسند لك.');
+  if (user.role !== 'SYSTEM_ADMIN' && !(isAffairsStaffRole(user.role) && isOwner)) throw new ForbiddenException(tr('students:thisRequestIsNotAssignedToYou'));
   return request;
 }
 

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AffairsUser } from './affairs.service.js';
@@ -29,7 +30,7 @@ export class AffairsSettingsService {
   }
 
   // A system admin is never restricted; a registrar needs the switch to be on.
-  async assertCapability(user: AffairsUser, key: string, message = 'هذا الإجراء غير مفعّل لدورك. راجع مدير النظام.') {
+  async assertCapability(user: AffairsUser, key: string, message = tr('students:actionNotEnabledForYourRole')) {
     if (user.role === 'SYSTEM_ADMIN') return;
     if (isAffairsStaffRole(user.role) && ((await this.get<boolean>(key)) || (await isUnitManager(this.prisma, user)))) return;
     throw new ForbiddenException(message);
@@ -41,7 +42,7 @@ export class AffairsSettingsService {
 
   async update(values: Record<string, unknown>, user: AffairsUser) {
     const entries = Object.entries(values ?? {});
-    if (entries.length === 0) throw new BadRequestException('لا توجد تغييرات.');
+    if (entries.length === 0) throw new BadRequestException(tr('students:thereAreNoChanges'));
     for (const [key, value] of entries) {
       const problem = validateSetting(key, value);
       if (problem) throw new BadRequestException(problem);

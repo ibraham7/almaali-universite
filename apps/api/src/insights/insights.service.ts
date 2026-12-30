@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -103,14 +104,14 @@ export class InsightsService {
 
   // تنبيه الطالب ومرشده. تُحسب الأسباب من جديد على الخادم، ومن هو خارج النطاق أو بلا سبب لا يُنبَّه.
   async notify(actor: Actor, body: { studentIds?: string[]; absence?: string | number }) {
-    if (!Array.isArray(body.studentIds) || !body.studentIds.length) throw new BadRequestException('اختر الطلاب.');
+    if (!Array.isArray(body.studentIds) || !body.studentIds.length) throw new BadRequestException(tr('system:chooseTheStudents'));
     const wanted = new Set(body.studentIds.slice(0, 300)); const c = await this.collect(actor, WARN, { absence: String(body.absence ?? '') });
     const list = c.risky.filter((r) => wanted.has(r.student.id)); let students = 0;
     for (const r of list) {
       const reasons = (x: Risk[]) => x.map((y) => y.text).join('، ');
       await this.prisma.$transaction(async (tx) => {
-        await notifyUsers(tx, [r.student.userId], { kind: 'EARLY_WARNING', title: 'تنبيه أكاديمي', body: `${reasons(r.risks)}. راجع مرشدك الأكاديمي أو كليتك.`, link: '/student/academic-status' });
-        await notifyUsers(tx, [r.student.advisorId], { kind: 'EARLY_WARNING', title: `تنبيه مبكر: ${nameOf(r.student)} (${r.student.universityId})`, body: reasons(r.risks) });
+        await notifyUsers(tx, [r.student.userId], { kind: 'EARLY_WARNING', title: trLater('system:academicAlert'), body: trLater('system:risksContactYourAcademicAdvisorOrYour', { risks: reasons(r.risks) }), link: '/student/academic-status' });
+        await notifyUsers(tx, [r.student.advisorId], { kind: 'EARLY_WARNING', title: trLater('system:earlyWarningStudentUniversityid', { student: nameOf(r.student), universityId: r.student.universityId }), body: reasons(r.risks) });
         await tx.auditLog.create({ data: { action: 'EARLY_WARNING_SENT', entity: 'Student', entityId: r.student.id, userId: actor.id, details: JSON.stringify({ reasons: r.risks.map((x) => x.text) }) } });
       });
       if (r.student.userId) students += 1;

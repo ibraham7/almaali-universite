@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 // حسابات جدولة الامتحانات (دوال صرفة قابلة للاختبار).
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -5,8 +6,8 @@ export const isTime = (v: unknown): v is string => typeof v === 'string' && TIME
 export const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 
 export function validateSlot(start: unknown, end: unknown): string | null {
-  if (!isTime(start) || !isTime(end)) return 'صيغة الوقت HH:MM (مثل 09:00).';
-  if (toMinutes(end) <= toMinutes(start)) return 'وقت النهاية يجب أن يكون بعد البداية.';
+  if (!isTime(start) || !isTime(end)) return tr('exams:timeFormatHhMmSuchAs09');
+  if (toMinutes(end) <= toMinutes(start)) return tr('exams:theEndTimeMustBeAfterThe');
   return null;
 }
 

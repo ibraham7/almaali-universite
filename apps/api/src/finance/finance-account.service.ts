@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FinanceService } from './finance.service.js';
@@ -58,16 +59,16 @@ export class FinanceAccountService {
 
   async createPrice(userId: string, b: { scopeType?: string; scopeId?: string | null; levelNumber?: number | null; pricePerHour?: number; effectiveFrom?: string; note?: string }) {
     const scopeType = b.scopeType as PriceScopeType;
-    if (!SCOPES.includes(scopeType)) throw new BadRequestException('نطاق السعر غير معروف.');
-    if (scopeType !== 'UNIVERSITY' && !b.scopeId) throw new BadRequestException('اختر الكلية/القسم/البرنامج.');
+    if (!SCOPES.includes(scopeType)) throw new BadRequestException(tr('finance:unknownPriceScope'));
+    if (scopeType !== 'UNIVERSITY' && !b.scopeId) throw new BadRequestException(tr('finance:chooseTheCollegeDepartmentProgram'));
     const price = Number(b.pricePerHour);
-    if (!Number.isFinite(price) || price <= 0) throw new BadRequestException('سعر الساعة يجب أن يكون موجباً.');
-    if (!b.effectiveFrom || !/^\d{4}-\d{2}-\d{2}$/.test(b.effectiveFrom)) throw new BadRequestException('تاريخ بدء التطبيق مطلوب.');
+    if (!Number.isFinite(price) || price <= 0) throw new BadRequestException(tr('finance:thePricePerHourMustBeGreater'));
+    if (!b.effectiveFrom || !/^\d{4}-\d{2}-\d{2}$/.test(b.effectiveFrom)) throw new BadRequestException(tr('finance:theStartDateOfApplicationIsRequired'));
     const level = b.levelNumber ? Number(b.levelNumber) : null;
-    if (level != null && (!Number.isInteger(level) || level < 1 || level > 12)) throw new BadRequestException('المستوى الأكاديمي غير صالح.');
+    if (level != null && (!Number.isInteger(level) || level < 1 || level > 12)) throw new BadRequestException(tr('finance:theAcademicLevelIsNotValid'));
     const scopeId = scopeType === 'UNIVERSITY' ? null : b.scopeId!;
     const dup = await this.prisma.creditHourPrice.findFirst({ where: { scopeType, scopeId, levelNumber: level, effectiveFrom: new Date(`${b.effectiveFrom}T00:00:00.000Z`), cancelled: false } });
-    if (dup) throw new ConflictException('يوجد سعر لنفس النطاق والمستوى بنفس تاريخ السريان. ألغِه أولاً أو غيّر التاريخ.');
+    if (dup) throw new ConflictException(tr('finance:thereIsAPriceForTheSame'));
     const row = await this.prisma.creditHourPrice.create({ data: { scopeType, scopeId, levelNumber: level, pricePerHour: price, effectiveFrom: new Date(`${b.effectiveFrom}T00:00:00.000Z`), note: b.note?.trim() || null, createdById: userId } });
     await this.audit(userId, 'FINANCE_PRICE_CREATED', row.id, { scopeType, scopeId, level, price, effectiveFrom: b.effectiveFrom });
     return { id: row.id };
@@ -75,10 +76,10 @@ export class FinanceAccountService {
 
   async cancelPrice(userId: string, id: string, reason?: string) {
     const text = (reason ?? '').trim();
-    if (text.length < 3) throw new BadRequestException('سبب الإلغاء مطلوب.');
+    if (text.length < 3) throw new BadRequestException(tr('common:aCancellationReasonIsRequired'));
     const row = await this.prisma.creditHourPrice.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('السعر غير موجود.');
-    if (row.cancelled) throw new ConflictException('السعر ملغى مسبقاً.');
+    if (!row) throw new NotFoundException(tr('finance:thePriceDoesNotExist'));
+    if (row.cancelled) throw new ConflictException(tr('finance:thePriceHasAlreadyBeenCancelled'));
     await this.prisma.creditHourPrice.update({ where: { id }, data: { cancelled: true, cancelReason: text, cancelledById: userId } });
     await this.audit(userId, 'FINANCE_PRICE_CANCELLED', id, { reason: text });
     return { ok: true };
@@ -94,8 +95,8 @@ export class FinanceAccountService {
       this.prisma.student.findUnique({ where: { id: studentId }, select: { collegeId: true, departmentId: true, programId: true } }),
       this.prisma.semester.findUnique({ where: { id: semesterId }, select: { academicYear: { select: { levelNumber: true, studyPlan: { select: { programId: true, program: { select: { departmentId: true, collegeId: true, department: { select: { collegeId: true } } } } } } } } } }),
     ]);
-    if (!student) throw new NotFoundException('الطالب غير موجود.');
-    if (!sem) throw new NotFoundException('الفصل غير موجود.');
+    if (!student) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
+    if (!sem) throw new NotFoundException(tr('common:theSemesterDoesNotExist'));
     const prog = sem.academicYear.studyPlan.program;
     return { collegeId: student.collegeId ?? prog.collegeId ?? prog.department?.collegeId ?? null, departmentId: student.departmentId ?? prog.departmentId, programId: student.programId ?? sem.academicYear.studyPlan.programId, levelNumber: sem.academicYear.levelNumber };
   }
@@ -105,12 +106,12 @@ export class FinanceAccountService {
   // يحتسب رسوم الساعات المسجّلة للطالب في الفصل بالسعر الساري اليوم. يستبدل الاحتساب السابق (يُلغى ويبقى بالسجل).
   async generateTuition(userId: string, studentId: string, semesterId: string, priceRows?: PriceRow[]) {
     const enr = await this.prisma.studentEnrollment.findUnique({ where: { studentId_semesterId: { studentId, semesterId } }, select: { id: true, status: true, items: { where: { status: 'ACTIVE' }, select: { course: { select: { credits: true } } } } } });
-    if (!enr) throw new BadRequestException('لا يوجد تسجيل للطالب في هذا الفصل.');
-    if (!['APPROVED', 'CONFIRMED'].includes(enr.status)) throw new BadRequestException('تسجيل الطالب لم يُعتمد بعد، فلا تُحتسب رسومه.');
+    if (!enr) throw new BadRequestException(tr('finance:theStudentHasNoRegistrationInThis'));
+    if (!['APPROVED', 'CONFIRMED'].includes(enr.status)) throw new BadRequestException(tr('finance:theStudentsRegistrationHasNotBeenApproved'));
     const credits = enr.items.reduce((a, i) => a + i.course.credits, 0);
-    if (!credits) throw new BadRequestException('لا ساعات مسجّلة للطالب في هذا الفصل.');
+    if (!credits) throw new BadRequestException(tr('finance:theStudentHasNoRegisteredHoursIn'));
     const price = resolvePrice(priceRows ?? (await this.priceRows()), await this.targetOf(studentId, semesterId), iso(new Date()));
-    if (!price) throw new BadRequestException('لا يوجد سعر ساعة ساري لهذا الطالب. حدّد السعر من تبويب «أسعار الساعات».');
+    if (!price) throw new BadRequestException(tr('finance:thereIsNoHourPriceInEffect'));
     const amount = round2(credits * price.pricePerHour);
     const old = await this.prisma.studentCharge.findFirst({ where: { studentId, semesterId, kind: 'TUITION', status: 'ACTIVE' } });
     if (old && num(old.amount) === amount && old.credits === credits) return { id: old.id, amount, credits, unchanged: true };
@@ -127,18 +128,18 @@ export class FinanceAccountService {
     const rows = await this.priceRows();
     let done = 0; const failed: Array<{ studentId: string; error: string }> = [];
     for (const e of list) {
-      try { const r = await this.generateTuition(userId, e.studentId, semesterId, rows); if (!r.unchanged) done++; } catch (err) { failed.push({ studentId: e.studentId, error: err instanceof Error ? err.message : 'خطأ' }); }
+      try { const r = await this.generateTuition(userId, e.studentId, semesterId, rows); if (!r.unchanged) done++; } catch (err) { failed.push({ studentId: e.studentId, error: err instanceof Error ? err.message : tr('finance:error') }); }
     }
     const names = failed.length ? await this.prisma.student.findMany({ where: { id: { in: failed.map((f) => f.studentId) } }, select: { id: true, universityId: true } }) : [];
     return { total: list.length, generated: done, failed: failed.map((f) => ({ universityId: names.find((n) => n.id === f.studentId)?.universityId ?? '', error: f.error })).slice(0, 50), failedCount: failed.length };
   }
 
   async addCharge(userId: string, b: { studentId?: string; semesterId?: string; kind?: string; description?: string; amount?: number }) {
-    if (!b.studentId || !b.semesterId) throw new BadRequestException('الطالب والفصل مطلوبان.');
+    if (!b.studentId || !b.semesterId) throw new BadRequestException(tr('finance:theStudentAndTheSemesterAreRequired'));
     const kind = b.kind === 'OTHER' ? 'OTHER' : 'FEE';
     const amount = Number(b.amount);
-    if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException('المبلغ يجب أن يكون موجباً.');
-    if (!b.description?.trim()) throw new BadRequestException('وصف الرسم مطلوب.');
+    if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException(tr('finance:theAmountMustBeGreaterThanZero'));
+    if (!b.description?.trim()) throw new BadRequestException(tr('finance:aFeeDescriptionIsRequired'));
     const row = await this.prisma.studentCharge.create({ data: { studentId: b.studentId, semesterId: b.semesterId, kind, description: b.description.trim(), amount: round2(amount), createdById: userId } });
     await this.audit(userId, 'FINANCE_CHARGE_ADDED', row.id, { studentId: b.studentId, semesterId: b.semesterId, amount });
     return { id: row.id };
@@ -146,10 +147,10 @@ export class FinanceAccountService {
 
   async voidCharge(userId: string, id: string, reason?: string) {
     const text = (reason ?? '').trim();
-    if (text.length < 3) throw new BadRequestException('سبب الإلغاء مطلوب.');
+    if (text.length < 3) throw new BadRequestException(tr('common:aCancellationReasonIsRequired'));
     const row = await this.prisma.studentCharge.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('الاستحقاق غير موجود.');
-    if (row.status === 'VOIDED') throw new ConflictException('الاستحقاق ملغى مسبقاً.');
+    if (!row) throw new NotFoundException(tr('finance:theChargeDoesNotExist'));
+    if (row.status === 'VOIDED') throw new ConflictException(tr('finance:theChargeHasAlreadyBeenCancelled'));
     await this.prisma.studentCharge.update({ where: { id }, data: { status: 'VOIDED', voidReason: text } });
     await this.audit(userId, 'FINANCE_CHARGE_VOIDED', id, { reason: text });
     return { ok: true };
@@ -159,7 +160,7 @@ export class FinanceAccountService {
 
   async account(studentId: string) {
     const student = await this.prisma.student.findUnique({ where: { id: studentId }, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, status: true, collegeId: true, programId: true } });
-    if (!student) throw new NotFoundException('الطالب غير موجود.');
+    if (!student) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     const [charges, adjustments, payments] = await Promise.all([
       this.prisma.studentCharge.findMany({ where: { studentId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.financialAdjustment.findMany({ where: { studentId }, orderBy: { createdAt: 'asc' } }),
@@ -188,7 +189,7 @@ export class FinanceAccountService {
 
   async mineAccount(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     return this.account(st.id);
   }
 
@@ -206,11 +207,11 @@ export class FinanceAccountService {
 
   // المالي يسجّل الطلب بعد صدور الموافقة الرسمية (الجهة والمرجع والتاريخ)، ويبقى «بانتظار الاعتماد» حتى يعتمده صاحب الصلاحية.
   async requestAdjustment(userId: string, b: { studentId?: string; semesterId?: string; type?: string; amount?: number; percent?: number; reason?: string; approvedByBody?: string; approvalRef?: string; approvedAt?: string }) {
-    if (!b.studentId || !b.semesterId) throw new BadRequestException('الطالب والفصل مطلوبان.');
-    if (!['EXEMPTION_FULL', 'EXEMPTION_PARTIAL', 'DISCOUNT', 'SETTLEMENT'].includes(b.type ?? '')) throw new BadRequestException('نوع الإجراء غير معروف.');
-    if (!b.reason?.trim()) throw new BadRequestException('سبب الإعفاء/التخفيض مطلوب.');
-    if (!b.approvedByBody?.trim()) throw new BadRequestException('الجهة التي وافقت مطلوبة.');
-    if (!b.approvedAt || !/^\d{4}-\d{2}-\d{2}$/.test(b.approvedAt)) throw new BadRequestException('تاريخ الاعتماد الرسمي مطلوب.');
+    if (!b.studentId || !b.semesterId) throw new BadRequestException(tr('finance:theStudentAndTheSemesterAreRequired'));
+    if (!['EXEMPTION_FULL', 'EXEMPTION_PARTIAL', 'DISCOUNT', 'SETTLEMENT'].includes(b.type ?? '')) throw new BadRequestException(tr('finance:unknownActionType'));
+    if (!b.reason?.trim()) throw new BadRequestException(tr('finance:aReasonForTheExemptionDiscountIs'));
+    if (!b.approvedByBody?.trim()) throw new BadRequestException(tr('finance:theApprovingPartyIsRequired'));
+    if (!b.approvedAt || !/^\d{4}-\d{2}-\d{2}$/.test(b.approvedAt)) throw new BadRequestException(tr('finance:theOfficialApprovalDateIsRequired'));
     const available = await this.availableFor(b.studentId, b.semesterId);
     const calc = adjustmentAmount(b.type!, available.balance, b.amount, b.percent, available.due);
     if (!calc.ok) throw new BadRequestException(calc.error);
@@ -222,9 +223,9 @@ export class FinanceAccountService {
   // الاعتماد أو الرفض: لا يجوز لمن سجّل الطلب أن يعتمده (فصل المهام).
   async decideAdjustment(userId: string, id: string, approve: boolean, note?: string) {
     const row = await this.prisma.financialAdjustment.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('الطلب غير موجود.');
-    if (row.status !== 'PENDING') throw new ConflictException('الطلب ليس بانتظار الاعتماد.');
-    if (row.requestedById === userId) throw new ForbiddenException('لا يجوز لمن سجّل الطلب أن يعتمده.');
+    if (!row) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (row.status !== 'PENDING') throw new ConflictException(tr('finance:theRequestIsNotWaitingForApproval'));
+    if (row.requestedById === userId) throw new ForbiddenException(tr('finance:thePersonWhoRecordedTheRequestMay'));
     if (!approve) {
       await this.prisma.financialAdjustment.update({ where: { id }, data: { status: 'REJECTED', appliedById: userId, appliedAt: new Date(), decisionNote: note?.trim() || null } });
       await this.audit(userId, 'FINANCE_ADJUSTMENT_REJECTED', id, { note });
@@ -240,10 +241,10 @@ export class FinanceAccountService {
 
   async voidAdjustment(userId: string, id: string, reason?: string) {
     const text = (reason ?? '').trim();
-    if (text.length < 3) throw new BadRequestException('سبب الإلغاء مطلوب.');
+    if (text.length < 3) throw new BadRequestException(tr('common:aCancellationReasonIsRequired'));
     const row = await this.prisma.financialAdjustment.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('غير موجود.');
-    if (row.status !== 'APPLIED' && row.status !== 'PENDING') throw new ConflictException('لا يمكن إلغاؤه في حالته الحالية.');
+    if (!row) throw new NotFoundException(tr('common:itDoesNotExist'));
+    if (row.status !== 'APPLIED' && row.status !== 'PENDING') throw new ConflictException(tr('finance:itCannotBeCancelledInItsCurrent'));
     await this.prisma.financialAdjustment.update({ where: { id }, data: { status: 'VOIDED', decisionNote: text } });
     await this.audit(userId, 'FINANCE_ADJUSTMENT_VOIDED', id, { reason: text });
     return { ok: true };
@@ -269,8 +270,8 @@ export class FinanceAccountService {
 
   async createCashbox(userId: string, name?: string) {
     const n = (name ?? '').trim();
-    if (!n) throw new BadRequestException('اسم الصندوق مطلوب.');
-    if (await this.prisma.financeCashbox.findUnique({ where: { name: n } })) throw new ConflictException('يوجد صندوق بهذا الاسم.');
+    if (!n) throw new BadRequestException(tr('finance:theCashBoxNameIsRequired'));
+    if (await this.prisma.financeCashbox.findUnique({ where: { name: n } })) throw new ConflictException(tr('finance:thereIsACashBoxWithThis'));
     const row = await this.prisma.financeCashbox.create({ data: { name: n } });
     await this.audit(userId, 'FINANCE_CASHBOX_CREATED', row.id, { name: n });
     return row;
@@ -278,7 +279,7 @@ export class FinanceAccountService {
 
   async toggleCashbox(userId: string, id: string) {
     const row = await this.prisma.financeCashbox.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('الصندوق غير موجود.');
+    if (!row) throw new NotFoundException(tr('finance:theCashBoxDoesNotExist'));
     const upd = await this.prisma.financeCashbox.update({ where: { id }, data: { isActive: !row.isActive } });
     await this.audit(userId, 'FINANCE_CASHBOX_TOGGLED', id, { isActive: upd.isActive });
     return upd;
@@ -375,11 +376,11 @@ export class FinanceAccountService {
 
   // تذكير داخل النظام للطلاب المتأخرين فقط (لا يُذكَّر من لا يستحق عليه شيء حتى لو أُرسل معرّفه).
   async remindReceivables(userId: string, studentIds?: string[]) {
-    if (!Array.isArray(studentIds) || !studentIds.length) throw new BadRequestException('اختر الطلاب المطلوب تذكيرهم.');
+    if (!Array.isArray(studentIds) || !studentIds.length) throw new BadRequestException(tr('finance:chooseTheStudentsToRemind'));
     const wanted = new Set(studentIds.slice(0, 500));
     const late = new Set((await this.receivables({ bucket: 'LATE', all: '1' })).rows.map((r) => r.studentId).filter((x) => wanted.has(x)));
     const students = await this.prisma.student.findMany({ where: { id: { in: [...late] }, userId: { not: null } }, select: { userId: true } });
-    await notifyUsers(this.prisma, students.map((s) => s.userId), { kind: 'FEES_REMINDER', title: 'تذكير بسداد الأقساط', body: 'لديك دفعة دراسية تجاوزت موعد سدادها. راجع صفحة «دفعاتي» أو الشؤون المالية.', link: '/student/payments' });
+    await notifyUsers(this.prisma, students.map((s) => s.userId), { kind: 'FEES_REMINDER', title: trLater('finance:installmentPaymentReminder'), body: trLater('finance:youHaveATuitionInstallmentPastIts'), link: '/student/payments' });
     await this.prisma.auditLog.create({ data: { action: 'FINANCE_REMINDER_SENT', entity: 'Student', entityId: 'receivables', userId, details: JSON.stringify({ sent: students.length, requested: wanted.size }) } });
     return { sent: students.length, skipped: wanted.size - students.length };
   }

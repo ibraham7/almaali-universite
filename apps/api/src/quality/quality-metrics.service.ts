@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { QaUnit } from '../generated/prisma/client.js';
@@ -17,7 +18,7 @@ export const METRICS: Record<string, { label: string; empty?: string; suffix: st
   approvedPlans: { label: 'برامج لها خطة دراسية معتمدة', suffix: '%', for: 'COLLEGE', period: false },
   passRate: { label: 'نسبة النجاح في المقررات', suffix: '%', for: 'COLLEGE', period: true },
 };
-export const metricKey = (v: unknown) => { if (v === null || v === undefined || v === '') return null; if (typeof v !== 'string' || !Object.hasOwn(METRICS, v)) throw new BadRequestException('المقياس غير معروف.'); return v; };
+export const metricKey = (v: unknown) => { if (v === null || v === undefined || v === '') return null; if (typeof v !== 'string' || !Object.hasOwn(METRICS, v)) throw new BadRequestException(tr('quality:unknownMeasure')); return v; };
 export type Source = Pick<QaUnit, 'moduleKey' | 'collegeId'>;
 export const suits = (u: Source, key: string) => (METRICS[key].for === 'COLLEGE' ? Boolean(u.collegeId) : Boolean(u.moduleKey));
 

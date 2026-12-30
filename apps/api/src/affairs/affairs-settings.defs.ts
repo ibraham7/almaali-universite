@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 // Catalogue of the dashboard settings. The defaults live here; the database only stores the values an admin changed.
 // "cap*" entries are capability switches for the fixed REGISTRAR role (a system admin is never restricted).
 
@@ -36,8 +37,8 @@ export function defaultsOf(): Record<string, SettingValue> {
 // Returns an error message (Arabic) when the value is not valid for the key, otherwise null.
 export function validateSetting(key: string, value: unknown): string | null {
   const def = SETTING_DEFS.find((d) => d.key === key);
-  if (!def) return `إعداد غير معروف: ${key}`;
-  if (def.type === 'boolean') return typeof value === 'boolean' ? null : `${def.label}: القيمة يجب أن تكون تشغيل أو إيقاف.`;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < (def.min ?? 0) || value > (def.max ?? 1000)) return `${def.label}: أدخل رقماً صحيحاً بين ${def.min} و${def.max}.`;
+  if (!def) return tr('students:unknownSettingKey', { key });
+  if (def.type === 'boolean') return typeof value === 'boolean' ? null : tr('students:labelTheValueMustBeOnOr', { label: trTerm(def.label) });
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < (def.min ?? 0) || value > (def.max ?? 1000)) return tr('students:labelEnterAWholeNumberBetweenMin', { label: trTerm(def.label), min: def.min, max: def.max });
   return null;
 }

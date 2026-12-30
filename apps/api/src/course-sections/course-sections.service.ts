@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
@@ -53,7 +54,7 @@ export class CourseSectionsService {
     const normalized = value.trim();
 
     if (!normalized) {
-      throw new BadRequestException('رقم الشعبة مطلوب.');
+      throw new BadRequestException(tr('academic:theSectionNumberIsRequired'));
     }
 
     return normalized;
@@ -66,7 +67,7 @@ export class CourseSectionsService {
   ) {
     if (!Number.isInteger(maxCapacity) || maxCapacity < 1) {
       throw new BadRequestException(
-        'الحد الأعلى لسعة الشعبة يجب أن يكون عددًا صحيحًا أكبر من صفر.',
+        tr('academic:theMaximumSectionCapacityMustBeA'),
       );
     }
 
@@ -76,7 +77,7 @@ export class CourseSectionsService {
       (!Number.isInteger(minEnrollment) || minEnrollment < 0)
     ) {
       throw new BadRequestException(
-        'الحد الأدنى لعدد الطلاب يجب أن يكون عددًا صحيحًا غير سالب.',
+        tr('academic:theMinimumNumberOfStudentsMustBe'),
       );
     }
 
@@ -86,13 +87,13 @@ export class CourseSectionsService {
       minEnrollment > maxCapacity
     ) {
       throw new BadRequestException(
-        'الحد الأدنى لعدد الطلاب لا يمكن أن يتجاوز سعة الشعبة.',
+        tr('academic:theMinimumNumberOfStudentsCannotExceed'),
       );
     }
 
     if (maxCapacity < enrolledCount) {
       throw new BadRequestException(
-        `لا يمكن جعل سعة الشعبة أقل من عدد الطلاب المسجلين حاليًا (${enrolledCount}).`,
+        tr('academic:theSectionCapacityCannotBeLowerThan', { enrolledCount }),
       );
     }
   }
@@ -100,7 +101,7 @@ export class CourseSectionsService {
   private validateTime(value: string, fieldName: string) {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
       throw new BadRequestException(
-        `${fieldName} يجب أن يكون بصيغة HH:MM مثل 09:30.`,
+        tr('academic:fieldnameMustBeInHhMmFormat', { fieldName: trTerm(fieldName) }),
       );
     }
   }
@@ -110,7 +111,7 @@ export class CourseSectionsService {
       const day = schedule.day.trim();
 
       if (!day) {
-        throw new BadRequestException('يوم المحاضرة مطلوب.');
+        throw new BadRequestException(tr('academic:theLectureDayIsRequired'));
       }
 
       this.validateTime(schedule.startTime, 'وقت البداية');
@@ -118,7 +119,7 @@ export class CourseSectionsService {
 
       if (schedule.startTime >= schedule.endTime) {
         throw new BadRequestException(
-          `وقت نهاية المحاضرة يجب أن يكون بعد وقت البداية في يوم ${day}.`,
+          tr('academic:theLectureMustEndAfterItStarts', { day: trTerm(day) }),
         );
       }
 
@@ -136,7 +137,7 @@ export class CourseSectionsService {
 
       if (keys.has(key)) {
         throw new BadRequestException(
-          'يوجد موعد مكرر داخل جدول الشعبة.',
+          tr('academic:thereIsARepeatedTimeInThe'),
         );
       }
 
@@ -177,25 +178,25 @@ export class CourseSectionsService {
       ]);
 
     if (!course) {
-      throw new NotFoundException('المقرر غير موجود.');
+      throw new NotFoundException(tr('academic:theCourseDoesNotExist'));
     }
 
     if (course.status !== 'ACTIVE') {
       throw new BadRequestException(
-        'لا يمكن إنشاء شعبة لمقرر غير نشط.',
+        tr('academic:aSectionCannotBeCreatedForAn'),
       );
     }
 
     if (!semester) {
-      throw new NotFoundException('الفصل الدراسي غير موجود.');
+      throw new NotFoundException(tr('academic:theSemesterDoesNotExist'));
     }
 
     if (input.teacherId && !teacher) {
-      throw new NotFoundException('المدرس غير موجود.');
+      throw new NotFoundException(tr('academic:theInstructorDoesNotExist'));
     }
 
     if (input.classroomId && !classroom) {
-      throw new NotFoundException('القاعة غير موجودة.');
+      throw new NotFoundException(tr('common:theRoomDoesNotExist'));
     }
 
     return { classroom };
@@ -226,7 +227,7 @@ export class CourseSectionsService {
 
     if (existing) {
       throw new ConflictException(
-        'رقم الشعبة مستخدم بالفعل لهذا المقرر في هذا الفصل.',
+        tr('academic:thisSectionNumberIsAlreadyUsedFor'),
       );
     }
   }
@@ -254,7 +255,7 @@ export class CourseSectionsService {
       input.maxCapacity > classroom.capacity
     ) {
       throw new BadRequestException(
-        `سعة الشعبة (${input.maxCapacity}) أكبر من سعة القاعة (${classroom.capacity}).`,
+        tr('academic:theSectionCapacityMaxcapacityIsLargerThan', { maxCapacity: input.maxCapacity, capacity: classroom.capacity }),
       );
     }
 
@@ -308,7 +309,7 @@ export class CourseSectionsService {
     });
 
     if (!semester) {
-      throw new NotFoundException('الفصل الدراسي غير موجود.');
+      throw new NotFoundException(tr('academic:theSemesterDoesNotExist'));
     }
 
     const placements = await this.prisma.studyPlanCourse.findMany({
@@ -319,7 +320,7 @@ export class CourseSectionsService {
 
     if (courseIds.length === 0) {
       throw new BadRequestException(
-        'لا توجد مقررات موضوعة في هذا الفصل ضمن الخطة الدراسية.',
+        tr('academic:theStudyPlanHasNoCoursesPlaced'),
       );
     }
 
@@ -393,7 +394,7 @@ export class CourseSectionsService {
       });
 
     if (!section) {
-      throw new NotFoundException('الشعبة غير موجودة.');
+      throw new NotFoundException(tr('common:theSectionDoesNotExist'));
     }
 
     return {
@@ -415,7 +416,7 @@ export class CourseSectionsService {
       });
 
     if (!existing) {
-      throw new NotFoundException('الشعبة غير موجودة.');
+      throw new NotFoundException(tr('common:theSectionDoesNotExist'));
     }
     await assertSemesterWritable(this.prisma, existing.semesterId, existing.createdAt);
 
@@ -470,7 +471,7 @@ export class CourseSectionsService {
       maxCapacity > classroom.capacity
     ) {
       throw new BadRequestException(
-        `سعة الشعبة (${maxCapacity}) أكبر من سعة القاعة (${classroom.capacity}).`,
+        tr('academic:theSectionCapacityMaxcapacityIsLargerThan', { maxCapacity, capacity: classroom.capacity }),
       );
     }
 

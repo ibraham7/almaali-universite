@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Body, Controller, Get, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
@@ -19,7 +20,7 @@ export class CourseImportsController {
   private options(raw?: string): CourseImportOptions {
     if (!raw) return {};
     try { const parsed = JSON.parse(raw) as CourseImportOptions; return { sheet: typeof parsed.sheet === 'string' ? parsed.sheet : undefined, updateExisting: parsed.updateExisting === true, skipInvalid: parsed.skipInvalid === true }; }
-    catch { throw new BadRequestException('إعدادات الاستيراد غير صالحة'); }
+    catch { throw new BadRequestException(tr('common:theImportSettingsAreNotValid')); }
   }
 
   @Get('template')

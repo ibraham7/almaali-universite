@@ -1,3 +1,4 @@
+import { tr, trLater, type Text } from '../i18n/index.js';
 import { createHash, randomInt } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -20,14 +21,14 @@ export class QualityComplaintsService {
   constructor(private readonly prisma: PrismaService, private readonly core: QualityCoreService) {}
 
   async submit(a: Actor, b: Body) {
-    const kind = b.kind === 'SUGGESTION' ? 'SUGGESTION' : 'COMPLAINT'; if (!Object.hasOwn(CATEGORIES, String(b.category))) throw new BadRequestException('اختر التصنيف.'); const anonymous = Boolean(b.anonymous);
+    const kind = b.kind === 'SUGGESTION' ? 'SUGGESTION' : 'COMPLAINT'; if (!Object.hasOwn(CATEGORIES, String(b.category))) throw new BadRequestException(tr('quality:chooseTheCategory')); const anonymous = Boolean(b.anonymous);
     const data = { kind, category: String(b.category), subject: need(b.subject, 'الموضوع', 200), body: need(b.body, 'التفاصيل', 5000), anonymous, confidential: anonymous || b.confidential !== false, submitterId: anonymous ? null : a.id, submitterName: anonymous ? null : await this.core.nameOf(a.id) };
     // ساعة الإرسال تكشف صاحبها بمقارنتها بسجل الدخول، فيُحفظ اليوم فقط.
     const createdAt = anonymous ? new Date(`${this.core.today()}T00:00:00Z`) : new Date(); const code = newCode(); const staff = await this.core.holders(K.complaints);
     return this.prisma.$transaction(async (tx) => {
       const c = await tx.qaComplaint.create({ data: { ...data, createdAt, number: await this.core.number(tx, 'qaComplaint', 'QC'), trackHash: hash(code) } });
       // المجهولة تُبلَّغ مع الجولة الدورية لا لحظة الإرسال، كي لا يدل وقت الإشعار على صاحبها.
-      if (!anonymous) await this.core.notify(tx, staff, kind === 'COMPLAINT' ? 'شكوى جديدة' : 'مقترح جديد', CATEGORIES[data.category], `${LINK.office}?tab=complaints`);
+      if (!anonymous) await this.core.notify(tx, staff, kind === 'COMPLAINT' ? trLater('quality:newComplaint') : trLater('quality:newSuggestion'), CATEGORIES[data.category], `${LINK.office}?tab=complaints`);
       // السجل يراه غير مكتب الجودة، فلا يُكتب فيه اسم صاحب السرّية.
       if (!anonymous) await this.core.log(tx, data.confidential ? null : a, 'QA_COMPLAINT_SENT', 'QaComplaint', c.id, { number: c.number, ...(data.confidential ? { 'صاحبها': 'سرّي' } : {}) });
       return { code, number: c.number };
@@ -35,13 +36,13 @@ export class QualityComplaintsService {
   }
   private publicView(c: Full) { return { number: c.number, kind: c.kind, category: c.category, subject: c.subject, body: c.body, status: c.status === 'REFERRED' ? 'IN_REVIEW' : c.status, reply: c.reply, on: day(c.createdAt), closedOn: day(c.closedAt), anonymous: c.anonymous, canAdd: OPEN.includes(c.status), steps: c.steps.filter((s) => s.visible).map((s) => ({ id: s.id, kind: s.kind, body: s.body, on: day(s.createdAt) })) }; }
   async mine(a: Actor) { return (await this.prisma.qaComplaint.findMany({ where: { submitterId: a.id }, include: { steps: { orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'desc' }, take: 100 })).map((c) => ({ id: c.id, ...this.publicView(c) })); }
-  private async byCode(code: unknown) { const s = text(code, 30); const c = s ? await this.prisma.qaComplaint.findUnique({ where: { trackHash: hash(s) }, include: { steps: { orderBy: { createdAt: 'asc' } } } }) : null; if (!c) throw new NotFoundException('لا شيء بهذا الرمز. تأكد من كتابته كما ظهر لك.'); return c; }
+  private async byCode(code: unknown) { const s = text(code, 30); const c = s ? await this.prisma.qaComplaint.findUnique({ where: { trackHash: hash(s) }, include: { steps: { orderBy: { createdAt: 'asc' } } } }) : null; if (!c) throw new NotFoundException(tr('quality:nothingWasFoundWithThisCodeMake')); return c; }
   async track(b: Body) { return this.publicView(await this.byCode(b.code)); }
   // إضافة من صاحب الشكوى، برمزه إن كانت مجهولة أو من حسابه.
   async addInfo(a: Actor, b: Body) {
-    const c = b.code ? await this.byCode(b.code) : await this.prisma.qaComplaint.findFirst({ where: { id: String(b.id ?? ''), submitterId: a.id } }); if (!c) throw new NotFoundException('الشكوى غير موجودة.'); if (!OPEN.includes(c.status)) throw new ConflictException('أُغلقت الشكوى. أرسل واحدة جديدة إن لزم.');
+    const c = b.code ? await this.byCode(b.code) : await this.prisma.qaComplaint.findFirst({ where: { id: String(b.id ?? ''), submitterId: a.id } }); if (!c) throw new NotFoundException(tr('quality:theComplaintDoesNotExist')); if (!OPEN.includes(c.status)) throw new ConflictException(tr('quality:theComplaintIsClosedSendANew'));
     const body = need(b.body, 'النص', 2000); const staff = await this.core.holders(K.complaints); const createdAt = c.anonymous ? new Date(`${this.core.today()}T00:00:00Z`) : new Date();
-    await this.prisma.$transaction(async (tx) => { await tx.qaComplaintStep.create({ data: { complaintId: c.id, kind: 'INFO', body, visible: true, createdAt } }); if (!c.anonymous) await this.core.notify(tx, staff, 'إضافة على شكوى', c.number, `${LINK.office}?tab=complaints&c=${c.id}`); }); return { ok: true };
+    await this.prisma.$transaction(async (tx) => { await tx.qaComplaintStep.create({ data: { complaintId: c.id, kind: 'INFO', body, visible: true, createdAt } }); if (!c.anonymous) await this.core.notify(tx, staff, trLater('quality:additionToAComplaint'), c.number, `${LINK.office}?tab=complaints&c=${c.id}`); }); return { ok: true };
   }
 
   /* ---------- المكتب ---------- */
@@ -51,23 +52,23 @@ export class QualityComplaintsService {
     const [total, rows, units] = await Promise.all([this.prisma.qaComplaint.count({ where }), this.prisma.qaComplaint.findMany({ where, orderBy: [{ createdAt: 'desc' }, { number: 'desc' }], skip: (page - 1) * PAGE, take: PAGE }), this.core.unitNames()]);
     return { total, page, pages: Math.max(1, Math.ceil(total / PAGE)), rows: rows.map((c) => ({ id: c.id, number: c.number, kind: c.kind, category: c.category, subject: c.subject, status: c.status, priority: c.priority, anonymous: c.anonymous, from: c.submitterName, unit: units.get(c.unitId ?? '') ?? null, on: day(c.createdAt) })) };
   }
-  private async full(id: string) { const c = await this.prisma.qaComplaint.findUnique({ where: { id }, include: { steps: { orderBy: { createdAt: 'asc' } } } }); if (!c) throw new NotFoundException('الشكوى غير موجودة.'); return c; }
+  private async full(id: string) { const c = await this.prisma.qaComplaint.findUnique({ where: { id }, include: { steps: { orderBy: { createdAt: 'asc' } } } }); if (!c) throw new NotFoundException(tr('quality:theComplaintDoesNotExist')); return c; }
   async get(a: Actor, id: string) {
-    await this.core.need(a, K.complaints); const c = await this.full(id); const units = await this.core.unitNames(); if (c.submitterId === a.id) throw new ForbiddenException('هذه شكواك، فيعالجها غيرك.');
+    await this.core.need(a, K.complaints); const c = await this.full(id); const units = await this.core.unitNames(); if (c.submitterId === a.id) throw new ForbiddenException(tr('quality:thisIsYourComplaintSoSomeoneElse'));
     return { id, number: c.number, kind: c.kind, category: c.category, subject: c.subject, body: c.body, status: c.status, priority: c.priority, anonymous: c.anonymous, confidential: c.confidential, from: c.submitterName, unitId: c.unitId, unit: units.get(c.unitId ?? '') ?? null, reply: c.reply, on: day(c.createdAt), closedOn: day(c.closedAt), open: OPEN.includes(c.status), steps: c.steps.map((s) => ({ id: s.id, kind: s.kind, body: s.body, by: s.byName, visible: s.visible, on: day(s.createdAt) })) };
   }
   // do: CLASSIFY | NOTE | REFER | MESSAGE (تصل لصاحبها) | ANSWER (رد نهائي) | CLOSE
   async act(a: Actor, id: string, b: Body) {
-    await this.core.need(a, K.complaints); const c = await this.full(id); if (c.submitterId === a.id) throw new ForbiddenException('هذه شكواك، فيعالجها غيرك.'); if (!OPEN.includes(c.status)) throw new ConflictException('أُغلقت هذه الشكوى.'); const by = await this.core.nameOf(a.id); const what = String(b.do);
-    const step = (kind: string, body: string, visible = false) => ({ complaintId: id, kind, body, visible, byName: by }); const tell = (tx: Prisma.TransactionClient, title: string, body: string) => this.core.notify(tx, [c.submitterId], title, body, LINK.complaints);
-    const run = async (data: Partial<QaComplaint>, log: string, details: Record<string, unknown>, more: (tx: Prisma.TransactionClient) => Promise<unknown>) => { await this.prisma.$transaction(async (tx) => { if (!(await tx.qaComplaint.updateMany({ where: { id, status: { in: OPEN } }, data })).count) throw new ConflictException('تغيّرت الحالة. حدّث الصفحة.'); await more(tx); await this.core.log(tx, a, log, 'QaComplaint', id, { number: c.number, ...details }); }); return { ok: true }; };
+    await this.core.need(a, K.complaints); const c = await this.full(id); if (c.submitterId === a.id) throw new ForbiddenException(tr('quality:thisIsYourComplaintSoSomeoneElse')); if (!OPEN.includes(c.status)) throw new ConflictException(tr('quality:thisComplaintIsClosed')); const by = await this.core.nameOf(a.id); const what = String(b.do);
+    const step = (kind: string, body: string, visible = false) => ({ complaintId: id, kind, body, visible, byName: by }); const tell = (tx: Prisma.TransactionClient, title: Text, body: string) => this.core.notify(tx, [c.submitterId], title, body, LINK.complaints);
+    const run = async (data: Partial<QaComplaint>, log: string, details: Record<string, unknown>, more: (tx: Prisma.TransactionClient) => Promise<unknown>) => { await this.prisma.$transaction(async (tx) => { if (!(await tx.qaComplaint.updateMany({ where: { id, status: { in: OPEN } }, data })).count) throw new ConflictException(tr('common:theStatusHasChangedRefreshThePage')); await more(tx); await this.core.log(tx, a, log, 'QaComplaint', id, { number: c.number, ...details }); }); return { ok: true }; };
     const started = c.status === 'NEW' ? { status: 'IN_REVIEW' } : {};
-    if (what === 'CLASSIFY') { if (!Object.hasOwn(CATEGORIES, String(b.category)) || !['LOW', 'NORMAL', 'HIGH'].includes(String(b.priority))) throw new BadRequestException('اختر التصنيف والأولوية.'); return run({ category: String(b.category), priority: String(b.priority), ...started }, 'QA_COMPLAINT_CLASSIFIED', { 'التصنيف': CATEGORIES[String(b.category)] }, async () => undefined); }
+    if (what === 'CLASSIFY') { if (!Object.hasOwn(CATEGORIES, String(b.category)) || !['LOW', 'NORMAL', 'HIGH'].includes(String(b.priority))) throw new BadRequestException(tr('quality:chooseTheCategoryAndThePriority')); return run({ category: String(b.category), priority: String(b.priority), ...started }, 'QA_COMPLAINT_CLASSIFIED', { 'التصنيف': CATEGORIES[String(b.category)] }, async () => undefined); }
     if (what === 'NOTE') { const body = need(b.body, 'الملاحظة', 2000); return run(started, 'QA_COMPLAINT_NOTE', {}, (tx) => tx.qaComplaintStep.create({ data: step('NOTE', body) })); }
-    if (what === 'MESSAGE') { const body = need(b.body, 'الرسالة', 2000); return run(started, 'QA_COMPLAINT_MESSAGE', {}, async (tx) => { await tx.qaComplaintStep.create({ data: step('MESSAGE', body, true) }); await tell(tx, 'رسالة بخصوص شكواك', body); }); }
-    if (what === 'REFER') { const u = await this.core.unit(need(b.unitId, 'الوحدة', 60)); if (!(await this.core.names([u.managerId])).size) throw new BadRequestException('لا مدير معيَّناً لهذه الوحدة.'); const body = need(b.body, 'المطلوب من الوحدة', 1000); return run({ status: 'REFERRED', unitId: u.id }, 'QA_COMPLAINT_REFERRED', { 'الوحدة': u.nameAr }, async (tx) => { await tx.qaComplaintStep.create({ data: step('REFERRED', `${u.nameAr}: ${body}`) }); await this.core.notify(tx, [u.managerId], 'أُحيلت إليك شكوى', c.number, `${LINK.unit}?tab=complaints`); }); }
-    if (what === 'ANSWER' || what === 'CLOSE') { const body = need(b.body, what === 'ANSWER' ? 'الرد' : 'سبب الإغلاق', 3000); return run({ status: what === 'ANSWER' ? 'ANSWERED' : 'CLOSED', reply: body, closedAt: new Date() }, what === 'ANSWER' ? 'QA_COMPLAINT_ANSWERED' : 'QA_COMPLAINT_CLOSED', {}, (tx) => tell(tx, what === 'ANSWER' ? 'وصل الرد على شكواك' : 'أُغلقت شكواك', body)); }
-    throw new BadRequestException('الإجراء غير صحيح.');
+    if (what === 'MESSAGE') { const body = need(b.body, 'الرسالة', 2000); return run(started, 'QA_COMPLAINT_MESSAGE', {}, async (tx) => { await tx.qaComplaintStep.create({ data: step('MESSAGE', body, true) }); await tell(tx, trLater('quality:messageAboutYourComplaint'), body); }); }
+    if (what === 'REFER') { const u = await this.core.unit(need(b.unitId, 'الوحدة', 60)); if (!(await this.core.names([u.managerId])).size) throw new BadRequestException(tr('quality:noManagerIsAssignedToThisUnit')); const body = need(b.body, 'المطلوب من الوحدة', 1000); return run({ status: 'REFERRED', unitId: u.id }, 'QA_COMPLAINT_REFERRED', { 'الوحدة': u.nameAr }, async (tx) => { await tx.qaComplaintStep.create({ data: step('REFERRED', `${u.nameAr}: ${body}`) }); await this.core.notify(tx, [u.managerId], trLater('quality:aComplaintHasBeenReferredToYou'), c.number, `${LINK.unit}?tab=complaints`); }); }
+    if (what === 'ANSWER' || what === 'CLOSE') { const body = need(b.body, what === 'ANSWER' ? 'الرد' : 'سبب الإغلاق', 3000); return run({ status: what === 'ANSWER' ? 'ANSWERED' : 'CLOSED', reply: body, closedAt: new Date() }, what === 'ANSWER' ? 'QA_COMPLAINT_ANSWERED' : 'QA_COMPLAINT_CLOSED', {}, (tx) => tell(tx, what === 'ANSWER' ? trLater('quality:yourComplaintHasBeenAnswered') : trLater('quality:yourComplaintHasBeenClosed'), body)); }
+    throw new BadRequestException(tr('quality:theActionIsNotValid'));
   }
 
   /* ---------- الوحدة المُحال إليها ---------- */
@@ -78,8 +79,8 @@ export class QualityComplaintsService {
     return rows.map((c) => ({ id: c.id, number: c.number, unit: units.find((u) => u.id === c.unitId)!.nameAr, kind: c.kind, category: c.category, subject: c.subject, body: c.body, from: c.confidential ? null : c.submitterName, on: day(c.createdAt), steps: c.steps.map((s) => ({ id: s.id, kind: s.kind, body: s.body, by: s.byName, on: day(s.createdAt) })) }));
   }
   async unitReply(a: Actor, id: string, b: Body) {
-    const c = await this.prisma.qaComplaint.findUnique({ where: { id } }); const u = c?.unitId ? await this.prisma.qaUnit.findUnique({ where: { id: c.unitId } }) : null; if (!c || c.status !== 'REFERRED' || u?.managerId !== a.id || c.submitterId === a.id) throw new NotFoundException('لا شكوى محالة إليك بهذا الرقم.');
+    const c = await this.prisma.qaComplaint.findUnique({ where: { id } }); const u = c?.unitId ? await this.prisma.qaUnit.findUnique({ where: { id: c.unitId } }) : null; if (!c || c.status !== 'REFERRED' || u?.managerId !== a.id || c.submitterId === a.id) throw new NotFoundException(tr('quality:noComplaintWithThisNumberIsReferred'));
     const body = need(b.body, 'رد الوحدة', 3000); const by = await this.core.nameOf(a.id); const staff = await this.core.holders(K.complaints);
-    await this.prisma.$transaction(async (tx) => { await tx.qaComplaintStep.create({ data: { complaintId: id, kind: 'UNIT_REPLY', body, byName: by } }); await tx.qaComplaint.update({ where: { id }, data: { status: 'IN_REVIEW' } }); await this.core.notify(tx, staff, 'ردّت الوحدة على شكوى محالة', c.number, `${LINK.office}?tab=complaints&c=${id}`); await this.core.log(tx, a, 'QA_COMPLAINT_UNIT_REPLY', 'QaComplaint', id, { number: c.number }); }); return { ok: true };
+    await this.prisma.$transaction(async (tx) => { await tx.qaComplaintStep.create({ data: { complaintId: id, kind: 'UNIT_REPLY', body, byName: by } }); await tx.qaComplaint.update({ where: { id }, data: { status: 'IN_REVIEW' } }); await this.core.notify(tx, staff, trLater('quality:theUnitRepliedToAReferredComplaint'), c.number, `${LINK.office}?tab=complaints&c=${id}`); await this.core.log(tx, a, 'QA_COMPLAINT_UNIT_REPLY', 'QaComplaint', id, { number: c.number }); }); return { ok: true };
   }
 }

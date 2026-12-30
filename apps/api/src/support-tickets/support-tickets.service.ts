@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { activeUsersWithRoles, LINKS, notifyAfter, notifyUsers } from '../notifications/notify.js';
@@ -44,7 +45,7 @@ export class SupportTicketsService {
   }
   async one(id: string, user: { id: string; role: string }) {
     const ticket = await this.prisma.supportTicket.findUnique({ where: { id }, include: { messages: { orderBy: { createdAt: 'asc' } } } });
-    if (!ticket || (!this.isStaff(user.role) && ticket.authorId !== user.id)) throw new NotFoundException('التذكرة غير موجودة.');
+    if (!ticket || (!this.isStaff(user.role) && ticket.authorId !== user.id)) throw new NotFoundException(tr('system:theTicketDoesNotExist'));
     if (!this.isStaff(user.role)) return ticket;
     const author = await this.prisma.user.findUnique({
       where: { id: ticket.authorId },
@@ -68,34 +69,34 @@ export class SupportTicketsService {
   async create(data: { category: string; title: string; description: string; imageData?: string }, user: { id: string; role: string }) {
     if (user.role !== 'STUDENT') throw new ForbiddenException();
     if (data.imageData && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data.imageData) || data.imageData.length > 400000)) {
-      throw new BadRequestException('الصورة يجب أن تكون PNG أو JPEG أو WebP وبحجم صغير.');
+      throw new BadRequestException(tr('system:theImageMustBeASmallPng'));
     }
     const ticket = await this.prisma.supportTicket.create({ data: { authorId: user.id, category: data.category, title: data.title.trim(), description: data.description.trim(), imageData: data.imageData } });
     // تذكرة جديدة: تصل المسجّل ومدير النظام (من يرد على التذاكر).
-    await notifyAfter(this.prisma, await activeUsersWithRoles(this.prisma, ['REGISTRAR', 'SYSTEM_ADMIN']).catch(() => []), { kind: 'TICKET_NEW', title: 'تذكرة دعم جديدة', body: ticket.title, link: LINKS.supportTickets });
+    await notifyAfter(this.prisma, await activeUsersWithRoles(this.prisma, ['REGISTRAR', 'SYSTEM_ADMIN']).catch(() => []), { kind: 'TICKET_NEW', title: trLater('system:newSupportTicket'), body: ticket.title, link: LINKS.supportTickets });
     return ticket;
   }
   async reply(ticketId: string, body: string, user: { id: string; role: string }) {
     if (!this.isStaff(user.role)) throw new ForbiddenException();
     const ticket = await this.one(ticketId, user);
     if (ticket.status === 'ANSWERED' || ticket.messages.some((message) => message.authorId !== ticket.authorId)) {
-      throw new BadRequestException('تم الرد على التذكرة بالفعل.');
+      throw new BadRequestException(tr('system:theTicketHasAlreadyBeenAnswered'));
     }
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.supportTicket.updateMany({ where: { id: ticketId, status: { not: 'ANSWERED' } }, data: { status: 'ANSWERED' } });
-      if (!updated.count) throw new BadRequestException('تم الرد على التذكرة بالفعل.');
+      if (!updated.count) throw new BadRequestException(tr('system:theTicketHasAlreadyBeenAnswered'));
       const message = await tx.supportTicketMessage.create({ data: { ticketId, body: body.trim(), authorId: user.id } });
-      await notifyUsers(tx, [ticket.authorId], { kind: 'TICKET_ANSWERED', title: 'تم الرد على تذكرتك', body: ticket.title, link: LINKS.supportTickets });
+      await notifyUsers(tx, [ticket.authorId], { kind: 'TICKET_ANSWERED', title: trLater('system:yourTicketHasBeenAnswered'), body: ticket.title, link: LINKS.supportTickets });
       return message;
     });
   }
   async updateStatus(id: string, status: string, role: string) {
     if (!this.isStaff(role)) throw new ForbiddenException();
     const ticket = await this.prisma.supportTicket.findUnique({ where: { id }, select: { status: true, authorId: true, title: true } });
-    if (!ticket) throw new NotFoundException('التذكرة غير موجودة.');
-    if (ticket.status !== 'NEW') throw new BadRequestException('التذكرة قيد المراجعة أو تم الرد عليها بالفعل.');
+    if (!ticket) throw new NotFoundException(tr('system:theTicketDoesNotExist'));
+    if (ticket.status !== 'NEW') throw new BadRequestException(tr('system:theTicketIsUnderReviewOrHas'));
     const updated = await this.prisma.supportTicket.update({ where: { id }, data: { status } });
-    await notifyAfter(this.prisma, [ticket.authorId], { kind: 'TICKET_IN_REVIEW', title: 'تذكرتك قيد المراجعة', body: ticket.title, link: LINKS.supportTickets });
+    await notifyAfter(this.prisma, [ticket.authorId], { kind: 'TICKET_IN_REVIEW', title: trLater('system:yourTicketIsUnderReview'), body: ticket.title, link: LINKS.supportTickets });
     return updated;
   }
 }

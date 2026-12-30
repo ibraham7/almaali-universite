@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AccessControlService } from './access-control.service.js';
@@ -16,8 +17,8 @@ export class PermissionGuard implements CanActivate {
     const keys = this.reflector.get<string[] | undefined>(PERMISSION_KEY, context.getHandler());
     if (!keys || keys.length === 0) return true;
     const user = context.switchToHttp().getRequest<{ user?: { id: string; role: string } }>().user;
-    if (!user) throw new ForbiddenException('غير مصرّح.');
+    if (!user) throw new ForbiddenException(tr('common:notAuthorized'));
     if (await this.access.has(user, keys)) return true;
-    throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    throw new ForbiddenException(tr('common:youDoNotHaveThePermissionRequired'));
   }
 }

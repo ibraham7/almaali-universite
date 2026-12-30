@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { registrationCleared } from './finance-calc.js';
 
@@ -17,7 +18,7 @@ export async function missingRequiredInstallments(db: Db, studentIds: string[], 
   return out;
 }
 
-export const UNPAID_MESSAGE = (nums: number[]) => `لم يسدّد الطالب الدفعة رقم ${nums.join(' و')} المطلوبة لتثبيت التسجيل، فلا يحقّ له تسجيل المقررات.`;
+export const UNPAID_MESSAGE = (nums: number[]) => tr('finance:theStudentHasNotPaidInstallmentV0', { v0: nums.join(tr('common:and')) });
 
 // دفعات انتهى موعدها ولم تُسدَّد: تمنع دخول الامتحان. فصل بلا خطة = لا منع.
 export async function overdueInstallments(db: Db, studentIds: string[], semesterId: string, today = new Date()): Promise<Map<string, number[]>> {

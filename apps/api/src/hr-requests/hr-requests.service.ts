@@ -1,3 +1,4 @@
+import { tr, trLater, trTerm, trTermLater, type Text } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -30,18 +31,18 @@ export class HrRequestsService {
 
   async create(actor: Actor, body: { type?: HrType; fields?: Record<string, unknown>; amount?: number; note?: string }) {
     const def = body.type ? HR_TYPES[body.type] : undefined;
-    if (!body.type || !def) throw new BadRequestException('نوع الطلب غير صالح.');
-    if (actor.role === 'STUDENT') throw new ForbiddenException('هذه النماذج للموظفين.');
+    if (!body.type || !def) throw new BadRequestException(tr('common:theRequestTypeIsNotValid'));
+    if (actor.role === 'STUDENT') throw new ForbiddenException(tr('hr:theseFormsAreForEmployees'));
     const c = cleanFields(def.fields, body.fields ?? {});
     if (c.error) throw new BadRequestException(c.error);
     const data: Record<string, string | number> = { ...c.data! };
     if (body.type === 'LEAVE') {
-      if (await this.hasHrFile(actor.id)) throw new BadRequestException('قدّم الإجازة من «طلب إجازة أو إذن» في صفحة «الخدمات الذاتية».');
-      if (data.to < data.from) throw new BadRequestException('تاريخ نهاية الإجازة قبل بدايتها.');
+      if (await this.hasHrFile(actor.id)) throw new BadRequestException(tr('hr:submitTheLeaveFromLeaveOrPermit'));
+      if (data.to < data.from) throw new BadRequestException(tr('hr:theLeaveEndsBeforeItStarts'));
       data.days = leaveDays(data.from as string, data.to as string);
       const mineLeaves = await this.prisma.hrRequest.findMany({ where: { userId: actor.id, type: 'LEAVE', status: { in: ['SUBMITTED', 'APPROVED'] } }, select: { data: true } });
       const clash = mineLeaves.find((r) => { const d = r.data as { from: string; to: string }; return d.from <= (data.to as string) && d.to >= (data.from as string); });
-      if (clash) throw new ConflictException('لديك إجازة مقدَّمة أو معتمدة تتقاطع مع هذه الفترة.');
+      if (clash) throw new ConflictException(tr('hr:youHaveASubmittedOrApprovedLeave'));
     }
     if (body.type === 'CUSTODY_SETTLEMENT') {
       const sc = settleCustody(Number(data.custodyAmount), Number(data.spentAmount), Number(data.returnedAmount));
@@ -50,15 +51,15 @@ export class HrRequestsService {
     let amount: number | null = null;
     if (def.amount) {
       amount = Math.round(Number(body.amount) * 100) / 100;
-      if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) throw new BadRequestException(`${def.amount.label} مطلوب (أكبر من صفر).`);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) throw new BadRequestException(tr('hr:labelIsRequiredGreaterThanZero', { label: trTerm(def.amount.label) }));
     }
     const number = await this.nextNumber();
     const row = await this.prisma.hrRequest.create({ data: { number, type: body.type, userId: actor.id, userName: await this.nameOf(actor.id), data: data as never, note: body.note?.trim().slice(0, 500) || null, amount, steps: { create: def.steps.map((dept) => ({ dept })) } }, include: { steps: true } });
-    await this.notifyDept(def.steps[0], `طلب موظف جديد: ${def.label}`, `رقم الطلب ${number}`);
+    await this.notifyDept(def.steps[0], trLater('hr:newEmployeeRequestLabel', { label: trTermLater(def.label) }), trLater('common:requestNumberNumber', { number }));
     return row;
   }
 
-  private async notifyDept(dept: HrDept, title: string, body: string) {
+  private async notifyDept(dept: HrDept, title: Text, body: Text) {
     const grants = await this.prisma.jobRolePermission.findMany({ where: { permission: { key: HR_DEPT_PERMISSION[dept] } }, select: { jobRole: { select: { assignments: { select: { userId: true } } } } } }).catch(() => []);
     await notifyUsers(this.prisma, grants.flatMap((g) => g.jobRole.assignments.map((a) => a.userId)), { kind: 'HR_REQUEST', title, body, link: '/hr-requests' }).catch(() => undefined);
   }
@@ -76,8 +77,8 @@ export class HrRequestsService {
 
   async cancel(userId: string, id: string) {
     const r = await this.prisma.hrRequest.findUnique({ where: { id }, include: { steps: true } });
-    if (!r || r.userId !== userId) throw new NotFoundException('الطلب غير موجود.');
-    if (r.status !== 'SUBMITTED' || r.steps.some((s) => s.status !== 'PENDING')) throw new ConflictException('لا يمكن إلغاء طلب بدأت دراسته.');
+    if (!r || r.userId !== userId) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (r.status !== 'SUBMITTED' || r.steps.some((s) => s.status !== 'PENDING')) throw new ConflictException(tr('common:aRequestWhoseReviewHasStartedCannot'));
     await this.prisma.hrRequest.update({ where: { id }, data: { status: 'CANCELLED', decidedAt: new Date() } });
     return { ok: true };
   }
@@ -90,7 +91,7 @@ export class HrRequestsService {
 
   async list(actor: Actor, q: { status?: string; type?: string; search?: string }) {
     const { depts, all } = await this.scope(actor);
-    if (!depts.length && !all) throw new ForbiddenException('لا تملك صلاحية على طلبات الموظفين.');
+    if (!depts.length && !all) throw new ForbiddenException(tr('hr:youDoNotHavePermissionForEmployee'));
     const rows = await this.prisma.hrRequest.findMany({ where: { ...(q.status ? { status: q.status as never } : {}), ...(q.type ? { type: q.type as never } : {}), ...(all ? {} : { steps: { some: { dept: { in: depts } } } }) }, include: { steps: true }, orderBy: { createdAt: 'desc' }, take: 200 });
     const term = q.search?.trim();
     return { myDepts: depts, rows: rows.map((r) => this.shape(r)).filter((r) => !term || r.employee.includes(term) || r.number.includes(term)) };
@@ -98,26 +99,26 @@ export class HrRequestsService {
 
   async form(actor: Actor, id: string) {
     const r = await this.prisma.hrRequest.findUnique({ where: { id }, include: { steps: true } });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
-    if (r.userId !== actor.id) { const s = await this.scope(actor); if (!s.depts.length && !s.all) throw new ForbiddenException('لا تملك صلاحية عرض هذا الطلب.'); }
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (r.userId !== actor.id) { const s = await this.scope(actor); if (!s.depts.length && !s.all) throw new ForbiddenException(tr('common:youDoNotHavePermissionToView')); }
     return this.shape(r);
   }
 
   async decide(actor: Actor, id: string, body: { dept?: HrDept; approve?: boolean; note?: string }) {
     const dept = body.dept;
-    if (!dept || !(dept in HR_DEPT_PERMISSION)) throw new BadRequestException('الجهة غير صالحة.');
-    if (!(await this.access.has(actor, [HR_DEPT_PERMISSION[dept]]))) throw new ForbiddenException('لا تملك صلاحية البتّ في بند هذه الجهة.');
+    if (!dept || !(dept in HR_DEPT_PERMISSION)) throw new BadRequestException(tr('common:thePartyIsNotValid'));
+    if (!(await this.access.has(actor, [HR_DEPT_PERMISSION[dept]]))) throw new ForbiddenException(tr('common:youDoNotHavePermissionToDecide'));
     const note = body.note?.trim().slice(0, 500) || null;
-    if (body.approve === false && !note) throw new BadRequestException('اذكر سبب الرفض.');
+    if (body.approve === false && !note) throw new BadRequestException(tr('common:giveTheRejectionReason'));
     const r = await this.prisma.hrRequest.findUnique({ where: { id }, include: { steps: true } });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
-    if (r.status !== 'SUBMITTED') throw new ConflictException('الطلب مغلق.');
-    if (r.userId === actor.id) throw new ForbiddenException('لا يجوز البتّ في طلبك الشخصي.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (r.status !== 'SUBMITTED') throw new ConflictException(tr('common:theRequestIsClosed'));
+    if (r.userId === actor.id) throw new ForbiddenException(tr('hr:youMayNotDecideOnYourOwn'));
     const def = HR_TYPES[r.type as HrType];
     const step = r.steps.find((s) => s.dept === dept);
-    if (!step) throw new BadRequestException('هذه الجهة ليست ضمن مسار هذا الطلب.');
-    if (step.status !== 'PENDING') throw new ConflictException('سبق البتّ في هذا البند.');
-    if (!canDecide(def.steps, Object.fromEntries(r.steps.map((s) => [s.dept, s.status])), dept)) throw new ConflictException(`بانتظار موافقة ${def.steps.slice(0, def.steps.indexOf(dept)).map((d) => HR_DEPT_LABEL[d]).join(' ثم ')} أولاً.`);
+    if (!step) throw new BadRequestException(tr('common:thisPartyIsNotPartOfThis'));
+    if (step.status !== 'PENDING') throw new ConflictException(tr('common:thisItemHasAlreadyBeenDecided'));
+    if (!canDecide(def.steps, Object.fromEntries(r.steps.map((s) => [s.dept, s.status])), dept)) throw new ConflictException(tr('hr:waitingForTheApprovalOfLabelFirst', { label: def.steps.slice(0, def.steps.indexOf(dept)).map((d) => trTerm(HR_DEPT_LABEL[d])).join(tr('hr:then')) }));
     const name = await this.nameOf(actor.id);
     const approve = body.approve !== false;
     await this.prisma.hrRequestStep.update({ where: { id: step.id }, data: { status: approve ? 'APPROVED' : 'REJECTED', decidedById: actor.id, decidedByName: name, decidedAt: new Date(), note } });
@@ -126,8 +127,8 @@ export class HrRequestsService {
     let applied: string | null = null;
     if (status === 'APPROVED') applied = await this.applyApproval(actor, r, def);
     if (status !== 'SUBMITTED') await this.prisma.hrRequest.update({ where: { id }, data: { status, decidedAt: new Date(), appliedNote: applied } });
-    if (status === 'SUBMITTED' && approve) { const next = def.steps[def.steps.indexOf(dept) + 1]; if (next) await this.notifyDept(next, `طلب بانتظار موافقتك: ${def.label}`, `رقم الطلب ${r.number} — ${r.userName}`); }
-    if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: `${status === 'APPROVED' ? 'تمت الموافقة على' : 'تم رفض'} طلبك (${def.label})`, body: `رقم الطلب ${r.number}${applied ? ` — ${applied}` : ''}`, link: '/my-hr-requests?view=mine' }).catch(() => undefined);
+    if (status === 'SUBMITTED' && approve) { const next = def.steps[def.steps.indexOf(dept) + 1]; if (next) await this.notifyDept(next, trLater('hr:aRequestIsWaitingForYourApproval', { label: trTermLater(def.label) }), trLater('hr:requestNumberNumberUsername', { number: r.number, userName: r.userName })); }
+    if (status !== 'SUBMITTED') await notifyUsers(this.prisma, [r.userId], { kind: 'HR_REQUEST', title: trLater('common:v0YourRequestLabel', { v0: status === 'APPROVED' ? trLater('common:approved') : trLater('common:rejected'), label: trTermLater(def.label) }), body: trLater('common:requestNumberNumberV1', { number: r.number, v1: applied ? ` — ${applied}` : '' }), link: '/my-hr-requests?view=mine' }).catch(() => undefined);
     return { status, applied };
   }
 

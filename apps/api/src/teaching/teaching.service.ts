@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -25,7 +26,7 @@ export class TeachingService {
 
   private async ownTeacher(userId: string) {
     const t = await this.teacherOf(userId);
-    if (!t) throw new ForbiddenException('حسابك غير مربوط باسمك كمدرّس بعد. راجع موظف الامتحانات أو مدير النظام.');
+    if (!t) throw new ForbiddenException(tr('academic:yourAccountIsNotLinkedToYour'));
     return t;
   }
 
@@ -90,10 +91,10 @@ export class TeachingService {
   }
 
   async sections(actor: Actor, semesterId?: string) {
-    if (!semesterId) throw new BadRequestException('اختر الفصل.');
+    if (!semesterId) throw new BadRequestException(tr('common:chooseTheSemester'));
     const sem = await this.prisma.semester.findUnique({ where: { id: semesterId }, select: { academicYear: { select: { studyPlan: { select: { programId: true } } } } } });
-    if (!sem) throw new NotFoundException('الفصل غير موجود.');
-    if (!(await this.access.hasWithin(actor, ['teaching.attendance.view', 'teaching.attendance.manage'], { scopeType: 'PROGRAM', scopeId: sem.academicYear.studyPlan.programId }))) throw new ForbiddenException('هذا الفصل خارج نطاقك.');
+    if (!sem) throw new NotFoundException(tr('common:theSemesterDoesNotExist'));
+    if (!(await this.access.hasWithin(actor, ['teaching.attendance.view', 'teaching.attendance.manage'], { scopeType: 'PROGRAM', scopeId: sem.academicYear.studyPlan.programId }))) throw new ForbiddenException(tr('academic:thisSemesterIsOutsideYourScope'));
     return this.shape(await this.withSemester(await this.prisma.courseSection.findMany({ where: { semesterId }, select: SECTION, orderBy: [{ course: { code: 'asc' } }, { sectionNumber: 'asc' }] })));
   }
 
@@ -101,14 +102,14 @@ export class TeachingService {
   private async open(actor: Actor, sectionId: string, write = false) {
     const row = await this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: SECTION });
     const sec = row ? (await this.withSemester([row]))[0] : null;
-    if (!sec) throw new NotFoundException('الشعبة غير موجودة.');
+    if (!sec) throw new NotFoundException(tr('common:theSectionDoesNotExist'));
     const target = { scopeType: 'PROGRAM' as const, scopeId: sec.semester.academicYear.studyPlan.program.id };
     const teacher = await this.teacherOf(actor.id);
     const own = Boolean(teacher && sec.teacherId === teacher.id) && (await this.access.has(actor, ['teaching.attendance.update']));
     const manage = await this.access.hasWithin(actor, ['teaching.attendance.manage'], target);
-    if (!own && !manage && (write || !(await this.access.hasWithin(actor, ['teaching.attendance.view'], target)))) throw new ForbiddenException('هذه الشعبة ليست من شعبك.');
+    if (!own && !manage && (write || !(await this.access.hasWithin(actor, ['teaching.attendance.view'], target)))) throw new ForbiddenException(tr('academic:thisIsNotOneOfYourSections'));
     const locked = sec.gradeSheet?.status === 'PUBLISHED';
-    if (write && locked) throw new BadRequestException('نُشرت نتائج هذه الشعبة، فلا يُعدَّل حضورها.');
+    if (write && locked) throw new BadRequestException(tr('academic:theResultsOfThisSectionHaveBeen'));
     return { sec, canWrite: (own || manage) && !locked, locked };
   }
 
@@ -127,7 +128,7 @@ export class TeachingService {
 
   async lecture(actor: Actor, id: string) {
     const l = await this.prisma.lecture.findUnique({ where: { id }, include: { marks: true } });
-    if (!l) throw new NotFoundException('المحاضرة غير موجودة.');
+    if (!l) throw new NotFoundException(tr('academic:theLectureDoesNotExist'));
     await this.open(actor, l.sectionId);
     return { id: l.id, date: iso(l.date), startTime: l.startTime, endTime: l.endTime, topic: l.topic, marks: Object.fromEntries(l.marks.map((m) => [m.enrollmentItemId, m.status])) };
   }
@@ -135,20 +136,20 @@ export class TeachingService {
   async save(actor: Actor, sectionId: string, lectureId: string | null, body: LectureInput) {
     await this.open(actor, sectionId, true);
     const date = body.date ?? ''; const startTime = body.startTime ?? ''; const endTime = body.endTime ?? '';
-    if (!DAY.test(date) || Number.isNaN(Date.parse(date)) || iso(new Date(date)) !== date) throw new BadRequestException('تاريخ المحاضرة غير صالح.');
-    if (date > localToday()) throw new BadRequestException('لا يُسجَّل حضور محاضرة لم يأتِ موعدها.');
-    if (!HHMM.test(startTime) || !HHMM.test(endTime) || startTime >= endTime) throw new BadRequestException('وقت المحاضرة غير صالح (البداية قبل النهاية).');
+    if (!DAY.test(date) || Number.isNaN(Date.parse(date)) || iso(new Date(date)) !== date) throw new BadRequestException(tr('academic:theLectureDateIsNotValid'));
+    if (date > localToday()) throw new BadRequestException(tr('academic:attendanceCannotBeRecordedForALecture'));
+    if (!HHMM.test(startTime) || !HHMM.test(endTime) || startTime >= endTime) throw new BadRequestException(tr('academic:theLectureTimeIsNotValidStart'));
     const items = await this.prisma.enrollmentItem.findMany({ where: { sectionId, ...ACTIVE_ITEM }, select: { id: true } });
-    if (!items.length) throw new BadRequestException('لا يوجد طلاب مسجّلون في هذه الشعبة.');
+    if (!items.length) throw new BadRequestException(tr('common:thereAreNoStudentsRegisteredInThis'));
     const given = new Map((body.marks ?? []).map((m) => [m.itemId, m.status]));
-    if (items.some((i) => !STATUSES.includes(given.get(i.id) ?? ''))) throw new BadRequestException('حدّد حالة كل طالب قبل الحفظ.');
+    if (items.some((i) => !STATUSES.includes(given.get(i.id) ?? ''))) throw new BadRequestException(tr('academic:setTheStatusOfEveryStudentBefore'));
     const day = new Date(`${date}T00:00:00Z`);
     const same = await this.prisma.lecture.findMany({ where: { sectionId, date: day, ...(lectureId ? { id: { not: lectureId } } : {}) }, select: { startTime: true, endTime: true } });
-    if (same.some((s) => overlaps(s, { startTime, endTime }))) throw new BadRequestException('سُجّلت محاضرة لهذه الشعبة في الوقت نفسه. افتحها وعدّلها.');
+    if (same.some((s) => overlaps(s, { startTime, endTime }))) throw new BadRequestException(tr('academic:aLectureHasAlreadyBeenRecordedFor'));
     const user = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, username: true } });
     const data = { date: day, startTime, endTime, topic: (body.topic ?? '').trim().slice(0, 200) || null, recordedById: actor.id, recordedByName: user?.displayName || user?.username || null };
     return this.prisma.$transaction(async (tx) => {
-      if (lectureId && !(await tx.lecture.count({ where: { id: lectureId, sectionId } }))) throw new NotFoundException('المحاضرة غير موجودة.');
+      if (lectureId && !(await tx.lecture.count({ where: { id: lectureId, sectionId } }))) throw new NotFoundException(tr('academic:theLectureDoesNotExist'));
       const l = lectureId ? await tx.lecture.update({ where: { id: lectureId }, data }) : await tx.lecture.create({ data: { ...data, sectionId } });
       await tx.lectureMark.deleteMany({ where: { lectureId: l.id, enrollmentItemId: { in: items.map((i) => i.id) } } });
       await tx.lectureMark.createMany({ data: items.map((i) => ({ lectureId: l.id, enrollmentItemId: i.id, status: given.get(i.id) as Mark })) });
@@ -159,7 +160,7 @@ export class TeachingService {
 
   async remove(actor: Actor, id: string) {
     const l = await this.prisma.lecture.findUnique({ where: { id } });
-    if (!l) throw new NotFoundException('المحاضرة غير موجودة.');
+    if (!l) throw new NotFoundException(tr('academic:theLectureDoesNotExist'));
     await this.open(actor, l.sectionId, true);
     await this.prisma.$transaction([
       this.prisma.lecture.delete({ where: { id } }),
@@ -172,7 +173,7 @@ export class TeachingService {
 
   async myAttendance(userId: string) {
     const st = await this.prisma.student.findUnique({ where: { userId }, select: { id: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     const items = await this.prisma.enrollmentItem.findMany({
       where: { ...ACTIVE_ITEM, enrollment: { ...ACTIVE_ITEM.enrollment, studentId: st.id }, result: null },
       select: { id: true, section: { select: SECTION }, lectureMarks: { select: { status: true, lecture: { select: { date: true, startTime: true, endTime: true, topic: true } } } } },

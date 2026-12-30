@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 // ضوابط توزيع الساعات المعتمدة داخل الخطة (متطلبات جامعة/كلية/تخصص). تحذير فقط ولا تمنع الحفظ.
 export interface DistributionLimits { universityMaxPercent: number | null; collegeMinPercent: number | null; collegeMaxPercent: number | null }
 export interface DistributionTotals { UNIVERSITY: number; COLLEGE: number; PROGRAM: number; UNSPECIFIED: number }
@@ -16,10 +17,10 @@ export function checkDistribution(totals: DistributionTotals, limits: Distributi
 
   const warnings: string[] = [];
   if (total > 0) {
-    if (uniMax !== null && percent.UNIVERSITY > uniMax) warnings.push(`متطلبات الجامعة ${percent.UNIVERSITY}% وتتجاوز الحد الأعلى المعتمد (${uniMax}%).`);
-    if (colMin !== null && percent.COLLEGE < colMin) warnings.push(`متطلبات الكلية ${percent.COLLEGE}% وأقل من الحد الأدنى المعتمد (${colMin}%).`);
-    if (colMax !== null && percent.COLLEGE > colMax) warnings.push(`متطلبات الكلية ${percent.COLLEGE}% وتتجاوز الحد الأعلى المعتمد (${colMax}%).`);
-    if (totals.UNSPECIFIED > 0) warnings.push(`${totals.UNSPECIFIED} ساعة بلا نوع متطلب (جامعة/كلية/تخصص)، فلا تُحتسب النسب بدقة حتى تُصنَّف.`);
+    if (uniMax !== null && percent.UNIVERSITY > uniMax) warnings.push(tr('academic:universityRequirementsAreV0AboveTheApproved', { v0: percent.UNIVERSITY, uniMax }));
+    if (colMin !== null && percent.COLLEGE < colMin) warnings.push(tr('academic:collegeRequirementsAreV0BelowTheApproved', { v0: percent.COLLEGE, colMin }));
+    if (colMax !== null && percent.COLLEGE > colMax) warnings.push(tr('academic:collegeRequirementsAreV0AboveTheApproved', { v0: percent.COLLEGE, colMax }));
+    if (totals.UNSPECIFIED > 0) warnings.push(tr('academic:hoursWithNoRequirementTypeUniversityCollege', { v0: totals.UNSPECIFIED }));
   }
   const configured = uniMax !== null || colMin !== null || colMax !== null;
   return { total, percent, majorRange: { min: majorMin, max: majorMax }, limits, configured, warnings };

@@ -1,3 +1,4 @@
+import { tr, trLater, trTermLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -52,16 +53,16 @@ export class FinanceCustodyService implements OnModuleInit, OnModuleDestroy {
   }
 
   async issue(actor: Actor, b: { kind?: string; partyId?: string; purpose?: string; amount?: number; dueDate?: string; cashboxId?: string; method?: string }) {
-    if (!b.kind || !KIND_LABEL[b.kind]) throw new BadRequestException('نوع العهدة غير صالح.');
+    if (!b.kind || !KIND_LABEL[b.kind]) throw new BadRequestException(tr('finance:theCustodyTypeIsNotValid'));
     const amount = r2(Number(b.amount));
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) throw new BadRequestException('المبلغ يجب أن يكون أكبر من صفر.');
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) throw new BadRequestException(tr('finance:theAmountMustBeGreaterThanZero2'));
     const purpose = (b.purpose ?? '').trim();
-    if (!purpose) throw new BadRequestException('الغرض من العهدة مطلوب.');
-    if (!b.dueDate || Number.isNaN(day(b.dueDate).getTime())) throw new BadRequestException('موعد التسوية مطلوب.');
-    if (day(b.dueDate) < todayUtc()) throw new BadRequestException('موعد التسوية في الماضي.');
-    if (!b.cashboxId) throw new BadRequestException('اختر الصندوق الذي تُصرف منه العهدة.');
+    if (!purpose) throw new BadRequestException(tr('finance:thePurposeOfTheCustodyIsRequired'));
+    if (!b.dueDate || Number.isNaN(day(b.dueDate).getTime())) throw new BadRequestException(tr('finance:theSettlementDateIsRequired'));
+    if (day(b.dueDate) < todayUtc()) throw new BadRequestException(tr('finance:theSettlementDateIsInThePast'));
+    if (!b.cashboxId) throw new BadRequestException(tr('finance:chooseTheCashBoxTheCustodyIs'));
     const party = b.partyId ? await this.prisma.financeParty.findFirst({ where: { id: b.partyId, isActive: true, kind: { in: ['EMPLOYEE', 'TEACHER'] } } }) : null;
-    if (!party) throw new BadRequestException('اختر موظفاً أو مدرساً مسجَّلاً وفعّالاً.');
+    if (!party) throw new BadRequestException(tr('finance:chooseARegisteredAndActiveEmployeeOr'));
     const prefix = `CU-${new Date().getUTCFullYear()}-`;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
@@ -69,11 +70,11 @@ export class FinanceCustodyService implements OnModuleInit, OnModuleDestroy {
         const number = `${prefix}${String((last ? Number(last.number.slice(prefix.length)) : 0) + 1).padStart(5, '0')}`;
         const v = await this.vouchers.create(actor, { kind: 'ADVANCE', partyId: party.id, category: KIND_LABEL[b.kind], amount, method: b.method, cashboxId: b.cashboxId, description: `صرف ${KIND_LABEL[b.kind]} ${number} — ${purpose}`.slice(0, 500) });
         const c = await this.prisma.custody.create({ data: { number, kind: b.kind as never, partyId: party.id, partyName: party.name, purpose: purpose.slice(0, 500), amount, issuedAt: new Date(), dueDate: day(b.dueDate), issueVoucherNumber: v.number, createdById: actor.id, createdByName: await this.nameOf(actor.id) } });
-        await notifyUsers(this.prisma, [party.refId], { kind: 'CUSTODY', title: `استلمت ${KIND_LABEL[b.kind]}`, body: `${number} — ${amount} — موعد التسوية ${b.dueDate}. أحضر الفواتير للمالية.`, link: null }).catch(() => undefined);
+        await notifyUsers(this.prisma, [party.refId], { kind: 'CUSTODY', title: trLater('finance:youReceivedLabel', { label: trTermLater(KIND_LABEL[b.kind]) }), body: trLater('finance:numberAmountSettlementDateDuedateBringThe', { number, amount, dueDate: b.dueDate }), link: null }).catch(() => undefined);
         return shape(c);
       } catch (e) { if ((e as { code?: string }).code !== 'P2002' || attempt === 2) throw e; }
     }
-    throw new ConflictException('تعذّر توليد رقم العهدة، أعد المحاولة.');
+    throw new ConflictException(tr('finance:theCustodyNumberCouldNotBeGenerated'));
   }
 
   async list(q: { status?: string; kind?: string; partyId?: string; overdue?: string; search?: string }) {
@@ -83,19 +84,19 @@ export class FinanceCustodyService implements OnModuleInit, OnModuleDestroy {
     return { rows, totals: { openCount: open.length, openAmount: r2(open.reduce((a, r) => a + r.amount, 0)), overdueCount: open.filter((r) => r.due.state === 'OVERDUE').length, overdueAmount: r2(open.filter((r) => r.due.state === 'OVERDUE').reduce((a, r) => a + r.amount, 0)) } };
   }
 
-  async get(id: string) { const c = await this.prisma.custody.findUnique({ where: { id } }); if (!c) throw new NotFoundException('العهدة غير موجودة.'); return shape(c); }
+  async get(id: string) { const c = await this.prisma.custody.findUnique({ where: { id } }); if (!c) throw new NotFoundException(tr('finance:theCustodyDoesNotExist')); return shape(c); }
 
   // التسوية: لا تتم بمصروف دون فاتورة مرفقة. القبض/العجز/الزيادة تُسجَّل كسندات مثل تفنيد العهدة.
   async settle(actor: Actor, id: string, b: { spent?: number; returned?: number; note?: string }) {
     const c = await this.get(id);
-    if (c.status !== 'OPEN') throw new ConflictException('العهدة ليست مفتوحة.');
+    if (c.status !== 'OPEN') throw new ConflictException(tr('finance:theCustodyIsNotOpen'));
     const spent = r2(Number(b.spent ?? 0)), returned = r2(Number(b.returned ?? 0));
-    if (!Number.isFinite(spent) || !Number.isFinite(returned) || spent < 0 || returned < 0) throw new BadRequestException('المبالغ غير صالحة.');
+    if (!Number.isFinite(spent) || !Number.isFinite(returned) || spent < 0 || returned < 0) throw new BadRequestException(tr('finance:theAmountsAreNotValid'));
     const sc = settleCustody(c.amount, spent, returned);
     if (sc.error) throw new BadRequestException(sc.error);
-    if (spent > 0 && (await this.prisma.attachment.count({ where: { ownerType: 'CUSTODY', ownerId: id } })) === 0) throw new BadRequestException('أرفق فواتير المصروف أولاً.');
+    if (spent > 0 && (await this.prisma.attachment.count({ where: { ownerType: 'CUSTODY', ownerId: id } })) === 0) throw new BadRequestException(tr('finance:attachTheExpenseInvoicesFirst'));
     const claim = await this.prisma.custody.updateMany({ where: { id, status: 'OPEN' }, data: { status: 'SETTLED', spent, returned, shortage: sc.shortage, overspend: sc.overspend, settledAt: new Date(), settledByName: await this.nameOf(actor.id), settleNote: b.note?.trim().slice(0, 300) || null } });
-    if (!claim.count) throw new ConflictException('تغيّرت حالة العهدة، حدّث الصفحة.');
+    if (!claim.count) throw new ConflictException(tr('finance:theCustodyStatusHasChangedRefreshThe'));
     const notes: string[] = []; const desc = `تسوية عهدة ${c.number}`;
     try {
       if (returned > 0) { const v = await this.vouchers.create(actor, { kind: 'RECEIPT', partyId: c.partyId, category: 'إرجاع عهدة', amount: returned, description: desc }); notes.push(`قبض ${v.number}`); }
@@ -110,8 +111,8 @@ export class FinanceCustodyService implements OnModuleInit, OnModuleDestroy {
 
   async cancel(actor: Actor, id: string, note?: string) {
     const c = await this.get(id);
-    if (c.status !== 'OPEN') throw new ConflictException('العهدة ليست مفتوحة.');
-    if (!note?.trim()) throw new BadRequestException('سبب الإلغاء مطلوب.');
+    if (c.status !== 'OPEN') throw new ConflictException(tr('finance:theCustodyIsNotOpen'));
+    if (!note?.trim()) throw new BadRequestException(tr('common:aCancellationReasonIsRequired'));
     if (c.issueVoucherNumber) await this.prisma.financeVoucher.updateMany({ where: { number: c.issueVoucherNumber, status: 'ACTIVE' }, data: { status: 'VOIDED', voidReason: `إلغاء عهدة ${c.number}: ${note.trim()}`.slice(0, 300) } });
     await this.prisma.custody.update({ where: { id }, data: { status: 'CANCELLED', settleNote: note.trim().slice(0, 300), settledByName: await this.nameOf(actor.id), settledAt: new Date() } });
     return { ok: true };
@@ -127,8 +128,8 @@ export class FinanceCustodyService implements OnModuleInit, OnModuleDestroy {
       const claimed = await this.prisma.custody.updateMany({ where: { id: c.id, OR: [{ alertKey: null }, { alertKey: { not: key } }] }, data: { alertKey: key } });
       if (!claimed.count) continue;
       const party = await this.prisma.financeParty.findUnique({ where: { id: c.partyId }, select: { refId: true } });
-      const title = st.state === 'OVERDUE' ? `تأخرت تسوية العهدة ${c.number}` : `موعد تسوية العهدة ${c.number} خلال ${st.daysLeft} يوم`;
-      const body = `${c.partyName} — ${num(c.amount)} — الموعد ${iso(c.dueDate)}`;
+      const title = st.state === 'OVERDUE' ? trLater('finance:theSettlementOfCustodyNumberIsOverdue', { number: c.number }) : trLater('finance:custodyNumberMustBeSettledWithinDaysleft', { number: c.number, daysLeft: st.daysLeft });
+      const body = trLater('finance:partynameAmountDueDuedate', { partyName: c.partyName, amount: num(c.amount), dueDate: iso(c.dueDate) });
       await notifyUsers(this.prisma, [...recipients, party?.refId], { kind: 'CUSTODY', title, body, link: '/finance' }).catch(() => undefined);
       sent += 1;
     }

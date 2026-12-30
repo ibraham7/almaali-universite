@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import {
   BadRequestException,
   Injectable,
@@ -28,7 +29,7 @@ export class TeachersService {
 
     if (!normalized) {
       throw new BadRequestException(
-        `${fieldName} مطلوب.`,
+        tr('common:fieldnameIsRequired', { fieldName: trTerm(fieldName) }),
       );
     }
 
@@ -113,7 +114,7 @@ export class TeachersService {
     });
 
     if (!teacher) {
-      throw new NotFoundException('المدرس غير موجود.');
+      throw new NotFoundException(tr('academic:theInstructorDoesNotExist'));
     }
 
     return {
@@ -132,7 +133,7 @@ export class TeachersService {
     });
 
     if (!existing) {
-      throw new NotFoundException('المدرس غير موجود.');
+      throw new NotFoundException(tr('academic:theInstructorDoesNotExist'));
     }
 
     const teacher = await this.prisma.teacher.update({

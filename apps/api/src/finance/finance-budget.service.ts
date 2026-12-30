@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -22,7 +23,7 @@ export class FinanceBudgetService {
   }
 
   private async me(actor: Actor) { const u = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null); return u?.displayName || u?.email || null; }
-  private async editable(year: number) { if ((await this.yearRow(year)).status === 'APPROVED') throw new BadRequestException('موازنة هذه السنة معتمدة. أعد فتحها أولاً لتعديل بنودها.'); }
+  private async editable(year: number) { if ((await this.yearRow(year)).status === 'APPROVED') throw new BadRequestException(tr('finance:thisYearsBudgetIsApprovedReopenIt')); }
 
   // unit: undefined = كل الوحدات، '' = الموازنة العامة، أو معرّف وحدة.
   async budget(yq?: string, unit?: string) {
@@ -41,7 +42,7 @@ export class FinanceBudgetService {
         return { id: l.id as string | null, category: l.category, unitId: l.unitId, unitName: uname(l.unitId), note: l.note, ceiling, health: kind === 'EXPENSE' ? budgetHealth(row.actual, ceiling, info.alertPercent) : ('OK' as const), ...row };
       });
       const listed = new Set(own.map((r) => `${r.category}|${r.unitId}`));
-      const extra = grouped.filter((g) => g.kind === (kind === 'REVENUE' ? 'RECEIPT' : 'PAYMENT') && !listed.has(`${g.category}|${g.unitId ?? ''}`) && (wantUnit === null || (g.unitId ?? '') === wantUnit)).map((g) => ({ id: null as string | null, category: g.category, unitId: g.unitId ?? '', unitName: uname(g.unitId ?? ''), note: 'غير مدرج بالموازنة', ceiling: 0, health: 'OK' as const, ...budgetRow(0, num(g._sum.amount)) }));
+      const extra = grouped.filter((g) => g.kind === (kind === 'REVENUE' ? 'RECEIPT' : 'PAYMENT') && !listed.has(`${g.category}|${g.unitId ?? ''}`) && (wantUnit === null || (g.unitId ?? '') === wantUnit)).map((g) => ({ id: null as string | null, category: g.category, unitId: g.unitId ?? '', unitName: uname(g.unitId ?? ''), note: tr('finance:notListedInTheBudget'), ceiling: 0, health: 'OK' as const, ...budgetRow(0, num(g._sum.amount)) }));
       const rows = [...own, ...extra];
       return { rows, planned: round2(rows.reduce((a, r) => a + r.planned, 0)), actual: round2(rows.reduce((a, r) => a + r.actual, 0)) };
     };
@@ -51,13 +52,13 @@ export class FinanceBudgetService {
 
   async saveLine(actor: Actor, b: { year?: number; kind?: string; category?: string; planned?: number; ceiling?: number | null; unitId?: string; note?: string }) {
     const year = Number(b.year); const planned = round2(Number(b.planned)); const category = (b.category ?? '').trim(); const unitId = (b.unitId ?? '').trim();
-    if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new BadRequestException('السنة غير صالحة.');
-    if (b.kind !== 'REVENUE' && b.kind !== 'EXPENSE') throw new BadRequestException('نوع البند غير صالح.');
-    if (!category || category.length > 80) throw new BadRequestException('اسم البند مطلوب (حتى 80 حرفاً).');
-    if (!Number.isFinite(planned) || planned < 0 || planned > 1e12) throw new BadRequestException('المبلغ المخطط غير صالح.');
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new BadRequestException(tr('common:theYearIsNotValid'));
+    if (b.kind !== 'REVENUE' && b.kind !== 'EXPENSE') throw new BadRequestException(tr('finance:theItemTypeIsNotValid'));
+    if (!category || category.length > 80) throw new BadRequestException(tr('finance:theItemNameIsRequiredUpTo'));
+    if (!Number.isFinite(planned) || planned < 0 || planned > 1e12) throw new BadRequestException(tr('finance:thePlannedAmountIsNotValid'));
     const ceiling = b.ceiling === undefined || b.ceiling === null || (b.ceiling as unknown) === '' ? null : round2(Number(b.ceiling));
-    if (ceiling !== null && (!Number.isFinite(ceiling) || ceiling < 0 || ceiling > 1e12)) throw new BadRequestException('السقف غير صالح.');
-    if (unitId && !(await this.prisma.budgetUnit.findUnique({ where: { id: unitId }, select: { id: true } }))) throw new BadRequestException('وحدة الموازنة غير موجودة.');
+    if (ceiling !== null && (!Number.isFinite(ceiling) || ceiling < 0 || ceiling > 1e12)) throw new BadRequestException(tr('finance:theCeilingIsNotValid'));
+    if (unitId && !(await this.prisma.budgetUnit.findUnique({ where: { id: unitId }, select: { id: true } }))) throw new BadRequestException(tr('finance:theBudgetUnitDoesNotExist'));
     await this.editable(year);
     await this.prisma.budgetYear.upsert({ where: { year }, create: { year, createdByName: await this.me(actor) }, update: {} });
     const data = { year, kind: b.kind as 'REVENUE' | 'EXPENSE', category, unitId, planned, ceiling, note: b.note?.trim().slice(0, 200) || null };
@@ -66,7 +67,7 @@ export class FinanceBudgetService {
 
   async deleteLine(id: string) {
     const l = await this.prisma.budgetLine.findUnique({ where: { id } });
-    if (!l) throw new NotFoundException('البند غير موجود.');
+    if (!l) throw new NotFoundException(tr('common:theItemDoesNotExist2'));
     await this.editable(l.year);
     await this.prisma.budgetLine.delete({ where: { id } });
     return { ok: true };
@@ -75,9 +76,9 @@ export class FinanceBudgetService {
   // اعتماد موازنة السنة: من أنشأها لا يعتمدها. بعد الاعتماد تُفرض سقوف البنود على سندات الدفع.
   async approveYear(actor: Actor, yq: string) {
     const year = yearOf(yq); const info = await this.yearRow(year); const by = await this.me(actor);
-    if (info.status === 'APPROVED') throw new BadRequestException('الموازنة معتمدة مسبقاً.');
-    if (!(await this.prisma.budgetLine.count({ where: { year } }))) throw new BadRequestException('لا توجد بنود لاعتمادها.');
-    if (info.createdByName && info.createdByName === by) throw new ForbiddenException('لا يعتمد المرء موازنة أنشأها بنفسه.');
+    if (info.status === 'APPROVED') throw new BadRequestException(tr('finance:theBudgetHasAlreadyBeenApproved'));
+    if (!(await this.prisma.budgetLine.count({ where: { year } }))) throw new BadRequestException(tr('finance:thereAreNoItemsToApprove'));
+    if (info.createdByName && info.createdByName === by) throw new ForbiddenException(tr('finance:youCannotApproveABudgetYouCreated'));
     await this.prisma.budgetYear.upsert({ where: { year }, create: { year, status: 'APPROVED', approvedByName: by, approvedAt: new Date() }, update: { status: 'APPROVED', approvedByName: by, approvedAt: new Date() } });
     await this.prisma.budgetLine.updateMany({ where: { year }, data: { alertLevel: 0 } });
     return this.budget(String(year));
@@ -85,15 +86,15 @@ export class FinanceBudgetService {
 
   async reopenYear(actor: Actor, yq: string, reason?: string) {
     const year = yearOf(yq); const info = await this.yearRow(year);
-    if (info.status !== 'APPROVED') throw new BadRequestException('الموازنة ليست معتمدة.');
-    if (!reason?.trim()) throw new BadRequestException('سبب إعادة الفتح مطلوب.');
+    if (info.status !== 'APPROVED') throw new BadRequestException(tr('finance:theBudgetIsNotApproved'));
+    if (!reason?.trim()) throw new BadRequestException(tr('finance:aReopeningReasonIsRequired'));
     await this.prisma.budgetYear.update({ where: { year }, data: { status: 'DRAFT', approvedByName: null, approvedAt: null, note: `أُعيد فتحها بواسطة ${await this.me(actor)}: ${reason.trim().slice(0, 200)}` } });
     return this.budget(String(year));
   }
 
   async setAlertPercent(yq: string, pct?: number) {
     const year = yearOf(yq); const n = Number(pct);
-    if (!Number.isInteger(n) || n < 1 || n > 100) throw new BadRequestException('نسبة التنبيه بين 1 و100.');
+    if (!Number.isInteger(n) || n < 1 || n > 100) throw new BadRequestException(tr('finance:theAlertPercentageMustBeBetween1'));
     await this.prisma.budgetYear.upsert({ where: { year }, create: { year, alertPercent: n }, update: { alertPercent: n } });
     await this.prisma.budgetLine.updateMany({ where: { year }, data: { alertLevel: 0 } });
     return { ok: true };
@@ -103,13 +104,13 @@ export class FinanceBudgetService {
 
   async addUnit(b: { name?: string; collegeId?: string }) {
     const name = (b.name ?? '').trim();
-    if (!name || name.length > 80) throw new BadRequestException('اسم الوحدة مطلوب (حتى 80 حرفاً).');
+    if (!name || name.length > 80) throw new BadRequestException(tr('finance:theUnitNameIsRequiredUpTo'));
     try { return await this.prisma.budgetUnit.create({ data: { name, collegeId: b.collegeId || null } }); }
-    catch (e) { if ((e as { code?: string }).code === 'P2002') throw new ConflictException('يوجد وحدة بهذا الاسم.'); throw e; }
+    catch (e) { if ((e as { code?: string }).code === 'P2002') throw new ConflictException(tr('finance:thereIsAUnitWithThisName')); throw e; }
   }
 
   async setUnitActive(id: string, isActive: boolean) {
-    if (!(await this.prisma.budgetUnit.findUnique({ where: { id } }))) throw new NotFoundException('الوحدة غير موجودة.');
+    if (!(await this.prisma.budgetUnit.findUnique({ where: { id } }))) throw new NotFoundException(tr('common:theUnitDoesNotExist'));
     return this.prisma.budgetUnit.update({ where: { id }, data: { isActive: !!isActive } });
   }
 
@@ -139,11 +140,11 @@ export class FinanceBudgetService {
 
   async saveSalary(partyId: string, b: { basic?: number; allowances?: number; taxRate?: number; isActive?: boolean }) {
     const party = await this.prisma.financeParty.findUnique({ where: { id: partyId } });
-    if (!party || !['EMPLOYEE', 'TEACHER'].includes(party.kind)) throw new NotFoundException('الموظف/المدرس غير موجود.');
+    if (!party || !['EMPLOYEE', 'TEACHER'].includes(party.kind)) throw new NotFoundException(tr('finance:theEmployeeInstructorDoesNotExist'));
     const basic = round2(Number(b.basic)); const allowances = round2(Number(b.allowances ?? 0)); const taxRate = Number(b.taxRate ?? 0);
-    if (!Number.isFinite(basic) || basic <= 0 || basic > 1e10) throw new BadRequestException('الراتب الأساسي غير صالح.');
-    if (!Number.isFinite(allowances) || allowances < 0) throw new BadRequestException('البدلات غير صالحة.');
-    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) throw new BadRequestException('نسبة الضريبة بين 0 و100.');
+    if (!Number.isFinite(basic) || basic <= 0 || basic > 1e10) throw new BadRequestException(tr('finance:theBasicSalaryIsNotValid'));
+    if (!Number.isFinite(allowances) || allowances < 0) throw new BadRequestException(tr('finance:theAllowancesAreNotValid'));
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) throw new BadRequestException(tr('finance:theTaxRateMustBeBetween0'));
     const data = { basic, allowances, taxRate, ...(b.isActive === undefined ? {} : { isActive: b.isActive }) };
     return this.prisma.salaryProfile.upsert({ where: { partyId }, create: { partyId, ...data }, update: data });
   }
@@ -162,10 +163,10 @@ export class FinanceBudgetService {
   }
 
   async createRun(actor: Actor, month?: string) {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? '')) throw new BadRequestException('الشهر بالصيغة 2027-03.');
-    if (await this.prisma.payrollRun.findUnique({ where: { month: month! } })) throw new ConflictException('يوجد كشف رواتب لهذا الشهر مسبقاً.');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? '')) throw new BadRequestException(tr('finance:enterTheMonthAs202703'));
+    if (await this.prisma.payrollRun.findUnique({ where: { month: month! } })) throw new ConflictException(tr('finance:thereIsAlreadyAPayrollSheetFor'));
     const profiles = await this.prisma.salaryProfile.findMany({ where: { isActive: true, party: { isActive: true } }, include: { party: true } });
-    if (!profiles.length) throw new BadRequestException('لا توجد رواتب معرَّفة. عرّف رواتب الموظفين والمدرسين أولاً.');
+    if (!profiles.length) throw new BadRequestException(tr('finance:noSalariesAreDefinedDefineTheSalaries'));
     // من له ملف وظيفي يُحتسب راتبه من الموارد البشرية (بدلات وحسميات وغياب وإجازات)، وغيره بالراتب المعرّف هنا كما كان.
     const plan = await this.hrPayroll.byParty(month!);
     const lines = profiles.filter((p) => !plan.get(p.partyId)?.skip).map((p) => {
@@ -175,7 +176,7 @@ export class FinanceBudgetService {
       const l = payrollLine({ basic: num(p.basic), allowances: num(p.allowances), taxRate: num(p.taxRate) });
       return { ...base, basic: num(p.basic), allowances: num(p.allowances), tax: l.tax, net: l.net };
     });
-    if (!lines.length) throw new BadRequestException('لا يوجد من يستحق راتباً في هذا الشهر.');
+    if (!lines.length) throw new BadRequestException(tr('finance:noOneIsEntitledToASalary'));
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null);
     const run = await this.prisma.payrollRun.create({
       data: {
@@ -188,7 +189,7 @@ export class FinanceBudgetService {
 
   async run(id: string) {
     const r = await this.prisma.payrollRun.findUnique({ where: { id }, include: { lines: { orderBy: [{ kind: 'asc' }, { name: 'asc' }] } } });
-    if (!r) throw new NotFoundException('كشف الرواتب غير موجود.');
+    if (!r) throw new NotFoundException(tr('finance:thePayrollSheetDoesNotExist'));
     const out = await this.outstanding(r.lines.map((l) => l.partyId));
     const lines = r.lines.map((l) => { const o = out.get(l.partyId); return { id: l.id, partyId: l.partyId, name: l.name, kind: l.kind, basic: num(l.basic), allowances: num(l.allowances), gross: round2(num(l.basic) + num(l.allowances)), tax: num(l.tax), advanceRecovery: num(l.advanceRecovery), otherDeductions: num(l.otherDeductions), net: num(l.net), details: (l.details ?? null) as unknown as Array<{ name: string; amount: number; effect: string }> | null, advanceBalance: o ? round2(o.advanced - o.repaid) : 0 }; });
     const sum = (k: 'gross' | 'tax' | 'advanceRecovery' | 'otherDeductions' | 'net') => round2(lines.reduce((a, l) => a + l[k], 0));
@@ -197,13 +198,13 @@ export class FinanceBudgetService {
 
   async updateLine(lineId: string, b: { advanceRecovery?: number; otherDeductions?: number }) {
     const l = await this.prisma.payrollLine.findUnique({ where: { id: lineId }, include: { run: true, } });
-    if (!l) throw new NotFoundException('السطر غير موجود.');
-    if (l.run.status !== 'DRAFT') throw new BadRequestException('الكشف معتمد ولا يُعدَّل.');
+    if (!l) throw new NotFoundException(tr('finance:theRowDoesNotExist'));
+    if (l.run.status !== 'DRAFT') throw new BadRequestException(tr('finance:theSheetIsApprovedAndCannotBe'));
     const adv = round2(Number(b.advanceRecovery ?? l.advanceRecovery)); const other = round2(Number(b.otherDeductions ?? l.otherDeductions));
-    if (!Number.isFinite(adv) || adv < 0 || !Number.isFinite(other) || other < 0) throw new BadRequestException('قيمة الاستقطاع غير صالحة.');
+    if (!Number.isFinite(adv) || adv < 0 || !Number.isFinite(other) || other < 0) throw new BadRequestException(tr('finance:theDeductionValueIsNotValid'));
     const bal = (await this.outstanding([l.partyId])).get(l.partyId);
     const owed = bal ? round2(bal.advanced - bal.repaid) : 0;
-    if (adv > owed) throw new BadRequestException(`استقطاع السلفة أكبر من المتبقي عليه (${owed}).`);
+    if (adv > owed) throw new BadRequestException(tr('finance:theAdvanceDeductionIsLargerThanThe', { owed }));
     const calc = payrollLine({ basic: num(l.basic), allowances: num(l.allowances), taxRate: num(l.tax) > 0 ? (num(l.tax) / (num(l.basic) + num(l.allowances))) * 100 : 0, advanceRecovery: adv, otherDeductions: other });
     if (calc.error) throw new BadRequestException(calc.error);
     await this.prisma.payrollLine.update({ where: { id: lineId }, data: { advanceRecovery: adv, otherDeductions: other, net: calc.net } });
@@ -212,8 +213,8 @@ export class FinanceBudgetService {
 
   async deleteRun(id: string) {
     const r = await this.prisma.payrollRun.findUnique({ where: { id } });
-    if (!r) throw new NotFoundException('كشف الرواتب غير موجود.');
-    if (r.status !== 'DRAFT') throw new BadRequestException('لا يُحذف كشف معتمد.');
+    if (!r) throw new NotFoundException(tr('finance:thePayrollSheetDoesNotExist'));
+    if (r.status !== 'DRAFT') throw new BadRequestException(tr('finance:anApprovedSheetCannotBeDeleted'));
     await this.prisma.payrollRun.delete({ where: { id } });
     return { ok: true };
   }
@@ -221,13 +222,13 @@ export class FinanceBudgetService {
   // الاعتماد: لكل موظف مستحق براتبه الصافي، وسند قبض لما استُقطع من سلفته. المنشئ لا يعتمد كشفه.
   async approveRun(actor: Actor, id: string) {
     const r = await this.prisma.payrollRun.findUnique({ where: { id }, include: { lines: true } });
-    if (!r) throw new NotFoundException('كشف الرواتب غير موجود.');
-    if (r.status !== 'DRAFT') throw new BadRequestException('الكشف معتمد مسبقاً.');
+    if (!r) throw new NotFoundException(tr('finance:thePayrollSheetDoesNotExist'));
+    if (r.status !== 'DRAFT') throw new BadRequestException(tr('finance:theSheetHasAlreadyBeenApproved'));
     await this.assertNotCreator(actor, id);
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null);
     const myName = me?.displayName || me?.email || null;
     const claimed = await this.prisma.payrollRun.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'APPROVED', approvedByName: myName, approvedAt: new Date() } });
-    if (claimed.count === 0) throw new ConflictException('الكشف اعتُمد للتو.');
+    if (claimed.count === 0) throw new ConflictException(tr('finance:theSheetHasJustBeenApproved'));
     const date = new Date().toISOString().slice(0, 10);
     for (const l of r.lines) {
       if (num(l.net) > 0) await this.vouchers.create(actor, { kind: 'DUE', owedBy: 'UNIVERSITY', partyId: l.partyId, category: 'راتب مستحق', amount: num(l.net), date, description: `راتب شهر ${r.month}` });
@@ -264,6 +265,6 @@ export class FinanceBudgetService {
   async assertNotCreator(actor: Actor, id: string) {
     const r = await this.prisma.payrollRun.findUnique({ where: { id }, select: { createdByName: true } });
     const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null);
-    if (r?.createdByName && r.createdByName === (me?.displayName || me?.email)) throw new ForbiddenException('لا يعتمد المرء كشفاً أنشأه بنفسه.');
+    if (r?.createdByName && r.createdByName === (me?.displayName || me?.email)) throw new ForbiddenException(tr('finance:youCannotApproveASheetYouCreated'));
   }
 }

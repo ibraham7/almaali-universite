@@ -1,3 +1,4 @@
+import { tr, trLater, trTermLater } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AffairsFilesService } from './affairs-files.service.js';
@@ -51,7 +52,7 @@ export class AdvisorAffairsService {
   // إحالة ضمن نطاقه، وإلا 404 (لا نكشف وجود إحالات غيره).
   private async loadScoped(id: string, user: AffairsUser) {
     const referral = await this.prisma.requestReferral.findFirst({ where: { id, ...(await this.referralWhere(user.id)) } });
-    if (!referral) throw new NotFoundException('الإحالة غير موجودة أو ليست موجّهة إليك.');
+    if (!referral) throw new NotFoundException(tr('students:theReferralDoesNotExistOrIs'));
     return referral;
   }
 
@@ -90,23 +91,23 @@ export class AdvisorAffairsService {
     const note = (dto.note ?? '').trim();
     return this.prisma.$transaction(async (tx) => {
       const referral = await tx.requestReferral.findFirst({ where: { id, ...(await this.referralWhere(user.id)) } });
-      if (!referral) throw new NotFoundException('الإحالة غير موجودة أو ليست موجّهة إليك.');
-      if (referral.status !== 'PENDING') throw new BadRequestException('تم الرد على هذه الإحالة أو إلغاؤها.');
+      if (!referral) throw new NotFoundException(tr('students:theReferralDoesNotExistOrIs'));
+      if (referral.status !== 'PENDING') throw new BadRequestException(tr('students:thisReferralHasBeenAnsweredOrCancelled'));
       if (referral.mode !== 'OPINION' || !outcomeAllowed(referral.mode, dto.outcome, referral.decisionAllowed)) {
-        throw new ForbiddenException(referral.decisionAllowed ? 'نتيجة الرد غير مسموحة.' : 'هذه الإحالة لإبداء الرأي فقط: أضف ملاحظات أو اطلب استكمالًا، دون موافقة أو رفض.');
+        throw new ForbiddenException(referral.decisionAllowed ? tr('students:thisResponseIsNotAllowed') : tr('students:thisReferralIsForAnOpinionOnly'));
       }
-      if ((NOTE_REQUIRED_OUTCOMES.includes(dto.outcome) || dto.outcome === 'NOTES') && !note) throw new BadRequestException('اكتب الملاحظات أو السبب أو المعلومات المطلوبة.');
+      if ((NOTE_REQUIRED_OUTCOMES.includes(dto.outcome) || dto.outcome === 'NOTES') && !note) throw new BadRequestException(tr('students:enterTheNotesTheReasonOrThe'));
       const request = await tx.studentRequest.findUniqueOrThrow({ where: { id: referral.requestId }, include: { assignedStaff: { select: { userId: true } }, student: { select: { userId: true } } } });
-      if (isTerminal(request.status as never)) throw new BadRequestException('المعاملة منتهية.');
+      if (isTerminal(request.status as never)) throw new BadRequestException(tr('students:theTransactionIsClosed'));
       const claimed = await tx.requestReferral.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'ANSWERED', outcome: dto.outcome as 'APPROVED', responseNote: note || null, respondedByUserId: user.id, respondedAt: new Date() } });
-      if (claimed.count !== 1) throw new BadRequestException('تم الرد على هذه الإحالة للتو.');
+      if (claimed.count !== 1) throw new BadRequestException(tr('students:thisReferralHasJustBeenAnswered'));
       const to = statusAfterResponse(referral.mode, dto.outcome);
       await tx.studentRequest.update({ where: { id: request.id }, data: { status: to, closedAt: null } });
       const label = targetLabel(referral.target, referral.targetName);
       await tx.studentRequestEvent.create({ data: { requestId: request.id, type: 'REFERRAL_ANSWERED', note: `رد المشرف (${label}): ${OUTCOME_LABEL[dto.outcome]}${note ? ' — ' + note : ''}`, visibleToStudent: false, actorUserId: user.id, staffId: request.assignedStaffId } });
       await tx.studentRequestEvent.create({ data: { requestId: request.id, type: 'STATUS_CHANGED', fromStatus: 'REFERRED', toStatus: to, note: 'عاد الطلب إلى الموظف المختص', visibleToStudent: true, actorUserId: user.id, staffId: request.assignedStaffId } });
       await audit(tx, 'AFFAIRS_REFERRAL_ANSWERED_BY_ADVISOR', request.id, user.id, { number: request.number, referralId: id, outcome: dto.outcome, note: note || undefined });
-      await notifyUsers(tx, [request.assignedStaff?.userId], { kind: 'REFERRAL_ANSWERED', title: 'ردّ المشرف على معاملة محالة', body: `الطلب ${request.number} — ${OUTCOME_LABEL[dto.outcome]}${note ? ': ' + note : ''}`, requestId: request.id });
+      await notifyUsers(tx, [request.assignedStaff?.userId], { kind: 'REFERRAL_ANSWERED', title: trLater('students:theSupervisorRepliedToAReferredTransaction'), body: trLater('students:requestNumberLabelV2', { number: request.number, label: trTermLater(OUTCOME_LABEL[dto.outcome]), v2: note ? ': ' + note : '' }), requestId: request.id });
       await notifyUsers(tx, [request.student.userId], { ...studentStatusMessage(request.number, to, null, true), requestId: request.id });
       return { ok: true, status: to };
     });
@@ -115,7 +116,7 @@ export class AdvisorAffairsService {
   async attachment(referralId: string, attachmentId: string, user: AffairsUser) {
     const referral = await this.loadScoped(referralId, user);
     const att = await this.prisma.studentRequestAttachment.findFirst({ where: { id: attachmentId, requestId: referral.requestId, isArchived: false } });
-    if (!att) throw new NotFoundException('المرفق غير موجود.');
+    if (!att) throw new NotFoundException(tr('common:theAttachmentDoesNotExist'));
     return att;
   }
 
@@ -155,7 +156,7 @@ export class AdvisorAffairsService {
 
   async studentFile(user: AffairsUser, studentId: string) {
     const inScope = await this.prisma.student.findFirst({ where: { AND: [{ id: studentId }, await advisorStudentWhere(this.prisma, user.id)] }, select: { id: true } });
-    if (!inScope) throw new NotFoundException('الطالب غير موجود ضمن نطاقك.');
+    if (!inScope) throw new NotFoundException(tr('students:theStudentIsNotWithinYourScope'));
     return this.files.get(studentId);
   }
 

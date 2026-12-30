@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { zipSync } from 'fflate';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -15,7 +16,7 @@ const ALL = Object.values(LETTER);
 type Course = { name: string; code: string | null; specialty: string | null; year: number | null; track: string | null };
 const YEARS = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'];
 const dmy = (s: string) => s.split('-').reverse().join('/');
-const fail = (e: unknown): never => { throw new BadRequestException(e instanceof Error ? e.message : 'تعذر قراءة الملف.'); };
+const fail = (e: unknown): never => { throw new BadRequestException(e instanceof Error ? e.message : tr('exams:theFileCouldNotBeRead')); };
 const courseOf = (r: DirectoryRow): Course => ({ name: r.course, code: r.code, specialty: r.specialty, year: r.year, track: r.track });
 type LetterData = { number: string; date: string; teacherName: string; collegeName: string | null; termName: string; yearLabel: string; dueDate: string; courses: Course[] };
 
@@ -30,10 +31,10 @@ export class ExamLettersService {
   async template() { const t = await this.prisma.examLetterTemplate.findFirst({ orderBy: { createdAt: 'desc' }, select: { id: true, fileName: true, uploadedByName: true, createdAt: true } }); return { current: t }; }
   async templateFile() { const t = await this.latest(); return { name: t?.fileName ?? 'قالب خطاب التكليف (مبدئي).docx', data: t ? Buffer.from(t.data) : starterTemplate() }; }
   async uploadTemplate(actor: Actor, f?: UploadedBinary) {
-    if (!f?.buffer?.length) throw new BadRequestException('اختر ملف القالب.');
+    if (!f?.buffer?.length) throw new BadRequestException(tr('exams:chooseTheTemplateFile'));
     let info: ReturnType<typeof inspectTemplate>; try { info = inspectTemplate(f.buffer); } catch (e) { return fail(e); }
-    if (info.unknown.length) throw new BadRequestException(`خانات غير معروفة في القالب: ${info.unknown.join('، ')}. راجع كتابتها حسب قائمة الخانات.`);
-    if (info.missing.length) throw new BadRequestException(`القالب تنقصه خانات أساسية: ${info.missing.map((m) => `{{${m}}}`).join('، ')}. اكتبها في مكانها داخل ملف Word ثم ارفعه.`);
+    if (info.unknown.length) throw new BadRequestException(tr('exams:unknownFieldsInTheTemplateV0Check', { v0: info.unknown.join(tr('common:listSeparator')) }));
+    if (info.missing.length) throw new BadRequestException(tr('exams:theTemplateIsMissingEssentialFieldsV0', { v0: info.missing.map((m) => `{{${m}}}`).join(tr('common:listSeparator')) }));
     const fileName = Buffer.from(f.originalname ?? 'template.docx', 'latin1').toString('utf8'); const name = fileName.includes('\uFFFD') ? f.originalname ?? 'template.docx' : fileName;
     const t = await this.prisma.examLetterTemplate.create({ data: { fileName: name.slice(0, 150), data: new Uint8Array(f.buffer), uploadedById: actor.id, uploadedByName: await this.tracking.nameOf(actor.id) }, select: { id: true } });
     await this.audit(actor.id, 'EXAM_LETTER_TEMPLATE_UPLOADED', t.id, { fileName: name }); return { ok: true, found: info.found };
@@ -53,10 +54,10 @@ export class ExamLettersService {
 
   // البيانات تُقرأ من الخادم دائماً؛ الواجهة ترسل مفاتيح الأسطر المختارة فقط. خطاب واحد لكل مدرّس في كل كلية.
   private async plan(actor: Actor, b: Record<string, unknown>) {
-    const term = await this.tracking.term(b.termId, true); const dueDate = String(b.dueDate ?? ''); if (!isDate(dueDate)) throw new BadRequestException('حدّد آخر موعد لتسليم الأسئلة.');
-    if (dueDate < localToday()) throw new BadRequestException('آخر موعد لتسليم الأسئلة لا يكون في الماضي.');
-    const keys = new Set(Array.isArray(b.keys) ? b.keys.map(String) : []); if (!keys.size) throw new BadRequestException('اختر مادة واحدة على الأقل.');
-    const rows = (await this.directory.list(actor, term.id, [LETTER.create])).rows.filter((r) => r.teacher && keys.has(r.key)); if (rows.length !== keys.size) throw new ConflictException('تغيّرت بيانات بعض المواد المختارة. حدّث الصفحة واختر من جديد.');
+    const term = await this.tracking.term(b.termId, true); const dueDate = String(b.dueDate ?? ''); if (!isDate(dueDate)) throw new BadRequestException(tr('exams:setTheDeadlineForSubmittingTheQuestions'));
+    if (dueDate < localToday()) throw new BadRequestException(tr('exams:theDeadlineForSubmittingTheQuestionsCannot'));
+    const keys = new Set(Array.isArray(b.keys) ? b.keys.map(String) : []); if (!keys.size) throw new BadRequestException(tr('exams:chooseAtLeastOneCourse'));
+    const rows = (await this.directory.list(actor, term.id, [LETTER.create])).rows.filter((r) => r.teacher && keys.has(r.key)); if (rows.length !== keys.size) throw new ConflictException(tr('exams:theDetailsOfSomeSelectedCoursesHave'));
     const groups = new Map<string, DirectoryRow[]>(); for (const r of rows) { const k = `${r.teacherKey}|${r.collegeId ?? `~${r.specialty}`}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
     return { term, dueDate, groups: [...groups.values()] };
   }
@@ -70,7 +71,7 @@ export class ExamLettersService {
       // قفل على ترقيم العام: لا يصدر خطابان بالرقم نفسه ولا خطابان لمادة واحدة.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`exam-letter:${p.term.yearLabel}`}))`;
       const dup = await tx.examTrack.findFirst({ where: { termId: p.term.id, rowKey: { in: p.groups.flat().map((r) => r.key) }, letterId: { not: null } }, include: { letter: { select: { number: true } } } });
-      if (dup) throw new ConflictException(`«${dup.courseName}» للمدرّس ${dup.teacherName} صدر لها الخطاب رقم ${dup.letter!.number}. ألغِه أولاً إن أردت إصدار غيره.`);
+      if (dup) throw new ConflictException(tr('exams:letterNumberNumberHasAlreadyBeenIssued', { courseName: dup.courseName, teacherName: dup.teacherName, number: dup.letter!.number }));
       const template = await tx.examLetterTemplate.findFirst({ orderBy: { createdAt: 'desc' }, select: { id: true } });
       let number = (await tx.examLetter.aggregate({ where: { yearLabel: p.term.yearLabel }, _max: { number: true } }))._max.number ?? 0; const out: string[] = [];
       for (const g of p.groups) {
@@ -103,11 +104,11 @@ export class ExamLettersService {
   async brief(actor: Actor, id: string | null) { const l = id ? (await this.list(actor, { id }))[0] : null; return l ? { id: l.id, number: l.number, yearLabel: l.yearLabel, status: l.status, dueDate: l.dueDate, issuedAt: l.issuedAt, sentAt: l.sentAt, receivedAt: l.receivedAt, onPaper: l.onPaper } : null; }
 
   private async open(actor: Actor, ids: unknown) {
-    const list = (Array.isArray(ids) ? ids : []).map(String).slice(0, 500); if (!list.length) throw new BadRequestException('اختر خطاباً واحداً على الأقل.');
+    const list = (Array.isArray(ids) ? ids : []).map(String).slice(0, 500); if (!list.length) throw new BadRequestException(tr('exams:chooseAtLeastOneLetter'));
     const gate = scopeGate(this.access, actor, ALL); const rows = await this.prisma.examLetter.findMany({ where: { id: { in: list } }, include: { template: true }, orderBy: { number: 'asc' } });
-    if (rows.length !== new Set(list).size) throw new NotFoundException('الخطاب غير موجود.');
+    if (rows.length !== new Set(list).size) throw new NotFoundException(tr('exams:theLetterDoesNotExist'));
     const visible = new Set((await this.list(actor, {})).map((l) => l.id));
-    for (const l of rows) if (!(await gate(null, l.collegeId)) || !visible.has(l.id)) throw new ForbiddenException('الخطاب خارج نطاق صلاحيتك.');
+    for (const l of rows) if (!(await gate(null, l.collegeId)) || !visible.has(l.id)) throw new ForbiddenException(tr('exams:theLetterIsOutsideYourPermissionScope'));
     return rows;
   }
 
@@ -126,25 +127,25 @@ export class ExamLettersService {
   }
 
   async act(actor: Actor, b: Record<string, unknown>) {
-    const action = String(b.action ?? ''); if (!['SEND', 'SEND_PAPER', 'RECEIVE', 'CANCEL'].includes(action)) throw new BadRequestException('الإجراء غير معروف.');
-    const reason = String(b.reason ?? '').trim().slice(0, 500); if (action === 'CANCEL' && reason.length < 3) throw new BadRequestException('اكتب سبب الإلغاء.');
+    const action = String(b.action ?? ''); if (!['SEND', 'SEND_PAPER', 'RECEIVE', 'CANCEL'].includes(action)) throw new BadRequestException(tr('exams:unknownAction'));
+    const reason = String(b.reason ?? '').trim().slice(0, 500); if (action === 'CANCEL' && reason.length < 3) throw new BadRequestException(tr('exams:enterTheCancellationReason'));
     const rows = await this.open(actor, b.ids); const gate = scopeGate(this.access, actor, action === 'RECEIVE' ? [LETTER.create, LETTER.receive] : [LETTER.create]);
-    for (const l of rows) if (!(await gate(null, l.collegeId))) throw new ForbiddenException('لا تملك صلاحية هذا الإجراء على خطابات هذه الكلية.');
+    for (const l of rows) if (!(await gate(null, l.collegeId))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThis2'));
     const name = await this.tracking.nameOf(actor.id); const now = new Date(); let done = 0; const failed: string[] = []; const notify = new Map<string, { college: string | null; numbers: number[] }>();
     for (const l of rows) {
       const from = action === 'CANCEL' ? ['ISSUED', 'SENT', 'RECEIVED'] : action === 'RECEIVE' ? ['SENT'] : ['ISSUED'];
-      if (!from.includes(l.status)) { failed.push(`الخطاب ${l.number}: حالته لا تسمح بهذا الإجراء.`); continue; }
+      if (!from.includes(l.status)) { failed.push(tr('exams:letterNumberItsStatusDoesNotAllow', { number: l.number })); continue; }
       const to = action === 'SEND' ? await this.deans(l.collegeId) : [];
-      if (action === 'SEND' && !to.length) { failed.push(`الخطاب ${l.number}: لا يوجد حساب عميد مسند إلى ${l.collegeName ?? 'هذه الجهة'}. أسند دور «عميد» بنطاق الكلية، أو سجّل الإرسال ورقياً.`); continue; }
+      if (action === 'SEND' && !to.length) { failed.push(tr('exams:letterNumberNoDeanAccountIsAssigned', { number: l.number, v1: l.collegeName ?? tr('exams:thisParty') })); continue; }
       const data = action === 'CANCEL' ? { status: 'CANCELLED', cancelledAt: now, cancelledByName: name, cancelReason: reason } : action === 'RECEIVE' ? { status: 'RECEIVED', receivedAt: now, receivedByName: name } : { status: 'SENT', sentAt: now, sentByName: name, onPaper: action === 'SEND_PAPER' };
       const changed = await this.prisma.$transaction(async (tx) => {
         // الشرط على الحالة يمنع تنفيذ الإجراء مرتين عند الضغط المتزامن.
         const r = await tx.examLetter.updateMany({ where: { id: l.id, status: l.status }, data }); if (r.count && action === 'CANCEL') await tx.examTrack.updateMany({ where: { letterId: l.id }, data: { letterId: null } }); return r.count;
       });
-      if (!changed) { failed.push(`الخطاب ${l.number}: تغيّرت حالته، حدّث الصفحة.`); continue; }
+      if (!changed) { failed.push(tr('exams:letterNumberItsStatusHasChangedRefresh', { number: l.number })); continue; }
       done++; for (const u of to) { const n = notify.get(u) ?? { college: l.collegeName, numbers: [] }; n.numbers.push(l.number); notify.set(u, n); }
     }
-    for (const [u, n] of notify) await notifyAfter(this.prisma, [u], { kind: 'EXAM_LETTER', title: n.numbers.length === 1 ? 'خطاب تكليف جديد' : `خطابات تكليف جديدة (${n.numbers.length})`, body: `وصلت إلى عمادة ${n.college ?? 'الكلية'} خطابات تكليف بإعداد الأسئلة: ${n.numbers.slice(0, 15).join('، ')}. نزّلها وأكّد الاستلام.`, link: '/exams/letters' });
+    for (const [u, n] of notify) await notifyAfter(this.prisma, [u], { kind: 'EXAM_LETTER', title: n.numbers.length === 1 ? trLater('exams:newAssignmentLetter') : trLater('exams:newAssignmentLettersLength', { length: n.numbers.length }), body: trLater('exams:lettersAssigningExamQuestionPreparationHaveReached', { v0: n.college ?? trLater('exams:theCollege'), v1: n.numbers.slice(0, 15) }), link: '/exams/letters' });
     if (done) await this.audit(actor.id, `EXAM_LETTERS_${action}`, rows[0].id, { count: done, numbers: rows.map((l) => l.number), reason: reason || undefined });
     if (!done && failed.length === 1) throw new BadRequestException(failed[0]);
     return { done, failed };

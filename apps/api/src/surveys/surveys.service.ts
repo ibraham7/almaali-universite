@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, Survey } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -18,7 +19,7 @@ export class SurveysService {
   constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService) {}
 
   private whole(a: Actor, s: { collegeId: string | null }, keys: string[]) { return this.access.hasWithin(a, keys, s.collegeId ? { scopeType: 'COLLEGE', scopeId: s.collegeId } : { scopeType: 'UNIVERSITY', scopeId: null }); }
-  private async managed(a: Actor, id: string) { const s = await this.prisma.survey.findUnique({ where: { id }, include: ordered }); if (!s) throw new NotFoundException('الاستبيان غير موجود.'); if (!(await this.whole(a, s, [MANAGE]))) throw new ForbiddenException('هذا الاستبيان خارج نطاقك.'); return s; }
+  private async managed(a: Actor, id: string) { const s = await this.prisma.survey.findUnique({ where: { id }, include: ordered }); if (!s) throw new NotFoundException(tr('quality:theSurveyDoesNotExist')); if (!(await this.whole(a, s, [MANAGE]))) throw new ForbiddenException(tr('quality:thisSurveyIsOutsideYourScope')); return s; }
   private isOpen(s: Pick<Survey, 'status' | 'opensOn' | 'closesOn'>) { const t = localToday(); return s.status === 'PUBLISHED' && (!s.opensOn || day(s.opensOn)! <= t) && (!s.closesOn || day(s.closesOn)! >= t); }
   private studentWhere(s: { collegeId: string | null }): Prisma.StudentWhereInput { return { status: { in: ['CONTINUING', 'PENDING_REGISTRATION'] }, ...(s.collegeId ? { collegeId: s.collegeId } : {}) }; }
   // شعب الفصل الجاري التي يقيّمها الطالب.
@@ -35,38 +36,38 @@ export class SurveysService {
     return { canCreate: await this.access.has(a, [MANAGE]), colleges, rows: out };
   }
   private data(b: Body) {
-    const kind = String(b.kind ?? 'GENERAL'); if (!KINDS.includes(kind)) throw new BadRequestException('نوع الاستبيان غير صالح.');
-    const audience = kind === 'COURSE' ? 'STUDENTS' : String(b.audience ?? 'STUDENTS'); if (!AUDIENCES.includes(audience)) throw new BadRequestException('الفئة غير صالحة.');
-    const opensOn = dateOrNull(b.opensOn, 'من'); const closesOn = dateOrNull(b.closesOn, 'إلى'); if (opensOn && closesOn && closesOn < opensOn) throw new BadRequestException('تاريخ الإغلاق قبل تاريخ البدء.');
-    const collegeId = text(b.collegeId, 60); if (collegeId && audience !== 'STUDENTS') throw new BadRequestException('التحديد بكلية متاح لاستبيانات الطلاب فقط.');
+    const kind = String(b.kind ?? 'GENERAL'); if (!KINDS.includes(kind)) throw new BadRequestException(tr('quality:theSurveyTypeIsNotValid'));
+    const audience = kind === 'COURSE' ? 'STUDENTS' : String(b.audience ?? 'STUDENTS'); if (!AUDIENCES.includes(audience)) throw new BadRequestException(tr('quality:theGroupIsNotValid'));
+    const opensOn = dateOrNull(b.opensOn, 'من'); const closesOn = dateOrNull(b.closesOn, 'إلى'); if (opensOn && closesOn && closesOn < opensOn) throw new BadRequestException(tr('quality:theClosingDateIsBeforeTheStart'));
+    const collegeId = text(b.collegeId, 60); if (collegeId && audience !== 'STUDENTS') throw new BadRequestException(tr('quality:limitingToACollegeIsAvailableFor'));
     return { title: need(b.title, 'العنوان', 200), intro: text(b.intro, 1000), kind, audience, collegeId, opensOn, closesOn };
   }
   private questions(v: unknown) {
-    if (!Array.isArray(v) || !v.length) throw new BadRequestException('أضف سؤالاً واحداً على الأقل.'); if (v.length > 40) throw new BadRequestException('40 سؤالاً كحد أقصى.');
+    if (!Array.isArray(v) || !v.length) throw new BadRequestException(tr('quality:addAtLeastOneQuestion')); if (v.length > 40) throw new BadRequestException(tr('quality:text40QuestionsAtMost'));
     return v.map((q: Body, position) => {
-      const type = String(q?.type ?? ''); if (!TYPES.includes(type)) throw new BadRequestException(`نوع السؤال ${position + 1} غير صالح.`);
-      const options = type === 'CHOICE' ? [...new Set((Array.isArray(q.options) ? q.options : []).map((o) => String(o).trim().slice(0, 200)).filter(Boolean))] : []; if (type === 'CHOICE' && options.length < 2) throw new BadRequestException(`السؤال ${position + 1}: أضف خيارين على الأقل.`);
-      return { position, type, text: need(q.text, `نص السؤال ${position + 1}`, 500), options, required: Boolean(q.required) };
+      const type = String(q?.type ?? ''); if (!TYPES.includes(type)) throw new BadRequestException(tr('quality:theTypeOfQuestionV0IsNot', { v0: position + 1 }));
+      const options = type === 'CHOICE' ? [...new Set((Array.isArray(q.options) ? q.options : []).map((o) => String(o).trim().slice(0, 200)).filter(Boolean))] : []; if (type === 'CHOICE' && options.length < 2) throw new BadRequestException(tr('quality:questionV0AddAtLeastTwoOptions', { v0: position + 1 }));
+      return { position, type, text: need(q.text, tr('quality:questionText', { number: position + 1 }), 500), options, required: Boolean(q.required) };
     });
   }
   async save(a: Actor, b: Body, id?: string) {
-    const data = this.data(b); const questions = this.questions(b.questions); if (!(await this.whole(a, data, [MANAGE]))) throw new ForbiddenException(data.collegeId ? 'هذه الكلية خارج نطاقك.' : 'حدّد الكلية التابعة لنطاقك.');
-    if (id && (await this.managed(a, id)).status !== 'DRAFT') throw new ConflictException('نُشر الاستبيان، فلا تُعدَّل أسئلته.');
+    const data = this.data(b); const questions = this.questions(b.questions); if (!(await this.whole(a, data, [MANAGE]))) throw new ForbiddenException(data.collegeId ? tr('quality:thisCollegeIsOutsideYourScope') : tr('quality:setTheCollegeWithinYourScope'));
+    if (id && (await this.managed(a, id)).status !== 'DRAFT') throw new ConflictException(tr('quality:theSurveyHasBeenPublishedSoIts'));
     return this.prisma.$transaction(async (tx) => { if (id) await tx.surveyQuestion.deleteMany({ where: { surveyId: id } }); const q = { questions: { create: questions } }; const s = id ? await tx.survey.update({ where: { id }, data: { ...data, ...q } }) : await tx.survey.create({ data: { ...data, ...q } }); await tx.auditLog.create({ data: { action: id ? 'SURVEY_UPDATED' : 'SURVEY_CREATED', entity: 'Survey', entityId: s.id, userId: a.id, details: JSON.stringify({ title: s.title }) } }); return { id: s.id }; });
   }
   async one(a: Actor, id: string) { const s = await this.managed(a, id); return { ...s, opensOn: day(s.opensOn), closesOn: day(s.closesOn) }; }
-  async remove(a: Actor, id: string) { const s = await this.managed(a, id); if (s.status !== 'DRAFT') throw new ConflictException('يُحذف الاستبيان وهو مسودة فقط.'); await this.prisma.survey.delete({ where: { id } }); return { ok: true }; }
+  async remove(a: Actor, id: string) { const s = await this.managed(a, id); if (s.status !== 'DRAFT') throw new ConflictException(tr('quality:aSurveyCanBeDeletedOnlyWhile')); await this.prisma.survey.delete({ where: { id } }); return { ok: true }; }
   async setStatus(a: Actor, id: string, b: Body) {
-    const s = await this.managed(a, id); const to = String(b.status ?? ''); if (!((s.status === 'DRAFT' && to === 'PUBLISHED') || (s.status === 'PUBLISHED' && to === 'CLOSED') || (s.status === 'CLOSED' && to === 'PUBLISHED'))) throw new ConflictException('لا يمكن تغيير حالة الاستبيان هكذا.');
-    if (to === 'PUBLISHED' && s.closesOn && day(s.closesOn)! < localToday()) throw new BadRequestException('انتهى موعد الاستبيان. عدّل تاريخ الإغلاق.');
+    const s = await this.managed(a, id); const to = String(b.status ?? ''); if (!((s.status === 'DRAFT' && to === 'PUBLISHED') || (s.status === 'PUBLISHED' && to === 'CLOSED') || (s.status === 'CLOSED' && to === 'PUBLISHED'))) throw new ConflictException(tr('quality:theSurveyStatusCannotBeChangedThis'));
+    if (to === 'PUBLISHED' && s.closesOn && day(s.closesOn)! < localToday()) throw new BadRequestException(tr('quality:theSurveyPeriodHasEndedChangeThe'));
     const users = s.status === 'DRAFT' ? await this.invited(s) : [];
     await this.prisma.$transaction(async (tx) => {
-      const n = await tx.survey.updateMany({ where: { id, status: s.status }, data: { status: to } }); if (!n.count) throw new ConflictException('تغيّرت حالة الاستبيان. حدّث الصفحة.');
-      if (this.isOpen({ ...s, status: to })) await notifyUsers(tx, users, { kind: 'SURVEY', title: 'استبيان جديد', body: s.title, link: '/surveys' });
+      const n = await tx.survey.updateMany({ where: { id, status: s.status }, data: { status: to } }); if (!n.count) throw new ConflictException(tr('quality:theSurveyStatusHasChangedRefreshThe'));
+      if (this.isOpen({ ...s, status: to })) await notifyUsers(tx, users, { kind: 'SURVEY', title: trLater('quality:newSurvey'), body: s.title, link: '/surveys' });
       await tx.auditLog.create({ data: { action: `SURVEY_${to}`, entity: 'Survey', entityId: id, userId: a.id, details: JSON.stringify({ title: s.title }) } });
     }, { timeout: 30_000 }); return { ok: true, notified: users.length };
   }
-  async extend(a: Actor, id: string, b: Body) { await this.managed(a, id); const closesOn = dateOrNull(b.closesOn, 'تاريخ الإغلاق'); if (closesOn && day(closesOn)! < localToday()) throw new BadRequestException('اختر تاريخاً من اليوم فصاعداً.'); await this.prisma.survey.update({ where: { id }, data: { closesOn } }); return { ok: true }; }
+  async extend(a: Actor, id: string, b: Body) { await this.managed(a, id); const closesOn = dateOrNull(b.closesOn, 'تاريخ الإغلاق'); if (closesOn && day(closesOn)! < localToday()) throw new BadRequestException(tr('quality:chooseTodayOrALaterDate')); await this.prisma.survey.update({ where: { id }, data: { closesOn } }); return { ok: true }; }
 
   private async currentSemesters(s: { collegeId: string | null }) { return (await this.prisma.student.findMany({ where: { ...this.studentWhere(s), semesterId: { not: null } }, distinct: ['semesterId'], select: { semesterId: true } })).map((x) => x.semesterId!); }
   private async invited(s: Survey): Promise<string[]> {
@@ -77,8 +78,8 @@ export class SurveysService {
 
   // نتائج مجمّعة فقط. من نطاقه كلية أو قسم يرى شعب نطاقه في تقييم المقررات.
   async results(a: Actor, id: string) {
-    const s = await this.prisma.survey.findUnique({ where: { id }, include: ordered }); if (!s || s.status === 'DRAFT') throw new NotFoundException('لا نتائج لهذا الاستبيان.');
-    const whole = await this.whole(a, s, [RESULTS]); if (!whole && s.kind !== 'COURSE') throw new ForbiddenException('نتائج هذا الاستبيان خارج نطاقك.');
+    const s = await this.prisma.survey.findUnique({ where: { id }, include: ordered }); if (!s || s.status === 'DRAFT') throw new NotFoundException(tr('quality:thisSurveyHasNoResults'));
+    const whole = await this.whole(a, s, [RESULTS]); if (!whole && s.kind !== 'COURSE') throw new ForbiddenException(tr('quality:theResultsOfThisSurveyAreOutside'));
     let responses = await this.prisma.surveyResponse.findMany({ where: { surveyId: id }, include: { answers: true } }); const questions: Q[] = s.questions;
     let sections: Array<{ id: string; course: string; section: string; teacher: string | null; responses: number; average: number | null; summary: ReturnType<typeof summarizeQuestions> }> = [];
     if (s.kind === 'COURSE') {
@@ -114,11 +115,11 @@ export class SurveysService {
     return out;
   }
   async submit(a: Actor, id: string, b: Body) {
-    const s = await this.prisma.survey.findUnique({ where: { id }, include: ordered }); if (!s || !this.isOpen(s)) throw new NotFoundException('الاستبيان غير متاح.');
-    const target = String(b.target ?? ''); if (!(await this.targets(a, s)).some((t) => t.target === target)) throw new ForbiddenException('هذا الاستبيان ليس موجهاً إليك.');
+    const s = await this.prisma.survey.findUnique({ where: { id }, include: ordered }); if (!s || !this.isOpen(s)) throw new NotFoundException(tr('quality:theSurveyIsNotAvailable'));
+    const target = String(b.target ?? ''); if (!(await this.targets(a, s)).some((t) => t.target === target)) throw new ForbiddenException(tr('quality:thisSurveyIsNotAddressedToYou'));
     const r = checkAnswers(s.questions, (b.answers ?? {}) as Record<string, unknown>); if ('error' in r) throw new BadRequestException(r.error);
     await this.prisma.$transaction(async (tx) => {
-      const n = await tx.surveyTicket.createMany({ data: [{ surveyId: id, userId: a.id, target }], skipDuplicates: true }); if (!n.count) throw new ConflictException('شاركت في هذا الاستبيان سابقاً.');
+      const n = await tx.surveyTicket.createMany({ data: [{ surveyId: id, userId: a.id, target }], skipDuplicates: true }); if (!n.count) throw new ConflictException(tr('quality:youHaveAlreadyTakenPartInThis'));
       await tx.surveyResponse.create({ data: { surveyId: id, sectionId: target || null, answers: { create: r.answers } } });
     }); return { ok: true };
   }

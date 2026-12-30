@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
@@ -15,7 +16,7 @@ const LOGIN_MAX_FAILURES = 5;
 const LOGIN_LOCK_MS = 15 * 60 * 1000;
 // تجزئة وهمية: تُنفَّذ عند عدم وجود الحساب فيتساوى زمن الرد ولا يُكشف وجود الحسابات بالتوقيت.
 const DUMMY_HASH = argon2.hash(randomBytes(16).toString('hex'));
-const SIGNUP_MESSAGE = 'لم تتطابق البيانات مع سجل طالب غير مسجّل. راجع بياناتك لدى الجامعة.';
+const signupMessage = () => tr('system:theDetailsDoNotMatchAnUnregistered');
 const TEST_SHORT_LOGIN_EMAILS: Record<string, string> = {
   '01': 'admin.test@university.local',
   '02': 'advisor.test@university.local',
@@ -43,7 +44,7 @@ export class AuthService {
     const expectedHash = createHash('sha256').update(configuredToken).digest();
     const providedHash = createHash('sha256').update(providedToken ?? '').digest();
     if (!timingSafeEqual(providedHash, expectedHash)) {
-      throw new UnauthorizedException('رمز التهيئة غير صحيح.');
+      throw new UnauthorizedException(tr('system:theSetupTokenIsIncorrect'));
     }
 
     const existingAdmin = await this.prisma.user.findFirst({
@@ -51,7 +52,7 @@ export class AuthService {
       select: { id: true },
     });
     if (existingAdmin) {
-      throw new ConflictException('يوجد مدير للنظام بالفعل.');
+      throw new ConflictException(tr('system:thereIsAlreadyASystemAdministrator'));
     }
 
     const role = await this.prisma.role.upsert({
@@ -83,12 +84,12 @@ export class AuthService {
       // check above also keeps it closed after restarts once an admin exists.
       delete process.env.ADMIN_BOOTSTRAP_TOKEN;
       return {
-        message: 'تم إنشاء حساب المدير. سجّل الدخول باسم المستخدم admin.',
+        message: tr('system:theAdministratorAccountHasBeenCreatedSign'),
         user,
       };
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
-        throw new ConflictException('حساب المدير موجود مسبقًا أو اسم المستخدم مستخدم.');
+        throw new ConflictException(tr('system:theAdministratorAccountAlreadyExistsOrThe'));
       }
       throw error;
     }
@@ -122,7 +123,7 @@ export class AuthService {
 
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       const minutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000));
-      throw new HttpException(`تم إيقاف الدخول لهذا الحساب مؤقتاً بسبب محاولات متكررة. حاول بعد ${minutes} دقيقة.`, HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(tr('system:signInToThisAccountIsTemporarily', { minutes }), HttpStatus.TOO_MANY_REQUESTS);
     }
 
     const isPasswordValid = shortcutEmail
@@ -139,10 +140,10 @@ export class AuthService {
     if (portal) {
       const isStudent = user.role.code === 'STUDENT';
       if (isStudent && portal === 'staff') {
-        throw new ForbiddenException('هذا حساب طالب. استخدم بوابة الطلاب لتسجيل الدخول.');
+        throw new ForbiddenException(tr('system:thisIsAStudentAccountUseThe'));
       }
       if (!isStudent && portal === 'student') {
-        throw new ForbiddenException('هذا حساب موظف أو إدارة. استخدم بوابة الموظفين والإدارة لتسجيل الدخول.');
+        throw new ForbiddenException(tr('system:thisIsAStaffOrAdministrationAccount'));
       }
     }
 
@@ -254,19 +255,19 @@ export class AuthService {
 
   async signupStudent(input: StudentSignupDto, ip: string) {
     const inputErrors: string[] = [];
-    if (!isPersonName(input.fullName)) inputErrors.push('اسم الطالب');
-    if (!isPersonName(input.fatherName)) inputErrors.push('اسم الأب');
-    if (!isPersonName(input.motherName)) inputErrors.push('اسم الأم');
+    if (!isPersonName(input.fullName)) inputErrors.push(tr('system:studentsName'));
+    if (!isPersonName(input.fatherName)) inputErrors.push(tr('system:fathersName'));
+    if (!isPersonName(input.motherName)) inputErrors.push(tr('system:mothersName'));
     if (input.nationalId?.trim()) {
-      if (!isDigitsOnly(input.nationalId)) inputErrors.push('الرقم الوطني: أرقام فقط');
-      else if (!isSyrianNationalId(input.nationalId)) inputErrors.push('الرقم الوطني: أدخل 11 رقمًا');
+      if (!isDigitsOnly(input.nationalId)) inputErrors.push(tr('common:nationalIdNumberDigitsOnly'));
+      else if (!isSyrianNationalId(input.nationalId)) inputErrors.push(tr('system:nationalIdNumberEnter11Digits'));
     }
-    if (!isDigitsOnly(input.applicationNumber)) inputErrors.push('رقم الاكتتاب: أرقام فقط');
-    if (input.birthPlace?.trim() && !isPlaceName(input.birthPlace)) inputErrors.push('مكان الولادة');
-    if (input.dateOfBirth?.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth.trim())) inputErrors.push('تاريخ الميلاد: استخدم الصيغة YYYY-MM-DD');
+    if (!isDigitsOnly(input.applicationNumber)) inputErrors.push(tr('common:subscriptionNumberDigitsOnly'));
+    if (input.birthPlace?.trim() && !isPlaceName(input.birthPlace)) inputErrors.push(tr('system:placeOfBirth'));
+    if (input.dateOfBirth?.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth.trim())) inputErrors.push(tr('system:dateOfBirthUseTheFormatYyyy'));
     if (inputErrors.length) {
       throw new BadRequestException({
-        message: 'صحح الحقول التالية ثم أعد المحاولة.',
+        message: tr('system:correctTheFollowingFieldsThenTryAgain'),
         invalidFields: inputErrors,
       });
     }
@@ -277,29 +278,29 @@ export class AuthService {
       where: { ipHash, createdAt: { gte: cutoff } },
     });
     if (recentAttempts >= SIGNUP_MAX_ATTEMPTS) {
-      throw new BadRequestException('عدد المحاولات كبير. حاول مرة أخرى بعد 15 دقيقة.');
+      throw new BadRequestException(tr('system:tooManyAttemptsTryAgainIn15'));
     }
 
     const student = await this.prisma.student.findUnique({ where: { universityId: input.universityId.trim() } });
     const mismatchedFields: string[] = [];
     const matched = Boolean(student && !student.userId);
     if (student && matched) {
-      if (normalize(student.fullName ?? `${student.firstName} ${student.familyName}`) !== normalize(input.fullName)) mismatchedFields.push('اسم الطالب');
-      if (normalize(student.middleName) !== normalize(input.fatherName)) mismatchedFields.push('اسم الأب');
-      if (!student.motherName || normalize(student.motherName) !== normalize(input.motherName)) mismatchedFields.push('اسم الأم');
-      if (!student.applicationNumber || normalize(student.applicationNumber) !== normalize(input.applicationNumber)) mismatchedFields.push('رقم الاكتتاب');
+      if (normalize(student.fullName ?? `${student.firstName} ${student.familyName}`) !== normalize(input.fullName)) mismatchedFields.push(tr('system:studentsName'));
+      if (normalize(student.middleName) !== normalize(input.fatherName)) mismatchedFields.push(tr('system:fathersName'));
+      if (!student.motherName || normalize(student.motherName) !== normalize(input.motherName)) mismatchedFields.push(tr('system:mothersName'));
+      if (!student.applicationNumber || normalize(student.applicationNumber) !== normalize(input.applicationNumber)) mismatchedFields.push(tr('system:subscriptionNumber'));
       // الرقم الوطني ومكان الولادة وتاريخ الميلاد: تُقارَن فقط إذا كانت مسجلة في سجل الطالب
       // (ملف الوزارة لا يتضمن الرقم الوطني ومكان الولادة، وتُستكمل لاحقاً)
-      if (student.nationalId?.trim() && normalize(student.nationalId) !== normalize(input.nationalId ?? '')) mismatchedFields.push('الرقم الوطني');
-      if (student.birthPlace?.trim() && normalize(student.birthPlace) !== normalize(input.birthPlace ?? '')) mismatchedFields.push('مكان الولادة');
-      if (student.dateOfBirth && student.dateOfBirth.toISOString().slice(0, 10) !== (input.dateOfBirth ?? '').trim()) mismatchedFields.push('تاريخ الميلاد');
+      if (student.nationalId?.trim() && normalize(student.nationalId) !== normalize(input.nationalId ?? '')) mismatchedFields.push(tr('system:nationalIdNumber'));
+      if (student.birthPlace?.trim() && normalize(student.birthPlace) !== normalize(input.birthPlace ?? '')) mismatchedFields.push(tr('system:placeOfBirth'));
+      if (student.dateOfBirth && student.dateOfBirth.toISOString().slice(0, 10) !== (input.dateOfBirth ?? '').trim()) mismatchedFields.push(tr('system:dateOfBirth'));
     }
     const identityMatches = matched && mismatchedFields.length === 0;
     await this.prisma.signupAttempt.create({ data: { ipHash, succeeded: identityMatches } });
-    if (!matched || !student) throw new BadRequestException(SIGNUP_MESSAGE);
+    if (!matched || !student) throw new BadRequestException(signupMessage());
     if (matched && mismatchedFields.length) {
       throw new BadRequestException({
-        message: 'راجع الحقول التالية؛ لم تطابق السجل الجامعي.',
+        message: tr('system:checkTheFollowingFieldsTheyDoNot'),
         mismatchedFields,
       });
     }
@@ -315,15 +316,15 @@ export class AuthService {
     try {
       claim = await this.jwtService.verifyAsync(input.verificationToken);
     } catch {
-      throw new BadRequestException('انتهت صلاحية التحقق. أعد إدخال بيانات الطالب.');
+      throw new BadRequestException(tr('system:theVerificationHasExpiredEnterTheStudent'));
     }
     if (claim.purpose !== 'student-signup' || claim.ipHash !== this.hashIp(ip || 'unknown')) {
-      throw new BadRequestException('انتهت صلاحية التحقق. أعد إدخال بيانات الطالب.');
+      throw new BadRequestException(tr('system:theVerificationHasExpiredEnterTheStudent'));
     }
     const role = await this.prisma.role.findUnique({ where: { code: 'STUDENT' }, select: { id: true, isActive: true } });
-    if (!role?.isActive) throw new BadRequestException('تعذر إنشاء الحساب حاليًا.');
+    if (!role?.isActive) throw new BadRequestException(tr('system:theAccountCannotBeCreatedAtThe'));
     const student = await this.prisma.student.findUnique({ where: { id: claim.sub }, select: { id: true, universityId: true, userId: true } });
-    if (!student || student.userId) throw new BadRequestException('هذا الحساب مسجل مسبقًا.');
+    if (!student || student.userId) throw new BadRequestException(tr('system:thisAccountIsAlreadyRegistered'));
     const passwordHash = await argon2.hash(input.password);
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -335,8 +336,8 @@ export class AuthService {
         await tx.auditLog.create({ data: { action: 'STUDENT_SIGNUP', entity: 'User', entityId: user.id, details: JSON.stringify({ studentId: student.id }) } });
       });
     } catch {
-      throw new BadRequestException('تعذر إنشاء الحساب أو أنه مسجل مسبقًا.');
+      throw new BadRequestException(tr('system:theAccountCouldNotBeCreatedOr'));
     }
-    return { message: 'تم إنشاء الحساب. سجّل الدخول باستخدام الرقم الجامعي.' };
+    return { message: tr('system:theAccountHasBeenCreatedSignIn') };
   }
 }

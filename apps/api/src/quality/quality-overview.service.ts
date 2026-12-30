@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -51,7 +52,7 @@ export class QualityOverviewService {
   async report(a: Actor, cycleId: string, against?: string) {
     await this.core.need(a, ...OFFICE); const today = this.core.today();
     const load = async (id: string) => {
-      const c = await this.prisma.qaCycle.findUnique({ where: { id }, include: { requirements: { orderBy: { position: 'asc' }, select: { standard: true } }, assessments: { include: { unit: true, _count: { select: { extensions: true } } } } } }); if (!c) throw new NotFoundException('الدورة غير موجودة.');
+      const c = await this.prisma.qaCycle.findUnique({ where: { id }, include: { requirements: { orderBy: { position: 'asc' }, select: { standard: true } }, assessments: { include: { unit: true, _count: { select: { extensions: true } } } } } }); if (!c) throw new NotFoundException(tr('quality:theCycleDoesNotExist'));
       const items = (s: unknown) => ((s as { items?: Item[] } | null)?.items ?? []); const all = c.assessments.flatMap((x) => (x.status === 'APPROVED' ? items(x.snapshot) : [])); const standards = [...new Set(c.requirements.map((r) => r.standard))];
       const gaps = await this.prisma.qaFinding.groupBy({ by: ['assessmentId', 'status'], where: { assessmentId: { in: c.assessments.map((x) => x.id) } }, _count: { _all: true } }); const g = (x: string, s?: string) => gaps.filter((r) => r.assessmentId === x && (!s || r.status === s)).reduce((n, r) => n + r._count._all, 0);
       return { c, standards: standards.map((s) => ({ title: s, score: scoreOf(all.filter((i) => i.standard === s)) })), units: c.assessments.sort((x, y) => x.unit.position - y.unit.position).map((x) => { const dueOn = day(x.dueOn)!; const own = x.status === 'APPROVED' ? items(x.snapshot) : []; return { id: x.id, unitId: x.unitId, unit: x.unit.nameAr, status: x.status, score: x.score, onTime: onTime({ dueOn, firstOnTime: x.firstOnTime }, today), extensions: x._count.extensions, gaps: g(x.id), openGaps: g(x.id, 'OPEN'), byStandard: standards.map((s) => scoreOf(own.filter((i) => i.standard === s))) }; }) };

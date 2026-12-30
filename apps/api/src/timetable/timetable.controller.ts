@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Body, Controller, Get, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
@@ -29,7 +30,7 @@ export class TimetableController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_TIMETABLE_FILE_BYTES + 1 } }))
   confirm(@UploadedFile() file: UploadedExcelFile | undefined, @Req() req: AuthRequest, @Body('options') options?: string) {
     let parsed: TimetableConfirmOptions = {};
-    if (options) { try { parsed = JSON.parse(options) as TimetableConfirmOptions; } catch { throw new BadRequestException('إعدادات الاستيراد غير صالحة'); } }
+    if (options) { try { parsed = JSON.parse(options) as TimetableConfirmOptions; } catch { throw new BadRequestException(tr('common:theImportSettingsAreNotValid')); } }
     return this.timetable.confirm(file, req.user.id, parsed);
   }
 }

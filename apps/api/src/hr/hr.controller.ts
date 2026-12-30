@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -38,8 +39,8 @@ export class HrController {
   @Get('options') @HrPermission(...ANY_VIEW) async options() { return { ...(await this.settings.options()), categories: CATEGORIES, recordKinds: RECORD_KINDS, kinds: this.settings.kinds() }; }
 
   /* ---- صفحة الموظف نفسه ---- */
-  private async self(r: AuthRequest) { if (r.user.role === 'STUDENT') throw new ForbiddenException('هذه الصفحة للموظفين.'); return this.leaves.employeeOf(r.user.id); }
-  private async selfNeed(r: AuthRequest) { const e = await this.self(r); if (!e) throw new BadRequestException('لا يوجد ملف وظيفي مرتبط بحسابك. راجع الموارد البشرية لربطه.'); return e; }
+  private async self(r: AuthRequest) { if (r.user.role === 'STUDENT') throw new ForbiddenException(tr('common:thisPageIsForEmployees')); return this.leaves.employeeOf(r.user.id); }
+  private async selfNeed(r: AuthRequest) { const e = await this.self(r); if (!e) throw new BadRequestException(tr('hr:noEmploymentFileIsLinkedToYour')); return e; }
   @Get('me') async me(@Req() r: AuthRequest) {
     const e = await this.self(r); const inbox = await this.leaves.inbox(r.user); if (!e) return { profile: null, inbox: inbox.length };
     const { note: _n, ...profile } = await this.employees.profile(e.id); void _n; const types = (await this.settings.leaveTypes()).filter((t) => t.isActive && (!t.category || t.category === e.category) && (!t.gender || t.gender === e.gender));
@@ -58,7 +59,7 @@ export class HrController {
   /* ---- الموظفون ---- */
   @Get('employees') @HrPermission('hr.employees.view', 'hr.contracts.view', 'hr.contracts.manage', 'hr.leaves.manage', 'hr.load.view', 'hr.payroll.view') list(@Req() r: AuthRequest, @Query() q: Q) { return this.employees.list(r.user, q); }
   @Get('employees/sources') @HrPermission('hr.employees.manage') sources() { return this.employees.sourceCounts(); }
-  @Post('employees/import-existing') @HrPermission('hr.employees.manage') importExisting(@Req() r: AuthRequest, @Body() b: { source?: string }) { if (b.source !== 'TEACHERS' && b.source !== 'STAFF') throw new BadRequestException('المصدر غير صالح.'); return this.employees.importExisting(r.user, b.source); }
+  @Post('employees/import-existing') @HrPermission('hr.employees.manage') importExisting(@Req() r: AuthRequest, @Body() b: { source?: string }) { if (b.source !== 'TEACHERS' && b.source !== 'STAFF') throw new BadRequestException(tr('hr:theSourceIsNotValid')); return this.employees.importExisting(r.user, b.source); }
   @Get('accounts/search') @HrPermission('hr.accounts.manage') accounts(@Query('q') q?: string) { return this.employees.accountSearch(q); }
   @Get('teachers/search') @HrPermission('hr.employees.manage') teachers(@Query('q') q?: string) { return this.employees.teacherSearch(q); }
   @Post('employees') @HrPermission('hr.employees.manage') create(@Req() r: AuthRequest, @Body() b: B) { return this.employees.create(r.user, b); }
@@ -92,7 +93,7 @@ export class HrController {
 
   /* ---- الإجازات ---- */
   @Get('leaves') @HrPermission('hr.leaves.view') leaveList(@Req() r: AuthRequest, @Query() q: Q) { return this.leaves.list(r.user, q); }
-  @Post('leaves') @HrPermission('hr.leaves.manage') leaveFor(@Req() r: AuthRequest, @Body() b: LeaveBody) { if (!b.employeeId) throw new BadRequestException('اختر الموظف.'); return this.leaves.create(r.user, b); }
+  @Post('leaves') @HrPermission('hr.leaves.manage') leaveFor(@Req() r: AuthRequest, @Body() b: LeaveBody) { if (!b.employeeId) throw new BadRequestException(tr('common:chooseTheEmployee')); return this.leaves.create(r.user, b); }
   @Post('leaves/carry-over') @HrPermission('hr.leaves.manage') carry(@Req() r: AuthRequest, @Body() b: { year?: number }) { return this.leaves.carryOver(r.user, Number(b.year)); }
   @Get('leaves/balances/:employeeId') @HrPermission('hr.leaves.view') balances(@Req() r: AuthRequest, @Param('employeeId') id: string, @Query('year') year?: string) { return this.leaves.balances(r.user, id, year); }
   @Put('leaves/balances/:employeeId') @HrPermission('hr.leaves.manage') saveBalance(@Req() r: AuthRequest, @Param('employeeId') id: string, @Body() b: Parameters<HrLeavesService['saveBalance']>[2]) { return this.leaves.saveBalance(r.user, id, b); }
@@ -115,7 +116,7 @@ export class HrController {
   @Get('payroll/employees') @HrPermission('hr.payroll.view') salaries(@Req() r: AuthRequest, @Query() q: Q) { return this.payroll.list(r.user, q); }
   @Put('payroll/employees/:id') @HrPermission('hr.payroll.manage') saveSalary(@Req() r: AuthRequest, @Param('id') id: string, @Body() b: Parameters<HrPayrollService['saveSalary']>[2]) { return this.payroll.saveSalary(r.user, id, b); }
   @Post('payroll/employees/:id/items') @HrPermission('hr.payroll.manage') addItem(@Req() r: AuthRequest, @Param('id') id: string, @Body() b: Parameters<HrPayrollService['addItem']>[2]) { return this.payroll.addItem(r.user, id, b); }
-  @Post('payroll/items/:id/end') @HrPermission('hr.payroll.manage') endItem(@Req() r: AuthRequest, @Param('id') id: string, @Body() b: { toMonth?: string }) { if (!b.toMonth) throw new BadRequestException('اختر آخر شهر يُصرف فيه.'); return this.payroll.endItem(r.user, id, b.toMonth); }
+  @Post('payroll/items/:id/end') @HrPermission('hr.payroll.manage') endItem(@Req() r: AuthRequest, @Param('id') id: string, @Body() b: { toMonth?: string }) { if (!b.toMonth) throw new BadRequestException(tr('hr:chooseTheLastMonthItIsPaid')); return this.payroll.endItem(r.user, id, b.toMonth); }
   @Delete('payroll/items/:id') @HrPermission('hr.payroll.manage') delItem(@Req() r: AuthRequest, @Param('id') id: string) { return this.payroll.endItem(r.user, id, null); }
   @Get('payroll/preview') @HrPermission('hr.payroll.view') previewPay(@Req() r: AuthRequest, @Query('month') month: string) { return this.payroll.preview(r.user, month); }
   @Get('payroll/rules') @HrPermission('hr.payroll.view') rules() { return this.settings.payRules(); }
@@ -148,9 +149,9 @@ export class HrController {
     if (type === 'leaves') { await this.leaves.assertSeen(r.user, id, write); return 'HR_LEAVE'; }
     if (type === 'employees') { await this.core.employee(r.user, id, write ? 'hr.employees.manage' : 'hr.employees.view'); return 'HR_EMPLOYEE'; }
     if (type === 'contracts') { const c = await this.prisma.hrContract.findUnique({ where: { id }, select: { employeeId: true } }); await this.core.employee(r.user, c?.employeeId ?? '', write ? 'hr.contracts.manage' : 'hr.contracts.view'); return 'HR_CONTRACT'; }
-    throw new BadRequestException('نوع المرفق غير صالح.');
+    throw new BadRequestException(tr('hr:theAttachmentTypeIsNotValid'));
   }
-  private async ownFile(r: AuthRequest, fid: string, write: boolean) { const a = await this.files.get(fid); const type = { HR_LEAVE: 'leaves', HR_EMPLOYEE: 'employees', HR_CONTRACT: 'contracts' }[a.ownerType]; if (!type) throw new ForbiddenException('هذا المرفق لا يخص الموارد البشرية.'); await this.fileAccess(r, type, a.ownerId, write); return a; }
+  private async ownFile(r: AuthRequest, fid: string, write: boolean) { const a = await this.files.get(fid); const type = { HR_LEAVE: 'leaves', HR_EMPLOYEE: 'employees', HR_CONTRACT: 'contracts' }[a.ownerType]; if (!type) throw new ForbiddenException(tr('hr:thisAttachmentDoesNotBelongToHuman')); await this.fileAccess(r, type, a.ownerId, write); return a; }
   @Get('files/download/:fid') async download(@Req() r: AuthRequest, @Param('fid') fid: string, @Res() res: Response) {
     const a = await this.ownFile(r, fid, false);
     res.setHeader('Content-Type', a.mimeType); res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.fileName)}`); res.setHeader('X-Content-Type-Options', 'nosniff'); res.send(Buffer.from(a.data));

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AffairsUser } from './affairs.service.js';
@@ -179,7 +180,7 @@ export class AffairsReportsService {
     const f = body.filters ?? {};
     const range = dayRange(f.from, f.to);
     const status = f.status && sourceOf(body.source)?.statuses.includes(f.status) ? f.status : undefined;
-    if (f.status && !status) throw new BadRequestException('الحالة المختارة لا تناسب هذا المصدر.');
+    if (f.status && !status) throw new BadRequestException(tr('students:theSelectedStatusDoesNotSuitThis'));
     type Row = { cells: Record<string, string | number>; keys: Record<string, string>; days?: number };
     const rows: Row[] = [];
     const date = (d: Date | null | undefined) => (d ? dayOf(d) : '');

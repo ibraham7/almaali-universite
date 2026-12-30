@@ -1,3 +1,4 @@
+import { LanguageInterceptor } from './i18n/language.middleware.js';
 import { Module } from '@nestjs/common';
 
 import { AppController } from './app.controller.js';
@@ -44,7 +45,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { StudyPlansModule } from './study-plans/study-plans.module.js';
 import { StudyPlanCoursesModule } from './study-plan-courses/study-plan-courses.module.js';
 import { GradeScalesModule } from './grade-scales/grade-scales.module.js';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AcademicSettingsModule } from './academic-settings/academic-settings.module.js';
 import { CourseResultsModule } from './course-results/course-results.module.js';
@@ -113,6 +114,6 @@ import { AccountModule } from './account/account.module.js';
   ],
 
   controllers: [AppController],
-  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_INTERCEPTOR, useClass: LanguageInterceptor }],
 })
 export class AppModule {}

@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -56,7 +57,7 @@ export class HelpService implements OnModuleInit {
       });
       added.push(p);
     }
-    if (!first && added.length) await notifyAfter(this.prisma, await this.managers(EDIT), { kind: 'HELP_PANEL', title: 'لوحات جديدة في المنظومة', body: added.map((p) => p.label).join('، '), link: '/help-center?tab=panels' });
+    if (!first && added.length) await notifyAfter(this.prisma, await this.managers(EDIT), { kind: 'HELP_PANEL', title: trLater('site:newDashboardsInTheSystem'), body: added.map((p) => p.label).join('، '), link: '/help-center?tab=panels' });
     return added.map((p) => p.key);
   }
 
@@ -95,17 +96,17 @@ export class HelpService implements OnModuleInit {
   async mine(actor: Actor) { return { guides: await this.visible(actor) }; }
 
   async media(actor: Actor, id: string) {
-    if (!(await this.access.has(actor, [EDIT])) && !(await this.visible(actor)).some((g) => g.topics.some((t) => t.mediaIds.includes(id)))) throw new NotFoundException('الملف غير موجود.');
-    const m = await this.prisma.helpMedia.findUnique({ where: { id } }); if (!m) throw new NotFoundException('الملف غير موجود.');
+    if (!(await this.access.has(actor, [EDIT])) && !(await this.visible(actor)).some((g) => g.topics.some((t) => t.mediaIds.includes(id)))) throw new NotFoundException(tr('common:theFileDoesNotExist'));
+    const m = await this.prisma.helpMedia.findUnique({ where: { id } }); if (!m) throw new NotFoundException(tr('common:theFileDoesNotExist'));
     return m;
   }
 
   async ask(actor: Actor, b: Body) {
-    const guide = (await this.visible(actor)).find((g) => g.id === b.guideId); if (!guide) throw new BadRequestException('اختر الدليل الذي يحتاج إلى تحديث.');
+    const guide = (await this.visible(actor)).find((g) => g.id === b.guideId); if (!guide) throw new BadRequestException(tr('site:chooseTheGuideThatNeedsAnUpdate'));
     const body = need(b.text, 'نص الطلب', 1000); const name = await this.nameOf(actor.id);
-    if ((await this.prisma.helpUpdateRequest.count({ where: { createdById: actor.id, status: 'NEW' } })) >= 10) throw new BadRequestException('لديك عشرة طلبات قيد الانتظار. انتظر الرد عليها أولاً.');
+    if ((await this.prisma.helpUpdateRequest.count({ where: { createdById: actor.id, status: 'NEW' } })) >= 10) throw new BadRequestException(tr('site:youHaveTenPendingRequestsWaitFor'));
     const row = await this.prisma.helpUpdateRequest.create({ data: { panelKey: guide.panelKey, guideId: guide.id, text: body, createdById: actor.id, createdByName: name } });
-    await notifyAfter(this.prisma, await this.managers(REQUESTS), { kind: 'HELP_REQUEST', title: `طلب تحديث: ${guide.title}`, body: `${name}: ${body.slice(0, 120)}`, link: '/help-center?tab=requests' });
+    await notifyAfter(this.prisma, await this.managers(REQUESTS), { kind: 'HELP_REQUEST', title: trLater('site:updateRequestTitle', { title: guide.title }), body: `${name}: ${body.slice(0, 120)}`, link: '/help-center?tab=requests' });
     return { id: row.id };
   }
   asked(actor: Actor) { return this.prisma.helpUpdateRequest.findMany({ where: { createdById: actor.id }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, status: true, reply: true, createdAt: true, handledAt: true, guide: { select: { title: true } } } }); }
@@ -137,7 +138,7 @@ export class HelpService implements OnModuleInit {
   }
 
   async setPanel(actor: Actor, key: string, b: Body) {
-    const def = allPanels().find((p) => p.key === key); if (!def) throw new NotFoundException('اللوحة غير موجودة.');
+    const def = allPanels().find((p) => p.key === key); if (!def) throw new NotFoundException(tr('site:theDashboardDoesNotExist'));
     const data = { ...(typeof b.excluded === 'boolean' ? { isExcluded: b.excluded } : {}), ...(b.reviewed === true ? { reviewedPages: [...pagesOf(def).keys()] } : {}) };
     return this.prisma.$transaction(async (tx) => { await tx.helpPanel.upsert({ where: { key }, update: data, create: { key, ...data } }); await this.audit(tx, 'HELP_PANEL_UPDATED', 'HelpPanel', key, actor.id, { name: def.label }); return { ok: true }; });
   }
@@ -154,14 +155,14 @@ export class HelpService implements OnModuleInit {
   }
   async guide(id: string) {
     const g = await this.prisma.helpGuide.findUnique({ where: { id }, include: { topics: { orderBy: { sortOrder: 'asc' } }, versions: { orderBy: { version: 'desc' }, select: { id: true, version: true, note: true, publishedByName: true, createdAt: true } } } });
-    if (!g) throw new NotFoundException('الدليل غير موجود.');
+    if (!g) throw new NotFoundException(tr('site:theGuideDoesNotExist'));
     return { ...g, panelLabel: allPanels().find((p) => p.key === g.panelKey)?.label ?? 'لوحة محذوفة' };
   }
 
   private async guideData(b: Body) {
-    const panelKey = need(b.panelKey, 'اللوحة', 100); if (!allPanels().some((p) => p.key === panelKey)) throw new BadRequestException('اللوحة غير موجودة.');
-    const categoryId = text(b.categoryId, 100); if (categoryId && !(await this.prisma.helpCategory.findUnique({ where: { id: categoryId } }))) throw new BadRequestException('التصنيف غير موجود.');
-    const audience = list(b.audience, 60); if (audience.length && (await this.prisma.jobRole.count({ where: { code: { in: audience } } })) !== audience.length) throw new BadRequestException('أحد الأدوار المختارة غير موجود.');
+    const panelKey = need(b.panelKey, 'اللوحة', 100); if (!allPanels().some((p) => p.key === panelKey)) throw new BadRequestException(tr('site:theDashboardDoesNotExist'));
+    const categoryId = text(b.categoryId, 100); if (categoryId && !(await this.prisma.helpCategory.findUnique({ where: { id: categoryId } }))) throw new BadRequestException(tr('common:theCategoryDoesNotExist'));
+    const audience = list(b.audience, 60); if (audience.length && (await this.prisma.jobRole.count({ where: { code: { in: audience } } })) !== audience.length) throw new BadRequestException(tr('site:oneOfTheSelectedRolesDoesNot'));
     return { panelKey, categoryId, audience, title: need(b.title, 'عنوان الدليل', 150), summary: text(b.summary, 400) ?? '' };
   }
   async createGuide(actor: Actor, b: Body) {
@@ -175,38 +176,38 @@ export class HelpService implements OnModuleInit {
     return this.prisma.$transaction(async (tx) => { await tx.helpGuide.update({ where: { id }, data: { ...data, hasChanges, updatedByName } }); await this.audit(tx, 'HELP_GUIDE_UPDATED', 'HelpGuide', id, actor.id, { title: data.title }); return { ok: true }; });
   }
   async removeGuide(actor: Actor, id: string) {
-    const g = await this.guide(id); if (g.version > 0) throw new BadRequestException('الدليل نُشر سابقاً فلا يُحذف. يمكنك أرشفته ليختفي عن المستخدمين.');
+    const g = await this.guide(id); if (g.version > 0) throw new BadRequestException(tr('site:theGuideWasPublishedEarlierSoIt'));
     return this.prisma.$transaction(async (tx) => { await tx.helpGuide.delete({ where: { id } }); await this.audit(tx, 'HELP_GUIDE_DELETED', 'HelpGuide', id, actor.id, { title: g.title }); return { ok: true }; });
   }
 
   private async topicData(b: Body) {
-    const videoUrl = text(b.videoUrl, 300); if (videoUrl && !YOUTUBE.test(videoUrl)) throw new BadRequestException('رابط الفيديو يجب أن يكون من يوتيوب.');
-    const mediaIds = list(b.mediaIds, 12); if (mediaIds.length && (await this.prisma.helpMedia.count({ where: { id: { in: mediaIds } } })) !== mediaIds.length) throw new BadRequestException('إحدى الصور غير موجودة.');
+    const videoUrl = text(b.videoUrl, 300); if (videoUrl && !YOUTUBE.test(videoUrl)) throw new BadRequestException(tr('site:theVideoLinkMustBeFromYoutube'));
+    const mediaIds = list(b.mediaIds, 12); if (mediaIds.length && (await this.prisma.helpMedia.count({ where: { id: { in: mediaIds } } })) !== mediaIds.length) throw new BadRequestException(tr('site:oneOfTheImagesDoesNotExist'));
     return { title: need(b.title, 'عنوان الموضوع', 150), body: text(b.body, 8000) ?? '', videoUrl, mediaIds };
   }
   private touch(tx: Tx, guideId: string, updatedByName: string) { return tx.helpGuide.update({ where: { id: guideId }, data: { hasChanges: true, updatedByName } }); }
   async saveTopic(actor: Actor, guideId: string, topicId: string | null, b: Body) {
     const g = await this.guide(guideId); const data = await this.topicData(b); const by = await this.nameOf(actor.id);
-    if (topicId && !g.topics.some((t) => t.id === topicId)) throw new NotFoundException('الموضوع غير موجود.');
-    if (!topicId && g.topics.length >= 60) throw new BadRequestException('بلغ الدليل الحد الأقصى من الموضوعات (60).');
+    if (topicId && !g.topics.some((t) => t.id === topicId)) throw new NotFoundException(tr('site:theTopicDoesNotExist'));
+    if (!topicId && g.topics.length >= 60) throw new BadRequestException(tr('site:theGuideHasReachedTheMaximumNumber'));
     return this.prisma.$transaction(async (tx) => {
       const t = topicId ? await tx.helpTopic.update({ where: { id: topicId }, data }) : await tx.helpTopic.create({ data: { ...data, guideId, sortOrder: Math.max(-1, ...g.topics.map((x) => x.sortOrder)) + 1 } });
       await this.touch(tx, guideId, by); await this.audit(tx, topicId ? 'HELP_TOPIC_UPDATED' : 'HELP_TOPIC_CREATED', 'HelpTopic', t.id, actor.id, { title: `${t.title} (${g.title})` }); return { id: t.id };
     });
   }
   async removeTopic(actor: Actor, guideId: string, topicId: string) {
-    const g = await this.guide(guideId); const t = g.topics.find((x) => x.id === topicId); if (!t) throw new NotFoundException('الموضوع غير موجود.'); const by = await this.nameOf(actor.id);
+    const g = await this.guide(guideId); const t = g.topics.find((x) => x.id === topicId); if (!t) throw new NotFoundException(tr('site:theTopicDoesNotExist')); const by = await this.nameOf(actor.id);
     return this.prisma.$transaction(async (tx) => { await tx.helpTopic.delete({ where: { id: topicId } }); await this.touch(tx, guideId, by); await this.audit(tx, 'HELP_TOPIC_DELETED', 'HelpTopic', topicId, actor.id, { title: `${t.title} (${g.title})` }); return { ok: true }; });
   }
   async orderTopics(actor: Actor, guideId: string, b: Body) {
     const g = await this.guide(guideId); const ids = list(b.ids, 100); const by = await this.nameOf(actor.id);
-    if (ids.length !== g.topics.length || g.topics.some((t) => !ids.includes(t.id))) throw new BadRequestException('تغيّرت الموضوعات. حدّث الصفحة ثم أعد الترتيب.');
+    if (ids.length !== g.topics.length || g.topics.some((t) => !ids.includes(t.id))) throw new BadRequestException(tr('site:theTopicsHaveChangedRefreshThePage'));
     return this.prisma.$transaction(async (tx) => { for (const [i, id] of ids.entries()) await tx.helpTopic.update({ where: { id }, data: { sortOrder: i } }); await this.touch(tx, guideId, by); return { ok: true }; });
   }
 
   async publish(actor: Actor, id: string, b: Body) {
-    const g = await this.guide(id); if (!g.topics.length) throw new BadRequestException('أضف موضوعاً واحداً على الأقل قبل النشر.');
-    if (g.status === 'PUBLISHED' && !g.hasChanges) throw new BadRequestException('لا توجد تعديلات جديدة لنشرها.');
+    const g = await this.guide(id); if (!g.topics.length) throw new BadRequestException(tr('site:addAtLeastOneTopicBeforePublishing'));
+    if (g.status === 'PUBLISHED' && !g.hasChanges) throw new BadRequestException(tr('site:thereAreNoNewChangesToPublish'));
     const by = await this.nameOf(actor.id); const version = Math.max(0, ...g.versions.map((v) => v.version)) + 1; const def = allPanels().find((p) => p.key === g.panelKey);
     const snapshot: Snapshot = { title: g.title, summary: g.summary, topics: g.topics.map(shot) };
     return this.prisma.$transaction(async (tx) => {
@@ -225,7 +226,7 @@ export class HelpService implements OnModuleInit {
     const rows = await this.prisma.helpGuideVersion.findMany({ orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, version: true, note: true, publishedByName: true, createdAt: true, guide: { select: { id: true, title: true, version: true, status: true } } } });
     return rows.map(({ guide, ...v }) => ({ ...v, guideId: guide.id, guideTitle: guide.title, current: guide.status === 'PUBLISHED' && guide.version === v.version }));
   }
-  async version(id: string) { const v = await this.prisma.helpGuideVersion.findUnique({ where: { id } }); if (!v) throw new NotFoundException('الإصدار غير موجود.'); return v; }
+  async version(id: string) { const v = await this.prisma.helpGuideVersion.findUnique({ where: { id } }); if (!v) throw new NotFoundException(tr('site:theVersionDoesNotExist')); return v; }
   // استعادة إصدار: يعود محتواه مسودةً للمراجعة، ولا يتغير ما يراه المستخدمون حتى النشر.
   async restore(actor: Actor, id: string) {
     const v = await this.version(id); const s = v.snapshot as unknown as Snapshot; const by = await this.nameOf(actor.id);
@@ -239,13 +240,13 @@ export class HelpService implements OnModuleInit {
 
   async saveCategory(actor: Actor, id: string | null, b: Body) {
     const nameAr = need(b.nameAr, 'اسم التصنيف', 80); const sortOrder = Math.min(999, Math.max(0, Math.trunc(Number(b.sortOrder) || 0)));
-    if (await this.prisma.helpCategory.findFirst({ where: { nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new BadRequestException('يوجد تصنيف بهذا الاسم.');
-    if (id && !(await this.prisma.helpCategory.findUnique({ where: { id } }))) throw new NotFoundException('التصنيف غير موجود.');
+    if (await this.prisma.helpCategory.findFirst({ where: { nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new BadRequestException(tr('site:thereIsACategoryWithThisName'));
+    if (id && !(await this.prisma.helpCategory.findUnique({ where: { id } }))) throw new NotFoundException(tr('common:theCategoryDoesNotExist'));
     return this.prisma.$transaction(async (tx) => { const c = id ? await tx.helpCategory.update({ where: { id }, data: { nameAr, sortOrder } }) : await tx.helpCategory.create({ data: { nameAr, sortOrder } }); await this.audit(tx, id ? 'HELP_CATEGORY_UPDATED' : 'HELP_CATEGORY_CREATED', 'HelpCategory', c.id, actor.id, { name: nameAr }); return { id: c.id }; });
   }
   async removeCategory(actor: Actor, id: string) {
-    const c = await this.prisma.helpCategory.findUnique({ where: { id }, include: { _count: { select: { guides: true } } } }); if (!c) throw new NotFoundException('التصنيف غير موجود.');
-    if (c._count.guides) throw new BadRequestException(`في هذا التصنيف ${c._count.guides} من الأدلة. انقلها إلى تصنيف آخر أولاً.`);
+    const c = await this.prisma.helpCategory.findUnique({ where: { id }, include: { _count: { select: { guides: true } } } }); if (!c) throw new NotFoundException(tr('common:theCategoryDoesNotExist'));
+    if (c._count.guides) throw new BadRequestException(tr('site:guidesInThisCategoryGuidesMoveThem', { guides: c._count.guides }));
     return this.prisma.$transaction(async (tx) => { await tx.helpCategory.delete({ where: { id } }); await this.audit(tx, 'HELP_CATEGORY_DELETED', 'HelpCategory', id, actor.id, { name: c.nameAr }); return { ok: true }; });
   }
 
@@ -254,16 +255,16 @@ export class HelpService implements OnModuleInit {
     return rows.map((m) => ({ ...m, usedIn: topics.filter((t) => t.mediaIds.includes(m.id)).map((t) => `${t.guide.title}: ${t.title}`) }));
   }
   async upload(actor: Actor, f: UploadedBinary | undefined) {
-    if (!f?.buffer?.length) throw new BadRequestException('اختر صورة.'); if (f.buffer.length > MAX_IMAGE) throw new BadRequestException('حجم الصورة أكبر من 5 ميغابايت.');
-    const type = detectMedia(f.buffer); if (!type || !type.mime.startsWith('image/')) throw new BadRequestException('النوع غير مسموح: صورة JPG أو PNG أو WebP فقط.');
+    if (!f?.buffer?.length) throw new BadRequestException(tr('site:chooseAnImage')); if (f.buffer.length > MAX_IMAGE) throw new BadRequestException(tr('site:theImageIsLargerThan5Mb'));
+    const type = detectMedia(f.buffer); if (!type || !type.mime.startsWith('image/')) throw new BadRequestException(tr('site:fileTypeNotAllowedJpgPngOr'));
     const by = await this.nameOf(actor.id);
     return this.prisma.$transaction(async (tx) => { const m = await tx.helpMedia.create({ data: { fileName: arabicName(f.originalname), mimeType: type.mime, sizeBytes: f.buffer.length, data: new Uint8Array(f.buffer), uploadedByName: by }, select: { id: true, fileName: true } }); await this.audit(tx, 'HELP_MEDIA_UPLOADED', 'HelpMedia', m.id, actor.id, { name: m.fileName }); return m; });
   }
   async removeMedia(actor: Actor, id: string) {
-    const m = await this.prisma.helpMedia.findUnique({ where: { id }, select: { fileName: true } }); if (!m) throw new NotFoundException('الصورة غير موجودة.');
-    if (await this.prisma.helpTopic.count({ where: { mediaIds: { has: id } } })) throw new BadRequestException('الصورة مستعملة في أحد الموضوعات. أزلها منه أولاً.');
+    const m = await this.prisma.helpMedia.findUnique({ where: { id }, select: { fileName: true } }); if (!m) throw new NotFoundException(tr('site:theImageDoesNotExist'));
+    if (await this.prisma.helpTopic.count({ where: { mediaIds: { has: id } } })) throw new BadRequestException(tr('site:theImageIsUsedInATopic'));
     const [old] = await this.prisma.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n FROM "HelpGuideVersion" WHERE strpos("snapshot"::text, ${id}) > 0`;
-    if (old.n) throw new BadRequestException('الصورة ضمن إصدار محفوظ من أحد الأدلة، فلا تُحذف حتى تبقى الإصدارات كاملة.');
+    if (old.n) throw new BadRequestException(tr('site:theImageIsPartOfASaved'));
     return this.prisma.$transaction(async (tx) => { await tx.helpMedia.delete({ where: { id } }); await this.audit(tx, 'HELP_MEDIA_DELETED', 'HelpMedia', id, actor.id, { name: m.fileName }); return { ok: true }; });
   }
 
@@ -273,12 +274,12 @@ export class HelpService implements OnModuleInit {
     return rows.map(({ guide, createdById: _c, ...r }) => { void _c; return { ...r, guideTitle: guide?.title ?? null, panelLabel: labels.get(r.panelKey) ?? 'لوحة' }; });
   }
   async handle(actor: Actor, id: string, b: Body) {
-    const r = await this.prisma.helpUpdateRequest.findUnique({ where: { id }, include: { guide: { select: { title: true } } } }); if (!r) throw new NotFoundException('الطلب غير موجود.');
-    const status = b.status; if (status !== 'IN_PROGRESS' && status !== 'DONE' && status !== 'REJECTED') throw new BadRequestException('الحالة غير صالحة.');
-    const reply = text(b.reply, 1000); if (status === 'REJECTED' && !reply) throw new BadRequestException('اكتب سبب عدم التنفيذ.');
+    const r = await this.prisma.helpUpdateRequest.findUnique({ where: { id }, include: { guide: { select: { title: true } } } }); if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    const status = b.status; if (status !== 'IN_PROGRESS' && status !== 'DONE' && status !== 'REJECTED') throw new BadRequestException(tr('common:theStatusIsNotValid'));
+    const reply = text(b.reply, 1000); if (status === 'REJECTED' && !reply) throw new BadRequestException(tr('site:enterTheReasonForNotCarryingIt'));
     const by = await this.nameOf(actor.id); const title = r.guide?.title ?? 'دليل الاستخدام';
     await this.prisma.$transaction(async (tx) => { await tx.helpUpdateRequest.update({ where: { id }, data: { status, reply, handledByName: by, handledAt: new Date() } }); await this.audit(tx, 'HELP_REQUEST_HANDLED', 'HelpUpdateRequest', id, actor.id, { title }); });
-    if (r.createdById !== actor.id) await notifyAfter(this.prisma, [r.createdById], { kind: 'HELP_REQUEST', title: { IN_PROGRESS: 'بدأ العمل على طلب تحديث الدليل', DONE: 'نُفّذ طلب تحديث الدليل', REJECTED: 'رُدّ على طلب تحديث الدليل' }[status], body: `${title}${reply ? `: ${reply.slice(0, 150)}` : ''}`, link: '/guide?view=requests' });
+    if (r.createdById !== actor.id) await notifyAfter(this.prisma, [r.createdById], { kind: 'HELP_REQUEST', title: { IN_PROGRESS: trLater('site:workHasStartedOnYourGuideUpdate'), DONE: trLater('site:yourGuideUpdateRequestHasBeenCarried'), REJECTED: trLater('site:yourGuideUpdateRequestHasBeenAnswered') }[status], body: `${title}${reply ? `: ${reply.slice(0, 150)}` : ''}`, link: '/guide?view=requests' });
     return { ok: true };
   }
 }

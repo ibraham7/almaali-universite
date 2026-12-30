@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -20,10 +21,10 @@ export class FinanceSupplierService {
 
   private clean(b: SupplierBody) {
     const name = (b.name ?? '').trim(); const category = (b.category ?? '').trim();
-    if (!name || name.length > 120) throw new BadRequestException('اسم المورّد مطلوب (حتى 120 حرفاً).');
-    if (!category) throw new BadRequestException('اختر تصنيف المورّد.');
+    if (!name || name.length > 120) throw new BadRequestException(tr('finance:theSupplierNameIsRequiredUpTo'));
+    if (!category) throw new BadRequestException(tr('finance:chooseTheSupplierCategory'));
     const email = t(b.email, 120);
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) throw new BadRequestException('البريد الإلكتروني غير صالح.');
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) throw new BadRequestException(tr('common:theEmailIsNotValid'));
     return { name, category, contactName: t(b.contactName, 100), phone: t(b.phone, 40), email, address: t(b.address, 200), taxNo: t(b.taxNo, 40), note: t(b.note, 300) };
   }
 
@@ -39,12 +40,12 @@ export class FinanceSupplierService {
         });
       } catch (e) { if ((e as { code?: string }).code !== 'P2002' || i === 2) throw e; }
     }
-    throw new ConflictException('تعذّر توليد رمز المورّد.');
+    throw new ConflictException(tr('finance:theSupplierCodeCouldNotBeGenerated'));
   }
 
   async update(id: string, b: SupplierBody) {
     const s = await this.prisma.supplier.findUnique({ where: { id } });
-    if (!s) throw new NotFoundException('المورّد غير موجود.');
+    if (!s) throw new NotFoundException(tr('finance:theSupplierDoesNotExist'));
     const data = this.clean(b);
     await this.prisma.financeParty.update({ where: { id: s.partyId }, data: { name: data.name, phone: data.phone, ...(b.isActive === undefined ? {} : { isActive: b.isActive }) } });
     return this.prisma.supplier.update({ where: { id }, data: { ...data, ...(b.isActive === undefined ? {} : { isActive: b.isActive }) } });
@@ -71,7 +72,7 @@ export class FinanceSupplierService {
   /** سجل التعامل مع مورّد: الأوامر والفواتير والكشف والتقييمات والعقود. */
   async ledger(id: string) {
     const s = await this.prisma.supplier.findUnique({ where: { id }, include: { orders: { orderBy: { date: 'desc' } }, invoices: { orderBy: { date: 'desc' } }, ratings: { orderBy: { createdAt: 'desc' } }, contracts: { select: { id: true, number: true, title: true, status: true, endDate: true, value: true } } } });
-    if (!s) throw new NotFoundException('المورّد غير موجود.');
+    if (!s) throw new NotFoundException(tr('finance:theSupplierDoesNotExist'));
     const statement = await this.vouchers.partyStatement(s.partyId, {});
     const owed = round2(-statement.closing);
     return {
@@ -94,14 +95,14 @@ export class FinanceSupplierService {
 
   async createOrder(actor: Actor, supplierId: string, b: { description?: string; amount?: number; date?: string; expectedDate?: string; requestNumber?: string }) {
     const s = await this.prisma.supplier.findUnique({ where: { id: supplierId } });
-    if (!s) throw new NotFoundException('المورّد غير موجود.');
-    if (!s.isActive) throw new BadRequestException('المورّد معطّل.');
+    if (!s) throw new NotFoundException(tr('finance:theSupplierDoesNotExist'));
+    if (!s.isActive) throw new BadRequestException(tr('finance:theSupplierIsDeactivated'));
     const amount = round2(Number(b.amount)); const description = (b.description ?? '').trim(); const date = dayOf(b.date ?? new Date().toISOString().slice(0, 10));
-    if (!description) throw new BadRequestException('وصف الطلبية مطلوب.');
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e12) throw new BadRequestException('قيمة الأمر غير صالحة.');
-    if (!date) throw new BadRequestException('التاريخ غير صالح.');
+    if (!description) throw new BadRequestException(tr('finance:anOrderDescriptionIsRequired'));
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e12) throw new BadRequestException(tr('finance:theOrderValueIsNotValid'));
+    if (!date) throw new BadRequestException(tr('common:theDateIsNotValid2'));
     const expected = b.expectedDate ? dayOf(b.expectedDate) : null;
-    if (b.expectedDate && !expected) throw new BadRequestException('موعد التسليم غير صالح.');
+    if (b.expectedDate && !expected) throw new BadRequestException(tr('finance:theDeliveryDateIsNotValid'));
     const by = await this.me(actor);
     for (let i = 0; i < 3; i += 1) {
       const prefix = `PUR-${date.getUTCFullYear()}-`;
@@ -110,29 +111,29 @@ export class FinanceSupplierService {
       try { return await this.prisma.purchaseOrder.create({ data: { number, supplierId, description: description.slice(0, 300), amount, date, expectedDate: expected, requestNumber: t(b.requestNumber, 30), createdByName: by } }); }
       catch (e) { if ((e as { code?: string }).code !== 'P2002' || i === 2) throw e; }
     }
-    throw new ConflictException('تعذّر توليد رقم الأمر.');
+    throw new ConflictException(tr('finance:theOrderNumberCouldNotBeGenerated'));
   }
 
   async setOrderStatus(id: string, status?: string) {
-    if (status !== 'RECEIVED' && status !== 'CANCELLED') throw new BadRequestException('الحالة غير صالحة.');
+    if (status !== 'RECEIVED' && status !== 'CANCELLED') throw new BadRequestException(tr('common:theStatusIsNotValid'));
     const o = await this.prisma.purchaseOrder.findUnique({ where: { id } });
-    if (!o) throw new NotFoundException('الأمر غير موجود.');
-    if (o.status !== 'OPEN') throw new BadRequestException('الأمر مغلق مسبقاً.');
+    if (!o) throw new NotFoundException(tr('finance:theOrderDoesNotExist'));
+    if (o.status !== 'OPEN') throw new BadRequestException(tr('finance:theOrderIsAlreadyClosed'));
     return this.prisma.purchaseOrder.update({ where: { id }, data: { status } });
   }
 
   // الفاتورة تُسجَّل مستحقاً على الجامعة للمورّد؛ والدفع بسند دفع من تبويب السندات (يظهر بالكشف).
   async createInvoice(actor: Actor, supplierId: string, b: { invoiceNo?: string; amount?: number; date?: string; dueDate?: string; description?: string; category?: string; orderId?: string }) {
     const s = await this.prisma.supplier.findUnique({ where: { id: supplierId } });
-    if (!s) throw new NotFoundException('المورّد غير موجود.');
+    if (!s) throw new NotFoundException(tr('finance:theSupplierDoesNotExist'));
     const invoiceNo = (b.invoiceNo ?? '').trim(); const amount = round2(Number(b.amount)); const date = dayOf(b.date ?? new Date().toISOString().slice(0, 10)); const description = (b.description ?? '').trim() || `فاتورة ${invoiceNo}`;
-    if (!invoiceNo || invoiceNo.length > 40) throw new BadRequestException('رقم الفاتورة مطلوب.');
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e12) throw new BadRequestException('مبلغ الفاتورة غير صالح.');
-    if (!date) throw new BadRequestException('التاريخ غير صالح.');
+    if (!invoiceNo || invoiceNo.length > 40) throw new BadRequestException(tr('finance:theInvoiceNumberIsRequired'));
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e12) throw new BadRequestException(tr('finance:theInvoiceAmountIsNotValid'));
+    if (!date) throw new BadRequestException(tr('common:theDateIsNotValid2'));
     const due = b.dueDate ? dayOf(b.dueDate) : null;
-    if (b.dueDate && !due) throw new BadRequestException('تاريخ الاستحقاق غير صالح.');
-    if (b.orderId) { const o = await this.prisma.purchaseOrder.findUnique({ where: { id: b.orderId } }); if (!o || o.supplierId !== supplierId) throw new BadRequestException('أمر الشراء لا يخص هذا المورّد.'); }
-    if (await this.prisma.supplierInvoice.findUnique({ where: { supplierId_invoiceNo: { supplierId, invoiceNo } } })) throw new ConflictException('رقم الفاتورة مسجَّل مسبقاً لهذا المورّد.');
+    if (b.dueDate && !due) throw new BadRequestException(tr('finance:theDueDateIsNotValid'));
+    if (b.orderId) { const o = await this.prisma.purchaseOrder.findUnique({ where: { id: b.orderId } }); if (!o || o.supplierId !== supplierId) throw new BadRequestException(tr('finance:thePurchaseOrderDoesNotBelongTo')); }
+    if (await this.prisma.supplierInvoice.findUnique({ where: { supplierId_invoiceNo: { supplierId, invoiceNo } } })) throw new ConflictException(tr('finance:thisInvoiceNumberIsAlreadyRecordedFor'));
     const category = (b.category ?? '').trim() || 'مشتريات';
     const v = await this.vouchers.create(actor, { kind: 'DUE', owedBy: 'UNIVERSITY', partyId: s.partyId, category, amount, date: iso(date)!, description: `فاتورة مورّد ${invoiceNo} — ${description}`.slice(0, 480) });
     return this.prisma.supplierInvoice.create({ data: { supplierId, orderId: b.orderId || null, invoiceNo, amount, date, dueDate: due, description: description.slice(0, 300), category, dueVoucher: v.number, createdByName: await this.me(actor) } });
@@ -147,17 +148,17 @@ export class FinanceSupplierService {
 
   async saveCriterion(b: { id?: string; name?: string; isActive?: boolean }) {
     const name = (b.name ?? '').trim();
-    if (!name || name.length > 60) throw new BadRequestException('اسم المعيار مطلوب (حتى 60 حرفاً).');
+    if (!name || name.length > 60) throw new BadRequestException(tr('finance:theCriterionNameIsRequiredUpTo'));
     try { return b.id ? await this.prisma.supplierCriterion.update({ where: { id: b.id }, data: { name, ...(b.isActive === undefined ? {} : { isActive: b.isActive }) } }) : await this.prisma.supplierCriterion.create({ data: { name } }); }
-    catch (e) { if ((e as { code?: string }).code === 'P2002') throw new ConflictException('المعيار موجود مسبقاً.'); throw e; }
+    catch (e) { if ((e as { code?: string }).code === 'P2002') throw new ConflictException(tr('finance:theCriterionAlreadyExists')); throw e; }
   }
 
   async rate(actor: Actor, supplierId: string, b: { scores?: Record<string, number>; note?: string }) {
-    if (!(await this.prisma.supplier.findUnique({ where: { id: supplierId } }))) throw new NotFoundException('المورّد غير موجود.');
+    if (!(await this.prisma.supplier.findUnique({ where: { id: supplierId } }))) throw new NotFoundException(tr('finance:theSupplierDoesNotExist'));
     const active = (await this.criteria()).filter((c) => c.isActive).map((c) => c.name);
     const scores: Record<string, number> = {};
-    for (const name of active) { const v = Number(b.scores?.[name]); if (!Number.isInteger(v) || v < 1 || v > 5) throw new BadRequestException(`قيّم «${name}» من 1 إلى 5.`); scores[name] = v; }
-    if (!active.length) throw new BadRequestException('لا توجد معايير تقييم مفعّلة.');
+    for (const name of active) { const v = Number(b.scores?.[name]); if (!Number.isInteger(v) || v < 1 || v > 5) throw new BadRequestException(tr('finance:rateNameFrom1To5', { name })); scores[name] = v; }
+    if (!active.length) throw new BadRequestException(tr('finance:thereAreNoActiveEvaluationCriteria'));
     const average = round2(Object.values(scores).reduce((a, v) => a + v, 0) / active.length);
     return this.prisma.supplierRating.create({ data: { supplierId, scores, average, note: t(b.note, 300), byName: await this.me(actor) } });
   }

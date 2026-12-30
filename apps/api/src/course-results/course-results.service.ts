@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
@@ -365,7 +366,7 @@ export class CourseResultsService {
 
     const program = semester.academicYear.studyPlan.program;
     const university = program.college?.university ?? program.department?.college.university;
-    if (!university) throw new BadRequestException('الكلية المرتبطة بالخطة غير موجودة.');
+    if (!university) throw new BadRequestException(tr('students:theCollegeLinkedToThePlanDoes'));
 
     const gradeScales =
       await this.prisma.gradeScale.findMany({

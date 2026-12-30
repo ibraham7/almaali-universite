@@ -1,3 +1,4 @@
+import { currentLanguage, readTexts, tr } from '../i18n/index.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AffairsUser } from './affairs.service.js';
@@ -38,7 +39,7 @@ export class AffairsNotificationsService {
       this.prisma.affairsNotification.count({ where: { userId: user.id, isRead: false } }),
       this.prisma.affairsNotification.count({ where }),
     ]);
-    return { items: rows.slice(0, size), hasMore: rows.length > size, page, pageSize: size, total, unread };
+    return { items: rows.slice(0, size).map((row) => readTexts(row, currentLanguage())), hasMore: rows.length > size, page, pageSize: size, total, unread };
   }
 
   async unreadCount(user: AffairsUser) {
@@ -49,7 +50,7 @@ export class AffairsNotificationsService {
     const result = await this.prisma.affairsNotification.updateMany({ where: { id, userId: user.id, isRead: false }, data: { isRead: true, readAt: new Date() } });
     if (result.count === 0) {
       const exists = await this.prisma.affairsNotification.count({ where: { id, userId: user.id } });
-      if (!exists) throw new NotFoundException('الإشعار غير موجود.');
+      if (!exists) throw new NotFoundException(tr('students:theNotificationDoesNotExist'));
     }
     return this.unreadCount(user);
   }

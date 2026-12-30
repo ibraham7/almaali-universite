@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -43,20 +44,20 @@ export function parseAttendanceSheet(grid: unknown[][]): { rows: ImportRow[]; er
     const cCode = h.findIndex((c, k) => k !== cDate && ['رقم', 'بصم', 'code', 'id', 'no'].some((w) => c.includes(w)));
     const cIn = h.findIndex((c, k) => k !== cDate && k !== cCode && ['دخول', 'حضور', 'check in', 'checkin', 'clock in'].some((w) => c.includes(w)) || c === 'in'); const cOut = h.findIndex((c, k) => (k !== cDate && k !== cCode && ['خروج', 'انصراف', 'check out', 'checkout', 'clock out'].some((w) => c.includes(w))) || c === 'out');
     const cTime = h.findIndex((c, k) => k !== cDate && k !== cIn && k !== cOut && ['وقت', 'ساعه', 'time'].some((w) => c.includes(w)));
-    if (cCode < 0) return { rows: [], errors: ['لم أجد عمود رقم الموظف في الملف.'] };
+    if (cCode < 0) return { rows: [], errors: [tr('hr:employeeNumberColumnNotFound')] };
     const rows: ImportRow[] = [], errors: string[] = [];
     grid.slice(i + 1).forEach((r, k) => {
       const line = i + k + 2; if (!r || r.every((c) => c === null || c === undefined || c === '')) return;
       const code = String(r[cCode] ?? '').trim(); const d = parseDateCell(r[cDate]);
-      if (!code || !d) { errors.push(`السطر ${line}: ${!code ? 'رقم الموظف ناقص' : 'التاريخ غير مفهوم'}.`); return; }
+      if (!code || !d) { errors.push(tr('hr:rowLineV1', { line, v1: !code ? tr('hr:theEmployeeNumberIsMissing') : tr('hr:theDateCouldNotBeRead') })); return; }
       const cells = [cIn, cOut, cTime].filter((c) => c >= 0).map((c) => r[c]).filter((v) => v !== null && v !== undefined && v !== '');
-      const parsed = cells.map(parseTimeCell); if (parsed.some((t) => !t)) { errors.push(`السطر ${line}: الوقت غير مفهوم.`); return; }
+      const parsed = cells.map(parseTimeCell); if (parsed.some((t) => !t)) { errors.push(tr('hr:rowLineTheTimeCouldNotBe', { line })); return; }
       const times = [...(parsed as string[]), ...(d.time ? [d.time] : [])];
       if (times.length) rows.push({ line, code, date: d.date, times });
     });
     return { rows, errors };
   }
-  return { rows: [], errors: ['لم أجد سطر العناوين. المطلوب أعمدة: رقم الموظف، التاريخ، الدخول، الخروج.'] };
+  return { rows: [], errors: [tr('hr:headerRowNotFound')] };
 }
 
 // T089: أنظمة دوام لكل فئة، تسجيل يدوي أو استيراد من جهاز، واحتساب الساعات الفعلية والتأخير والغياب.
@@ -118,16 +119,16 @@ export class HrAttendanceService {
   /* ---------- التسجيل ---------- */
 
   async save(actor: Actor, b: { date?: string; rows?: Array<{ employeeId?: string; checkIn?: string | null; checkOut?: string | null; absent?: boolean; excused?: boolean; note?: string | null }> }) {
-    if (!isDay(b.date)) throw new BadRequestException('التاريخ غير صالح.'); if (b.date > today()) throw new BadRequestException('لا يُسجَّل دوام يوم لم يأتِ بعد.');
+    if (!isDay(b.date)) throw new BadRequestException(tr('common:theDateIsNotValid2')); if (b.date > today()) throw new BadRequestException(tr('hr:attendanceCannotBeRecordedForADay'));
     const rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length) return { saved: 0 };
     const scope = await this.core.scope(actor, 'hr.attendance.manage'); const list = await this.prisma.hrEmployee.findMany({ where: { AND: [scope, { id: { in: rows.map((r) => String(r.employeeId)) } }] }, select: { id: true, fullName: true } }); const names = new Map(list.map((e) => [e.id, e.fullName]));
     const by = await this.core.nameOf(actor.id); const date = toDate(b.date);
     const clean = rows.map((r) => {
-      const name = names.get(String(r.employeeId)); if (!name) throw new BadRequestException('موظف غير موجود أو خارج نطاقك.');
+      const name = names.get(String(r.employeeId)); if (!name) throw new BadRequestException(tr('hr:anEmployeeDoesNotExistOrIs'));
       const checkIn = r.checkIn || null, checkOut = r.checkOut || null, absent = Boolean(r.absent);
-      if ((checkIn && !isTime(checkIn)) || (checkOut && !isTime(checkOut))) throw new BadRequestException(`${name}: الوقت غير صالح.`);
-      if (checkIn && checkOut && minutes(checkOut) <= minutes(checkIn)) throw new BadRequestException(`${name}: وقت الخروج يجب أن يكون بعد الدخول.`);
-      if (absent && (checkIn || checkOut)) throw new BadRequestException(`${name}: لا يجتمع الغياب مع وقت دخول أو خروج.`);
+      if ((checkIn && !isTime(checkIn)) || (checkOut && !isTime(checkOut))) throw new BadRequestException(tr('hr:nameTheTimeIsNotValid', { name }));
+      if (checkIn && checkOut && minutes(checkOut) <= minutes(checkIn)) throw new BadRequestException(tr('hr:nameTheCheckOutTimeMustBe', { name }));
+      if (absent && (checkIn || checkOut)) throw new BadRequestException(tr('hr:nameAnAbsenceCannotHaveACheck', { name }));
       return { employeeId: String(r.employeeId), name, checkIn, checkOut, absent, excused: absent && Boolean(r.excused), note: text(r.note, 300) };
     });
     const old = new Map((await this.prisma.hrAttendance.findMany({ where: { date, employeeId: { in: clean.map((c) => c.employeeId) } } })).map((r) => [r.employeeId, r]));
@@ -146,7 +147,7 @@ export class HrAttendanceService {
 
   // تثبيت الغياب لمن لا سجل له في يوم عمله ولا إجازة ولا عطلة.
   async markAbsent(actor: Actor, date?: string) {
-    if (!isDay(date) || date > today()) throw new BadRequestException('التاريخ غير صالح.');
+    if (!isDay(date) || date > today()) throw new BadRequestException(tr('common:theDateIsNotValid2'));
     const active = await this.core.statusIds('ACTIVE');
     const list = await this.employees({ AND: [await this.core.scope(actor, 'hr.attendance.manage'), { statusId: { in: active } }] }, date); const ctx = await this.context(date, date, list.map((e) => e.id));
     const miss = list.filter((e) => this.rowOf(e, date, ctx, ctx.resolve(e)?.plan ?? null).state === 'NONE'); if (!miss.length) return { count: 0 };
@@ -159,22 +160,22 @@ export class HrAttendanceService {
   }
 
   async importFile(actor: Actor, file?: { buffer: Buffer }) {
-    if (!file?.buffer?.length) throw new BadRequestException('اختر ملفاً.');
+    if (!file?.buffer?.length) throw new BadRequestException(tr('common:chooseAFile'));
     let grid: unknown[][];
-    try { const wb = readBook(file.buffer); grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }) as unknown[][]; } catch { throw new BadRequestException('تعذر قراءة الملف. المقبول Excel أو CSV.'); }
-    const p = parseAttendanceSheet(grid); if (!p.rows.length) throw new BadRequestException(p.errors[0] ?? 'لا توجد سجلات في الملف.');
+    try { const wb = readBook(file.buffer); grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }) as unknown[][]; } catch { throw new BadRequestException(tr('hr:theFileCouldNotBeReadExcel')); }
+    const p = parseAttendanceSheet(grid); if (!p.rows.length) throw new BadRequestException(p.errors[0] ?? tr('hr:thereAreNoRecordsInTheFile'));
     return this.importRows(actor, p.rows, 'IMPORT', p.errors);
   }
 
   // أول بصمة دخول وآخرها خروج. ما سجّله الموظف المختص يدوياً لا يُستبدل. نفس المدخل يصلح لأجهزة البصمة لاحقاً.
   async importRows(actor: Actor, rows: ImportRow[], source: 'IMPORT' | 'DEVICE', errors: string[] = []) {
-    if (rows.length > 100_000) throw new BadRequestException('الملف كبير جداً. قسّمه حسب الأشهر.');
+    if (rows.length > 100_000) throw new BadRequestException(tr('hr:theFileIsTooLargeSplitIt'));
     const scope = await this.core.scope(actor, 'hr.attendance.manage'); const list = await this.prisma.hrEmployee.findMany({ where: scope, select: { id: true, number: true, attendanceCode: true } });
     const byCode = new Map<string, string>(); for (const e of list) byCode.set(e.number, e.id); for (const e of list) if (e.attendanceCode) byCode.set(e.attendanceCode, e.id);
     const group = new Map<string, { employeeId: string; date: string; times: string[] }>(); const unknown = new Set<string>();
     for (const r of rows) {
       const id = byCode.get(r.code); if (!id) { unknown.add(r.code); continue; }
-      if (!isDay(r.date) || r.date > today()) { errors.push(`السطر ${r.line}: تاريخ في المستقبل.`); continue; }
+      if (!isDay(r.date) || r.date > today()) { errors.push(tr('hr:rowLineTheDateIsInThe', { line: r.line })); continue; }
       const k = `${id}|${r.date}`; const g = group.get(k) ?? { employeeId: id, date: r.date, times: [] }; g.times.push(...r.times.filter(isTime)); group.set(k, g);
     }
     const items = [...group.values()].filter((g) => g.times.length); const dates = items.map((g) => g.date).sort();

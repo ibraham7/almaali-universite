@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -25,26 +26,26 @@ export class LibraryLoans {
       this.db.student.findMany({ where: { OR: [{ universityId: { contains: s } }, { AND: parts }] }, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true }, take: 15 }),
       this.db.user.findMany({ where: { status: 'ACTIVE', student: null, OR: [{ displayName: has }, { username: has }] }, select: { id: true, displayName: true, username: true, teacherProfile: { select: { id: true } } }, take: 10 }),
     ]);
-    return [...st.map((x) => ({ id: `s:${x.id}`, name: fullName(x), hint: `طالب — ${x.universityId}` })), ...us.map((x) => ({ id: `u:${x.id}`, name: x.displayName ?? x.username ?? '', hint: x.teacherProfile ? 'عضو هيئة تدريسية' : 'موظف' }))];
+    return [...st.map((x) => ({ id: `s:${x.id}`, name: fullName(x), hint: tr('library:studentUniversityid', { universityId: x.universityId }) })), ...us.map((x) => ({ id: `u:${x.id}`, name: x.displayName ?? x.username ?? '', hint: x.teacherProfile ? tr('library:facultyMember') : tr('library:employee') }))];
   }
-  private async due(v: unknown, fallback: string) { const due = text(v, 10) ?? fallback; if (!isDate(due) || due < localToday()) throw new BadRequestException('تاريخ الإعادة غير صالح.'); return due; }
+  private async due(v: unknown, fallback: string) { const due = text(v, 10) ?? fallback; if (!isDate(due) || due < localToday()) throw new BadRequestException(tr('library:theReturnDateIsNotValid')); return due; }
   private async findCopy(tx: Tx, code: string) {
-    const c = await tx.libraryCopy.findFirst({ where: { OR: [{ barcode: code }, ...(/^\d{1,9}$/.test(code) ? [{ no: Number(code) }] : [])] } }); if (!c) throw new NotFoundException(`لا توجد نسخة برقم ${code}.`); return c;
+    const c = await tx.libraryCopy.findFirst({ where: { OR: [{ barcode: code }, ...(/^\d{1,9}$/.test(code) ? [{ no: Number(code) }] : [])] } }); if (!c) throw new NotFoundException(tr('library:thereIsNoCopyWithNumberCode', { code })); return c;
   }
 
   private async lend(tx: Tx, actor: Actor, o: { itemId?: string | null; copy?: string | null; ref: string; dueOn?: unknown; note?: string | null }) {
-    const wanted = o.copy ? await this.findCopy(tx, o.copy) : null; const itemId = wanted?.itemId ?? o.itemId; if (!itemId) throw new BadRequestException('اختر الكتاب أو أدخل رقم النسخة.');
-    if (wanted && o.itemId && wanted.itemId !== o.itemId) throw new BadRequestException('رقم النسخة لكتاب آخر.');
-    const item = await this.core.lock(tx, itemId); if (item.isDigital) throw new BadRequestException('المادة الرقمية تُفتح مباشرة ولا تُعار.'); if (!item.isActive) throw new BadRequestException('المادة موقوفة.'); if (!item.lendable) throw new BadRequestException('المادة للاطلاع داخل المكتبة ولا تُعار.');
+    const wanted = o.copy ? await this.findCopy(tx, o.copy) : null; const itemId = wanted?.itemId ?? o.itemId; if (!itemId) throw new BadRequestException(tr('library:chooseTheBookOrEnterTheCopy'));
+    if (wanted && o.itemId && wanted.itemId !== o.itemId) throw new BadRequestException(tr('library:thisCopyNumberBelongsToAnotherBook'));
+    const item = await this.core.lock(tx, itemId); if (item.isDigital) throw new BadRequestException(tr('library:digitalItemsOpenDirectlyAndAreNot')); if (!item.isActive) throw new BadRequestException(tr('library:theItemIsSuspended')); if (!item.lendable) throw new BadRequestException(tr('library:thisItemIsForReadingInsideThe'));
     const p = await this.core.person(tx, o.ref);
     // نقفل المستعير كي لا يتجاوز الحد بإعارتين متزامنتين.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${p.studentId ?? p.userId ?? ''}))`;
-    if (await tx.libraryLoan.count({ where: { ...this.core.own(p), itemId, status: 'ACTIVE' } })) throw new ConflictException('المستعير يحمل نسخة من هذا الكتاب.');
-    const st = await this.core.standing(tx, p); if (st.reasons.length) throw new ConflictException(`لا يمكن إعارته: ${st.reasons.join('، ')}.`);
+    if (await tx.libraryLoan.count({ where: { ...this.core.own(p), itemId, status: 'ACTIVE' } })) throw new ConflictException(tr('library:theBorrowerAlreadyHasACopyOf'));
+    const st = await this.core.standing(tx, p); if (st.reasons.length) throw new ConflictException(tr('library:aLoanIsNotPossibleV0', { v0: st.reasons.join(tr('common:listSeparator')) }));
     const mine = p.userId || p.studentId ? await tx.libraryRequest.findFirst({ where: { itemId, kind: 'BORROW', status: { in: ['PENDING', 'READY'] }, ...(p.studentId ? { studentId: p.studentId } : { userId: p.userId! }) }, orderBy: { status: 'desc' } }) : null;
     const copy = wanted ? (await tx.libraryCopy.findUnique({ where: { id: wanted.id } }))! : mine?.copyId ? (await tx.libraryCopy.findUnique({ where: { id: mine.copyId } }))! : await tx.libraryCopy.findFirst({ where: { itemId, status: 'AVAILABLE' }, orderBy: { no: 'asc' } });
-    if (!copy) throw new ConflictException((await tx.libraryCopy.count({ where: { itemId, status: 'HELD' } })) ? 'لا نسخة متاحة: المتبقي محجوز لقرّاء آخرين.' : 'كل النسخ معارة حالياً.');
-    if (copy.status !== 'AVAILABLE' && !(copy.status === 'HELD' && mine?.copyId === copy.id)) throw new ConflictException({ LOANED: 'هذه النسخة معارة.', HELD: 'هذه النسخة محجوزة لقارئ آخر.', DAMAGED: 'هذه النسخة تالفة.', MISSING: 'هذه النسخة مسجّلة مفقودة. حدّث حالتها أولاً.', WITHDRAWN: 'هذه النسخة مسحوبة من الاستعمال.' }[copy.status] ?? 'النسخة غير متاحة.');
+    if (!copy) throw new ConflictException((await tx.libraryCopy.count({ where: { itemId, status: 'HELD' } })) ? tr('library:noCopyIsAvailableTheRemainingOnes') : tr('library:allCopiesAreCurrentlyOnLoan'));
+    if (copy.status !== 'AVAILABLE' && !(copy.status === 'HELD' && mine?.copyId === copy.id)) throw new ConflictException({ LOANED: tr('library:thisCopyIsOnLoan'), HELD: tr('library:thisCopyIsReservedForAnotherReader'), DAMAGED: tr('library:thisCopyIsDamaged'), MISSING: tr('library:thisCopyIsRecordedAsMissingUpdate'), WITHDRAWN: tr('library:thisCopyHasBeenWithdrawnFromUse') }[copy.status] ?? tr('library:theCopyIsNotAvailable'));
     const today = localToday(); const due = await this.due(o.dueOn, addDays(today, loanDays(st.policy, p.borrowerType))); const by = await this.core.nameOf(tx, actor);
     const loan = await tx.libraryLoan.create({ data: { itemId, copyId: copy.id, studentId: p.studentId, userId: p.userId, borrowerName: p.borrowerName, borrowerNo: p.borrowerNo, borrowerType: p.borrowerType, loanedOn: at(today), dueOn: at(due), note: o.note ?? null, issuedByName: by } });
     await tx.libraryCopy.update({ where: { id: copy.id }, data: { status: 'LOANED' } }); await this.core.move(tx, copy.id, 'LOANED', by, `${p.borrowerName} حتى ${due}`);
@@ -53,7 +54,7 @@ export class LibraryLoans {
       // أخذ نسخة غير المحجوزة له: تتحرر المحجوزة لمن بعده.
       if (mine.copyId && mine.copyId !== copy.id) await this.core.offer(tx, mine.copyId, itemId, by);
     }
-    await notifyUsers(tx, [p.userId], { kind: 'LIBRARY', title: 'إعارة كتاب', body: `أُعير لك «${item.title}» حتى ${due}.`, link: LINK });
+    await notifyUsers(tx, [p.userId], { kind: 'LIBRARY', title: trLater('library:bookLoan'), body: trLater('library:titleHasBeenLoanedToYouUntil', { title: item.title, due }), link: LINK });
     await this.core.log(tx, actor, 'LIBRARY_LOANED', itemId, { title: item.title, المستعير: p.borrowerName, 'موعد الإعادة': due }); return { id: loan.id, copy: copyNo(copy.no), dueOn: due };
   }
   async loan(actor: Actor, b: Body) { await this.core.expireHolds(); return this.db.$transaction((tx) => this.lend(tx, actor, { itemId: text(b.itemId, 60), copy: text(b.copy, 60), ref: need(b.borrower, 'المستعير'), dueOn: b.dueOn, note: text(b.note, 500) })); }
@@ -74,15 +75,15 @@ export class LibraryLoans {
 
   private async extend(tx: Tx, id: string, by: string | null, o: { own?: Actor; dueOn?: unknown; approved?: boolean }) {
     await tx.$queryRaw`SELECT "id" FROM "LibraryLoan" WHERE "id" = ${id} FOR UPDATE`;
-    const l = await tx.libraryLoan.findUnique({ where: { id }, include: LOAN }); if (!l || (o.own && l.userId !== o.own.id)) throw new NotFoundException('الإعارة غير موجودة.');
-    if (l.status !== 'ACTIVE') throw new ConflictException('الإعارة مغلقة.');
+    const l = await tx.libraryLoan.findUnique({ where: { id }, include: LOAN }); if (!l || (o.own && l.userId !== o.own.id)) throw new NotFoundException(tr('library:theLoanDoesNotExist'));
+    if (l.status !== 'ACTIVE') throw new ConflictException(tr('library:theLoanIsClosed'));
     const pol = await this.core.policy(tx); const today = localToday(); const dueOn = day(l.dueOn)!;
-    if (!o.approved && l.renewals >= pol.maxRenewals) throw new ConflictException(o.own ? 'استُنفدت مرات التمديد. أرسل طلب تمديد للمكتبة.' : 'استُنفدت مرات التمديد حسب السياسة.');
+    if (!o.approved && l.renewals >= pol.maxRenewals) throw new ConflictException(o.own ? tr('library:youHaveUsedAllTheRenewalsSend') : tr('library:allTheRenewalsAllowedByThePolicy'));
     if (o.own) {
-      if (!pol.selfRenew) throw new ConflictException('التمديد بطلب توافق عليه المكتبة.'); if (dueOn < today) throw new ConflictException('الكتاب متأخر. راجع المكتبة.');
-      if (await tx.libraryRequest.count({ where: { itemId: l.itemId, kind: 'BORROW', status: 'PENDING', userId: { not: o.own.id } } })) throw new ConflictException('الكتاب مطلوب من قارئ آخر، فلا يُمدَّد من حسابك.');
+      if (!pol.selfRenew) throw new ConflictException(tr('library:extensionNeedsARequestThatTheLibrary')); if (dueOn < today) throw new ConflictException(tr('library:theBookIsOverdueContactTheLibrary'));
+      if (await tx.libraryRequest.count({ where: { itemId: l.itemId, kind: 'BORROW', status: 'PENDING', userId: { not: o.own.id } } })) throw new ConflictException(tr('library:anotherReaderHasRequestedTheBookSo'));
     }
-    const due = await this.due(o.dueOn, addDays(dueOn > today ? dueOn : today, loanDays(pol, l.borrowerType as MemberType))); if (due <= dueOn) throw new BadRequestException('الموعد الجديد يجب أن يكون بعد الموعد الحالي.');
+    const due = await this.due(o.dueOn, addDays(dueOn > today ? dueOn : today, loanDays(pol, l.borrowerType as MemberType))); if (due <= dueOn) throw new BadRequestException(tr('common:theNewDateMustBeAfterThe'));
     const r = await tx.libraryLoan.update({ where: { id }, data: { renewals: { increment: 1 }, remindedAt: null, dueOn: at(due) }, include: LOAN }); if (l.copyId) await this.core.move(tx, l.copyId, 'RENEWED', by, `${l.borrowerName} حتى ${due}`);
     await tx.libraryRequest.updateMany({ where: { loanId: id, kind: 'RENEW', status: 'PENDING' }, data: { status: 'DONE', decidedAt: new Date(), decidedBy: by } }); return this.shape(r);
   }
@@ -93,9 +94,9 @@ export class LibraryLoans {
   close(actor: Actor, id: string, b: Body) {
     const how = b.lost ? 'LOST' : b.damaged ? 'DAMAGED' : 'GOOD'; const note = text(b.note, 500);
     return this.db.$transaction(async (tx) => {
-      const l0 = await tx.libraryLoan.findUnique({ where: { id }, include: LOAN }); if (!l0) throw new NotFoundException('الإعارة غير موجودة.');
+      const l0 = await tx.libraryLoan.findUnique({ where: { id }, include: LOAN }); if (!l0) throw new NotFoundException(tr('library:theLoanDoesNotExist'));
       const item = await this.core.lock(tx, l0.itemId); const today = localToday(); const by = await this.core.nameOf(tx, actor);
-      const done = await tx.libraryLoan.updateMany({ where: { id, status: 'ACTIVE' }, data: { status: how === 'LOST' ? 'LOST' : 'RETURNED', closedOn: at(today), ...(note ? { note } : {}) } }); if (!done.count) throw new ConflictException('الإعارة مغلقة.');
+      const done = await tx.libraryLoan.updateMany({ where: { id, status: 'ACTIVE' }, data: { status: how === 'LOST' ? 'LOST' : 'RETURNED', closedOn: at(today), ...(note ? { note } : {}) } }); if (!done.count) throw new ConflictException(tr('library:theLoanIsClosed'));
       await tx.libraryRequest.updateMany({ where: { loanId: id, kind: 'RENEW', status: 'PENDING' }, data: { status: 'CANCELLED', decidedAt: new Date() } });
       let offered: string | null = null;
       if (l0.copyId) {
@@ -107,20 +108,20 @@ export class LibraryLoans {
         const who = { loanId: id, studentId: l0.studentId, userId: l0.userId, borrowerName: l0.borrowerName, borrowerNo: l0.borrowerNo }; const perDay = Number(pol.finePerDay); const extra = how === 'GOOD' ? null : numOrNull(b.fine, 'قيمة الغرامة', 0, 1e9);
         if (late && perDay) { await tx.libraryFine.create({ data: { ...who, reason: 'LATE', days: late, amount: late * perDay } }); fined += late * perDay; }
         if (extra) { await tx.libraryFine.create({ data: { ...who, reason: how, amount: extra } }); fined += extra; }
-        if (fined) await notifyUsers(tx, [l0.userId], { kind: 'LIBRARY', title: 'غرامة مكتبة', body: `سُجّلت غرامة ${fined} على «${item.title}». راجع المكتبة.`, link: LINK });
+        if (fined) await notifyUsers(tx, [l0.userId], { kind: 'LIBRARY', title: trLater('library:libraryFine'), body: trLater('library:aFineOfFinedHasBeenRecorded', { fined, title: item.title }), link: LINK });
       }
       await this.core.log(tx, actor, how === 'LOST' ? 'LIBRARY_LOST' : 'LIBRARY_RETURNED', l0.itemId, { title: item.title, المستعير: l0.borrowerName, ...(how === 'DAMAGED' ? { الحالة: 'تالف' } : {}) }); return { late, fined, offered };
     });
   }
   // إرجاع سريع برقم النسخة.
   async returnByCopy(actor: Actor, b: Body) {
-    const code = need(b.copy, 'رقم النسخة', 60); const c = await this.findCopy(this.db, code); const l = await this.db.libraryLoan.findFirst({ where: { copyId: c.id, status: 'ACTIVE' }, include: LOAN }); if (!l) throw new ConflictException('هذه النسخة غير معارة.');
+    const code = need(b.copy, 'رقم النسخة', 60); const c = await this.findCopy(this.db, code); const l = await this.db.libraryLoan.findFirst({ where: { copyId: c.id, status: 'ACTIVE' }, include: LOAN }); if (!l) throw new ConflictException(tr('library:thisCopyIsNotOnLoan'));
     return { title: l.item.title, borrower: l.borrowerName, ...(await this.close(actor, l.id, {})) };
   }
   // تذكير المتأخرين ومن بقي لهم يومان، مرة واحدة باليوم لكل إعارة.
   async remind() {
     const today = localToday(); const rows = await this.db.libraryLoan.findMany({ where: { status: 'ACTIVE', userId: { not: null }, dueOn: { lte: at(addDays(today, 2)) }, OR: [{ remindedAt: null }, { remindedAt: { lt: at(today) } }] }, include: LOAN });
-    for (const l of rows) await this.db.$transaction(async (tx) => { await notifyUsers(tx, [l.userId], { kind: 'LIBRARY', title: l.dueOn < at(today) ? 'كتاب متأخر عن موعد الإعادة' : 'اقترب موعد إعادة كتاب', body: `«${l.item.title}» موعد إعادته ${day(l.dueOn)}.`, link: LINK }); await tx.libraryLoan.update({ where: { id: l.id }, data: { remindedAt: new Date() } }); });
+    for (const l of rows) await this.db.$transaction(async (tx) => { await notifyUsers(tx, [l.userId], { kind: 'LIBRARY', title: l.dueOn < at(today) ? trLater('library:aBookIsOverdue') : trLater('library:aBookIsDueSoon'), body: trLater('library:titleIsDueOnDueon', { title: l.item.title, dueOn: day(l.dueOn) }), link: LINK }); await tx.libraryLoan.update({ where: { id: l.id }, data: { remindedAt: new Date() } }); });
     return { sent: rows.length };
   }
 
@@ -135,21 +136,21 @@ export class LibraryLoans {
   async decide(actor: Actor, id: string, b: Body) {
     await this.core.expireHolds();
     return this.db.$transaction(async (tx) => {
-      const r0 = await tx.libraryRequest.findUnique({ where: { id }, select: { itemId: true } }); if (!r0) throw new NotFoundException('الطلب غير موجود.'); await this.core.lock(tx, r0.itemId);
-      const r = (await tx.libraryRequest.findUnique({ where: { id }, include: { item: true } }))!; if (!['PENDING', 'READY'].includes(r.status)) throw new ConflictException('عولج هذا الطلب سابقاً.');
+      const r0 = await tx.libraryRequest.findUnique({ where: { id }, select: { itemId: true } }); if (!r0) throw new NotFoundException(tr('common:theRequestDoesNotExist')); await this.core.lock(tx, r0.itemId);
+      const r = (await tx.libraryRequest.findUnique({ where: { id }, include: { item: true } }))!; if (!['PENDING', 'READY'].includes(r.status)) throw new ConflictException(tr('common:thisRequestHasAlreadyBeenProcessed'));
       const by = await this.core.nameOf(tx, actor); const done = { status: 'DONE', decidedAt: new Date(), decidedBy: by };
       if (b.accept) {
-        if (r.kind === 'RENEW') { if (!r.loanId) throw new ConflictException('الإعارة غير موجودة.'); const l = await this.extend(tx, r.loanId, by, { dueOn: b.dueOn, approved: true }); await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: 'قُبل طلب التمديد', body: `«${r.item.title}» موعد إعادته الجديد ${l.dueOn}.`, link: LINK }); await this.core.log(tx, actor, 'LIBRARY_REQUEST_ACCEPTED', r.itemId, { title: r.item.title, 'صاحب الطلب': r.borrowerName }); return l; }
-        if (r.kind === 'DIGITAL') { const until = text(b.accessUntil, 10); if (until && (!isDate(until) || until < localToday())) throw new BadRequestException('تاريخ انتهاء الوصول غير صالح.'); await tx.libraryRequest.update({ where: { id }, data: { ...done, accessUntil: until ? at(until) : null } }); await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: 'أُتيحت لك مادة رقمية', body: `«${r.item.title}» متاحة في حسابك${until ? ` حتى ${until}` : ''}.`, link: LINK }); await this.core.log(tx, actor, 'LIBRARY_REQUEST_ACCEPTED', r.itemId, { title: r.item.title, 'صاحب الطلب': r.borrowerName }); return { ok: true }; }
+        if (r.kind === 'RENEW') { if (!r.loanId) throw new ConflictException(tr('library:theLoanDoesNotExist')); const l = await this.extend(tx, r.loanId, by, { dueOn: b.dueOn, approved: true }); await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: trLater('library:yourExtensionRequestWasAccepted'), body: trLater('library:titleIsNowDueOnDueon', { title: r.item.title, dueOn: l.dueOn }), link: LINK }); await this.core.log(tx, actor, 'LIBRARY_REQUEST_ACCEPTED', r.itemId, { title: r.item.title, 'صاحب الطلب': r.borrowerName }); return l; }
+        if (r.kind === 'DIGITAL') { const until = text(b.accessUntil, 10); if (until && (!isDate(until) || until < localToday())) throw new BadRequestException(tr('library:theAccessEndDateIsNotValid')); await tx.libraryRequest.update({ where: { id }, data: { ...done, accessUntil: until ? at(until) : null } }); await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: trLater('library:aDigitalItemIsNowAvailableTo'), body: trLater('library:titleIsAvailableInYourAccountV1', { title: r.item.title, v1: until ? trLater('library:untilUntil', { until }) : '' }), link: LINK }); await this.core.log(tx, actor, 'LIBRARY_REQUEST_ACCEPTED', r.itemId, { title: r.item.title, 'صاحب الطلب': r.borrowerName }); return { ok: true }; }
         return this.lend(tx, actor, { itemId: r.itemId, ref: r.studentId ? `s:${r.studentId}` : `u:${r.userId}`, dueOn: b.dueOn });
       }
       if (b.hold) {
-        if (r.kind !== 'BORROW' || r.status !== 'PENDING') throw new BadRequestException('هذا الطلب لا يُحفظ له كتاب.'); const c = await tx.libraryCopy.findFirst({ where: { itemId: r.itemId, status: 'AVAILABLE' }, orderBy: { no: 'asc' } }); if (!c) throw new ConflictException('لا نسخة متاحة الآن. تُحفظ له أول نسخة ترجع تلقائياً.');
+        if (r.kind !== 'BORROW' || r.status !== 'PENDING') throw new BadRequestException(tr('library:noBookIsHeldForThisRequest')); const c = await tx.libraryCopy.findFirst({ where: { itemId: r.itemId, status: 'AVAILABLE' }, orderBy: { no: 'asc' } }); if (!c) throw new ConflictException(tr('library:noCopyIsAvailableNowTheFirst'));
         await this.core.hold(tx, r, c.id, by); return { ok: true, copy: copyNo(c.no) };
       }
       const reply = need(b.reply, 'سبب الرفض', 300); await tx.libraryRequest.update({ where: { id }, data: { status: 'REJECTED', reply, decidedAt: new Date(), decidedBy: by } });
       if (r.status === 'READY' && r.copyId) { await this.core.move(tx, r.copyId, 'HOLD_ENDED', by, r.borrowerName); await this.core.offer(tx, r.copyId, r.itemId, by); }
-      await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: r.kind === 'RENEW' ? 'رُفض طلب التمديد' : r.kind === 'DIGITAL' ? 'رُفض طلب المادة الرقمية' : 'رُفض طلب الاستعارة', body: `«${r.item.title}»: ${reply}`, link: LINK });
+      await notifyUsers(tx, [r.userId], { kind: 'LIBRARY', title: r.kind === 'RENEW' ? trLater('library:yourExtensionRequestWasRejected') : r.kind === 'DIGITAL' ? trLater('library:yourDigitalItemRequestWasRejected') : trLater('library:yourLoanRequestWasRejected'), body: `«${r.item.title}»: ${reply}`, link: LINK });
       await this.core.log(tx, actor, 'LIBRARY_REQUEST_REJECTED', r.itemId, { title: r.item.title, 'صاحب الطلب': r.borrowerName, السبب: reply }); return { ok: true };
     });
   }
@@ -192,19 +193,19 @@ export class LibraryLoans {
     const e = await this.db.hrEmployee.findFirst({ where: { userId: p.userId ?? '-' }, select: { number: true, college: { select: { nameAr: true } }, department: { select: { nameAr: true } } } }); return { no: e?.number ?? null, phone: null, college: e?.college?.nameAr ?? null, department: e?.department?.nameAr ?? null };
   }
   async block(actor: Actor, ref: string, b: Body) {
-    const reason = need(b.reason, 'السبب', 300); const until = text(b.until, 10); if (until && (!isDate(until) || until < localToday())) throw new BadRequestException('تاريخ الانتهاء غير صالح.');
+    const reason = need(b.reason, 'السبب', 300); const until = text(b.until, 10); if (until && (!isDate(until) || until < localToday())) throw new BadRequestException(tr('library:theEndDateIsNotValid'));
     return this.db.$transaction(async (tx) => {
-      const p = await this.core.person(tx, ref); if ((await this.core.standing(tx, p)).block) throw new ConflictException('موقوف سابقاً.');
+      const p = await this.core.person(tx, ref); if ((await this.core.standing(tx, p)).block) throw new ConflictException(tr('library:alreadySuspended'));
       const r = await tx.libraryBlock.create({ data: { studentId: p.studentId, userId: p.userId, reason, until: until ? at(until) : null, byName: await this.core.nameOf(tx, actor) } });
-      await notifyUsers(tx, [p.userId], { kind: 'LIBRARY', title: 'أُوقفت استعارتك من المكتبة', body: reason, link: LINK }); await this.core.log(tx, actor, 'LIBRARY_MEMBER_BLOCKED', r.id, { name: p.borrowerName, السبب: reason }, 'LibraryBlock'); return { ok: true };
+      await notifyUsers(tx, [p.userId], { kind: 'LIBRARY', title: trLater('library:yourLibraryBorrowingHasBeenSuspended'), body: reason, link: LINK }); await this.core.log(tx, actor, 'LIBRARY_MEMBER_BLOCKED', r.id, { name: p.borrowerName, السبب: reason }, 'LibraryBlock'); return { ok: true };
     });
   }
   async unblock(actor: Actor, ref: string) {
-    return this.db.$transaction(async (tx) => { const p = await this.core.person(tx, ref); const r = await tx.libraryBlock.updateMany({ where: { ...this.core.own(p), liftedAt: null }, data: { liftedAt: new Date() } }); if (!r.count) throw new ConflictException('غير موقوف.'); await notifyUsers(tx, [p.userId], { kind: 'LIBRARY', title: 'رُفع إيقاف الاستعارة', body: 'يمكنك الاستعارة من المكتبة.', link: LINK }); await this.core.log(tx, actor, 'LIBRARY_MEMBER_UNBLOCKED', p.studentId ?? p.userId ?? ref, { name: p.borrowerName }, 'LibraryBlock'); return { ok: true }; });
+    return this.db.$transaction(async (tx) => { const p = await this.core.person(tx, ref); const r = await tx.libraryBlock.updateMany({ where: { ...this.core.own(p), liftedAt: null }, data: { liftedAt: new Date() } }); if (!r.count) throw new ConflictException(tr('library:notSuspended')); await notifyUsers(tx, [p.userId], { kind: 'LIBRARY', title: trLater('library:yourBorrowingSuspensionHasBeenLifted'), body: trLater('library:youCanBorrowFromTheLibrary'), link: LINK }); await this.core.log(tx, actor, 'LIBRARY_MEMBER_UNBLOCKED', p.studentId ?? p.userId ?? ref, { name: p.borrowerName }, 'LibraryBlock'); return { ok: true }; });
   }
   async settle(actor: Actor, id: string, b: Body) {
-    const status = String(b.status); if (!['PAID', 'WAIVED'].includes(status)) throw new BadRequestException('الحالة غير صالحة.'); const note = status === 'WAIVED' ? need(b.note, 'سبب الإعفاء', 300) : text(b.note, 300);
-    return this.db.$transaction(async (tx) => { const r = await tx.libraryFine.updateMany({ where: { id, status: 'UNPAID' }, data: { status, note, settledAt: new Date(), settledName: await this.core.nameOf(tx, actor) } }); if (!r.count) throw new ConflictException('الغرامة غير موجودة أو سُوّيت سابقاً.'); const f = (await tx.libraryFine.findUnique({ where: { id } }))!; await this.core.log(tx, actor, status === 'PAID' ? 'LIBRARY_FINE_PAID' : 'LIBRARY_FINE_WAIVED', id, { name: f.borrowerName }, 'LibraryFine'); return { ok: true }; });
+    const status = String(b.status); if (!['PAID', 'WAIVED'].includes(status)) throw new BadRequestException(tr('common:theStatusIsNotValid')); const note = status === 'WAIVED' ? need(b.note, 'سبب الإعفاء', 300) : text(b.note, 300);
+    return this.db.$transaction(async (tx) => { const r = await tx.libraryFine.updateMany({ where: { id, status: 'UNPAID' }, data: { status, note, settledAt: new Date(), settledName: await this.core.nameOf(tx, actor) } }); if (!r.count) throw new ConflictException(tr('library:theFineDoesNotExistOrHas')); const f = (await tx.libraryFine.findUnique({ where: { id } }))!; await this.core.log(tx, actor, status === 'PAID' ? 'LIBRARY_FINE_PAID' : 'LIBRARY_FINE_WAIVED', id, { name: f.borrowerName }, 'LibraryFine'); return { ok: true }; });
   }
 
   /* ---------- حساب القارئ ---------- */
@@ -223,27 +224,27 @@ export class LibraryLoans {
     });
   }
   private async ask(tx: Tx, ref: string, itemId: string, b: Body) {
-    const p = await this.core.person(tx, ref); if (!p.userId) throw new BadRequestException('لا حساب دخول لهذا المستفيد، فلا يصله إشعار الحجز. أعره الكتاب مباشرة.'); const userId = p.userId;
-    const item = await this.core.lock(tx, itemId); if (!item.isActive) throw new BadRequestException('المادة موقوفة.'); const kind = item.isDigital ? 'DIGITAL' : 'BORROW';
-    if (kind === 'DIGITAL' && item.access !== 'REQUEST') throw new BadRequestException('المادة مفتوحة لك مباشرة.'); if (kind === 'BORROW' && !item.lendable) throw new BadRequestException('المادة للاطلاع داخل المكتبة ولا تُعار.');
-    if (await tx.libraryRequest.count({ where: { itemId, userId, status: { in: ['PENDING', 'READY'] } } })) throw new ConflictException('يوجد طلب لهذه المادة قيد المعالجة.');
-    if (await tx.libraryLoan.count({ where: { itemId, userId, status: 'ACTIVE' } })) throw new ConflictException('الكتاب معار للمستفيد نفسه حالياً.');
-    if ((await tx.libraryRequest.count({ where: { userId, status: { in: ['PENDING', 'READY'] } } })) >= 5) throw new ConflictException('بلغ عدد الطلبات قيد المعالجة 5، وهو الحد الأقصى.');
+    const p = await this.core.person(tx, ref); if (!p.userId) throw new BadRequestException(tr('library:thisMemberHasNoSignInAccount')); const userId = p.userId;
+    const item = await this.core.lock(tx, itemId); if (!item.isActive) throw new BadRequestException(tr('library:theItemIsSuspended')); const kind = item.isDigital ? 'DIGITAL' : 'BORROW';
+    if (kind === 'DIGITAL' && item.access !== 'REQUEST') throw new BadRequestException(tr('library:theItemIsOpenToYouDirectly')); if (kind === 'BORROW' && !item.lendable) throw new BadRequestException(tr('library:thisItemIsForReadingInsideThe'));
+    if (await tx.libraryRequest.count({ where: { itemId, userId, status: { in: ['PENDING', 'READY'] } } })) throw new ConflictException(tr('library:thereIsARequestForThisItem'));
+    if (await tx.libraryLoan.count({ where: { itemId, userId, status: 'ACTIVE' } })) throw new ConflictException(tr('library:theBookIsCurrentlyOnLoanTo'));
+    if ((await tx.libraryRequest.count({ where: { userId, status: { in: ['PENDING', 'READY'] } } })) >= 5) throw new ConflictException(tr('library:thereAre5RequestsInProcessWhich'));
     const st = await this.core.standing(tx, p); if (st.block) throw new ConflictException(st.reasons[0]);
     const r = await tx.libraryRequest.create({ data: { kind, itemId, userId, studentId: p.studentId, borrowerName: p.borrowerName, borrowerNo: p.borrowerNo, note: text(b.note, 300) }, include: { item: { select: { title: true } } } }); return r;
   }
   // طلب تمديد يبتّ به أمين المكتبة (بعد استنفاد التمديد من الحساب أو عند إيقافه).
   askExtend(actor: Actor, loanId: string, b: Body) {
     return this.db.$transaction(async (tx) => {
-      const l = await tx.libraryLoan.findUnique({ where: { id: loanId } }); if (!l || l.userId !== actor.id || l.status !== 'ACTIVE') throw new NotFoundException('الإعارة غير موجودة.'); await this.core.lock(tx, l.itemId);
-      if (await tx.libraryRequest.count({ where: { loanId, kind: 'RENEW', status: 'PENDING' } })) throw new ConflictException('طلب التمديد قيد المعالجة.');
+      const l = await tx.libraryLoan.findUnique({ where: { id: loanId } }); if (!l || l.userId !== actor.id || l.status !== 'ACTIVE') throw new NotFoundException(tr('library:theLoanDoesNotExist')); await this.core.lock(tx, l.itemId);
+      if (await tx.libraryRequest.count({ where: { loanId, kind: 'RENEW', status: 'PENDING' } })) throw new ConflictException(tr('library:theExtensionRequestIsInProcess'));
       const r = await tx.libraryRequest.create({ data: { kind: 'RENEW', itemId: l.itemId, loanId, userId: actor.id, studentId: l.studentId, borrowerName: l.borrowerName, borrowerNo: l.borrowerNo, note: text(b.note, 300) } }); return { id: r.id };
     });
   }
   cancelRequest(actor: Actor, id: string) {
     return this.db.$transaction(async (tx) => {
-      const r0 = await tx.libraryRequest.findUnique({ where: { id }, select: { itemId: true, userId: true } }); if (!r0 || r0.userId !== actor.id) throw new NotFoundException('الطلب غير موجود.'); await this.core.lock(tx, r0.itemId);
-      const r = (await tx.libraryRequest.findUnique({ where: { id } }))!; if (!['PENDING', 'READY'].includes(r.status)) throw new ConflictException('لا يمكن إلغاء هذا الطلب.');
+      const r0 = await tx.libraryRequest.findUnique({ where: { id }, select: { itemId: true, userId: true } }); if (!r0 || r0.userId !== actor.id) throw new NotFoundException(tr('common:theRequestDoesNotExist')); await this.core.lock(tx, r0.itemId);
+      const r = (await tx.libraryRequest.findUnique({ where: { id } }))!; if (!['PENDING', 'READY'].includes(r.status)) throw new ConflictException(tr('common:thisRequestCannotBeCancelled'));
       await tx.libraryRequest.update({ where: { id }, data: { status: 'CANCELLED', decidedAt: new Date() } }); if (r.status === 'READY' && r.copyId) { await this.core.move(tx, r.copyId, 'HOLD_ENDED', null, r.borrowerName); await this.core.offer(tx, r.copyId, r.itemId, null); } return { ok: true };
     });
   }

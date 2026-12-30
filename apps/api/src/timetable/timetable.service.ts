@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,16 +17,16 @@ export class TimetableService {
   constructor(private readonly prisma: PrismaService) {}
 
   private read(file?: TimetableFile) {
-    if (!file?.buffer?.length) throw new BadRequestException('لم يتم رفع ملف، اختر ملف Excel بامتداد .xlsx');
-    if (file.buffer.length > MAX_TIMETABLE_FILE_BYTES) throw new BadRequestException('حجم الملف أكبر من 5 ميغابايت.');
-    if (file.buffer.subarray(0, 2).toString() !== 'PK') throw new BadRequestException('الملف ليس ملف Excel بصيغة .xlsx.');
+    if (!file?.buffer?.length) throw new BadRequestException(tr('common:noFileWasUploadedChooseAnExcel'));
+    if (file.buffer.length > MAX_TIMETABLE_FILE_BYTES) throw new BadRequestException(tr('academic:theFileIsLargerThan5Mb'));
+    if (file.buffer.subarray(0, 2).toString() !== 'PK') throw new BadRequestException(tr('academic:theFileIsNotAnExcelXlsx2'));
     let workbook: XLSX.WorkBook;
-    try { workbook = XLSX.read(file.buffer, { type: 'buffer' }); } catch { throw new BadRequestException('تعذر قراءة ملف Excel، تأكد أنه غير تالف ولا محمي بكلمة سر.'); }
+    try { workbook = XLSX.read(file.buffer, { type: 'buffer' }); } catch { throw new BadRequestException(tr('academic:theExcelFileCouldNotBeRead')); }
     const ws = workbook.Sheets[workbook.SheetNames[0]];
-    if (!ws?.['!ref']) throw new BadRequestException('الورقة فارغة.');
+    if (!ws?.['!ref']) throw new BadRequestException(tr('academic:theSheetIsEmpty'));
     const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: false, defval: null, blankrows: true });
     const parsed = parseTimetable(rows);
-    if (!parsed.lectures.length) throw new BadRequestException('لم أجد محاضرات. تأكد أن الملف بصيغة «البرنامج الفصلي» (اليوم / اسم المحاضرة / اسم المحاضر / رقم القاعة).');
+    if (!parsed.lectures.length) throw new BadRequestException(tr('academic:noLecturesWereFoundMakeSureThe'));
     return parsed;
   }
 
@@ -97,7 +98,7 @@ export class TimetableService {
 
   async confirm(file: TimetableFile | undefined, userId: string, options: TimetableConfirmOptions) {
     const termLabel = (options.termLabel ?? '').trim();
-    if (!termLabel) throw new BadRequestException('اكتب اسم الفصل (مثل: الفصل الأول 2026-2027).');
+    if (!termLabel) throw new BadRequestException(tr('academic:enterTheSemesterNameForExampleFirst'));
     const parsed = this.read(file);
     const teachers = await this.matchTeachers(parsed.lectures);
     const teacherIdByKey = new Map(teachers.matched);
@@ -142,19 +143,19 @@ export class TimetableService {
       this.prisma.student.findUnique({ where: { userId }, select: { id: true, collegeId: true, departmentId: true, academicYearId: true } }),
       this.prisma.teacher.findUnique({ where: { userId }, select: { id: true, name: true } }),
     ]);
-    if (!batch) return { termLabel: null, student: null, teacher: null, studentEntries: [], teacherEntries: [], note: 'لم يُنشر البرنامج الأسبوعي بعد.' };
+    if (!batch) return { termLabel: null, student: null, teacher: null, studentEntries: [], teacherEntries: [], note: tr('academic:theWeeklyScheduleHasNotBeenPublished') };
     let studentEntries: ReturnType<TimetableService['shape']> = [];
     let note: string | null = null;
     if (student) {
       const year = student.academicYearId ? await this.prisma.academicYear.findUnique({ where: { id: student.academicYearId }, select: { levelNumber: true, nameAr: true } }) : null;
-      if (!student.collegeId || !year) note = 'بيانات كليتك أو سنتك الدراسية غير مكتملة في حسابك، فلا يمكن تحديد جدولك. راجع شؤون الطلاب.';
+      if (!student.collegeId || !year) note = tr('academic:theCollegeOrStudyYearInYour');
       else {
         // قسم الطالب (إن وُجد) يطابق مجموعات الأقسام، وإلا كل مجموعات كليته.
         const entries = await this.prisma.timetableEntry.findMany({
           where: { batchId: batch.id, yearLevel: year.levelNumber, collegeId: student.collegeId, OR: [{ departmentId: null }, ...(student.departmentId ? [{ departmentId: student.departmentId }] : [])] },
         });
         studentEntries = this.shape(entries);
-        if (!entries.length) note = 'لا توجد محاضرات منشورة لكليتك وسنتك (قد لا تكون الجهة مربوطة بكليتك بعد).';
+        if (!entries.length) note = tr('academic:thereAreNoPublishedLecturesForYour');
       }
     }
     let teacherEntries: ReturnType<TimetableService['shape']> = [];
@@ -189,7 +190,7 @@ export class TimetableService {
     const where: Record<string, unknown> = { batchId: batch.id };
     if (query.teacher) where.teacherKeys = { has: query.teacher };
     else {
-      if (!query.group) throw new BadRequestException('اختر الجهة (كلية/قسم) أو المدرس.');
+      if (!query.group) throw new BadRequestException(tr('academic:chooseThePartyCollegeDepartmentOrThe'));
       where.groupLabel = query.group;
       if (query.year) where.yearLevel = Number(query.year);
       if (query.track !== undefined && query.track !== '') where.track = query.track;

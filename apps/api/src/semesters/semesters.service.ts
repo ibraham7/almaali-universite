@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { isMandatorySemesterNumber } from './semester-type.js';
 import {
   BadRequestException,
@@ -22,9 +23,9 @@ export class SemestersService {
   private async assertLevelAccess(academicYearId: string, actor: { id: string; role: string }) {
     if (actor.role !== 'ADVISOR') return;
     const level = await this.prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { studyPlan: { select: { programId: true } } } });
-    if (!level) throw new NotFoundException('المستوى الدراسي غير موجود');
+    if (!level) throw new NotFoundException(tr('academic:theStudyLevelDoesNotExist'));
     if (!(await isProgramAllowedForAdvisor(this.prisma, actor.id, level.studyPlan.programId))) {
-      throw new ForbiddenException('لا تملك صلاحية إدارة هذا الفصل.');
+      throw new ForbiddenException(tr('academic:youDoNotHavePermissionToManage4'));
     }
   }
 
@@ -43,7 +44,7 @@ export class SemestersService {
       requestedSemesterNumber < 1
     ) {
       throw new BadRequestException(
-        'رقم الفصل يجب أن يكون عددًا صحيحًا أكبر من صفر',
+        tr('academic:theSemesterNumberMustBeAWhole'),
       );
     }
 
@@ -70,7 +71,7 @@ export class SemestersService {
 
     if (excludeId) {
       throw new BadRequestException(
-        'رقم الفصل مستخدم مسبقًا ضمن هذا المستوى',
+        tr('academic:thisSemesterNumberIsAlreadyUsedIn'),
       );
     }
 
@@ -110,7 +111,7 @@ export class SemestersService {
 
     if (!academicYear) {
       throw new NotFoundException(
-        'المستوى الدراسي غير موجود',
+        tr('academic:theStudyLevelDoesNotExist'),
       );
     }
 

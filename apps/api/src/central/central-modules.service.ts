@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -20,12 +21,12 @@ export class CentralModulesService {
   // from فارغ = منذ البداية. الافتراضي آخر 30 يوماً.
   private period(q: Q, a = 'from', b = 'to'): Period {
     const today = localToday(); const to = q[b] || today; const from = q[a] === 'all' ? null : q[a] || addDays(to, -29);
-    if (!isDay(to) || (from !== null && !isDay(from))) throw new BadRequestException('التاريخ غير صحيح.');
-    if (from && from > to) throw new BadRequestException('بداية الفترة بعد نهايتها.');
-    if (from && +new Date(to) - +new Date(from) > 3660 * DAY) throw new BadRequestException('الفترة أطول من عشر سنوات.');
+    if (!isDay(to) || (from !== null && !isDay(from))) throw new BadRequestException(tr('system:theDateIsNotValid'));
+    if (from && from > to) throw new BadRequestException(tr('common:thePeriodStartsAfterItEnds'));
+    if (from && +new Date(to) - +new Date(from) > 3660 * DAY) throw new BadRequestException(tr('system:thePeriodIsLongerThanTenYears'));
     return { from, to };
   }
-  private module(key: string): FactModule { if (!isFactModule(key)) throw new NotFoundException('الوحدة غير موجودة.'); return key; }
+  private module(key: string): FactModule { if (!isFactModule(key)) throw new NotFoundException(tr('common:theUnitDoesNotExist')); return key; }
   private facts(m: FactModule, p: Period) { const b = bounds(p); return loadFacts(this.prisma, m, b.from, b.to); }
   private async entities(m: ModuleKey) { return (await this.prisma.auditLog.groupBy({ by: ['entity'] })).map((g) => g.entity).filter((e) => moduleOf(e) === m); }
   private when(p: Period) { const b = bounds(p); return { createdAt: { ...(b.from ? { gte: b.from } : {}), lt: b.to } }; }
@@ -65,7 +66,7 @@ export class CentralModulesService {
   // تاريخ الوحدات شهراً بشهر لسنة كاملة.
   async history(actor: Actor, q: Q) {
     await this.gate.need(actor, 'central.overview.view');
-    const today = localToday(); const year = q.year ? Number(q.year) : Number(today.slice(0, 4)); if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new BadRequestException('السنة غير صحيحة.');
+    const today = localToday(); const year = q.year ? Number(q.year) : Number(today.slice(0, 4)); if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new BadRequestException(tr('system:theYearIsNotValid'));
     const months = monthKeys(year, 11, 12).filter((m) => m <= today.slice(0, 7)); const p = { from: `${year}-01-01`, to: `${year}-12-31` }; const b = bounds(p);
     const ops = await this.prisma.$queryRaw<Array<{ entity: string; month: string; n: number }>>`
       SELECT "entity", to_char("createdAt" + interval '3 hours', 'YYYY-MM') AS month, count(*)::int AS n FROM "AuditLog" WHERE "createdAt" >= ${b.from} AND "createdAt" < ${b.to} GROUP BY 1, 2`;

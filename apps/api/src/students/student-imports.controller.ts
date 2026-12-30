@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Body, Controller, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
@@ -17,7 +18,7 @@ export class StudentImportsController {
   private options(raw?: string): ImportOptions {
     if (!raw) return {};
     try { return JSON.parse(raw) as ImportOptions; }
-    catch { throw new BadRequestException('إعدادات الاستيراد غير صالحة'); }
+    catch { throw new BadRequestException(tr('common:theImportSettingsAreNotValid')); }
   }
 
   @Post('inspect')

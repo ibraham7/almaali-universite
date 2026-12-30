@@ -1185,6 +1185,8 @@ model AffairsNotification {
   kind      String
   title     String
   body      String?
+  // مفتاح النص وقيمه، ليُعرض بلغة من يقرؤه. فارغ للإشعارات القديمة ولما كتبه المستخدمون
+  i18n      Json?
   requestId String?
   // صفحة الإشعار لغير طلبات الشؤون (التسجيل، الرسائل، التذاكر، القرارات)
   link      String?

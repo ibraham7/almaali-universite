@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 // فهرس الإعدادات الأكاديمية. القيم نفسها لا تُكتب هنا: تبقى «غير محددة» حتى تعتمدها الجامعة وتُدخلها لوحة الإدارة بنسخة مؤرخة.
 // الأرقام min/max حدود إدخال فقط لمنع الخطأ، وليست قيماً أكاديمية.
 
@@ -90,11 +91,11 @@ export function defOf(key: string) {
 
 // يعيد رسالة خطأ بالعربية إن كانت القيمة غير صالحة للإعداد، وإلا null.
 export function validateAcademicValue(def: AcademicSettingDef, value: unknown): string | null {
-  if (def.type === 'boolean') return typeof value === 'boolean' ? null : `${def.label}: القيمة يجب أن تكون نعم أو لا.`;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return `${def.label}: أدخل رقماً.`;
-  if (def.type === 'int' && !Number.isInteger(value)) return `${def.label}: أدخل رقماً صحيحاً.`;
+  if (def.type === 'boolean') return typeof value === 'boolean' ? null : tr('academic:labelTheValueMustBeYesOr', { label: trTerm(def.label) });
+  if (typeof value !== 'number' || !Number.isFinite(value)) return tr('academic:labelEnterANumber', { label: trTerm(def.label) });
+  if (def.type === 'int' && !Number.isInteger(value)) return tr('academic:labelEnterAWholeNumber', { label: trTerm(def.label) });
   const min = def.min ?? 0, max = def.max ?? 1000;
-  if (value < min || value > max) return `${def.label}: القيمة يجب أن تكون بين ${min} و${max}.`;
+  if (value < min || value > max) return tr('academic:labelTheValueMustBeBetweenMin', { label: trTerm(def.label), min, max });
   return null;
 }
 

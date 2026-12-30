@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -12,13 +13,13 @@ const TAKE = 50; const D = Prisma.Decimal;
 export interface LineIn { itemId: string; qty: number }
 // بنود صالحة بلا تكرار. الكمية موجبة بمنزلتين عشريتين (والجرد يقبل الصفر).
 export function parseLines(v: unknown, zero = false): LineIn[] {
-  if (!Array.isArray(v) || !v.length) throw new BadRequestException('أضف مادة واحدة على الأقل.'); if (v.length > 100) throw new BadRequestException('100 مادة كحد أقصى.');
+  if (!Array.isArray(v) || !v.length) throw new BadRequestException(tr('stores:addAtLeastOneItem')); if (v.length > 100) throw new BadRequestException(tr('stores:text100ItemsAtMost'));
   const seen = new Set<string>();
   return v.map((x: Body) => {
     const itemId = need(x?.itemId, 'المادة'); const qty = numOrNull(x?.qty, 'الكمية', 0, 9_999_999);
-    if (qty === null || (!zero && qty <= 0)) throw new BadRequestException('أدخل كمية أكبر من صفر لكل مادة.');
-    const raw = Number(x.qty) * 100; if (Math.abs(raw - Math.round(raw)) > 1e-6) throw new BadRequestException('الكمية بمنزلتين عشريتين كحد أقصى.');
-    if (seen.has(itemId)) throw new BadRequestException('المادة مكررة في المذكرة.'); seen.add(itemId); return { itemId, qty };
+    if (qty === null || (!zero && qty <= 0)) throw new BadRequestException(tr('stores:enterAQuantityGreaterThanZeroFor'));
+    const raw = Number(x.qty) * 100; if (Math.abs(raw - Math.round(raw)) > 1e-6) throw new BadRequestException(tr('stores:theQuantityCanHaveAtMostTwo'));
+    if (seen.has(itemId)) throw new BadRequestException(tr('stores:theItemIsRepeatedInTheVoucher')); seen.add(itemId); return { itemId, qty };
   });
 }
 const V = { warehouse: { select: { nameAr: true } }, toWarehouse: { select: { nameAr: true } }, reversedBy: { select: { number: true } }, reverses: { select: { number: true } }, request: { select: { number: true } }, lines: { include: { item: { select: { code: true, nameAr: true, unit: true } } } } } as const;
@@ -39,13 +40,13 @@ export class StoresService {
   }
   async saveWarehouse(b: Body, id?: string) {
     const data = { nameAr: need(b.nameAr, 'اسم المستودع', 120), location: text(b.location), isActive: b.isActive === undefined ? true : Boolean(b.isActive) };
-    if (await this.prisma.warehouse.findFirst({ where: { nameAr: data.nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException('يوجد مستودع بهذا الاسم.');
-    if (id && !data.isActive && (await this.prisma.storeBalance.count({ where: { warehouseId: id, qty: { gt: 0 } } }))) throw new ConflictException('المستودع فيه مواد. انقلها أولاً.');
+    if (await this.prisma.warehouse.findFirst({ where: { nameAr: data.nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException(tr('stores:thereIsAWarehouseWithThisName'));
+    if (id && !data.isActive && (await this.prisma.storeBalance.count({ where: { warehouseId: id, qty: { gt: 0 } } }))) throw new ConflictException(tr('stores:theWarehouseHasItemsMoveThemFirst'));
     return id ? this.prisma.warehouse.update({ where: { id }, data }) : this.prisma.warehouse.create({ data });
   }
   async saveItem(b: Body, id?: string) {
     const data = { code: need(b.code, 'رمز المادة', 40), nameAr: need(b.nameAr, 'اسم المادة'), unit: need(b.unit, 'الوحدة', 40), category: text(b.category, 100), minQty: numOrNull(b.minQty, 'الحد الأدنى', 0, 9_999_999) ?? 0, isActive: b.isActive === undefined ? true : Boolean(b.isActive) };
-    if (await this.prisma.storeItem.findFirst({ where: { code: data.code, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException('رمز المادة مستخدم.');
+    if (await this.prisma.storeItem.findFirst({ where: { code: data.code, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException(tr('stores:thisItemCodeIsAlreadyUsed'));
     return id ? this.prisma.storeItem.update({ where: { id }, data }) : this.prisma.storeItem.create({ data });
   }
 
@@ -53,17 +54,17 @@ export class StoresService {
   private async apply(tx: Tx, warehouseId: string, lines: Array<{ itemId: string; qty: Prisma.Decimal }>) {
     for (const l of [...lines].sort((a, b) => a.itemId.localeCompare(b.itemId))) {
       const r = await tx.storeBalance.upsert({ where: { warehouseId_itemId: { warehouseId, itemId: l.itemId } }, create: { warehouseId, itemId: l.itemId, qty: l.qty }, update: { qty: { increment: l.qty } }, include: { item: { select: { nameAr: true, unit: true } } } });
-      if (r.qty.lt(0)) throw new ConflictException(`الرصيد لا يكفي من «${r.item.nameAr}»: المتاح ${r.qty.minus(l.qty).toString()} ${r.item.unit}.`);
+      if (r.qty.lt(0)) throw new ConflictException(tr('stores:thereIsNotEnoughStockOfNamear', { nameAr: r.item.nameAr, v1: r.qty.minus(l.qty).toString(), unit: r.item.unit }));
     }
   }
 
   private async write(tx: Tx, actor: Actor, b: Body, extra: { requestId?: string } = {}) {
-    const kind = String(b.kind ?? ''); if (!VOUCHER_KINDS.includes(kind)) throw new BadRequestException('نوع المذكرة غير صالح.');
+    const kind = String(b.kind ?? ''); if (!VOUCHER_KINDS.includes(kind)) throw new BadRequestException(tr('stores:theVoucherTypeIsNotValid'));
     const lines = parseLines(b.lines, kind === 'COUNT'); const warehouseId = need(b.warehouseId, 'المستودع'); const toId = kind === 'TRANSFER' ? need(b.toWarehouseId, 'المستودع المستلم') : null;
-    if (toId === warehouseId) throw new BadRequestException('اختر مستودعين مختلفين.');
-    const date = dateNeed(b.date ?? localToday(), 'التاريخ'); if (day(date)! > localToday()) throw new BadRequestException('لا تُسجَّل مذكرة بتاريخ مستقبلي.');
-    const wh = await tx.warehouse.findMany({ where: { id: { in: [warehouseId, toId ?? warehouseId] }, isActive: true } }); if (wh.length !== (toId ? 2 : 1)) throw new BadRequestException('المستودع غير موجود أو موقوف.');
-    if ((await tx.storeItem.count({ where: { id: { in: lines.map((l) => l.itemId) }, ...(kind === 'IN' ? { isActive: true } : {}) } })) !== lines.length) throw new BadRequestException('مادة غير موجودة أو موقوفة.');
+    if (toId === warehouseId) throw new BadRequestException(tr('stores:chooseTwoDifferentWarehouses'));
+    const date = dateNeed(b.date ?? localToday(), 'التاريخ'); if (day(date)! > localToday()) throw new BadRequestException(tr('stores:aVoucherCannotBeRecordedWithA'));
+    const wh = await tx.warehouse.findMany({ where: { id: { in: [warehouseId, toId ?? warehouseId] }, isActive: true } }); if (wh.length !== (toId ? 2 : 1)) throw new BadRequestException(tr('stores:theWarehouseDoesNotExistOrIs'));
+    if ((await tx.storeItem.count({ where: { id: { in: lines.map((l) => l.itemId) }, ...(kind === 'IN' ? { isActive: true } : {}) } })) !== lines.length) throw new BadRequestException(tr('stores:anItemDoesNotExistOrIs'));
     const party = kind === 'OUT' ? need(b.party, 'الجهة المستلمة') : text(b.party);
     let effect = lines.map((l) => ({ itemId: l.itemId, qty: new D(l.qty).times(kind === 'IN' ? 1 : -1), counted: null as Prisma.Decimal | null }));
     if (kind === 'COUNT') {
@@ -89,7 +90,7 @@ export class StoresService {
     const note = need(b.note, 'سبب العكس', 500);
     return this.shape(await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "StoreVoucher" WHERE "id" = ${id} FOR UPDATE`;
-      const v = await tx.storeVoucher.findUnique({ where: { id }, include: V }); if (!v) throw new NotFoundException('المذكرة غير موجودة.'); if (v.reversedBy) throw new ConflictException('عُكست هذه المذكرة سابقاً.'); if (v.reversesId) throw new ConflictException('المذكرة العكسية لا تُعكس.');
+      const v = await tx.storeVoucher.findUnique({ where: { id }, include: V }); if (!v) throw new NotFoundException(tr('stores:theVoucherDoesNotExist')); if (v.reversedBy) throw new ConflictException(tr('stores:thisVoucherHasAlreadyBeenReversed')); if (v.reversesId) throw new ConflictException(tr('stores:aReversingVoucherCannotBeReversed'));
       const effect = v.lines.map((l) => ({ itemId: l.itemId, qty: l.qty.negated() }));
       await this.apply(tx, v.warehouseId, effect); if (v.toWarehouseId) await this.apply(tx, v.toWarehouseId, v.lines.map((l) => ({ itemId: l.itemId, qty: l.qty })));
       const r = await tx.storeVoucher.create({ data: { kind: v.kind, warehouseId: v.warehouseId, toWarehouseId: v.toWarehouseId, date: dateNeed(localToday(), 'التاريخ'), party: v.party, note, reversesId: v.id, createdById: actor.id, createdByName: await this.nameOf(tx, actor.id), lines: { create: effect } }, include: V });
@@ -104,30 +105,30 @@ export class StoresService {
   async requests(q: { status?: string }) { return (await this.prisma.storeRequest.findMany({ where: q.status ? { status: q.status } : {}, include: RQ, orderBy: { number: 'desc' }, take: 200 })).map((r) => this.rq(r)); }
   async ask(actor: Actor, b: Body) {
     const lines = parseLines(b.lines); const purpose = need(b.purpose, 'الغرض', 500);
-    if ((await this.prisma.storeItem.count({ where: { id: { in: lines.map((l) => l.itemId) }, isActive: true } })) !== lines.length) throw new BadRequestException('مادة غير موجودة أو موقوفة.');
-    const r = await this.prisma.$transaction(async (tx) => { const x = await tx.storeRequest.create({ data: { requesterId: actor.id, requesterName: await this.nameOf(tx, actor.id), purpose, lines: { create: lines } }, include: RQ }); await notifyUsers(tx, await this.holders(tx, 'stores.requests.approve'), { kind: 'STORES', title: 'طلب مواد جديد', body: `${x.requesterName}: ${purpose}`, link: '/stores' }); return x; });
+    if ((await this.prisma.storeItem.count({ where: { id: { in: lines.map((l) => l.itemId) }, isActive: true } })) !== lines.length) throw new BadRequestException(tr('stores:anItemDoesNotExistOrIs'));
+    const r = await this.prisma.$transaction(async (tx) => { const x = await tx.storeRequest.create({ data: { requesterId: actor.id, requesterName: await this.nameOf(tx, actor.id), purpose, lines: { create: lines } }, include: RQ }); await notifyUsers(tx, await this.holders(tx, 'stores.requests.approve'), { kind: 'STORES', title: trLater('stores:newMaterialsRequest'), body: `${x.requesterName}: ${purpose}`, link: '/stores' }); return x; });
     return this.rq(r);
   }
   // من لديهم الصلاحية عبر دور مُسند ساري (لإشعارهم فقط).
   private async holders(tx: Tx, key: string) { return (await tx.roleAssignment.findMany({ where: { isActive: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }], jobRole: { permissions: { some: { permission: { key } } } } }, select: { userId: true }, take: 50 })).map((x) => x.userId); }
-  async cancel(actor: Actor, id: string) { const r = await this.prisma.storeRequest.updateMany({ where: { id, requesterId: actor.id, status: 'PENDING' }, data: { status: 'CANCELLED' } }); if (!r.count) throw new ConflictException('لا يمكن إلغاء هذا الطلب.'); return { ok: true }; }
+  async cancel(actor: Actor, id: string) { const r = await this.prisma.storeRequest.updateMany({ where: { id, requesterId: actor.id, status: 'PENDING' }, data: { status: 'CANCELLED' } }); if (!r.count) throw new ConflictException(tr('common:thisRequestCannotBeCancelled')); return { ok: true }; }
   async decide(actor: Actor, id: string, b: Body) {
     const approve = Boolean(b.approve); const reply = approve ? text(b.reply, 300) : need(b.reply, 'سبب الرفض', 300);
     return this.prisma.$transaction(async (tx) => {
       const n = await tx.storeRequest.updateMany({ where: { id, status: 'PENDING', requesterId: { not: actor.id } }, data: { status: approve ? 'APPROVED' : 'REJECTED', reply, decidedByName: await this.nameOf(tx, actor.id), decidedAt: new Date() } });
-      const r = await tx.storeRequest.findUnique({ where: { id }, include: RQ }); if (!r) throw new NotFoundException('الطلب غير موجود.');
-      if (!n.count) throw new ConflictException(r.requesterId === actor.id ? 'لا توافق على طلبك بنفسك.' : 'عولج هذا الطلب سابقاً.');
-      await notifyUsers(tx, [r.requesterId], { kind: 'STORES', title: approve ? 'وُوفق على طلب المواد' : 'رُفض طلب المواد', body: reply ?? r.purpose, link: '/store-requests' });
-      if (approve) await notifyUsers(tx, await this.holders(tx, 'stores.vouchers.create'), { kind: 'STORES', title: 'طلب مواد جاهز للصرف', body: `${r.requesterName}: ${r.purpose}`, link: '/stores' });
+      const r = await tx.storeRequest.findUnique({ where: { id }, include: RQ }); if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+      if (!n.count) throw new ConflictException(r.requesterId === actor.id ? tr('stores:youCannotApproveYourOwnRequest') : tr('common:thisRequestHasAlreadyBeenProcessed'));
+      await notifyUsers(tx, [r.requesterId], { kind: 'STORES', title: approve ? trLater('stores:yourMaterialsRequestWasApproved') : trLater('stores:yourMaterialsRequestWasRejected'), body: reply ?? r.purpose, link: '/store-requests' });
+      if (approve) await notifyUsers(tx, await this.holders(tx, 'stores.vouchers.create'), { kind: 'STORES', title: trLater('stores:aMaterialsRequestIsReadyForIssue'), body: `${r.requesterName}: ${r.purpose}`, link: '/stores' });
       return this.rq(r);
     });
   }
   async issue(actor: Actor, id: string, b: Body) {
     return this.shape(await this.prisma.$transaction(async (tx) => {
       const n = await tx.storeRequest.updateMany({ where: { id, status: 'APPROVED' }, data: { status: 'ISSUED' } }); const r = await tx.storeRequest.findUnique({ where: { id }, include: { lines: true } });
-      if (!r) throw new NotFoundException('الطلب غير موجود.'); if (!n.count) throw new ConflictException('الطلب ليس بانتظار الصرف.');
+      if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist')); if (!n.count) throw new ConflictException(tr('stores:theRequestIsNotWaitingForIssue'));
       const v = await this.write(tx, actor, { kind: 'OUT', warehouseId: b.warehouseId, date: b.date ?? localToday(), party: r.requesterName, note: r.purpose, lines: r.lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })) }, { requestId: r.id });
-      await notifyUsers(tx, [r.requesterId], { kind: 'STORES', title: 'صُرفت المواد المطلوبة', body: `مذكرة رقم ${v.number}`, link: '/store-requests' }); return v;
+      await notifyUsers(tx, [r.requesterId], { kind: 'STORES', title: trLater('stores:theRequestedMaterialsHaveBeenIssued'), body: trLater('stores:voucherNumberNumber', { number: v.number }), link: '/store-requests' }); return v;
     }));
   }
 }

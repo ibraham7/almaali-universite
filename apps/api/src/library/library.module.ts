@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Body, Controller, Delete, Get, Module, NotFoundException, Param, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -31,7 +32,7 @@ export class LibraryController {
   @Delete('mine/requests/:id') cancel(@Req() r: R, @Param('id') id: string) { return this.lib.cancelRequest(r.user, id); }
   @Post('mine/loans/:id/renew') renewMine(@Req() r: R, @Param('id') id: string) { return this.lib.renewMine(r.user, id); }
   @Post('mine/loans/:id/extend') askExtend(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.lib.askExtend(r.user, id, b ?? {}); }
-  private async file(fid: string) { const a = await this.files.get(fid); if (!['LIBRARY_ITEM', 'LIBRARY_COVER'].includes(a.ownerType)) throw new NotFoundException('الملف غير موجود.'); return a; }
+  private async file(fid: string) { const a = await this.files.get(fid); if (!['LIBRARY_ITEM', 'LIBRARY_COVER'].includes(a.ownerType)) throw new NotFoundException(tr('common:theFileDoesNotExist')); return a; }
   @Get('files/:fid') async download(@Req() r: R, @Param('fid') fid: string, @Res() res: Response) {
     const a = await this.file(fid); await this.cat.canRead(r.user, a.ownerId, a.ownerType === 'LIBRARY_COVER');
     res.setHeader('Content-Type', a.mimeType); res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.fileName)}`); res.setHeader('X-Content-Type-Options', 'nosniff'); res.send(Buffer.from(a.data));
@@ -50,7 +51,7 @@ export class LibraryController {
   @Delete('items/:id') @RequirePermission(CATALOG) removeItem(@Req() r: R, @Param('id') id: string) { return this.cat.removeItem(r.user, id); }
   @Post('items/:id/files') @RequirePermission(CATALOG) @UseInterceptors(FILE()) async upload(@Req() r: R, @Param('id') id: string, @UploadedFile() f: UploadedBinary | undefined) { const a = await this.files.upload(r.user, 'LIBRARY_ITEM', id, f); return { id: a.id, fileName: a.fileName }; }
   @Post('items/:id/cover') @RequirePermission(CATALOG) @UseInterceptors(FILE()) async cover(@Req() r: R, @Param('id') id: string, @UploadedFile() f: UploadedBinary | undefined) {
-    if (!f?.buffer?.length || !detectMedia(f.buffer)?.mime.startsWith('image/')) throw new BadRequestException('الغلاف صورة (PNG أو JPG أو WEBP).'); const a = await this.files.upload(r.user, 'LIBRARY_COVER', id, f); await this.cat.keepOneCover(id, a.id); return { id: a.id };
+    if (!f?.buffer?.length || !detectMedia(f.buffer)?.mime.startsWith('image/')) throw new BadRequestException(tr('library:theCoverMustBeAnImagePng')); const a = await this.files.upload(r.user, 'LIBRARY_COVER', id, f); await this.cat.keepOneCover(id, a.id); return { id: a.id };
   }
   @Delete('files/:fid') @RequirePermission(CATALOG) async removeFile(@Param('fid') fid: string) { await this.file(fid); return this.files.remove(fid); }
 

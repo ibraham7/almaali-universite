@@ -1,3 +1,4 @@
+import { tr, trLater, trTerm, trTermLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AcademicSettingScope, AcademicTerm, CalendarEventType, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -28,7 +29,7 @@ const isDay = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2
 
 function when(value: unknown, label: string): Date {
   const d = typeof value === 'string' ? new Date(value) : null;
-  if (!d || Number.isNaN(d.getTime())) throw new BadRequestException(`${label} غير صالح.`);
+  if (!d || Number.isNaN(d.getTime())) throw new BadRequestException(tr('common:labelIsNotValid', { label: trTerm(label) }));
   return d;
 }
 
@@ -87,12 +88,12 @@ export class CalendarService {
 
   private async term(id: string) {
     const t = await this.prisma.universityTerm.findUnique({ where: { id }, include: { semesters: { select: { semesterId: true } }, events: { orderBy: { startAt: 'asc' } } } });
-    if (!t) throw new NotFoundException('الفصل الأكاديمي غير موجود.');
+    if (!t) throw new NotFoundException(tr('academic:theAcademicTermDoesNotExist'));
     return t;
   }
 
   private assertEditable(t: { status: string; nameAr: string }) {
-    if (LOCKED.includes(t.status as TermStatus)) throw new ConflictException(`«${t.nameAr}» ${STATUS_LABEL[t.status as TermStatus]}، وبياناته للعرض فقط.`);
+    if (LOCKED.includes(t.status as TermStatus)) throw new ConflictException(tr('academic:namearIsLabelAndItsDataIs', { nameAr: t.nameAr, label: trTerm(STATUS_LABEL[t.status as TermStatus]) }));
   }
 
   // الأدوار الوظيفية الفعلية للمستخدم: دوره الأساسي + الأدوار المسندة السارية + أدوار مفوّضة إليه.
@@ -124,8 +125,8 @@ export class CalendarService {
 
   private async assertTypeAllowed(actor: Actor, type: EventType, action: PolicyAction) {
     if (!(await this.allowedTypes(actor, action)).has(type)) {
-      const verb = action === 'create' ? 'إنشاء' : action === 'update' ? 'تعديل أو تمديد' : 'إلغاء';
-      throw new ForbiddenException(`دورك الوظيفي غير مخوّل بـ${verb} مواعيد «${EVENT_LABEL[type]}».`);
+      const verb = action === 'create' ? tr('academic:create') : action === 'update' ? tr('academic:editOrExtend') : tr('academic:cancel');
+      throw new ForbiddenException(tr('academic:yourJobRoleIsNotAuthorizedTo', { verb, label: trTerm(EVENT_LABEL[type]) }));
     }
   }
 
@@ -172,12 +173,12 @@ export class CalendarService {
 
   async create(actor: Actor, body: { nameAr?: string; yearLabel?: string; term?: string; startDate?: string; endDate?: string; note?: string; autoLink?: boolean }) {
     const yearLabel = text(body.yearLabel, 20);
-    if (!/^\d{4}\/\d{4}$/.test(yearLabel)) throw new BadRequestException('اكتب العام الجامعي بالشكل 2026/2027.');
+    if (!/^\d{4}\/\d{4}$/.test(yearLabel)) throw new BadRequestException(tr('academic:enterTheAcademicYearAs20262027'));
     const term = body.term as AcademicTerm;
-    if (!TERM_LABEL[term]) throw new BadRequestException('اختر نوع الفصل.');
-    if (!isDay(body.startDate) || !isDay(body.endDate)) throw new BadRequestException('حدّد تاريخ بداية الفصل ونهايته.');
-    if (day(body.endDate) <= day(body.startDate)) throw new BadRequestException('نهاية الفصل يجب أن تكون بعد بدايته.');
-    if (await this.prisma.universityTerm.findUnique({ where: { yearLabel_term: { yearLabel, term } } })) throw new ConflictException(`${TERM_LABEL[term]} للعام ${yearLabel} موجود مسبقًا.`);
+    if (!TERM_LABEL[term]) throw new BadRequestException(tr('academic:chooseTheTermType'));
+    if (!isDay(body.startDate) || !isDay(body.endDate)) throw new BadRequestException(tr('academic:setTheStartAndEndDatesOf'));
+    if (day(body.endDate) <= day(body.startDate)) throw new BadRequestException(tr('academic:theTermMustEndAfterItStarts'));
+    if (await this.prisma.universityTerm.findUnique({ where: { yearLabel_term: { yearLabel, term } } })) throw new ConflictException(tr('academic:labelForTheYearYearlabelAlreadyExists', { label: trTerm(TERM_LABEL[term]), yearLabel }));
     const nameAr = text(body.nameAr, 120) || `${TERM_LABEL[term]} ${yearLabel}`;
     let semesterIds: string[] = [];
     if (body.autoLink !== false) {
@@ -196,10 +197,10 @@ export class CalendarService {
     this.assertEditable(t);
     const startDate = body.startDate !== undefined ? (isDay(body.startDate) ? day(body.startDate) : null) : t.startDate;
     const endDate = body.endDate !== undefined ? (isDay(body.endDate) ? day(body.endDate) : null) : t.endDate;
-    if (!startDate || !endDate) throw new BadRequestException('تاريخ غير صالح.');
-    if (endDate <= startDate) throw new BadRequestException('نهاية الفصل يجب أن تكون بعد بدايته.');
+    if (!startDate || !endDate) throw new BadRequestException(tr('common:theDateIsNotValid'));
+    if (endDate <= startDate) throw new BadRequestException(tr('academic:theTermMustEndAfterItStarts'));
     const nameAr = body.nameAr !== undefined ? text(body.nameAr, 120) : t.nameAr;
-    if (!nameAr) throw new BadRequestException('اسم الفصل مطلوب.');
+    if (!nameAr) throw new BadRequestException(tr('academic:theTermNameIsRequired'));
     await this.prisma.universityTerm.update({ where: { id }, data: { nameAr, startDate, endDate, note: body.note !== undefined ? text(body.note) || null : t.note } });
     await this.audit(actor, 'CALENDAR_TERM_UPDATED', 'UniversityTerm', id, { name: nameAr, from: `${iso(t.startDate)} → ${iso(t.endDate)}`, to: `${iso(startDate)} → ${iso(endDate)}` });
     return { ok: true };
@@ -208,12 +209,12 @@ export class CalendarService {
   async setSemesters(actor: Actor, id: string, semesterIds: unknown) {
     const t = await this.term(id);
     this.assertEditable(t);
-    if (!Array.isArray(semesterIds) || semesterIds.some((x) => typeof x !== 'string')) throw new BadRequestException('قائمة الفصول غير صالحة.');
+    if (!Array.isArray(semesterIds) || semesterIds.some((x) => typeof x !== 'string')) throw new BadRequestException(tr('academic:theListOfSemestersIsNotValid'));
     const ids = [...new Set(semesterIds as string[])];
-    if (ids.length && (await this.prisma.semester.count({ where: { id: { in: ids } } })) !== ids.length) throw new BadRequestException('بعض الفصول غير موجودة.');
+    if (ids.length && (await this.prisma.semester.count({ where: { id: { in: ids } } })) !== ids.length) throw new BadRequestException(tr('academic:someSemestersDoNotExist'));
     // فصل الخطة لا يتبع إلا فصلًا أكاديميًا واحدًا غير مغلق في الوقت نفسه.
     const clash = await this.prisma.universityTermSemester.findFirst({ where: { semesterId: { in: ids }, termId: { not: id }, term: { status: { notIn: ['CLOSED', 'ARCHIVED'] } } }, select: { term: { select: { nameAr: true } } } });
-    if (clash) throw new ConflictException(`بعض الفصول المختارة مرتبطة حاليًا بـ«${clash.term.nameAr}». أزلها من هناك أولًا.`);
+    if (clash) throw new ConflictException(tr('academic:someOfTheSelectedSemestersAreCurrently', { nameAr: clash.term.nameAr }));
     const before = new Set(t.semesters.map((s) => s.semesterId));
     await this.prisma.$transaction([
       this.prisma.universityTermSemester.deleteMany({ where: { termId: id, semesterId: { notIn: ids } } }),
@@ -363,30 +364,30 @@ export class CalendarService {
     const status = t.status as TermStatus;
     const { next, prev } = manualTargets(status);
     if (forwardAction(action as TermStatus)) {
-      if (next !== action) throw new BadRequestException('هذا الانتقال غير متاح من الحالة الحالية.');
+      if (next !== action) throw new BadRequestException(tr('academic:thisTransitionIsNotAvailableFromThe'));
       const failed = readinessFor(next, this.readiness(t)).filter((c) => !c.ok);
-      if (failed.length) throw new BadRequestException(`لا يمكن الانتقال إلى «${STATUS_LABEL[next]}» قبل: ${failed.map((c) => c.label).join('، ')}.`);
+      if (failed.length) throw new BadRequestException(tr('academic:youCannotMoveToLabelBeforeV1', { label: trTerm(STATUS_LABEL[next]), v1: failed.map((c) => trTerm(c.label)).join(tr('common:listSeparator')) }));
       return next;
     }
     if (action === 'BACK') {
-      if (!prev) throw new BadRequestException('لا توجد مرحلة سابقة يمكن الإرجاع إليها من الحالة الحالية.');
-      if (!reason) throw new BadRequestException('اذكر سبب إرجاع الفصل لحالة سابقة.');
+      if (!prev) throw new BadRequestException(tr('academic:thereIsNoEarlierStageToReturn'));
+      if (!reason) throw new BadRequestException(tr('academic:giveTheReasonForReturningTheTerm'));
       return prev;
     }
     if (action === 'CLOSE') {
-      if (status !== 'GRADING') throw new ConflictException('الإغلاق متاح فقط في مرحلة رصد العلامات واعتمادها.');
+      if (status !== 'GRADING') throw new ConflictException(tr('academic:closingIsAvailableOnlyInTheGrade'));
       const failed = closingChecklist(await this.closingInput(t)).filter((c) => !c.ok);
-      if (failed.length) throw new BadRequestException(`لا يمكن إغلاق الفصل قبل: ${failed.map((c) => c.label + (c.detail ? ` (${c.detail})` : '')).join('، ')}.`);
+      if (failed.length) throw new BadRequestException(tr('academic:theTermCannotBeClosedBeforeV0', { v0: failed.map((c) => trTerm(c.label) + (c.detail ? ` (${c.detail})` : '')).join(tr('common:listSeparator')) }));
       return 'CLOSED';
     }
     if (action === 'REOPEN') {
-      if (status !== 'CLOSED') throw new ConflictException('إعادة الفتح متاحة فقط لفصل مغلق لم يُؤرشف بعد.');
-      if (!reason) throw new BadRequestException('اذكر سبب إعادة فتح الفصل.');
+      if (status !== 'CLOSED') throw new ConflictException(tr('academic:reopeningIsAvailableOnlyForAClosed'));
+      if (!reason) throw new BadRequestException(tr('academic:giveTheReasonForReopeningTheTerm'));
       const clash = await this.prisma.universityTermSemester.findFirst({ where: { semesterId: { in: t.semesters.map((s) => s.semesterId) }, termId: { not: t.id }, term: { status: { notIn: ['CLOSED', 'ARCHIVED'] } } }, select: { term: { select: { nameAr: true } } } });
-      if (clash) throw new ConflictException(`لا يمكن إعادة الفتح: فصول هذا الفصل مرتبطة الآن بـ«${clash.term.nameAr}».`);
+      if (clash) throw new ConflictException(tr('academic:reopeningIsNotPossibleTheSemestersOf', { nameAr: clash.term.nameAr }));
       return 'GRADING';
     }
-    if (status !== 'CLOSED') throw new ConflictException('الأرشفة متاحة بعد اعتماد الإغلاق الأكاديمي فقط.');
+    if (status !== 'CLOSED') throw new ConflictException(tr('academic:archivingIsAvailableOnlyAfterTheAcademic'));
     return 'ARCHIVED';
   }
 
@@ -411,14 +412,14 @@ export class CalendarService {
 
   // تنفيذ الإجراء مباشرة، أو تقديمه طلبًا بانتظار الاعتماد إن كانت المرحلة تشترط ذلك.
   async stage(actor: Actor, id: string, action: StageAction, body: { reason?: string; note?: string }) {
-    if (!STAGE_ACTIONS.includes(action)) throw new BadRequestException('إجراء غير صالح.');
+    if (!STAGE_ACTIONS.includes(action)) throw new BadRequestException(tr('academic:theActionIsNotValid'));
     const t = await this.term(id);
     const reason = text(body.reason ?? body.note);
     const [policy, roles] = await Promise.all([this.stagePolicies(), this.jobRoleIds(actor)]);
     const p = policy(action);
-    if (actor.role !== 'SYSTEM_ADMIN' && !roleAllowed(p.performRoleIds, roles)) throw new ForbiddenException(`دورك الوظيفي غير مخوّل بإجراء «${STAGE_ACTION_LABEL[action]}».`);
+    if (actor.role !== 'SYSTEM_ADMIN' && !roleAllowed(p.performRoleIds, roles)) throw new ForbiddenException(tr('academic:yourJobRoleIsNotAuthorizedFor', { label: trTerm(STAGE_ACTION_LABEL[action]) }));
     const pending = await this.prisma.calendarStageRequest.findFirst({ where: { termId: id, status: 'PENDING' }, select: { action: true } });
-    if (pending) throw new ConflictException(`يوجد طلب «${STAGE_ACTION_LABEL[pending.action as StageAction]}» بانتظار الاعتماد لهذا الفصل. يُبتّ فيه أو يُسحب أولًا.`);
+    if (pending) throw new ConflictException(tr('academic:thereIsALabelRequestWaitingFor', { label: trTerm(STAGE_ACTION_LABEL[pending.action as StageAction]) }));
     const to = await this.validateStage(t, action, reason);
     const name = await this.actorName(actor);
     const base = { termId: id, action, fromStatus: t.status, toStatus: to, reason: reason || null, requestedById: actor.id || null, requestedByName: name };
@@ -431,7 +432,7 @@ export class CalendarService {
     try {
       requestId = (await this.prisma.calendarStageRequest.create({ data: { ...base, requiresApproval: true, status: 'PENDING' }, select: { id: true } })).id;
     } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('يوجد طلب آخر بانتظار الاعتماد لهذا الفصل.');
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException(tr('academic:thereIsAnotherRequestWaitingForApproval'));
       throw e;
     }
     await this.audit(actor, 'CALENDAR_STAGE_REQUESTED', 'UniversityTerm', id, { name: t.nameAr, type: STAGE_ACTION_LABEL[action], reason: reason || undefined });
@@ -448,43 +449,43 @@ export class CalendarService {
       if (a.role !== 'SYSTEM_ADMIN' && !roleAllowed(approveRoleIds, await this.jobRoleIds(a))) continue;
       ids.push(u.id);
     }
-    await notifyUsers(this.prisma, ids, { kind: 'CALENDAR', title: `بانتظار اعتمادك: ${STAGE_ACTION_LABEL[action]} — ${t.nameAr}`, body: `قدّم الطلب ${requester}${reason ? `. السبب: ${reason}` : ''}`, link: `/academic-calendar/${t.id}` });
+    await notifyUsers(this.prisma, ids, { kind: 'CALENDAR', title: trLater('academic:waitingForYourApprovalLabelNamear', { label: trTermLater(STAGE_ACTION_LABEL[action]), nameAr: t.nameAr }), body: trLater('academic:requestedByRequesterV1', { requester, v1: reason ? trLater('academic:reasonReason', { reason }) : '' }), link: `/academic-calendar/${t.id}` });
   }
 
   private async pendingRequest(id: string) {
     const r = await this.prisma.calendarStageRequest.findUnique({ where: { id } });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
-    if (r.status !== 'PENDING') throw new ConflictException('هذا الطلب لم يعد بانتظار الاعتماد.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (r.status !== 'PENDING') throw new ConflictException(tr('academic:thisRequestIsNoLongerWaitingFor'));
     return r;
   }
 
   async decideStage(actor: Actor, requestId: string, decision: 'approve' | 'reject', body: { note?: string }) {
     const r = await this.pendingRequest(requestId);
-    if (r.requestedById && r.requestedById === actor.id) throw new ForbiddenException('لا يمكنك البتّ في طلب قدّمته بنفسك؛ يقرّر فيه شخص آخر من الجهة المختصة. يمكنك سحبه.');
+    if (r.requestedById && r.requestedById === actor.id) throw new ForbiddenException(tr('academic:youCannotDecideOnARequestYou'));
     const action = r.action as StageAction;
     const [policy, roles] = await Promise.all([this.stagePolicies(), this.jobRoleIds(actor)]);
-    if (actor.role !== 'SYSTEM_ADMIN' && !roleAllowed(policy(action).approveRoleIds, roles)) throw new ForbiddenException(`دورك الوظيفي غير مخوّل باعتماد «${STAGE_ACTION_LABEL[action]}».`);
+    if (actor.role !== 'SYSTEM_ADMIN' && !roleAllowed(policy(action).approveRoleIds, roles)) throw new ForbiddenException(tr('academic:yourJobRoleIsNotAuthorizedTo2', { label: trTerm(STAGE_ACTION_LABEL[action]) }));
     const note = text(body.note);
     const t = await this.term(r.termId);
     const name = await this.actorName(actor);
     const decided = { decidedById: actor.id || null, decidedByName: name, decidedAt: new Date(), decisionNote: note || null };
     if (t.status !== r.fromStatus) {
       await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { ...decided, status: 'CANCELLED', decisionNote: 'تغيّرت حالة الفصل قبل البتّ في الطلب.' } });
-      throw new ConflictException('تغيّرت حالة الفصل منذ تقديم الطلب، فأُلغي الطلب. يمكن تقديم طلب جديد.');
+      throw new ConflictException(tr('academic:theTermStatusChangedAfterTheRequest'));
     }
     const label = STAGE_ACTION_LABEL[action];
     const link = `/academic-calendar/${t.id}`;
     if (decision === 'reject') {
-      if (!note) throw new BadRequestException('اذكر سبب الرفض.');
+      if (!note) throw new BadRequestException(tr('common:giveTheRejectionReason'));
       const done = await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { ...decided, status: 'REJECTED' } });
-      if (!done.count) throw new ConflictException('هذا الطلب لم يعد بانتظار الاعتماد.');
+      if (!done.count) throw new ConflictException(tr('academic:thisRequestIsNoLongerWaitingFor'));
       await this.audit(actor, 'CALENDAR_STAGE_REJECTED', 'UniversityTerm', t.id, { name: t.nameAr, type: label, reason: note, requestedBy: r.requestedByName });
-      await notifyUsers(this.prisma, [r.requestedById], { kind: 'CALENDAR', title: `رُفض طلب «${label}» — ${t.nameAr}`, body: `رفضه ${name}. السبب: ${note}`, link });
+      await notifyUsers(this.prisma, [r.requestedById], { kind: 'CALENDAR', title: trLater('academic:theRequestLabelWasRejectedNamear', { label: trTermLater(label), nameAr: t.nameAr }), body: trLater('academic:rejectedByNameReasonNote', { name, note }), link });
       return { status: 'REJECTED' };
     }
     const to = await this.validateStage(t, action, r.reason ?? '');
     const claimed = await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { ...decided, status: 'APPROVED' } });
-    if (!claimed.count) throw new ConflictException('هذا الطلب لم يعد بانتظار الاعتماد.');
+    if (!claimed.count) throw new ConflictException(tr('academic:thisRequestIsNoLongerWaitingFor'));
     try {
       await this.executeStage(actor, t, action, to, r.reason ?? '', r.requestedByName);
     } catch (e) {
@@ -492,13 +493,13 @@ export class CalendarService {
       throw e;
     }
     await this.audit(actor, 'CALENDAR_STAGE_APPROVED', 'UniversityTerm', t.id, { name: t.nameAr, type: label, note: note || undefined, requestedBy: r.requestedByName });
-    await notifyUsers(this.prisma, [r.requestedById], { kind: 'CALENDAR', title: `اعتُمد طلب «${label}» — ${t.nameAr}`, body: `اعتمده ${name}${note ? `. ملاحظة: ${note}` : ''}`, link });
+    await notifyUsers(this.prisma, [r.requestedById], { kind: 'CALENDAR', title: trLater('academic:theRequestLabelWasApprovedNamear', { label: trTermLater(label), nameAr: t.nameAr }), body: trLater('academic:approvedByNameV1', { name, v1: note ? trLater('academic:noteNote', { note }) : '' }), link });
     return { status: to, approved: true };
   }
 
   async cancelStage(actor: Actor, requestId: string) {
     const r = await this.pendingRequest(requestId);
-    if (r.requestedById !== actor.id && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('يسحب الطلبَ مقدّمُه فقط.');
+    if (r.requestedById !== actor.id && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException(tr('academic:onlyThePersonWhoSubmittedTheRequest'));
     const name = await this.actorName(actor);
     await this.prisma.calendarStageRequest.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { status: 'CANCELLED', decidedById: actor.id || null, decidedByName: name, decidedAt: new Date(), decisionNote: r.requestedById === actor.id ? 'سحبه مقدّمه.' : 'سحبه مدير النظام.' } });
     const t = await this.prisma.universityTerm.findUnique({ where: { id: r.termId }, select: { nameAr: true } });
@@ -523,7 +524,7 @@ export class CalendarService {
   }
 
   async saveStagePolicies(actor: Actor, rows: unknown) {
-    if (!Array.isArray(rows)) throw new BadRequestException('بيانات غير صالحة.');
+    if (!Array.isArray(rows)) throw new BadRequestException(tr('academic:theDataIsNotValid'));
     const roleIds = new Set((await this.prisma.jobRole.findMany({ select: { id: true } })).map((r) => r.id));
     const clean = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && roleIds.has(x)))] : []);
     for (const row of rows as Array<Record<string, unknown>>) {
@@ -592,8 +593,8 @@ export class CalendarService {
 
   async archiveData(id: string) {
     const t = await this.prisma.universityTerm.findUnique({ where: { id }, select: { archive: true, nameAr: true } });
-    if (!t) throw new NotFoundException('الفصل الأكاديمي غير موجود.');
-    if (!t.archive) throw new NotFoundException('لم يُؤرشف هذا الفصل بعد.');
+    if (!t) throw new NotFoundException(tr('academic:theAcademicTermDoesNotExist'));
+    if (!t.archive) throw new NotFoundException(tr('academic:thisTermHasNotBeenArchivedYet'));
     return t.archive;
   }
 
@@ -610,7 +611,7 @@ export class CalendarService {
   async applyRegistration(actor: Actor, id: string) {
     const t = await this.term(id);
     this.assertEditable(t);
-    if (!t.events.some((e) => e.type === 'REGISTRATION' && !e.isCancelled)) throw new BadRequestException('أضف موعد التسجيل أولًا.');
+    if (!t.events.some((e) => e.type === 'REGISTRATION' && !e.isCancelled)) throw new BadRequestException(tr('academic:addTheRegistrationDateFirst'));
     const r = await this.syncRegistration(t);
     await this.audit(actor, 'CALENDAR_REGISTRATION_APPLIED', 'UniversityTerm', id, { name: t.nameAr, updated: r.updated, created: r.created, skipped: r.skipped.length, groups: r.groups });
     return { updated: r.updated, created: r.created, skipped: r.skipped };
@@ -685,19 +686,19 @@ export class CalendarService {
 
   private async validScope(scope: unknown, scopeId: unknown, type: EventType): Promise<{ scope: AcademicSettingScope; scopeId: string }> {
     const s = (scope ?? 'UNIVERSITY') as AcademicSettingScope;
-    if (!SCOPES.includes(s)) throw new BadRequestException('نطاق غير صالح.');
-    if (UNIVERSITY_ONLY.includes(type) && s !== 'UNIVERSITY') throw new BadRequestException(`مواعيد «${EVENT_LABEL[type]}» موحّدة لجميع الكليات، فنطاقها الجامعة كلها.`);
+    if (!SCOPES.includes(s)) throw new BadRequestException(tr('academic:theScopeIsNotValid'));
+    if (UNIVERSITY_ONLY.includes(type) && s !== 'UNIVERSITY') throw new BadRequestException(tr('academic:labelDatesAreTheSameForAll', { label: trTerm(EVENT_LABEL[type]) }));
     if (s === 'UNIVERSITY') return { scope: s, scopeId: '' };
     const id = typeof scopeId === 'string' ? scopeId : '';
-    if (s === 'COLLEGE_TYPE' && !COLLEGE_TYPE_LABEL[id]) throw new BadRequestException('اختر تصنيف الكليات.');
-    if (s === 'COLLEGE' && !(await this.prisma.college.findUnique({ where: { id } }))) throw new BadRequestException('اختر الكلية.');
-    if (s === 'PROGRAM' && !(await this.prisma.program.findUnique({ where: { id } }))) throw new BadRequestException('اختر البرنامج.');
+    if (s === 'COLLEGE_TYPE' && !COLLEGE_TYPE_LABEL[id]) throw new BadRequestException(tr('academic:chooseTheCollegeClassification'));
+    if (s === 'COLLEGE' && !(await this.prisma.college.findUnique({ where: { id } }))) throw new BadRequestException(tr('academic:chooseTheCollege'));
+    if (s === 'PROGRAM' && !(await this.prisma.program.findUnique({ where: { id } }))) throw new BadRequestException(tr('academic:chooseTheProgram'));
     return { scope: s, scopeId: id };
   }
 
   private group(v: unknown, fallback: StudentGroup = 'ALL'): StudentGroup {
     if (v === undefined || v === null || v === '') return fallback;
-    if (!STUDENT_GROUPS.includes(v as StudentGroup)) throw new BadRequestException('فئة الطلاب غير صالحة.');
+    if (!STUDENT_GROUPS.includes(v as StudentGroup)) throw new BadRequestException(tr('academic:theStudentGroupIsNotValid'));
     return v as StudentGroup;
   }
 
@@ -705,11 +706,11 @@ export class CalendarService {
     const t = await this.term(termId);
     this.assertEditable(t);
     const type = body.type as EventType;
-    if (!EVENT_TYPES.includes(type)) throw new BadRequestException('اختر نوع الموعد.');
+    if (!EVENT_TYPES.includes(type)) throw new BadRequestException(tr('academic:chooseTheDateType'));
     await this.assertTypeAllowed(actor, type, 'create');
     const startAt = when(body.startAt, 'وقت البداية');
     const endAt = when(body.endAt, 'وقت النهاية');
-    if (endAt <= startAt) throw new BadRequestException('نهاية الموعد يجب أن تكون بعد بدايته.');
+    if (endAt <= startAt) throw new BadRequestException(tr('academic:theDateMustEndAfterItStarts'));
     const scope = await this.validScope(body.scope, body.scopeId, type);
     const studentGroup = this.group(body.studentGroup);
     const title = text(body.title, 150) || (studentGroup === 'ALL' ? EVENT_LABEL[type] : `${EVENT_LABEL[type]} — ${STUDENT_GROUP_LABEL[studentGroup]}`);
@@ -720,9 +721,9 @@ export class CalendarService {
 
   private async event(id: string) {
     const e = await this.prisma.calendarEvent.findUnique({ where: { id }, include: { term: { select: { id: true, nameAr: true, status: true } } } });
-    if (!e) throw new NotFoundException('الموعد غير موجود.');
+    if (!e) throw new NotFoundException(tr('academic:theDateDoesNotExist'));
     this.assertEditable(e.term);
-    if (e.isCancelled) throw new ConflictException('الموعد ملغى.');
+    if (e.isCancelled) throw new ConflictException(tr('academic:theDateIsCancelled'));
     return e;
   }
 
@@ -731,10 +732,10 @@ export class CalendarService {
     await this.assertTypeAllowed(actor, e.type as EventType, 'update');
     const startAt = body.startAt !== undefined ? when(body.startAt, 'وقت البداية') : e.startAt;
     const endAt = body.endAt !== undefined ? when(body.endAt, 'وقت النهاية') : e.endAt;
-    if (endAt <= startAt) throw new BadRequestException('نهاية الموعد يجب أن تكون بعد بدايته.');
+    if (endAt <= startAt) throw new BadRequestException(tr('academic:theDateMustEndAfterItStarts'));
     const scope = body.scope !== undefined ? await this.validScope(body.scope, body.scopeId, e.type as EventType) : { scope: e.scope, scopeId: e.scopeId };
     const extended = endAt.getTime() > e.endAt.getTime();
-    if (extended && !text(body.reason)) throw new BadRequestException('اذكر سبب تمديد الموعد.');
+    if (extended && !text(body.reason)) throw new BadRequestException(tr('academic:giveTheReasonForExtendingTheDate'));
     const data = {
       title: body.title !== undefined ? text(body.title, 150) || e.title : e.title,
       description: body.description !== undefined ? text(body.description, 1000) || null : e.description,
@@ -750,7 +751,7 @@ export class CalendarService {
     const e = await this.event(id);
     await this.assertTypeAllowed(actor, e.type as EventType, 'cancel');
     const reason = text(body.reason);
-    if (!reason) throw new BadRequestException('اذكر سبب الإلغاء.');
+    if (!reason) throw new BadRequestException(tr('academic:giveTheCancellationReason'));
     await this.prisma.calendarEvent.update({ where: { id }, data: { isCancelled: true, cancelReason: reason, updatedById: actor.id || null } });
     await this.audit(actor, 'CALENDAR_EVENT_CANCELLED', 'CalendarEvent', id, { termId: e.term.id, term: e.term.nameAr, title: e.title, reason });
     return { ok: true, registrationSync: await this.autoSyncRegistration(e.term.id, e.type) };
@@ -767,7 +768,7 @@ export class CalendarService {
   }
 
   async savePolicies(actor: Actor, rows: unknown) {
-    if (!Array.isArray(rows)) throw new BadRequestException('بيانات غير صالحة.');
+    if (!Array.isArray(rows)) throw new BadRequestException(tr('academic:theDataIsNotValid'));
     const roleIds = new Set((await this.prisma.jobRole.findMany({ select: { id: true } })).map((r) => r.id));
     const clean = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && roleIds.has(x)))] : []);
     for (const row of rows as Array<Record<string, unknown>>) {
@@ -790,16 +791,16 @@ export class CalendarService {
   private ruleData(body: Record<string, unknown>) {
     const name = text(body.name, 120);
     const title = text(body.title, 200);
-    if (!name) throw new BadRequestException('اكتب اسمًا للقاعدة.');
-    if (!title) throw new BadRequestException('اكتب عنوان الإشعار.');
+    if (!name) throw new BadRequestException(tr('academic:enterANameForTheRule'));
+    if (!title) throw new BadRequestException(tr('academic:enterTheNotificationTitle'));
     const eventType = body.eventType ? (body.eventType as EventType) : null;
-    if (eventType && !EVENT_TYPES.includes(eventType)) throw new BadRequestException('نوع الموعد غير صالح.');
+    if (eventType && !EVENT_TYPES.includes(eventType)) throw new BadRequestException(tr('academic:theDateTypeIsNotValid'));
     const audiences = Array.isArray(body.audiences) ? [...new Set(body.audiences.filter((a): a is Audience => AUDIENCES.includes(a as Audience)))] : [];
-    if (!audiences.length) throw new BadRequestException('اختر فئة مستهدفة واحدة على الأقل.');
+    if (!audiences.length) throw new BadRequestException(tr('academic:chooseAtLeastOneTargetGroup'));
     const timing = body.timing as NotifyTiming;
-    if (!TIMINGS.includes(timing)) throw new BadRequestException('اختر توقيت الإرسال.');
+    if (!TIMINGS.includes(timing)) throw new BadRequestException(tr('academic:chooseWhenToSendIt'));
     const offsetDays = timing === 'BEFORE_START' || timing === 'BEFORE_END' ? Number(body.offsetDays) : 0;
-    if (!Number.isInteger(offsetDays) || offsetDays < 0 || offsetDays > 60) throw new BadRequestException('عدد الأيام بين 0 و60.');
+    if (!Number.isInteger(offsetDays) || offsetDays < 0 || offsetDays > 60) throw new BadRequestException(tr('academic:theNumberOfDaysMustBeBetween'));
     return { name, title, body: text(body.body, 1000) || null, eventType: eventType as CalendarEventType | null, audiences, timing, offsetDays, isActive: body.isActive !== false };
   }
 
@@ -812,7 +813,7 @@ export class CalendarService {
 
   async updateRule(actor: Actor, id: string, body: Record<string, unknown>) {
     const current = await this.prisma.calendarNotificationRule.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException('القاعدة غير موجودة.');
+    if (!current) throw new NotFoundException(tr('academic:theRuleDoesNotExist'));
     const data = this.ruleData({ ...current, ...body });
     await this.prisma.calendarNotificationRule.update({ where: { id }, data });
     await this.audit(actor, 'CALENDAR_RULE_UPDATED', 'CalendarNotificationRule', id, { name: data.name, active: data.isActive });
@@ -821,7 +822,7 @@ export class CalendarService {
 
   async deleteRule(actor: Actor, id: string) {
     const current = await this.prisma.calendarNotificationRule.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException('القاعدة غير موجودة.');
+    if (!current) throw new NotFoundException(tr('academic:theRuleDoesNotExist'));
     await this.prisma.calendarNotificationRule.delete({ where: { id } });
     await this.audit(actor, 'CALENDAR_RULE_DELETED', 'CalendarNotificationRule', id, { name: current.name });
     return { ok: true };
@@ -830,7 +831,7 @@ export class CalendarService {
   // إرسال تجريبي للمستخدم نفسه بأقرب موعد مطابق، لمعاينة النص.
   async testRule(actor: Actor, id: string) {
     const r = await this.prisma.calendarNotificationRule.findUnique({ where: { id } });
-    if (!r) throw new NotFoundException('القاعدة غير موجودة.');
+    if (!r) throw new NotFoundException(tr('academic:theRuleDoesNotExist'));
     const e = await this.prisma.calendarEvent.findFirst({ where: { isCancelled: false, ...(r.eventType ? { type: r.eventType } : {}), endAt: { gte: new Date() } }, orderBy: { startAt: 'asc' }, include: { term: { select: { nameAr: true } } } });
     const left = e ? Math.max(0, Math.ceil(((r.timing === 'BEFORE_END' || r.timing === 'AT_END' ? e.endAt : e.startAt).getTime() - Date.now()) / 86_400_000)) : r.offsetDays;
     const v = e ? { title: e.title, term: e.term.nameAr, startAt: e.startAt, endAt: e.endAt, offsetDays: left } : { title: r.eventType ? EVENT_LABEL[r.eventType as EventType] : 'موعد تجريبي', term: 'الفصل الحالي', startAt: new Date(), endAt: new Date(Date.now() + 7 * 86_400_000), offsetDays: r.offsetDays };

@@ -1,3 +1,4 @@
+import { tr, trLater, trTerm, type Text } from '../i18n/index.js';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -35,8 +36,8 @@ export class SchedulingService {
   constructor(private readonly prisma: PrismaService) {}
 
   private check(problem: Problem | undefined): Problem {
-    if (!problem || !Array.isArray(problem.slots) || !Array.isArray(problem.rooms) || !Array.isArray(problem.events)) throw new BadRequestException('بيانات المسألة غير صالحة (slots / rooms / events).');
-    if (problem.events.length > MAX_EVENTS || problem.slots.length > MAX_SLOTS) throw new BadRequestException('حجم المسألة أكبر من المسموح.');
+    if (!problem || !Array.isArray(problem.slots) || !Array.isArray(problem.rooms) || !Array.isArray(problem.events)) throw new BadRequestException(tr('academic:theProblemDataIsNotValidSlots'));
+    if (problem.events.length > MAX_EVENTS || problem.slots.length > MAX_SLOTS) throw new BadRequestException(tr('academic:theProblemIsLargerThanAllowed'));
     return problem;
   }
 
@@ -74,11 +75,11 @@ export class SchedulingService {
     const clean: WorkDay[] = [];
     for (const day of DAY_ORDER) {
       const w = list.find((x) => x.day === day);
-      if (!w) throw new BadRequestException(`يوم ${day} مفقود.`);
-      if (!HHMM.test(w.start) || !HHMM.test(w.end) || w.start >= w.end) throw new BadRequestException(`ساعات ${day} غير صالحة (البداية قبل النهاية بصيغة HH:MM).`);
+      if (!w) throw new BadRequestException(tr('academic:dayIsMissing', { day: trTerm(day) }));
+      if (!HHMM.test(w.start) || !HHMM.test(w.end) || w.start >= w.end) throw new BadRequestException(tr('academic:theHoursOfDayAreNotValid', { day: trTerm(day) }));
       clean.push({ day, active: !!w.active, start: w.start, end: w.end });
     }
-    if (!clean.some((w) => w.active)) throw new BadRequestException('فعّل يوماً واحداً على الأقل.');
+    if (!clean.some((w) => w.active)) throw new BadRequestException(tr('academic:activateAtLeastOneDay'));
     await this.prisma.schedulingConfig.upsert({ where: { id: 'default' }, create: { id: 'default', workDays: clean as never, updatedById: userId }, update: { workDays: clean as never, updatedById: userId } });
     return this.getConfig();
   }
@@ -86,9 +87,9 @@ export class SchedulingService {
   private cleanRanges(list: unknown, allowDay = true): TimeRange[] {
     if (!Array.isArray(list)) return [];
     return list.slice(0, 60).map((r: TimeRange) => {
-      if (!HHMM.test(r?.from) || !HHMM.test(r?.to) || r.from >= r.to) throw new BadRequestException('نطاق وقت غير صالح (من < إلى بصيغة HH:MM).');
+      if (!HHMM.test(r?.from) || !HHMM.test(r?.to) || r.from >= r.to) throw new BadRequestException(tr('academic:theTimeRangeIsNotValidFrom'));
       const day = allowDay && r.day ? String(r.day) : null;
-      if (day && !DAY_ORDER.includes(day)) throw new BadRequestException('يوم غير معروف.');
+      if (day && !DAY_ORDER.includes(day)) throw new BadRequestException(tr('academic:unknownDay'));
       return { day, from: r.from, to: r.to };
     });
   }
@@ -106,7 +107,7 @@ export class SchedulingService {
   async saveAvailability(userId: string, body: { teacherName?: string; teacherKey?: string; availableDays?: string[]; preferredDays?: string[]; availableTimes?: TimeRange[]; preferredTimes?: TimeRange[]; blockedTimes?: TimeRange[]; note?: string | null }, own?: { teacherId: string; teacherName: string }) {
     // own: المدرّس يُدخل توافره بنفسه (اسمه ومعرّفه من حسابه لا من الطلب).
     const name = (own?.teacherName ?? body.teacherName ?? '').trim();
-    if (!name) throw new BadRequestException('اسم المحاضر مطلوب.');
+    if (!name) throw new BadRequestException(tr('academic:theLecturerNameIsRequired'));
     const key = (own ? '' : body.teacherKey?.trim()) || teacherKey(name);
     const days = (l?: string[]) => [...new Set((l ?? []).filter((d) => DAY_ORDER.includes(d)))];
     const data = { teacherName: name, availableDays: days(body.availableDays), preferredDays: days(body.preferredDays), availableTimes: this.cleanRanges(body.availableTimes) as never, preferredTimes: this.cleanRanges(body.preferredTimes) as never, blockedTimes: this.cleanRanges(body.blockedTimes) as never, note: body.note?.trim().slice(0, 500) || null, updatedById: userId, source: own ? 'TEACHER' : 'ADMIN', ...(own ? { teacherId: own.teacherId, userId } : {}) };
@@ -120,7 +121,7 @@ export class SchedulingService {
   // مسألة جاهزة مبنية على البرنامج المنشور الحالي (نقطة انطلاق «بالاعتماد على فصل سابق»).
   async lecturesFromActiveBatch() {
     const batch = await this.prisma.timetableBatch.findFirst({ where: { isActive: true }, orderBy: { createdAt: 'desc' }, include: { entries: true } });
-    if (!batch) throw new BadRequestException('لا يوجد برنامج أسبوعي منشور للاعتماد عليه.');
+    if (!batch) throw new BadRequestException(tr('academic:thereIsNoPublishedWeeklyScheduleTo'));
     const cfg = (await this.getConfig()).workDays;
     const cfgSaved = !!(await this.prisma.schedulingConfig.findUnique({ where: { id: 'default' }, select: { id: true } }));
     const cfgOf = new Map(cfg.map((w) => [w.day, w]));
@@ -256,9 +257,9 @@ export class SchedulingService {
 
   async saveRoom(id: string | null, body: { name?: string; capacity?: number | null; examCapacity?: number | null; roomType?: string | null; features?: string[] }) {
     const name = (body.name ?? '').trim();
-    if (!name || name.length > 60) throw new BadRequestException('اسم القاعة مطلوب (حتى 60 حرفاً).');
-    if (body.capacity != null && (!Number.isInteger(body.capacity) || body.capacity < 1 || body.capacity > 2000)) throw new BadRequestException('السعة عدد صحيح بين 1 و2000.');
-    if (body.examCapacity != null && (!Number.isInteger(body.examCapacity) || body.examCapacity < 1 || body.examCapacity > 2000)) throw new BadRequestException('سعة الامتحان عدد صحيح بين 1 و2000.');
+    if (!name || name.length > 60) throw new BadRequestException(tr('common:theRoomNameIsRequiredUpTo'));
+    if (body.capacity != null && (!Number.isInteger(body.capacity) || body.capacity < 1 || body.capacity > 2000)) throw new BadRequestException(tr('common:theCapacityMustBeAWholeNumber'));
+    if (body.examCapacity != null && (!Number.isInteger(body.examCapacity) || body.examCapacity < 1 || body.examCapacity > 2000)) throw new BadRequestException(tr('academic:theExamCapacityMustBeAWhole'));
     const data = { name, capacity: body.capacity ?? null, examCapacity: body.examCapacity ?? null, roomType: body.roomType?.trim() || null, features: (body.features ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 20) };
     return id ? this.prisma.classroom.update({ where: { id }, data }) : this.prisma.classroom.create({ data });
   }
@@ -271,15 +272,15 @@ export class SchedulingService {
 
   async getScenario(id: string) {
     const row = await this.prisma.schedulingScenario.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('السيناريو غير موجود.');
+    if (!row) throw new NotFoundException(tr('academic:theScenarioDoesNotExist'));
     return row;
   }
 
   async saveScenario(userId: string, body: { kind?: 'LECTURES' | 'EXAMS'; name?: string; semesterId?: string | null; problem?: Problem; placements?: Placement[] }) {
     const problem = this.check(body.problem);
-    if (body.kind !== 'LECTURES' && body.kind !== 'EXAMS') throw new BadRequestException('نوع السيناريو غير صالح.');
+    if (body.kind !== 'LECTURES' && body.kind !== 'EXAMS') throw new BadRequestException(tr('academic:theScenarioTypeIsNotValid'));
     const name = (body.name ?? '').trim();
-    if (!name) throw new BadRequestException('اسم السيناريو مطلوب.');
+    if (!name) throw new BadRequestException(tr('academic:theScenarioNameIsRequired'));
     const placements = body.placements ?? [];
     return this.prisma.schedulingScenario.create({ data: { kind: body.kind, name, semesterId: body.semesterId ?? null, problem: problem as never, placements: placements as never, report: analyze(problem, placements) as never, createdById: userId } });
   }
@@ -287,7 +288,7 @@ export class SchedulingService {
   // تعديل يدوي: نحفظ التوزيع الجديد ونُعيد تقرير التعارضات. المنشور لا يُعدَّل.
   async updatePlacements(id: string, body: { placements?: Placement[]; name?: string; rules?: Problem['rules']; events?: Problem['events'] }) {
     const row = await this.getScenario(id);
-    if (row.status === 'PUBLISHED') throw new ConflictException('السيناريو منشور، أنشئ نسخة منه للتعديل.');
+    if (row.status === 'PUBLISHED') throw new ConflictException(tr('academic:theScenarioIsPublishedCreateACopy'));
     const problem = row.problem as unknown as Problem;
     if (body.rules) problem.rules = body.rules;
     // ربط المحاضرات وفصلها وإضافتها يغيّر قائمة المحاضرات نفسها لا توزيعها فقط.
@@ -298,7 +299,7 @@ export class SchedulingService {
 
   async removeScenario(id: string) {
     const row = await this.getScenario(id);
-    if (row.status === 'PUBLISHED') throw new ConflictException('لا يمكن حذف سيناريو منشور.');
+    if (row.status === 'PUBLISHED') throw new ConflictException(tr('academic:aPublishedScenarioCannotBeDeleted'));
     await this.prisma.schedulingScenario.delete({ where: { id } });
     return { ok: true };
   }
@@ -307,11 +308,11 @@ export class SchedulingService {
 
   async publishLectures(id: string, userId: string, force = false) {
     const row = await this.getScenario(id);
-    if (row.kind !== 'LECTURES') throw new BadRequestException('هذا ليس سيناريو محاضرات.');
+    if (row.kind !== 'LECTURES') throw new BadRequestException(tr('academic:thisIsNotALectureScenario'));
     const problem = row.problem as unknown as Problem;
     const placements = row.placements as unknown as Placement[];
     const report = analyze(problem, placements);
-    if (!force && (report.hard.length || report.unplaced.length)) throw new ConflictException(`يوجد ${report.hard.length} تعارض و${report.unplaced.length} محاضرة غير موزعة. عالجها أو انشر بالإجبار.`);
+    if (!force && (report.hard.length || report.unplaced.length)) throw new ConflictException(tr('academic:conflictsLengthUnplacedLecturesLength1ResolveThem', { length: report.hard.length, length1: report.unplaced.length }));
     const slotOf = new Map(problem.slots.map((s) => [s.id, s]));
     const evOf = new Map(problem.events.map((e) => [e.id, e]));
     const entries: Array<Record<string, unknown>> = [];
@@ -322,7 +323,7 @@ export class SchedulingService {
       const sharedKey = randomUUID();
       for (const part of parts) entries.push({ sharedKey, groupLabel: part.groupLabel, collegeId: part.collegeId, departmentId: part.departmentId, yearLevel: part.yearLevel, track: part.track, courseName: part.courseName, teacherNames: part.teacherNames, teacherKeys: part.teacherNames.map(teacherKey), teacherIds: part.teacherIds, roomName: (part.roomName && pl.roomIds.includes(part.roomName) ? part.roomName : pl.roomIds[0]) ?? null, day: slot.dayKey, slot: slot.order + 1, startTime: slot.start, endTime: slot.end, sourceRow: part.sourceRow });
     }
-    if (!entries.length) throw new BadRequestException('لا توجد محاضرات قابلة للنشر.');
+    if (!entries.length) throw new BadRequestException(tr('academic:thereAreNoLecturesToPublish'));
     await this.prisma.$transaction(async (tx) => {
       await tx.timetableBatch.updateMany({ where: { isActive: true }, data: { isActive: false } });
       await tx.timetableBatch.create({ data: { termLabel: row.name, sourceName: 'محرك الجدولة', isActive: true, createdById: userId, entries: { create: entries as never } } });
@@ -339,10 +340,10 @@ export class SchedulingService {
 
   // يبني مسألة الامتحانات من تسجيلات الفصل: كل مقرر امتحان واحد، وجمهوره طلابه المسجّلون فعلاً.
   async examsProblem(body: { semesterId?: string; dates?: string[]; periods?: Array<{ start: string; end: string }>; title?: string; minDaysBetween?: number; maxPerDay?: number }) {
-    if (!body.semesterId) throw new BadRequestException('اختر الفصل.');
+    if (!body.semesterId) throw new BadRequestException(tr('common:chooseTheSemester'));
     const dates = [...new Set((body.dates ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
     const periods = (body.periods ?? []).filter((p) => /^\d{2}:\d{2}$/.test(p.start) && /^\d{2}:\d{2}$/.test(p.end));
-    if (!dates.length || !periods.length) throw new BadRequestException('حدد أيام الامتحانات (تواريخ) والفترات (من/إلى).');
+    if (!dates.length || !periods.length) throw new BadRequestException(tr('academic:setTheExamDaysDatesAndTime'));
     const title = (body.title ?? 'نهائي').trim();
     const items = await this.prisma.enrollmentItem.findMany({
       where: { status: 'ACTIVE', section: { semesterId: body.semesterId }, enrollment: { status: { in: ['APPROVED', 'CONFIRMED'] } } },
@@ -353,9 +354,9 @@ export class SchedulingService {
       const c = byCourse.get(i.courseId) ?? { code: i.course.code, name: i.course.nameAr, students: new Set<string>() };
       c.students.add(i.enrollment.studentId); byCourse.set(i.courseId, c);
     }
-    if (!byCourse.size) throw new BadRequestException('لا توجد تسجيلات معتمدة في هذا الفصل لبناء البرنامج الامتحاني.');
+    if (!byCourse.size) throw new BadRequestException(tr('academic:thereAreNoApprovedRegistrationsInThis'));
     const classrooms = await this.prisma.classroom.findMany({ where: { OR: [{ capacity: { not: null } }, { examCapacity: { not: null } }] }, select: { id: true, name: true, capacity: true, examCapacity: true, roomType: true, features: true } });
-    if (!classrooms.length) throw new BadRequestException('أضف قاعات بسعاتها أولاً.');
+    if (!classrooms.length) throw new BadRequestException(tr('academic:addRoomsWithTheirCapacitiesFirst'));
     const slots = dates.flatMap((d) => periods.map((p, order) => ({ id: `${d}|${p.start}-${p.end}`, dayKey: d, order, label: `${d} ${p.start}–${p.end}`, start: p.start, end: p.end })));
     const events = [...byCourse.entries()].map(([courseId, c]) => ({ id: courseId, title: [shownCode(c.code), c.name].filter(Boolean).join(' '), audience: [...c.students], size: c.students.size, allowSplitRooms: true, meta: { courseId, title } }));
     const problem: Problem = {
@@ -369,10 +370,10 @@ export class SchedulingService {
   // أي جلسة منشورة تغيّر موعدها أو قاعاتها تعود مسودة ويُشعَر طلابها بالتغيير.
   async applyExams(id: string, userId: string, force = false) {
     const row = await this.getScenario(id);
-    if (row.kind !== 'EXAMS' || !row.semesterId) throw new BadRequestException('هذا ليس سيناريو امتحانات لفصل محدد.');
+    if (row.kind !== 'EXAMS' || !row.semesterId) throw new BadRequestException(tr('academic:thisIsNotAnExamScenarioFor'));
     const problem = row.problem as unknown as Problem; const placements = row.placements as unknown as Placement[];
     const report = analyze(problem, placements);
-    if (!force && (report.hard.length || report.unplaced.length)) throw new ConflictException(`يوجد ${report.hard.length} تعارض و${report.unplaced.length} امتحان غير موزع.`);
+    if (!force && (report.hard.length || report.unplaced.length)) throw new ConflictException(tr('academic:conflictsLengthUnplacedExamsLength1', { length: report.hard.length, length1: report.unplaced.length }));
     const slotOf = new Map(problem.slots.map((s) => [s.id, s]));
     const evOf = new Map(problem.events.map((e) => [e.id, e]));
     let created = 0, updated = 0, notified = 0;
@@ -395,14 +396,14 @@ export class SchedulingService {
         return s;
       });
       existing ? (updated += 1) : (created += 1);
-      if (existing?.status === 'PUBLISHED') notified += await this.notifyCourseStudents(m.courseId, row.semesterId, `تغيّر موعد امتحان ${ev.title}`, `الموعد الجديد: ${slot.dayKey} من ${slot.start} إلى ${slot.end}. راجع بطاقة الامتحان.`);
+      if (existing?.status === 'PUBLISHED') notified += await this.notifyCourseStudents(m.courseId, row.semesterId, trLater('academic:theExamDateOfTitleHasChanged', { title: ev.title }), trLater('academic:newDateDaykeyFromStartToEnd', { dayKey: slot.dayKey, start: slot.start, end: slot.end }));
       void session;
     }
     await this.prisma.schedulingScenario.update({ where: { id }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
     return { created, updated, notified };
   }
 
-  private async notifyCourseStudents(courseId: string, semesterId: string, title: string, body: string): Promise<number> {
+  private async notifyCourseStudents(courseId: string, semesterId: string, title: Text, body: Text): Promise<number> {
     const items = await this.prisma.enrollmentItem.findMany({ where: { courseId, status: 'ACTIVE', section: { semesterId }, enrollment: { status: { in: ['APPROVED', 'CONFIRMED'] } } }, select: { enrollment: { select: { student: { select: { userId: true } } } } } });
     const ids = [...new Set(items.map((i) => i.enrollment.student.userId).filter((x): x is string => !!x))];
     await notifyUsers(this.prisma, ids, { kind: 'EXAM_SCHEDULE_CHANGED', title, body, link: '/student/exam-card' });
@@ -411,9 +412,9 @@ export class SchedulingService {
 
   // تغيير طارئ يدوي: إشعار الطلاب المتأثرين بمقرر محدد برسالة مخصصة.
   async notifyExamChange(body: { courseId?: string; semesterId?: string; message?: string }) {
-    if (!body.courseId || !body.semesterId || !body.message?.trim()) throw new BadRequestException('المقرر والفصل ونص الرسالة مطلوبة.');
+    if (!body.courseId || !body.semesterId || !body.message?.trim()) throw new BadRequestException(tr('academic:theCourseTheSemesterAndTheMessage'));
     const course = await this.prisma.course.findUnique({ where: { id: body.courseId }, select: { nameAr: true } });
-    return { notified: await this.notifyCourseStudents(body.courseId, body.semesterId, `تنبيه امتحان ${course?.nameAr ?? ''}`.trim(), body.message.trim().slice(0, 500)) };
+    return { notified: await this.notifyCourseStudents(body.courseId, body.semesterId, trLater('academic:examAlertV0', { v0: course?.nameAr ?? '' }), body.message.trim().slice(0, 500)) };
   }
 
   conflictsOf(problem: Problem, placements: Placement[]) { return checkHard(problem, placements); }

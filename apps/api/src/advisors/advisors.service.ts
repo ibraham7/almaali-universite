@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { userHasRole } from '../access-control/account-types.js';
@@ -12,7 +13,7 @@ export class AdvisorsService {
       select: { id: true, role: { select: { code: true } } },
     });
     if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
-      throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
+      throw new NotFoundException(tr('students:theAcademicOfficersAccountDoesNotExist'));
     }
     const assignments = await this.prisma.advisorProgramAssignment.findMany({
       where: { advisorId },
@@ -35,7 +36,7 @@ export class AdvisorsService {
       select: { id: true, role: { select: { code: true } } },
     });
     if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
-      throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
+      throw new NotFoundException(tr('students:theAcademicOfficersAccountDoesNotExist'));
     }
     const assignments = await this.prisma.advisorCollegeAssignment.findMany({
       where: { advisorId },
@@ -46,16 +47,16 @@ export class AdvisorsService {
   }
 
   async setAssignedColleges(advisorId: string, collegeIds: string[], actingUserId: string) {
-    if (!Array.isArray(collegeIds)) throw new BadRequestException('قائمة الكليات غير صالحة.');
+    if (!Array.isArray(collegeIds)) throw new BadRequestException(tr('students:theListOfCollegesIsNotValid'));
     const ids = [...new Set(collegeIds.map((id) => id.trim()).filter(Boolean))];
     const advisor = await this.prisma.user.findUnique({
       where: { id: advisorId }, include: { role: true },
     });
     if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
-      throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
+      throw new NotFoundException(tr('students:theAcademicOfficersAccountDoesNotExist'));
     }
     const colleges = ids.length ? await this.prisma.college.findMany({ where: { id: { in: ids } }, select: { id: true, nameAr: true } }) : [];
-    if (colleges.length !== ids.length) throw new BadRequestException('بعض الكليات المحددة غير موجودة.');
+    if (colleges.length !== ids.length) throw new BadRequestException(tr('students:someOfTheSelectedCollegesDoNot'));
 
     const before = await this.prisma.advisorCollegeAssignment.findMany({
       where: { advisorId },
@@ -81,16 +82,16 @@ export class AdvisorsService {
   }
 
   async setAssignedPrograms(advisorId: string, programIds: string[], actingUserId: string) {
-    if (!Array.isArray(programIds)) throw new BadRequestException('قائمة الاختصاصات غير صالحة.');
+    if (!Array.isArray(programIds)) throw new BadRequestException(tr('students:theListOfSpecializationsIsNotValid'));
     const ids = [...new Set(programIds.map((id) => id.trim()).filter(Boolean))];
     const advisor = await this.prisma.user.findUnique({
       where: { id: advisorId }, include: { role: true },
     });
     if (!advisor || !(await userHasRole(this.prisma, advisor.id, ['ADVISOR']))) {
-      throw new NotFoundException('حساب المسؤول الأكاديمي غير موجود.');
+      throw new NotFoundException(tr('students:theAcademicOfficersAccountDoesNotExist'));
     }
     const programs = ids.length ? await this.prisma.program.findMany({ where: { id: { in: ids } }, select: { id: true, nameAr: true } }) : [];
-    if (programs.length !== ids.length) throw new BadRequestException('بعض الاختصاصات المحددة غير موجودة.');
+    if (programs.length !== ids.length) throw new BadRequestException(tr('students:someOfTheSelectedSpecializationsDoNot'));
 
     const before = await this.prisma.advisorProgramAssignment.findMany({
       where: { advisorId },
