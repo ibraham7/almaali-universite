@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -20,20 +22,20 @@ export function MyTimetablePage() {
   const { data, err } = useApi<MyTeaching>('/teaching/mine');
   return (
     <Box>
-      <Head icon={<CalendarMonthRoundedIcon />} title="برنامجي الأسبوعي" note={data?.termLabel ? `محاضراتي في: ${data.termLabel}` : 'محاضراتي في البرنامج المنشور'} />
+      <Head icon={<CalendarMonthRoundedIcon />} title={tr('myWeeklySchedule')} note={data?.termLabel ? tr('myLecturesIn', { termLabel: data.termLabel }) : tr('myLecturesInThePublishedSchedule')} />
       {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
-      {data && (data.teacher ? <Block>{data.termLabel ? <TimetableGrid entries={data.entries} showGroup /> : <Note>لم يُنشر البرنامج الأسبوعي بعد.</Note>}</Block> : <Alert inline severity="info">{NOT_LINKED}</Alert>)}
+      {data && (data.teacher ? <Block>{data.termLabel ? <TimetableGrid entries={data.entries} showGroup /> : <Note>{tr('theWeeklyScheduleHasNotBeen')}</Note>}</Block> : <Alert inline severity="info">{NOT_LINKED}</Alert>)}
     </Box>
   );
 }
 
 function SectionsTable({ rows, onOpen, showTeacher, canRecord }: { rows: SectionRow[]; onOpen: (id: string) => void; showTeacher?: boolean; canRecord?: boolean }) {
   return (
-    <Grid heads={['المقرر', 'الشعبة', ...(showTeacher ? ['المدرّس'] : []), 'البرنامج والفصل', 'الطلاب', 'محاضرات مسجَّلة', 'آخر محاضرة', '']} count={rows.length} empty="لا توجد شعب.">
+    <Grid heads={[tr('course'), tr('section2'), ...(showTeacher ? [tr('instructor')] : []), tr('programAndSemester'), tr('students2'), tr('recordedLectures2'), tr('lastLecture'), '']} count={rows.length} empty={tr('thereAreNoSections')}>
       {rows.map((r) => (
         <tr key={r.id}>
           <td><b>{r.course}</b></td><td>{r.sectionNumber}</td>{showTeacher && <td>{r.teacher ?? '—'}</td>}<td>{r.program}<Note>{r.semester}</Note></td><td>{r.students}</td><td>{r.lectures}</td><td>{r.lastLecture ?? '—'}</td>
-          <td><Button size="small" variant="outlined" onClick={() => onOpen(r.id)}>{canRecord ? 'الطلاب والحضور' : 'عرض'}</Button></td>
+          <td><Button size="small" variant="outlined" onClick={() => onOpen(r.id)}>{canRecord ? tr('studentsAndAttendance') : tc('view')}</Button></td>
         </tr>
       ))}
     </Grid>
@@ -52,14 +54,14 @@ export function TeachingSectionsPage() {
   const watcher = Boolean(mine.data?.canWatch);
   return (
     <Box>
-      <Head icon={<FactCheckRoundedIcon />} title="الشعب وحضور المحاضرات" note="طلاب كل شعبة وسجل حضورهم ونسبة غيابهم" />
+      <Head icon={<FactCheckRoundedIcon />} title={tr('sectionsAndLectureAttendance')} note={tr('theStudentsOfEachSectionTheir')} />
       <Box sx={{ display: 'grid', gap: 2 }}>
         {mine.err && <Alert inline severity="error">{mine.err}</Alert>}{!mine.data && !mine.err && <Busy />}
-        {mine.data?.teacher && <Block title="شعبي">{!mine.data.canRecord && !watcher && <Alert inline severity="info">تسجيل الحضور يحتاج دور «مدرّس مقررات». اطلبه من مدير النظام.</Alert>}<SectionsTable rows={mine.data.sections} onOpen={go} canRecord={mine.data.canRecord} /></Block>}
+        {mine.data?.teacher && <Block title={tr('mySections')}>{!mine.data.canRecord && !watcher && <Alert inline severity="info">{tr('recordingAttendanceRequiresTheCourseInstructor')}</Alert>}<SectionsTable rows={mine.data.sections} onOpen={go} canRecord={mine.data.canRecord} /></Block>}
         {mine.data && !mine.data.teacher && !watcher && <Alert inline severity="info">{NOT_LINKED}</Alert>}
         {watcher && (
-          <Block title="متابعة الشعب ضمن نطاقي">
-            <Bar><Pick label="الفصل" value={semesterId} onChange={setSem} all={null} width={320} options={(sems.data ?? []).map((s) => [s.id, s.label])} /></Bar>
+          <Block title={tr('followTheSectionsWithinMyScope')}>
+            <Bar><Pick label={tr('semester')} value={semesterId} onChange={setSem} all={null} width={320} options={(sems.data ?? []).map((s) => [s.id, s.label])} /></Bar>
             {list.err && <Alert inline severity="error">{list.err}</Alert>}
             <SectionsTable rows={list.data ?? []} onOpen={go} showTeacher />
           </Block>
@@ -72,14 +74,14 @@ export function TeachingSectionsPage() {
 const EMPTY: Availability = { availableDays: [], preferredDays: [], availableTimes: [], preferredTimes: [], blockedTimes: [] };
 function AvailabilityForm({ data, onSaved }: { data: MyAvailability; onSaved: () => void }) {
   const fb = useFeedback(); const [v, setV] = useState<Availability>(data.saved ?? EMPTY); const [note, setNote] = useState(data.saved?.note ?? '');
-  const save = async () => { if (await fb.run(() => call('put', '/teaching/availability', { availableDays: v.availableDays, preferredDays: v.preferredDays, availableTimes: v.availableTimes, preferredTimes: v.preferredTimes, blockedTimes: v.blockedTimes, note }), 'حُفظت أوقاتك. يراعيها مولّد الجداول عند توليد البرنامج القادم.')) onSaved(); };
+  const save = async () => { if (await fb.run(() => call('put', '/teaching/availability', { availableDays: v.availableDays, preferredDays: v.preferredDays, availableTimes: v.availableTimes, preferredTimes: v.preferredTimes, blockedTimes: v.blockedTimes, note }), tr('yourTimesWereSavedTheSchedule'))) onSaved(); };
   return (
     <Block>
       {fb.node}
-      <Note>«المتاحة» و«لا أستطيع» شرط يلتزم به مولّد الجداول، و«المفضلة» رغبة تُراعى قدر الإمكان. لا يغيّر الحفظ البرنامج المنشور حالياً.{data.saved && !data.saved.byTeacher ? ' الأوقات الحالية أدخلتها الإدارة، ويمكنك تعديلها.' : ''}</Note>
+      <Note>{tr('availableAndICannotAreRules', { v0: data.saved && !data.saved.byTeacher ? ` ${tr('theCurrentTimesWereEnteredBy')}` : '' })}</Note>
       <AvailabilityFields value={v} onChange={(x) => setV((o) => ({ ...o, ...x }))} />
-      <TextField label="ملاحظة للإدارة" value={note} onChange={(e) => setNote(e.target.value)} size="small" />
-      <Box><Button variant="contained" onClick={() => void save()}>حفظ</Button></Box>
+      <TextField label={tr('noteToTheAdministration')} value={note} onChange={(e) => setNote(e.target.value)} size="small" />
+      <Box><Button variant="contained" onClick={() => void save()}>{tc('save')}</Button></Box>
     </Block>
   );
 }
@@ -87,7 +89,7 @@ export function MyAvailabilityPage() {
   const { data, err, reload } = useApi<MyAvailability>('/teaching/availability');
   return (
     <Box>
-      <Head icon={<EventAvailableRoundedIcon />} title="أوقات تفرّغي" note="الأيام والأوقات التي تناسبني للتدريس" />
+      <Head icon={<EventAvailableRoundedIcon />} title={tr('myAvailability')} note={tr('theDaysAndTimesThatSuit')} />
       {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
       {data && (data.teacher ? <AvailabilityForm data={data} onSaved={reload} /> : <Alert inline severity="info">{NOT_LINKED}</Alert>)}
     </Box>
@@ -98,17 +100,17 @@ export function StudentAttendancePage() {
   const { data, err } = useApi<MyAttendance[]>('/teaching/my-attendance'); const [open, setOpen] = useState('');
   return (
     <Box>
-      <Head icon={<FactCheckRoundedIcon />} title="حضوري" note="حضورك وغيابك في محاضرات مقرراتك الحالية" />
+      <Head icon={<FactCheckRoundedIcon />} title={tr('myAttendance')} note={tr('yourAttendanceAndAbsenceInThe')} />
       <Box sx={{ display: 'grid', gap: 2 }}>
         {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
-        {data && !data.length && <Alert inline severity="info">لا توجد مقررات مسجّلة حالياً.</Alert>}
+        {data && !data.length && <Alert inline severity="info">{tr('thereAreNoRegisteredCoursesAt')}</Alert>}
         {data?.map((c) => (
-          <Block key={c.id} title={`${c.course} — شعبة ${c.sectionNumber}`} action={c.held > 0 && <Button size="small" onClick={() => setOpen(open === c.id ? '' : c.id)}>{open === c.id ? 'إخفاء المحاضرات' : 'المحاضرات'}</Button>}>
-            {c.held === 0 ? <Note>لم يُسجَّل حضور لهذا المقرر بعد.</Note> : <Bar><Typography sx={{ fontSize: 14 }}>نسبة الغياب: <b>{pct(c)}</b></Typography><Note>حاضر {c.present} · متأخر {c.late} · غياب بعذر {c.excused}</Note></Bar>}
-            {open === c.id && <Grid heads={['التاريخ', 'الوقت', 'الموضوع', 'الحالة']} count={c.lectures.length}>{c.lectures.map((l) => <tr key={`${l.date}${l.startTime}`}><td>{l.date}</td><td>{l.startTime} – {l.endTime}</td><td>{l.topic ?? '—'}</td><td><Tag of={l.status} map={MARKS} /></td></tr>)}</Grid>}
+          <Block key={c.id} title={tr('section', { course: c.course, sectionNumber: c.sectionNumber })} action={c.held > 0 && <Button size="small" onClick={() => setOpen(open === c.id ? '' : c.id)}>{open === c.id ? tr('hideTheLectures') : tr('lectures2')}</Button>}>
+            {c.held === 0 ? <Note>{tr('noAttendanceHasBeenRecordedFor')}</Note> : <Bar><Typography sx={{ fontSize: 14 }}>{tr('absenceRate3')} <b>{pct(c)}</b></Typography><Note>{tr('presentLateExcusedAbsence', { present: c.present, late: c.late, excused: c.excused })}</Note></Bar>}
+            {open === c.id && <Grid heads={[tr('date2'), tr('time'), tr('subject'), tr('status')]} count={c.lectures.length}>{c.lectures.map((l) => <tr key={`${l.date}${l.startTime}`}><td>{l.date}</td><td>{l.startTime} – {l.endTime}</td><td>{l.topic ?? '—'}</td><td><Tag of={l.status} map={MARKS} /></td></tr>)}</Grid>}
           </Block>
         ))}
-        {data && data.length > 0 && <Note>الغياب بعذر مقبول لا يدخل في النسبة. للاعتراض على غياب راجع مدرّس المقرر.</Note>}
+        {data && data.length > 0 && <Note>{tr('absenceWithAnAcceptedExcuseIs')}</Note>}
       </Box>
     </Box>
   );

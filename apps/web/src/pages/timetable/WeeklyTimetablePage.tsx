@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Autocomplete, Box, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -9,7 +10,7 @@ import { timetableApi, type MyTimetable, type TimetableEntry, type TimetableMeta
 import TimetableGrid from './TimetableGrid';
 import TimetableImport from './TimetableImport';
 
-const YEAR = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة'];
+const YEAR = ['', tr('n1'), tr('n2'), tr('n3'), tr('n4'), tr('n5')];
 
 // البرنامج الأسبوعي: الطالب يرى جدول كليته وسنته، والمدرس جدوله، والموظف يتصفح حسب الكلية/السنة أو المدرس. الاستيراد لمدير النظام والمسجّل.
 export default function WeeklyTimetablePage() {
@@ -33,10 +34,10 @@ export default function WeeklyTimetablePage() {
 
   const tabs = useMemo(() => {
     const list: Array<{ key: string; label: string }> = [];
-    if (mine?.student) list.push({ key: 'student', label: 'جدولي كطالب' });
-    if (mine?.teacher) list.push({ key: 'teacher', label: 'جدولي كمدرس' });
-    if (isStaff) { list.push({ key: 'group', label: 'حسب الكلية والسنة' }, { key: 'byTeacher', label: 'حسب المدرس' }); }
-    if (canImport) list.push({ key: 'import', label: 'استيراد البرنامج' });
+    if (mine?.student) list.push({ key: 'student', label: tr('myScheduleAsAStudent') });
+    if (mine?.teacher) list.push({ key: 'teacher', label: tr('myScheduleAsAnInstructor') });
+    if (isStaff) { list.push({ key: 'group', label: tr('byCollegeAndYear') }, { key: 'byTeacher', label: tr('byInstructor') }); }
+    if (canImport) list.push({ key: 'import', label: tr('importTheSchedule') });
     return list;
   }, [mine, isStaff, canImport]);
   const activeTab = tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key ?? '';
@@ -60,19 +61,19 @@ export default function WeeklyTimetablePage() {
     <Box>
       <PageHeader icon={<CalendarMonthRoundedIcon />}>
         <Box>
-          <Typography variant="h5">البرنامج الأسبوعي</Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{mine?.termLabel ? `جدول المحاضرات: ${mine.termLabel}` : 'جدول المحاضرات الأسبوعي'}</Typography>
+          <Typography variant="h5">{tr('weeklySchedule')}</Typography>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{mine?.termLabel ? tr('lectureSchedule', { termLabel: mine.termLabel }) : tr('weeklyLectureSchedule')}</Typography>
         </Box>
       </PageHeader>
       {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
-      {mine && !mine.termLabel && !canImport && <Alert severity="info">لم يُنشر البرنامج الأسبوعي بعد.</Alert>}
+      {mine && !mine.termLabel && !canImport && <Alert severity="info">{tr('theWeeklyScheduleHasNotBeen')}</Alert>}
       {tabs.length > 1 && (
         <Tabs value={activeTab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}>
           {tabs.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
         </Tabs>
       )}
       {activeTab === 'student' && mine && (
-        <Panel title="محاضرات سنتي الدراسية" icon={<CalendarMonthRoundedIcon />}>
+        <Panel title={tr('lecturesOfMyStudyYear')} icon={<CalendarMonthRoundedIcon />}>
           <Box sx={{ p: 2 }}>
             {mine.note && <Alert severity="warning" sx={{ mb: 2 }}>{mine.note}</Alert>}
             <TimetableGrid entries={mine.studentEntries} />
@@ -80,20 +81,20 @@ export default function WeeklyTimetablePage() {
         </Panel>
       )}
       {activeTab === 'teacher' && mine && (
-        <Panel title={`محاضرات ${mine.teacher?.name ?? ''}`} icon={<CalendarMonthRoundedIcon />}>
+        <Panel title={tr('lecturesOf', { v0: mine.teacher?.name ?? '' })} icon={<CalendarMonthRoundedIcon />}>
           <Box sx={{ p: 2 }}><TimetableGrid entries={mine.teacherEntries} showGroup /></Box>
         </Panel>
       )}
       {activeTab === 'group' && (
-        <Panel title="جدول كلية وسنة" icon={<CalendarMonthRoundedIcon />}>
+        <Panel title={tr('scheduleOfACollegeAndYear')} icon={<CalendarMonthRoundedIcon />}>
           <Box sx={{ p: 2, display: 'grid', gap: 2 }}>
-            {!meta?.batch && <Alert severity="info">لم يُنشر برنامج أسبوعي بعد.</Alert>}
+            {!meta?.batch && <Alert severity="info">{tr('noWeeklyScheduleHasBeenPublished')}</Alert>}
             <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-              <TextField select size="small" label="الكلية / القسم" value={group} onChange={(e) => { setGroup(e.target.value); setYearKey(''); }}>
+              <TextField select size="small" label={tr('collegeDepartment')} value={group} onChange={(e) => { setGroup(e.target.value); setYearKey(''); }}>
                 {(meta?.groups ?? []).map((g) => <MenuItem key={g.label} value={g.label}>{g.label}</MenuItem>)}
               </TextField>
-              <TextField select size="small" label="السنة" value={yearKey} disabled={!group} onChange={(e) => setYearKey(e.target.value)}>
-                {years.map((y) => <MenuItem key={`${y.yearLevel}|${y.track ?? ''}`} value={`${y.yearLevel}|${y.track ?? ''}`}>السنة {YEAR[y.yearLevel] ?? y.yearLevel}{y.track ? ` (${y.track})` : ''}</MenuItem>)}
+              <TextField select size="small" label={tr('year2')} value={yearKey} disabled={!group} onChange={(e) => setYearKey(e.target.value)}>
+                {years.map((y) => <MenuItem key={`${y.yearLevel}|${y.track ?? ''}`} value={`${y.yearLevel}|${y.track ?? ''}`}>{tr('year3', { v0: YEAR[y.yearLevel] ?? y.yearLevel, v1: y.track ? ` (${y.track})` : '' })}</MenuItem>)}
               </TextField>
             </Box>
             {group && yearKey && <TimetableGrid entries={browsed} />}
@@ -101,14 +102,14 @@ export default function WeeklyTimetablePage() {
         </Panel>
       )}
       {activeTab === 'byTeacher' && (
-        <Panel title="جدول مدرس" icon={<CalendarMonthRoundedIcon />}>
+        <Panel title={tr('scheduleOfAnInstructor')} icon={<CalendarMonthRoundedIcon />}>
           <Box sx={{ p: 2, display: 'grid', gap: 2 }}>
             <Autocomplete
               size="small" options={meta?.teachers ?? []} value={teacher}
               getOptionLabel={(o) => o.name} isOptionEqualToValue={(a, b) => a.key === b.key}
               onChange={(_, v) => setTeacher(v)}
-              renderInput={(params) => <TextField {...params} label="اختر المدرس" />}
-              noOptionsText="لا توجد نتائج"
+              renderInput={(params) => <TextField {...params} label={tr('chooseTheInstructor')} />}
+              noOptionsText={tr('noResults')}
             />
             {teacher && <TimetableGrid entries={browsed} showGroup />}
           </Box>
