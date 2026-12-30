@@ -120,5 +120,8 @@
   "deadlineOfReferral": "{{level}} الإحالة على الطلب {{number}}",
   "serviceDueOn": "{{service}} — الموعد {{date}}",
   "dueOn": "الموعد {{date}}",
-  "request": "طلب"
+  "request": "طلب",
+  "periodFromTo": "{{from}} إلى {{to}}",
+  "periodBeginning": "البداية",
+  "yearNumber": "سنة {{year}}"
 }

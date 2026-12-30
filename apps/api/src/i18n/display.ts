@@ -2,6 +2,7 @@
 // تُبدَّل القيمة إذا طابقت القاموس وكان حقلها للعرض فقط. ما يعود من الواجهة إلى الخادم ليُحفظ لا يُلمس،
 // ولذلك لا تُترجم هنا الأسماء القابلة للتعديل (الأدوار والقوائم): تترجمها الواجهة عند عرضها.
 import { AR, EN } from './locales/index.js';
+import { currentLanguage } from './index.js';
 
 type Pattern = { test: RegExp; names: string[]; english: string };
 
@@ -19,7 +20,7 @@ for (const [arabic, english] of [[AR.labels, EN.labels], [AR.terms, EN.terms]] a
 }
 
 // حقول لا تحمل إلا تسمية يكتبها الكود.
-const LABEL_FIELDS = new Set(['label', 'typeLabel', 'statusLabel', 'moduleLabel', 'panelLabel', 'kindLabel', 'gradeLabel', 'termLabel', 'scopeLabel', 'eventTypeLabel', 'timingLabel', 'audienceLabels', 'permissionName', 'party', 'newPages', 'one']);
+const LABEL_FIELDS = new Set(['label', 'amountLabel', 'typeLabel', 'statusLabel', 'moduleLabel', 'panelLabel', 'kindLabel', 'gradeLabel', 'termLabel', 'scopeLabel', 'eventTypeLabel', 'timingLabel', 'audienceLabels', 'permissionName', 'party', 'newPages', 'one']);
 // مسارات للقراءة فقط: كل نص فيها يطابق القاموس هو تسمية.
 const READ_ONLY = /^\/(central(\/(modules|reports|quality))?(\/|$)|insights|access\/me$|exam-followup\/|hr\/reports|requests\/types|hr-requests\/types|affairs\/(settings|reports)|academic-settings$|calendar\/(options|terms|stage-policies|policies|rules)|finance\/dashboard)/;
 // تقرير مولّد الجداول وخيارات الموارد البشرية: كل ما تحت هذه الحقول تسميات.
@@ -31,6 +32,10 @@ const PAY_DETAILS = /^\/hr\/(payroll|me\/slips)(\/|$)/;
 const UNTOUCHED = /^\/(grade-scales|surveys|site(\/|$)|help(-center)?\/(guides|mine|versions))/;
 // أسماء الأشخاص وما كتبوه لا يُترجم ولو طابق القاموس.
 const PERSONAL = /^(name|displayName|fullName|\w*Name|nameAr|firstName|fatherName|birthPlace|reason|note|notes|body|message|address)$/;
+
+// «مسجّل» في القاموس اسم دور، وفي حالة السند تعني أنه مقيّد.
+const VOUCHER_STATUS = 'مسجّل';
+export const statusLabel = (text: string): string => (currentLanguage() === 'en' ? (text === VOUCHER_STATUS ? 'Recorded' : translateLabel(text)) : text);
 
 export const translateLabel = (text: string): string => {
   if (!ARABIC.test(text)) return text;
@@ -49,6 +54,9 @@ export const translateLabel = (text: string): string => {
   return text;
 };
 
+// خلية في ملف مصدَّر (Excel أو CSV): التسميات الثابتة بلغة من طلب الملف، وما كتبه المستخدم كما هو.
+export const exportCell = <T>(cell: T): T => (typeof cell === 'string' && currentLanguage() === 'en' ? (translateLabel(cell) as T) : cell);
+
 export function translateResponse(value: unknown, path: string): unknown {
   if (UNTOUCHED.test(path)) return value;
   const readOnly = READ_ONLY.test(path);
@@ -63,6 +71,7 @@ export function translateResponse(value: unknown, path: string): unknown {
     const permission = 'moduleLabel' in node || 'sensitive' in node;
     return Object.fromEntries(Object.entries(node).map(([field, item]) => {
       const fixed = LABEL_FIELDS.has(field) || (permission && (field === 'nameAr' || field === 'description'));
+      if (readOnly && item === VOUCHER_STATUS && (field === 'status' || field === 'label')) return [field, 'Recorded'];
       return [field, walk(item, fixed || (readOnly && !PERSONAL.test(field)), tree || (trees && LABEL_TREES.test(field)) || (pay && field === 'details'))];
     }));
   };

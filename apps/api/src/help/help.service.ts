@@ -1,4 +1,4 @@
-import { tr, trLater } from '../i18n/index.js';
+import { tr, trLater, trTerm } from '../i18n/index.js';
 import { BadRequestException, Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -7,7 +7,7 @@ import { AccessControlService, type Actor } from '../access-control/access-contr
 import { need, text } from '../hr/hr-core.service.js';
 import { notifyAfter } from '../notifications/notify.js';
 import { detectMedia, type UploadedBinary } from '../site/site-media.service.js';
-import { STARTER_GUIDES } from './help.guides.js';
+import { STARTER_GUIDES, guideText } from './help.guides.js';
 import { CATEGORIES, allPanels, canSeeGuide, pagesOf, type PanelDef, type Viewer } from './help.panels.js';
 
 export const EDIT = 'help.guides.update'; export const PUBLISH = 'help.publishing.approve'; export const REQUESTS = 'help.requests.manage';
@@ -93,7 +93,10 @@ export class HelpService implements OnModuleInit {
     return mine.filter((g) => versions.has(g.id)).sort((a, b) => rank(a.panelKey) - rank(b.panelKey) || order.indexOf(a.panelKey) - order.indexOf(b.panelKey) || a.title.localeCompare(b.title, 'ar'))
       .map((g) => ({ id: g.id, panelKey: g.panelKey, panelLabel: panels.get(g.panelKey)?.label ?? 'لوحة', category: g.category?.nameAr ?? null, version: g.version, publishedAt: g.publishedAt, ...(versions.get(g.id)!.snapshot as unknown as Snapshot) }));
   }
-  async mine(actor: Actor) { return { guides: await this.visible(actor) }; }
+  async mine(actor: Actor) {
+    const guides = await this.visible(actor);
+    return { guides: guides.map((g) => ({ ...g, panelLabel: trTerm(g.panelLabel), category: g.category && trTerm(g.category), title: guideText(g.title), summary: guideText(g.summary), topics: g.topics.map((t) => ({ ...t, title: guideText(t.title), body: guideText(t.body) })) })) };
+  }
 
   async media(actor: Actor, id: string) {
     if (!(await this.access.has(actor, [EDIT])) && !(await this.visible(actor)).some((g) => g.topics.some((t) => t.mediaIds.includes(id)))) throw new NotFoundException(tr('common:theFileDoesNotExist'));

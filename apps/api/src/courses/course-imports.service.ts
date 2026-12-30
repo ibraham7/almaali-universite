@@ -1,4 +1,5 @@
-import { tr, trTerm } from '../i18n/index.js';
+import { exportCell } from '../i18n/display.js';
+import { currentLanguage, tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -14,12 +15,12 @@ export const COURSE_IMPORT_HEADERS = ['رمز المقرر', 'اسم المقر�
 type Key = 'code' | 'nameAr' | 'nameEn' | 'credits' | 'ects' | 'type' | 'requirement' | 'description' | 'status' | 'prerequisites' | 'college' | 'department' | 'program' | 'plan' | 'year' | 'semester' | 'category';
 const ALIASES: Record<Key, string[]> = {
   code: ['رمز المقرر', 'رمز', 'الرمز', 'كود المقرر', 'كود', 'code', 'course code'],
-  nameAr: ['اسم المقرر', 'اسم المقرر بالعربية', 'الاسم بالعربية', 'الاسم العربي', 'المقرر', 'namear', 'name'],
-  nameEn: ['الاسم بالانجليزية', 'اسم المقرر بالانجليزية', 'الاسم الانجليزي', 'nameen', 'english name'],
+  nameAr: ['اسم المقرر', 'اسم المقرر بالعربية', 'الاسم بالعربية', 'الاسم العربي', 'المقرر', 'namear', 'name', 'course name', 'arabic name'],
+  nameEn: ['الاسم بالانجليزية', 'اسم المقرر بالانجليزية', 'الاسم الانجليزي', 'nameen', 'english name', 'name in english'],
   credits: ['الساعات المعتمدة', 'الساعات', 'عدد الساعات', 'ساعات', 'credits', 'credit hours'],
   ects: ['ects', 'رصيد ects', 'الرصيد الاوروبي'],
   type: ['النوع', 'نوع المقرر', 'type'],
-  requirement: ['طبيعة المقرر', 'الطبيعة', 'اجباري اختياري', 'اجباري/اختياري', 'requirement'],
+  requirement: ['طبيعة المقرر', 'الطبيعة', 'اجباري اختياري', 'اجباري/اختياري', 'requirement', 'course nature'],
   description: ['الوصف', 'وصف المقرر', 'description'],
   status: ['الحالة', 'status'],
   prerequisites: ['المتطلبات السابقة', 'المتطلب السابق', 'المتطلبات', 'prerequisites'],
@@ -29,7 +30,7 @@ const ALIASES: Record<Key, string[]> = {
   plan: ['الخطة', 'الخطة الدراسية', 'plan', 'study plan'],
   year: ['السنة', 'السنة الدراسية', 'المستوى', 'year', 'level'],
   semester: ['الفصل', 'الفصل الدراسي', 'semester'],
-  category: ['نوع المتطلب', 'نوع المتطلب بالخطة', 'category'],
+  category: ['نوع المتطلب', 'نوع المتطلب بالخطة', 'category', 'requirement type'],
 };
 const LINK_KEYS: Key[] = ['college', 'department', 'program', 'plan', 'year', 'semester', 'category'];
 const REQUIRED: Key[] = ['code', 'nameAr', 'credits'];
@@ -140,9 +141,9 @@ export class CourseImportsService {
       if (ectsRaw) { const ects = Number(ectsRaw); if (!Number.isFinite(ects) || ects < 0 || ects > 100) fail('ects', tr('academic:ectsANumberFrom0To100')); else row.ects = ects; }
       const type = norm(get(cells, 'type'));
       if (type) {
-        if (['نظري', 'نظريه', 'theory'].includes(type)) row.type = 'THEORY';
+        if (['نظري', 'نظريه', 'theory', 'theoretical'].includes(type)) row.type = 'THEORY';
         else if (['عملي', 'عمليه', 'practical'].includes(type)) row.type = 'PRACTICAL';
-        else if (['غير محدد', 'unspecified'].includes(type)) row.type = 'UNSPECIFIED';
+        else if (['غير محدد', 'unspecified', 'not specified'].includes(type)) row.type = 'UNSPECIFIED';
         else fail('type', tr('academic:typeTheoryPracticalOrUnspecified'));
       }
       const requirement = norm(get(cells, 'requirement'));
@@ -428,10 +429,12 @@ export class CourseImportsService {
       course.planCourses.forEach((link, index) => { rows[start + index][6] = REQ_LABEL[link.requirement] ?? rows[start + index][6]; });
     }
     const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    // أسماء المقررات والخطط تبقى كما أُدخلت: الملف يعود إلى الاستيراد.
+    const FIXED = new Set([5, 6, 8, 16, 17]);
+    const sheet = XLSX.utils.aoa_to_sheet(rows.map((row, index) => row.map((cell, column) => (index === 0 || FIXED.has(column) ? exportCell(cell) : cell))));
     sheet['!cols'] = [14, 34, 34, 18, 8, 12, 14, 40, 12, 26, 24, 24, 26, 34, 8, 8, 14, 12].map((wch) => ({ wch }));
-    XLSX.utils.book_append_sheet(workbook, sheet, 'المقررات');
-    workbook.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(workbook, sheet, exportCell('المقررات'));
+    workbook.Workbook = { Views: [{ RTL: currentLanguage() === 'ar' }] };
     return Buffer.from(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
   }
 
@@ -465,13 +468,13 @@ export class CourseImportsService {
       ['تكرار الرمز', '', 'لإدراج المقرر نفسه في أكثر من كلية أو خطة: كرر الصف برمز المقرر نفسه وبياناته الأساسية نفسها (الاسم والساعات) وغيّر أعمدة الربط فقط. لا يتكرر تعريف المقرر.'],
     ];
     const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.aoa_to_sheet(sample);
+    const sheet = XLSX.utils.aoa_to_sheet(sample.map((row, index) => row.map((cell, column) => (index > 0 && column === 1 ? cell : exportCell(cell)))));
     sheet['!cols'] = [14, 34, 34, 18, 8, 12, 14, 40, 12, 26, 24, 24, 26, 30, 8, 8, 14].map((wch) => ({ wch }));
-    const helpSheet = XLSX.utils.aoa_to_sheet(help);
+    const helpSheet = XLSX.utils.aoa_to_sheet(help.map((row) => row.map(exportCell)));
     helpSheet['!cols'] = [{ wch: 22 }, { wch: 10 }, { wch: 90 }];
-    XLSX.utils.book_append_sheet(workbook, sheet, 'المقررات');
-    XLSX.utils.book_append_sheet(workbook, helpSheet, 'تعليمات');
-    workbook.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(workbook, sheet, exportCell('المقررات'));
+    XLSX.utils.book_append_sheet(workbook, helpSheet, exportCell('تعليمات'));
+    workbook.Workbook = { Views: [{ RTL: currentLanguage() === 'ar' }] };
     return Buffer.from(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
   }
 }

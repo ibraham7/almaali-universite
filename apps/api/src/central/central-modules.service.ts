@@ -1,3 +1,4 @@
+import { statusLabel as statusText } from '../i18n/display.js';
 import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -121,21 +122,22 @@ export class CentralModulesService {
   /* ---------- التصدير إلى Excel (يُسجَّل في سجل التدقيق) ---------- */
   private async exported(actor: Actor, summary: string) { await this.prisma.auditLog.create({ data: { action: 'CENTRAL_EXPORT', entity: 'CentralReport', userId: actor.id, details: JSON.stringify({ summary }) } }); }
   private span(p: Period) { return `${p.from ?? 'البداية'} إلى ${p.to}`; }
+  private spanShown(p: Period) { return tr('system:periodFromTo', { from: p.from ?? tr('system:periodBeginning'), to: p.to }); }
   async exportRecords(actor: Actor, key: string, q: Q) {
     await this.gate.need(actor, 'central.records.view'); await this.gate.need(actor, 'central.reports.export');
     const m = this.module(key); const rows = await this.filtered(m, q); const day = (d: Date | null) => (d ? dayOf(d) : '');
     await this.exported(actor, `سجلات ${MODULE_NAME[m]}، ${this.span(this.period(q))}، ${rows.length} سجل`);
-    return sheet('السجلات', [['النوع', 'الرقم', 'الموضوع', 'صاحب العلاقة', 'الحالة', 'تاريخ الورود', 'تاريخ الإنجاز', 'الموعد الأخير', 'متأخر'], ...rows.map((r) => [r.source, r.number, r.title, r.person, r.status, day(r.createdAt), day(r.closedAt), day(r.dueAt), r.overdue ? 'نعم' : ''])]);
+    return sheet('السجلات', [['النوع', 'الرقم', 'الموضوع', 'صاحب العلاقة', 'الحالة', 'تاريخ الورود', 'تاريخ الإنجاز', 'الموعد الأخير', 'متأخر'], ...rows.map((r) => [r.source, r.number, r.title, r.person, statusText(r.status), day(r.createdAt), day(r.closedAt), day(r.dueAt), r.overdue ? 'نعم' : ''])]);
   }
   async exportReport(actor: Actor, q: Q) {
     await this.gate.need(actor, 'central.reports.export');
     const r = await this.report(actor, q); await this.exported(actor, `تقرير الوحدات، ${this.span(r.period)}`);
     const cells = (x: (typeof r.rows)[number] | NonNullable<(typeof r.rows)[number]['before']>) => [x.created, x.done, x.open, x.percent, x.overdue, x.avgDays, x.onTime, x.operations, x.users]; const head = [...STATS_HEAD, 'العمليات', 'المستخدمون'];
-    return sheet('تقرير الوحدات', [['الوحدة', 'الفترة', ...head], ...r.rows.flatMap((x) => [[MODULE_NAME[x.key], this.span(r.period), ...cells(x)], ...(x.before && r.against ? [[MODULE_NAME[x.key], this.span(r.against), ...cells(x.before)]] : [])])]);
+    return sheet('تقرير الوحدات', [['الوحدة', 'الفترة', ...head], ...r.rows.flatMap((x) => [[MODULE_NAME[x.key], this.spanShown(r.period), ...cells(x)], ...(x.before && r.against ? [[MODULE_NAME[x.key], this.spanShown(r.against), ...cells(x.before)]] : [])])]);
   }
   async exportHistory(actor: Actor, q: Q) {
     await this.gate.need(actor, 'central.reports.export');
     const h = await this.history(actor, q); await this.exported(actor, `التقرير التاريخي لسنة ${h.year}`);
-    return sheet(`سنة ${h.year}`, [['الوحدة', 'المؤشر', ...h.months, 'المجموع'], ...h.rows.flatMap((r) => ([['created', 'المعاملات الواردة'], ['done', 'المنجز منها'], ['operations', 'العمليات']] as const).map(([k, label]) => [MODULE_NAME[r.key], label, ...r.months.map((x) => x[k]), r.months.reduce((a, x) => a + x[k], 0)]))]);
+    return sheet(tr('system:yearNumber', { year: h.year }), [['الوحدة', 'المؤشر', ...h.months, 'المجموع'], ...h.rows.flatMap((r) => ([['created', 'المعاملات الواردة'], ['done', 'المنجز منها'], ['operations', 'العمليات']] as const).map(([k, label]) => [MODULE_NAME[r.key], label, ...r.months.map((x) => x[k]), r.months.reduce((a, x) => a + x[k], 0)]))]);
   }
 }

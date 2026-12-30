@@ -120,5 +120,8 @@
   "deadlineOfReferral": "{{level}} the referral of request {{number}}",
   "serviceDueOn": "{{service}} — due {{date}}",
   "dueOn": "Due {{date}}",
-  "request": "Request"
+  "request": "Request",
+  "periodFromTo": "{{from}} to {{to}}",
+  "periodBeginning": "The beginning",
+  "yearNumber": "Year {{year}}"
 }

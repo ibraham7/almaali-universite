@@ -6,7 +6,7 @@ import { OPEN_STATUSES } from './affairs.rules.js';
 import { canManage } from './affairs-access.js';
 import { ReportFiltersDto, RunReportDto } from './dto/affairs.dto.js';
 import {
-  CATALOG, CHANNEL_AR, MODE_AR, OUTCOME_AR, STATUS_AR, TARGET_AR, checkSelection, dayOf, dayRange, daysBetween, monthOf, sourceOf, toCsv,
+  CATALOG, CHANNEL_AR, MODE_AR, OUTCOME_AR, STATUS_AR, TARGET_AR, checkSelection, needsAdmin, dayOf, dayRange, daysBetween, monthOf, sourceOf, toCsv,
 } from './affairs-reports.catalog.js';
 
 const MAX_ROWS = 10000;
@@ -249,7 +249,7 @@ export class AffairsReportsService {
     const isAdmin = await canManage(this.prisma, user);
     const problem = checkSelection(body.source, body.columns ?? [], body.groupBy, isAdmin);
     if (problem) {
-      if (problem.includes('لمدير النظام فقط')) throw new ForbiddenException(problem);
+      if (!isAdmin && needsAdmin(body.source, body.columns ?? [], body.groupBy)) throw new ForbiddenException(problem);
       throw new BadRequestException(problem);
     }
     const source = sourceOf(body.source)!;

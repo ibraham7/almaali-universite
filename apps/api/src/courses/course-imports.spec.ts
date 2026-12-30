@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { COURSE_IMPORT_HEADERS, CourseImportsService } from './course-imports.service.js';
+import { runWithLanguage } from '../i18n/index.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
 const book = (rows: unknown[][], headers: readonly string[] = COURSE_IMPORT_HEADERS) => {
@@ -61,6 +62,16 @@ describe('course import from Excel', () => {
     expect(update.rows[0].changes.join(' ')).toContain('الساعات: 3 ← 4');
     expect(update.rows[0].changes.join(' ')).not.toContain('النوع');
     expect((await service(db(courses)).preview(book([row('CS101', 'اسم قديم', 3)]), { updateExisting: true })).totals.unchanged).toBe(1);
+  });
+
+  it('the English template can be filled in and imported back', async () => {
+    const buffer = runWithLanguage('en', () => service(db()).template());
+    const sheets = XLSX.read(buffer);
+    expect(sheets.SheetNames).toEqual(['Courses', 'Instructions']);
+    expect(JSON.stringify(XLSX.utils.sheet_to_json(sheets.Sheets.Instructions, { header: 1 }))).not.toMatch(/[\u0621-\u064A]/);
+    const preview = await service(db()).preview({ buffer }, {});
+    expect(preview.errors).toEqual([]);
+    expect(preview.totals).toMatchObject({ rows: 2, new: 2, errors: 0 });
   });
 
   it('prerequisites must exist (catalogue or file), not be the course itself, and never form a cycle', async () => {

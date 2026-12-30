@@ -16,7 +16,7 @@ const ARABIC_IN_ENGLISH = new Set(['common:typeTheWordToConfirm', 'students:noFi
 // دوال فحص الحقول: اسم الحقل الذي تأخذه يُترجم من ملف terms.
 const FIELD_CHECKS = /^(need|numOrNull|dateNeed|dateOrNull|int|parseDate|lookup)$/;
 // جمل تُحفظ في القاعدة أو السجل فتبقى عربية، أو لم تُترجم بعد (تقارير وقوالب ملفات). تُحذف من هنا عند ترجمتها.
-const LATER = /(affairs-reports|course-imports|site-|help|central-|seed)[\w.-]*\.ts$/;
+const LATER = /(seed)[\w.-]*\.ts$/;
 const STORED = /^(note|decisionNote|details|reason|description|voidReason|appliedNote)$/;
 const STORED_SENTENCES = /سحبه (مقدّمه|مدير النظام)|سُوّيت العهدة|اعتُمد الطلب، والتنفيذ|صدر أمر صرف|سُجّلت .* عليك|نُزّلت/;
 const NOTIFIERS = /(^|\.)(notify\w*|tell)$/;
@@ -38,6 +38,8 @@ for (const file of files) {
 }
 
 const terms = new Set(Object.values(read(path.join(locales, 'ar', 'terms.json'))));
+// نص ثابت له ترجمة في القاموس: يُبدَّل عند العرض أو التصدير (display.ts).
+const known = new Set(['labels', 'terms'].flatMap((name) => Object.values(read(path.join(locales, 'ar', `${name}.json`)))));
 const used = new Set();
 const list = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'generated' ? [] : list(path.join(dir, e.name))) : /(?<!\.spec|\.d)\.ts$/.test(e.name) ? [path.join(dir, e.name)] : []));
 for (const file of list(src)) {
@@ -56,7 +58,7 @@ for (const file of list(src)) {
   const visit = (node) => {
     if (sentences && ts.isPropertyAssignment(node) && STORED.test(node.name.getText())) return;
     if (sentences && ts.isCallExpression(node) && /(audit|\.log|\.error|\.warn)$/i.test(node.expression.getText())) return;
-    if (sentences && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) && /[\u0621-\u064A][^\n]*\s[^\n]*[.؟!]['`]$/.test(node.getText()) && !STORED_SENTENCES.test(node.getText())) { report(node, 'رسالة مكتوبة مباشرة'); return; }
+    if (sentences && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) && /[\u0621-\u064A][^\n]*\s[^\n]*[.؟!]['`]$/.test(node.getText()) && !STORED_SENTENCES.test(node.getText()) && !known.has(node.text)) { report(node, 'رسالة مكتوبة مباشرة'); return; }
     if (ts.isNewExpression(node) && /Exception$/.test(node.expression.getText())) node.arguments?.forEach((argument) => direct(argument, 'رسالة خطأ مكتوبة مباشرة'));
     if (ts.isDecorator(node)) direct(node, 'رسالة فحص حقل مكتوبة مباشرة');
     if (ts.isCallExpression(node)) {
@@ -68,7 +70,7 @@ for (const file of list(src)) {
   };
   visit(source);
 }
-for (const key of keys) if (!/^(terms|labels):/.test(key) && !used.has(key)) problems.push(`مفتاح غير مستعمل: ${key}`);
+for (const key of keys) if (!/^(terms|labels|guides):/.test(key) && !used.has(key)) problems.push(`مفتاح غير مستعمل: ${key}`);
 
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`ترجمة الخادم سليمة (${keys.size} نصاً).`);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MODULE_LABELS, SEEDED_ROLES, SYSTEM_ROLES } from '../access-control/permissions.defs.js';
-import { STARTER_GUIDES } from './help.guides.js';
+import { runWithLanguage } from '../i18n/index.js';
+import { STARTER_GUIDES, guideText } from './help.guides.js';
 import { CATEGORIES, PANELS, allPanels, canSeeGuide, canSeePanel, pagesOf, type Viewer } from './help.panels.js';
 import { coverage } from './help.service.js';
 
@@ -50,5 +51,12 @@ describe('لوحات المنظومة', () => {
     expect(coverage([{ topics: [t('a')], published: [t('a')] }], 1)).toMatchObject({ state: 'PROGRESS', percent: 50 });
     expect(coverage([{ topics: [t('a')], published: null }], 0)).toMatchObject({ state: 'PROGRESS', percent: 0 });
     expect(pagesOf({ modules: ['help'] }).size).toBe(3);
+  });
+
+  it('shows an unchanged starter guide in the language of its reader, and edited text as written', () => {
+    const texts = Object.values(STARTER_GUIDES).flatMap((g) => [g.title, g.summary, ...g.topics.flat()]);
+    expect(runWithLanguage('ar', () => texts.map(guideText))).toEqual(texts);
+    expect(runWithLanguage('en', () => texts.map(guideText)).filter((x) => /[\u0621-\u064A]/.test(x))).toEqual([]);
+    expect(runWithLanguage('en', () => guideText('نص عدّله مسؤول التوثيق'))).toBe('نص عدّله مسؤول التوثيق');
   });
 });
