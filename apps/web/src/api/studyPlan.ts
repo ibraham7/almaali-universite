@@ -1,3 +1,4 @@
+import { tApi } from '../i18n';
 import { apiClient } from './client';
 
 export type CourseRequirement =
@@ -23,15 +24,15 @@ export interface StudyPlan {
 
 // مدى دفعات الخطة: عامة، دفعة واحدة، مدى مغلق، أو «سارية» (بلا نهاية).
 export function cohortRangeLabel(from?: number | null, to?: number | null) {
-  if (!from) return 'كل الدفعات';
-  if (!to) return `من دفعة ${from} (سارية)`;
-  return from === to ? `دفعة ${from}` : `من دفعة ${from} إلى ${to}`;
+  if (!from) return tApi('allCohorts');
+  if (!to) return tApi('fromCohortInForce', { from });
+  return from === to ? tApi('cohort', { from }) : tApi('fromCohortTo', { from, to });
 }
 
 // صيغة مختصرة للجداول: «كل الدفعات» / «2023 – الآن» / «2019 – 2021» / «2026».
 export function cohortShortLabel(from?: number | null, to?: number | null) {
-  if (!from) return 'كل الدفعات';
-  if (!to) return `${from} – الآن`;
+  if (!from) return tApi('allCohorts');
+  if (!to) return tApi('present', { from });
   return from === to ? String(from) : `${from} – ${to}`;
 }
 
@@ -231,9 +232,9 @@ export type PlanCategory = 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM';
 
 // نوع المتطلب داخل الخطة (جامعة / كلية / قسم-برنامج).
 export const PLAN_CATEGORY_LABEL: Record<PlanCategory, string> = {
-  UNIVERSITY: 'متطلب جامعة',
-  COLLEGE: 'متطلب كلية',
-  PROGRAM: 'متطلب قسم',
+  UNIVERSITY: tApi('universityRequirement'),
+  COLLEGE: tApi('collegeRequirement'),
+  PROGRAM: tApi('departmentRequirement'),
 };
 
 export async function addCourseToPlan(input: {

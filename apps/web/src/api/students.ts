@@ -1,3 +1,4 @@
+import { tApi } from '../i18n';
 import { apiClient } from './client';
 
 export interface StudentUser {
@@ -265,13 +266,13 @@ export async function bulkDeleteStudents(studentIds: string[], confirm: string) 
 
 // حالات الطالب الأكاديمية/الإدارية (منفصلة عن حالة حساب الدخول). الخادم يفرض الانتقالات، وهذا للعرض فقط.
 export const STUDENT_STATUS_LABEL: Record<string, string> = {
-  PENDING_REGISTRATION: 'قيد استكمال التسجيل',
-  CONTINUING: 'مستمر',
-  DEFERRED: 'مؤجل',
-  WITHDRAWN: 'منسحب',
-  DISMISSED: 'مفصول',
-  GRADUATED: 'متخرج',
-  DEREGISTERED: 'ترقين قيد',
+  PENDING_REGISTRATION: tApi('registrationInProgress'),
+  CONTINUING: tApi('continuing'),
+  DEFERRED: tApi('deferred2'),
+  WITHDRAWN: tApi('withdrawn'),
+  DISMISSED: tApi('dismissed'),
+  GRADUATED: tApi('graduated'),
+  DEREGISTERED: tApi('enrollmentCancelled'),
 };
 
 export function studentStatusLabel(status?: string | null) {

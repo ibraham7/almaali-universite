@@ -1,3 +1,4 @@
+import { tApi } from '../i18n';
 import { apiClient } from './client';
 import type { UserHit } from './access';
 
@@ -5,15 +6,15 @@ export type SheetStatus = 'DRAFT' | 'SUBMITTED' | 'DEPT_APPROVED' | 'DEAN_APPROV
 export type EntryStatus = 'NORMAL' | 'ABSENT' | 'DEPRIVED' | 'POSTPONED' | 'WITHDRAWN';
 
 export const SHEET_STATUS_LABELS: Record<SheetStatus, string> = {
-  DRAFT: 'مسودة', SUBMITTED: 'بانتظار رئيس القسم', DEPT_APPROVED: 'بانتظار العميد', DEAN_APPROVED: 'بانتظار قسم الامتحانات', FINAL_APPROVED: 'معتمد (غير منشور)', PUBLISHED: 'منشور', RETURNED: 'مُعاد للتعديل',
+  DRAFT: tApi('draft'), SUBMITTED: tApi('waitingForTheDepartmentHead'), DEPT_APPROVED: tApi('waitingForTheDean'), DEAN_APPROVED: tApi('waitingForTheExamsDepartment'), FINAL_APPROVED: tApi('approvedNotPublished'), PUBLISHED: tApi('published'), RETURNED: tApi('returnedForEditing'),
 };
-export const ENTRY_STATUS_LABELS: Record<EntryStatus, string> = { NORMAL: 'عادي', ABSENT: 'غائب', DEPRIVED: 'محروم', POSTPONED: 'مؤجّل', WITHDRAWN: 'منسحب' };
+export const ENTRY_STATUS_LABELS: Record<EntryStatus, string> = { NORMAL: tApi('normal'), ABSENT: tApi('absent'), DEPRIVED: tApi('deprived'), POSTPONED: tApi('deferred'), WITHDRAWN: tApi('withdrawn') };
 export const EVENT_LABELS: Record<string, string> = {
-  CREATED: 'إنشاء الكشف', SUBMITTED: 'رفع للاعتماد', APPROVED: 'اعتماد', RETURNED: 'إعادة للتعديل', PUBLISHED: 'نشر النتائج', UNPUBLISHED: 'سحب النشر', SPECIAL_RESOLVED: 'استكمال حالة خاصة', APPEAL_ACCEPTED: 'قبول تظلّم',
+  CREATED: tApi('sheetCreated'), SUBMITTED: tApi('submittedForApproval'), APPROVED: tApi('approved2'), RETURNED: tApi('returnedForEditing2'), PUBLISHED: tApi('resultsPublished'), UNPUBLISHED: tApi('publicationWithdrawn'), SPECIAL_RESOLVED: tApi('specialCaseCompleted'), APPEAL_ACCEPTED: tApi('appealAccepted'),
 };
 
 export type StandingKind = 'GOOD' | 'PROBATION' | 'REVIEW' | 'UNDEFINED' | 'NONE';
-export const STANDING_LABELS: Record<StandingKind, string> = { GOOD: 'مقبول أكاديمياً', PROBATION: 'إنذار أكاديمي', REVIEW: 'يحتاج قراراً (تجاوز فصول الإنذار)', UNDEFINED: 'حدود الجامعة غير مُدخلة', NONE: 'لا نتائج' };
+export const STANDING_LABELS: Record<StandingKind, string> = { GOOD: tApi('inGoodAcademicStanding'), PROBATION: tApi('academicWarning'), REVIEW: tApi('needsADecisionWarningSemestersExceeded'), UNDEFINED: tApi('universityLimitsNotEntered'), NONE: tApi('noResults') };
 export interface CourseStat { courseId: string; code: string; name: string; enrolled: number; published: number; passed: number; passRate: number | null; average: number | null; min: number | null; max: number | null; distribution: Record<string, number> }
 export interface StandingRow { studentId: string; universityId: string; name: string; semesterGpa: number | null; cumGpa: number | null; semesterCredits: number; earnedCredits: number; standing: StandingKind; probationStreak: number }
 export interface Transcript {
@@ -51,7 +52,7 @@ export interface SheetDetail {
 export interface TeacherRow { id: string; name: string; user: { id: string; name: string } | null }
 
 export type AppealStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
-export const APPEAL_LABELS: Record<AppealStatus, string> = { SUBMITTED: 'مقدَّم', UNDER_REVIEW: 'قيد المراجعة', ACCEPTED: 'مقبول', REJECTED: 'مرفوض', WITHDRAWN: 'مسحوب' };
+export const APPEAL_LABELS: Record<AppealStatus, string> = { SUBMITTED: tApi('submitted'), UNDER_REVIEW: tApi('underReview'), ACCEPTED: tApi('accepted'), REJECTED: tApi('rejected'), WITHDRAWN: tApi('withdrawn2') };
 export interface MyResult { id: string; courseCode: string; courseName: string; semester: string; score: number; gradeLabel: string; passed: boolean; publishedAt: string | null; canAppeal: boolean; openAppealId: string | null; deadline: string | null }
 export interface MyAppeal { id: string; courseName: string; status: AppealStatus; reason: string; oldScore: number; newScore: number | null; response: string | null; createdAt: string; decidedAt: string | null }
 export interface AppealRow {
@@ -65,7 +66,7 @@ export interface ExamCard { student: { universityId: string; name: string }; cou
 
 export interface Room { id: string; name: string; capacity: number | null }
 export type SessionStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
-export const SESSION_LABELS: Record<SessionStatus, string> = { DRAFT: 'مسودة', PUBLISHED: 'منشور', CANCELLED: 'ملغى' };
+export const SESSION_LABELS: Record<SessionStatus, string> = { DRAFT: tApi('draft'), PUBLISHED: tApi('published'), CANCELLED: tApi('cancelled') };
 export interface ExamSessionRow { id: string; courseId: string; courseCode: string; courseName: string; teachers: string[]; title: string; date: string; startTime: string; endTime: string; status: SessionStatus; note: string | null; students: number; seated: number; rooms: Room[] }
 export interface ScheduleList { caps: { canUpdate: boolean; canManage: boolean }; sessions: ExamSessionRow[]; unscheduled: Array<{ courseId: string; code: string; name: string; teachers: string[]; students: number }> }
 export interface SessionForm { courseId?: string; semesterId?: string; title: string; date: string; startTime: string; endTime: string; roomIds: string[]; note?: string; allowStudentConflicts?: boolean }
@@ -74,7 +75,7 @@ export interface InvRoom { classroomId: string; name: string; seated: number; su
 export interface InvigilationView { session: { id: string; title: string; course: string; date: string; startTime: string; endTime: string; status: SessionStatus }; canManage: boolean; recorded: number; rooms: InvRoom[]; teachers: Array<{ id: string; name: string }> }
 export interface MyInvigilation { sessionId: string; classroomId: string; room: string; role: 'HEAD' | 'INVIGILATOR'; title: string; course: string; date: string; startTime: string; endTime: string; status: SessionStatus }
 export type IncidentType = 'CHEATING' | 'ILLNESS' | 'DISRUPTION' | 'ID_ISSUE' | 'OTHER';
-export const INCIDENT_LABELS: Record<IncidentType, string> = { CHEATING: 'غش', ILLNESS: 'حالة صحية', DISRUPTION: 'إخلال بالنظام', ID_ISSUE: 'مشكلة هوية', OTHER: 'أخرى' };
+export const INCIDENT_LABELS: Record<IncidentType, string> = { CHEATING: tApi('cheating'), ILLNESS: tApi('healthCase'), DISRUPTION: tApi('breachOfRegulations'), ID_ISSUE: tApi('identityProblem'), OTHER: tApi('other') };
 export interface RoomDay { session: { id: string; title: string; date: string; startTime: string; endTime: string; status: SessionStatus }; room: string; canRecord: boolean; canManage: boolean; students: Array<{ enrollmentItemId: string; seat: number; universityId: string; name: string; status: 'PRESENT' | 'ABSENT' | null }>; incidents: Array<{ id: string; type: IncidentType; description: string; enrollmentItemId: string | null; at: string }> }
 export interface DaySummary { seated: number; present: number; absent: number; incidents: Array<{ id: string; type: IncidentType; classroomId: string | null; description: string; at: string }> }
 

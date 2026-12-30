@@ -1,3 +1,4 @@
+import { tApi } from '../i18n';
 import { apiClient } from './client';
 
 export type TermStatus = 'DRAFT' | 'PREPARING' | 'READY' | 'OPEN' | 'EXAMS' | 'GRADING' | 'CLOSED' | 'ARCHIVED';
@@ -84,27 +85,27 @@ export interface LogQuery { eventId?: string; status?: string; read?: string; au
 export interface HistoryRow { id: string; action: string; at: string; by: string; details: Record<string, unknown> }
 
 export const CALENDAR_ACTIONS: Record<string, string> = {
-  CALENDAR_TERM_CREATED: 'إنشاء فصل أكاديمي',
-  CALENDAR_TERM_UPDATED: 'تعديل بيانات فصل أكاديمي',
-  CALENDAR_TERM_SEMESTERS: 'تعديل الفصول المرتبطة بالفصل الأكاديمي',
-  CALENDAR_TERM_STATUS: 'تغيير حالة فصل أكاديمي',
-  CALENDAR_TERM_CLOSED: 'الإغلاق الأكاديمي لفصل',
-  CALENDAR_TERM_REOPENED: 'إعادة فتح فصل مغلق',
-  CALENDAR_TERM_ARCHIVED: 'أرشفة فصل',
-  CALENDAR_REGISTRATION_APPLIED: 'توحيد فترات التسجيل من التقويم',
-  CALENDAR_EVENT_CREATED: 'إضافة موعد للتقويم',
-  CALENDAR_EVENT_UPDATED: 'تعديل موعد في التقويم',
-  CALENDAR_EVENT_EXTENDED: 'تمديد موعد في التقويم',
-  CALENDAR_EVENT_CANCELLED: 'إلغاء موعد من التقويم',
-  CALENDAR_POLICIES_UPDATED: 'تعديل صلاحيات أنواع المواعيد',
-  CALENDAR_RULE_CREATED: 'إضافة قاعدة إشعار للتقويم',
-  CALENDAR_RULE_UPDATED: 'تعديل قاعدة إشعار للتقويم',
-  CALENDAR_RULE_DELETED: 'حذف قاعدة إشعار للتقويم',
-  CALENDAR_STAGE_REQUESTED: 'طلب إجراء على مراحل الفصل',
-  CALENDAR_STAGE_APPROVED: 'اعتماد طلب على مراحل الفصل',
-  CALENDAR_STAGE_REJECTED: 'رفض طلب على مراحل الفصل',
-  CALENDAR_STAGE_CANCELLED: 'سحب طلب على مراحل الفصل',
-  CALENDAR_STAGE_POLICIES_UPDATED: 'تعديل صلاحيات المراحل والاعتماد',
+  CALENDAR_TERM_CREATED: tApi('termCreated'),
+  CALENDAR_TERM_UPDATED: tApi('termDetailsEdited'),
+  CALENDAR_TERM_SEMESTERS: tApi('semestersLinkedToTheTermEdited'),
+  CALENDAR_TERM_STATUS: tApi('termStatusChanged'),
+  CALENDAR_TERM_CLOSED: tApi('termAcademicallyClosed'),
+  CALENDAR_TERM_REOPENED: tApi('closedTermReopened'),
+  CALENDAR_TERM_ARCHIVED: tApi('termArchived'),
+  CALENDAR_REGISTRATION_APPLIED: tApi('registrationPeriodsUnifiedFromTheCalendar'),
+  CALENDAR_EVENT_CREATED: tApi('dateAddedToTheCalendar'),
+  CALENDAR_EVENT_UPDATED: tApi('calendarDateEdited'),
+  CALENDAR_EVENT_EXTENDED: tApi('calendarDateExtended'),
+  CALENDAR_EVENT_CANCELLED: tApi('calendarDateCancelled'),
+  CALENDAR_POLICIES_UPDATED: tApi('dateTypePermissionsEdited'),
+  CALENDAR_RULE_CREATED: tApi('calendarNotificationRuleAdded'),
+  CALENDAR_RULE_UPDATED: tApi('calendarNotificationRuleEdited'),
+  CALENDAR_RULE_DELETED: tApi('calendarNotificationRuleDeleted'),
+  CALENDAR_STAGE_REQUESTED: tApi('termStageActionRequested'),
+  CALENDAR_STAGE_APPROVED: tApi('termStageRequestApproved'),
+  CALENDAR_STAGE_REJECTED: tApi('termStageRequestRejected'),
+  CALENDAR_STAGE_CANCELLED: tApi('termStageRequestWithdrawn'),
+  CALENDAR_STAGE_POLICIES_UPDATED: tApi('stageAndApprovalPermissionsEdited'),
 };
 
 export const calendarApi = {

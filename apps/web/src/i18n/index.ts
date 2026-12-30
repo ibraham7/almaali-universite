@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import arAccount from './locales/ar/account.json';
+import arApi from './locales/ar/api.json';
 import arAuth from './locales/ar/auth.json';
 import arCommon from './locales/ar/common.json';
 import arNav from './locales/ar/nav.json';
@@ -35,12 +36,12 @@ document.documentElement.lang = language;
 document.documentElement.dir = dir;
 
 // ملفات اللغات الأخرى وملفات الوحدات تُحمَّل عند الحاجة فقط.
-const files = import.meta.glob<Record<string, string>>(['./locales/*/*.json', '!./locales/ar/{common,nav,auth,account}.json'], { import: 'default' });
+const files = import.meta.glob<Record<string, string>>(['./locales/*/*.json', '!./locales/ar/{common,nav,auth,account,api}.json'], { import: 'default' });
 const load = (lng: Language, namespace: string) => files[`./locales/${lng}/${namespace}.json`]();
 
 const core = language === 'ar'
-  ? { common: arCommon, nav: arNav, auth: arAuth, account: arAccount }
-  : Object.fromEntries(await Promise.all(['common', 'nav', 'auth', 'account'].map(async (ns) => [ns, await load(language, ns)] as const)));
+  ? { common: arCommon, nav: arNav, auth: arAuth, account: arAccount, api: arApi }
+  : Object.fromEntries(await Promise.all(['common', 'nav', 'auth', 'account', 'api'].map(async (ns) => [ns, await load(language, ns)] as const)));
 
 await i18next.init({
   lng: language,
@@ -60,6 +61,16 @@ export const tc = translator<typeof arCommon>('common');
 export const tNav = translator<typeof arNav>('nav');
 export const tAuth = translator<typeof arAuth>('auth');
 export const tAccount = translator<typeof arAccount>('account');
+export const tApi = translator<typeof arApi>('api'); // أسماء الحالات والأنواع في src/api
+
+// قيم ثابتة تُحفظ في القاعدة بالعربية (كالجنسية ومكان الولادة): تُرسَل وتُقارَن كما هي، وتُترجَم عند العرض فقط.
+// ما ليس في القاموس (نص كتبه مستخدم) يعود كما هو.
+const TERMS = new Map<string, string>();
+if (!isRtl) {
+  const [arabic, english] = await Promise.all([load('ar', 'terms'), load('en', 'terms')]);
+  for (const [key, value] of Object.entries(arabic)) TERMS.set(value, english[key]);
+}
+export const tTerm = (value: string) => TERMS.get(value) ?? value;
 
 // لوحدة لها ملف مستقل: export const tr = await loadModule<typeof import('./locales/ar/finance.json')>('finance');
 export async function loadModule<Keys>(ns: string): Promise<Translate<Keys>> {

@@ -1,3 +1,5 @@
+import { dir } from '../../i18n';
+import { tr } from './i18n';
 import { HELP_PERMS, useHelpPerms } from '../help/helpApi';
 import TodayReminder from '../reminders/TodayReminder';
 import { Box, Button, Chip, CircularProgress, LinearProgress, Typography } from '@mui/material';
@@ -66,35 +68,35 @@ const SiteHome = lazy(() => import('../site-admin/SiteHome'));
 const CentralDashboard = lazy(() => import('../central/CentralDashboard'));
 const HrHome = lazy(() => import('../hr-admin/HrHome'));
 const LibraryHome = lazy(() => import('../library/LibraryHome'));
-const LIBRARY_HEAD = { title: 'مكتبة جامعة المعالي', description: 'تابع أهم الإحصائيات والأنشطة، وابدأ بمهماتك بسهولة.' };
-const HR_HEAD = { title: 'لوحة الموارد البشرية', description: 'إحصائيات العاملين والعقود والإجازات والدوام، وما ينتظر متابعتك.' };
+const LIBRARY_HEAD = { title: tr('almaaliUniversityLibrary'), description: tr('followTheMainStatisticsAndActivity') };
+const HR_HEAD = { title: tr('humanResourcesDashboard'), description: tr('statisticsOnStaffContractsLeaveAnd') };
 const ROLE_DASHBOARD: Record<string, { title: string; description: string }> = {
-  STUDENT: { title: 'لوحة الطالب', description: 'تابع تسجيلك الأكاديمي ومقرراتك وجدولك الدراسي وطلباتك من مكان واحد.' },
-  ADVISOR: { title: 'لوحة المرشد الأكاديمي', description: 'تابع طلبات تسجيل طلابك وخططهم الدراسية والمعاملات المحالة إليك.' },
-  REGISTRAR: { title: 'لوحة مسجّل الجامعة', description: 'أدر المقررات والشعب والفترات وبيانات الطلاب، وتابع التسجيل الأكاديمي.' },
-  SYSTEM_ADMIN: { title: 'لوحة إدارة النظام', description: 'تابع النظام الأكاديمي والمستخدمين والإعدادات والعمليات الإدارية.' },
-  ACADEMIC_AFFAIRS: { title: 'لوحة الشؤون العلمية والأكاديمية', description: 'يمكنك من خلالها متابعة الخطط الدراسية والمقررات والتقويم الأكاديمي والتسجيل والقرارات الأكاديمية.' },
-  SITE_EDITOR: { title: 'لوحة تحكم موقع الجامعة', description: 'أدر محتوى موقع الجامعة بكل سهولة واحترافية.' },
-  FINANCE_STAFF: { title: 'لوحة موظف مالية', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
-  HR_STAFF: { title: 'لوحة موارد بشرية', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
-  LIBRARY_STAFF: { title: 'لوحة المكتبة', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
-  QUALITY_OFFICE: { title: 'لوحة مكتب الجودة', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
-  SECRETARIAT: { title: 'لوحة السكرتاريا', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
-  FACULTY_STAFF: { title: 'لوحة عضو هيئة تدريسية', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الصلاحيات التي تمنحها لك إدارة النظام.' },
-  SYSTEM_SUPERVISOR: { title: 'لوحة مشرف النظام', description: 'متابعة المنظومة والاطلاع على السجلات والتقارير والصلاحيات.' },
-  EMPLOYEE: { title: 'لوحة الموظف', description: 'مرحبًا بك. تظهر لك الصفحات بحسب الأدوار الوظيفية والصلاحيات التي تمنحها لك إدارة النظام.' },
+  STUDENT: { title: tr('studentDashboard'), description: tr('followYourAcademicRegistrationCoursesClass') },
+  ADVISOR: { title: tr('academicAdvisorDashboard'), description: tr('followYourStudentsRegistrationRequestsTheir') },
+  REGISTRAR: { title: tr('universityRegistrarDashboard'), description: tr('manageCoursesSectionsPeriodsAndStudent') },
+  SYSTEM_ADMIN: { title: tr('systemAdministrationDashboard'), description: tr('followTheAcademicSystemUsersSettings') },
+  ACADEMIC_AFFAIRS: { title: tr('scientificAndAcademicAffairsDashboard'), description: tr('followStudyPlansCoursesTheAcademic') },
+  SITE_EDITOR: { title: tr('universityWebsiteDashboard'), description: tr('manageTheUniversityWebsiteContentEasily') },
+  FINANCE_STAFF: { title: tr('financeOfficerDashboard'), description: tr('welcomeThePagesYouSeeDepend') },
+  HR_STAFF: { title: tr('humanResourcesDashboard2'), description: tr('welcomeThePagesYouSeeDepend') },
+  LIBRARY_STAFF: { title: tr('libraryDashboard'), description: tr('welcomeThePagesYouSeeDepend') },
+  QUALITY_OFFICE: { title: tr('qualityOfficeDashboard'), description: tr('welcomeThePagesYouSeeDepend') },
+  SECRETARIAT: { title: tr('secretariatDashboard'), description: tr('welcomeThePagesYouSeeDepend') },
+  FACULTY_STAFF: { title: tr('facultyMemberDashboard'), description: tr('welcomeThePagesYouSeeDepend') },
+  SYSTEM_SUPERVISOR: { title: tr('systemSupervisorDashboard'), description: tr('followTheSystemAndViewRecords') },
+  EMPLOYEE: { title: tr('employeeDashboard'), description: tr('welcomeThePagesYouSeeDepend2') },
 };
 
 function enrollmentStatusLabel(status?: string) {
   switch (status) {
-    case 'DRAFT': return 'مسودة';
-    case 'PENDING': return 'بانتظار الموافقة';
-    case 'APPROVED': return 'معتمد';
-    case 'REJECTED': return 'مرفوض';
-    case 'CONFIRMED': return 'مؤكد';
-    case 'DROPPED': return 'منسحب';
-    case 'CANCELLED': return 'ملغى';
-    default: return status ?? 'لا يوجد طلب';
+    case 'DRAFT': return tr('draft');
+    case 'PENDING': return tr('waitingForApproval');
+    case 'APPROVED': return tr('approved');
+    case 'REJECTED': return tr('rejected');
+    case 'CONFIRMED': return tr('confirmed');
+    case 'DROPPED': return tr('withdrawn');
+    case 'CANCELLED': return tr('cancelled');
+    default: return status ?? tr('noRequest');
   }
 }
 
@@ -160,7 +162,7 @@ function DashboardLoading() {
     <Box sx={{ minHeight: 280, display: 'grid', placeItems: 'center' }}>
       <Box sx={{ textAlign: 'center' }}>
         <CircularProgress />
-        <Typography sx={{ mt: 1.5, fontSize: 12, color: universityColors.textSecondary }}>جاري تحميل بيانات لوحة التحكم...</Typography>
+        <Typography sx={{ mt: 1.5, fontSize: 12, color: universityColors.textSecondary }}>{tr('loadingTheDashboardData')}</Typography>
       </Box>
     </Box>
   );
@@ -196,32 +198,32 @@ function AcademicAffairsDashboard() {
   return (
     <>
       <StatRow>
-        <StatTile label="المقررات الأكاديمية" value={num(stats?.courses)} loading={loading} icon={<MenuBookRoundedIcon />} tone="blue" to="/courses" />
-        <StatTile label="الفصول الدراسية" value={num(stats?.semesters)} loading={loading} icon={<CalendarMonthRoundedIcon />} tone="gold" to="/supervisor/registration-periods" />
-        <StatTile label="طلبات التسجيل قيد المتابعة" value={num(stats?.pendingRegistrations)} loading={loading} icon={<EventNoteRoundedIcon />} tone="green" to="/academic-affairs/registrations" />
-        <StatTile label="قرارات بانتظار الاعتماد" value={num(stats?.pendingDecisions)} loading={loading} icon={<RuleRoundedIcon />} tone="blue" to="/academic-decisions" />
+        <StatTile label={tr('academicCourses')} value={num(stats?.courses)} loading={loading} icon={<MenuBookRoundedIcon />} tone="blue" to="/courses" />
+        <StatTile label={tr('semesters')} value={num(stats?.semesters)} loading={loading} icon={<CalendarMonthRoundedIcon />} tone="gold" to="/supervisor/registration-periods" />
+        <StatTile label={tr('registrationRequestsInProgress')} value={num(stats?.pendingRegistrations)} loading={loading} icon={<EventNoteRoundedIcon />} tone="green" to="/academic-affairs/registrations" />
+        <StatTile label={tr('decisionsWaitingForApproval')} value={num(stats?.pendingDecisions)} loading={loading} icon={<RuleRoundedIcon />} tone="blue" to="/academic-decisions" />
       </StatRow>
 
       <ModuleGrid>
         <ModuleCard
-          title="إدارة المحتوى الأكاديمي" icon={<SettingsRoundedIcon />} tone="blue" allTo="/academic-settings"
+          title={tr('academicContentManagement')} icon={<SettingsRoundedIcon />} tone="blue" allTo="/academic-settings"
           links={[
-            { label: 'الإعدادات الأكاديمية', to: '/academic-settings', icon: <SettingsRoundedIcon /> },
-            { label: 'المقررات والبرامج الأكاديمية', to: '/courses', icon: <MenuBookRoundedIcon /> },
-            { label: 'الخطط الدراسية', to: '/supervisor/study-plan', icon: <AccountTreeRoundedIcon /> },
+            { label: tr('academicSettings'), to: '/academic-settings', icon: <SettingsRoundedIcon /> },
+            { label: tr('coursesAndAcademicPrograms'), to: '/courses', icon: <MenuBookRoundedIcon /> },
+            { label: tr('studyPlans'), to: '/supervisor/study-plan', icon: <AccountTreeRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="المتابعة الأكاديمية" icon={<BarChartRoundedIcon />} tone="green" allTo="/academic-affairs/registrations"
+          title={tr('academicFollowUp')} icon={<BarChartRoundedIcon />} tone="green" allTo="/academic-affairs/registrations"
           links={[
-            { label: 'التقويم الجامعي', to: '/academic-calendar', icon: <CalendarMonthRoundedIcon /> },
-            { label: 'متابعة التسجيل الأكاديمي', to: '/academic-affairs/registrations', icon: <GroupsRoundedIcon /> },
+            { label: tr('universityCalendar'), to: '/academic-calendar', icon: <CalendarMonthRoundedIcon /> },
+            { label: tr('academicRegistrationFollowUp'), to: '/academic-affairs/registrations', icon: <GroupsRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="القرارات والرقابة" icon={<BalanceRoundedIcon />} tone="gold" allTo="/academic-decisions"
+          title={tr('decisionsAndOversight')} icon={<BalanceRoundedIcon />} tone="gold" allTo="/academic-decisions"
           links={[
-            { label: 'القرارات والاعتمادات', to: '/academic-decisions', icon: <FactCheckRoundedIcon /> },
+            { label: tr('decisionsAndApprovals'), to: '/academic-decisions', icon: <FactCheckRoundedIcon /> },
           ]}
         />
       </ModuleGrid>
@@ -248,7 +250,7 @@ function StudentDashboard() {
         setError('');
         setRegistration(await getStudentDashboardRegistration());
       } catch {
-        setError('تعذر تحميل بيانات التسجيل الأكاديمي.');
+        setError(tr('theAcademicRegistrationDataCouldNot'));
       } finally {
         setLoading(false);
       }
@@ -269,52 +271,52 @@ function StudentDashboard() {
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
 
       <StatRow>
-        <StatTile label="المقررات المسجلة" value={num(registeredCourses)} hint="الفصل الدراسي الحالي" icon={<MenuBookRoundedIcon />} tone="blue" />
-        <StatTile label="الساعات المسجلة" value={num(registeredCredits)} hint="إجمالي الساعات المعتمدة" icon={<AccessTimeRoundedIcon />} tone="gold" />
-        <StatTile label="حالة التسجيل" value={<Box component="span" sx={{ fontSize: { xs: 17, md: 19 } }}>{status}</Box>} hint={registrationOpen ? 'فترة التسجيل مفتوحة' : 'فترة التسجيل مغلقة'} icon={<AssignmentTurnedInRoundedIcon />} tone="green" />
-        <StatTile label="المعدل التراكمي" value="—" hint="يظهر بعد اعتماد النتائج" icon={<SchoolRoundedIcon />} tone="blue" />
+        <StatTile label={tr('registeredCourses')} value={num(registeredCourses)} hint={tr('currentSemester')} icon={<MenuBookRoundedIcon />} tone="blue" />
+        <StatTile label={tr('registeredHours')} value={num(registeredCredits)} hint={tr('totalCreditHours')} icon={<AccessTimeRoundedIcon />} tone="gold" />
+        <StatTile label={tr('registrationStatus')} value={<Box component="span" sx={{ fontSize: { xs: 17, md: 19 } }}>{status}</Box>} hint={registrationOpen ? tr('theRegistrationPeriodIsOpen') : tr('theRegistrationPeriodIsClosed')} icon={<AssignmentTurnedInRoundedIcon />} tone="green" />
+        <StatTile label={tr('cumulativeGpa')} value="—" hint={tr('shownAfterTheResultsAreApproved')} icon={<SchoolRoundedIcon />} tone="blue" />
       </StatRow>
 
       <ModuleGrid>
         <ModuleCard
-          title="التسجيل الأكاديمي" icon={<MenuBookRoundedIcon />} tone="blue" allTo="/student/registration" allLabel="الانتقال إلى تسجيل المقررات"
+          title={tr('academicRegistration')} icon={<MenuBookRoundedIcon />} tone="blue" allTo="/student/registration" allLabel={tr('goToCourseRegistration')}
           links={[
-            { label: 'تسجيل المقررات', to: '/student/registration', icon: <MenuBookRoundedIcon /> },
-            { label: 'جدولي الدراسي', to: '/student/schedule', icon: <CalendarMonthRoundedIcon /> },
+            { label: tr('courseRegistration'), to: '/student/registration', icon: <MenuBookRoundedIcon /> },
+            { label: tr('myClassSchedule'), to: '/student/schedule', icon: <CalendarMonthRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="مسيرتي الأكاديمية" icon={<SchoolRoundedIcon />} tone="green" allTo="/student/academic-status"
+          title={tr('myAcademicProgress')} icon={<SchoolRoundedIcon />} tone="green" allTo="/student/academic-status"
           links={[
-            { label: 'الحالة الأكاديمية', to: '/student/academic-status', icon: <SchoolRoundedIcon /> },
-            { label: 'طلباتي', to: '/student/requests', icon: <AssignmentRoundedIcon /> },
+            { label: tr('academicStatus'), to: '/student/academic-status', icon: <SchoolRoundedIcon /> },
+            { label: tr('myRequests'), to: '/student/requests', icon: <AssignmentRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="الدعم والحساب" icon={<SupportAgentRoundedIcon />} tone="gold"
+          title={tr('supportAndAccount')} icon={<SupportAgentRoundedIcon />} tone="gold"
           links={[
-            { label: 'المشكلات والاقتراحات', to: '/support-tickets', icon: <ForumRoundedIcon /> },
-            { label: 'حسابي', to: '/account', icon: <LockOutlinedIcon /> },
+            { label: tr('issuesAndSuggestions'), to: '/support-tickets', icon: <ForumRoundedIcon /> },
+            { label: tr('myAccount'), to: '/account', icon: <LockOutlinedIcon /> },
           ]}
         />
       </ModuleGrid>
 
       <PanelGrid>
-        <Panel title="التسجيل الأكاديمي" icon={<HowToRegRoundedIcon />}>
+        <Panel title={tr('academicRegistration')} icon={<HowToRegRoundedIcon />}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <CheckCircleRoundedIcon sx={{ fontSize: 20, color: universityColors.navy }} />
             <Typography sx={{ fontSize: 14, fontWeight: 700, flex: 1 }}>{status}</Typography>
-            <Chip label={registrationOpen ? 'التسجيل مفتوح' : 'التسجيل مغلق'} size="small" color={registrationOpen ? 'success' : 'default'} />
+            <Chip label={registrationOpen ? tr('registrationIsOpen') : tr('registrationIsClosed')} size="small" color={registrationOpen ? 'success' : 'default'} />
           </Box>
           <Typography sx={{ mt: 1, fontSize: 12.5, color: universityColors.textSecondary }}>
-            لديك {registeredCourses} مقررات مسجلة بإجمالي {registeredCredits} ساعات معتمدة.
+            {tr('youHaveRegisteredCourseCreditHours', { count: registeredCourses, registeredCredits })}
           </Typography>
           <LinearProgress
             variant="determinate"
             value={registeredCourses > 0 ? 100 : 0}
             sx={{ mt: 2, height: 7, borderRadius: 20, bgcolor: '#E8EDF2', '& .MuiLinearProgress-bar': { borderRadius: 20, bgcolor: universityColors.gold } }}
           />
-          <Button variant="contained" onClick={() => navigate('/student/registration')} sx={{ mt: 2 }}>الانتقال إلى تسجيل المقررات</Button>
+          <Button variant="contained" onClick={() => navigate('/student/registration')} sx={{ mt: 2 }}>{tr('goToCourseRegistration')}</Button>
         </Panel>
         <AnnouncementsPanel />
       </PanelGrid>
@@ -340,7 +342,7 @@ function AdvisorDashboard({ userId }: { userId?: string }) {
         setStudents(studentsData);
         setApprovals(approvalsData);
       } catch {
-        setError('تعذر تحميل بعض بيانات المرشد.');
+        setError(tr('someOfTheAdvisorDataCould'));
       } finally {
         setLoading(false);
       }
@@ -359,46 +361,46 @@ function AdvisorDashboard({ userId }: { userId?: string }) {
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
 
       <StatRow>
-        <StatTile label="طلبات بانتظار المراجعة" value={num(pending)} icon={<AssignmentTurnedInRoundedIcon />} tone="blue" to="/advisor/registrations" />
-        <StatTile label="الطلاب" value={num(advisorStudents.length)} hint="المرتبطون بك" icon={<GroupsRoundedIcon />} tone="gold" to="/students" />
-        <StatTile label="إجمالي الطلبات" value={num(approvals.length)} icon={<AccountTreeRoundedIcon />} tone="green" />
-        <StatTile label="الطلبات المعتمدة" value={num(approved)} icon={<CheckCircleRoundedIcon />} tone="blue" />
+        <StatTile label={tr('requestsWaitingForReview')} value={num(pending)} icon={<AssignmentTurnedInRoundedIcon />} tone="blue" to="/advisor/registrations" />
+        <StatTile label={tr('students')} value={num(advisorStudents.length)} hint={tr('assignedToYou')} icon={<GroupsRoundedIcon />} tone="gold" to="/students" />
+        <StatTile label={tr('totalRequests')} value={num(approvals.length)} icon={<AccountTreeRoundedIcon />} tone="green" />
+        <StatTile label={tr('approvedRequests')} value={num(approved)} icon={<CheckCircleRoundedIcon />} tone="blue" />
       </StatRow>
 
       <ModuleGrid>
         <ModuleCard
-          title="التسجيل والإرشاد" icon={<AssignmentTurnedInRoundedIcon />} tone="blue" allTo="/advisor/registrations"
+          title={tr('registrationAndAdvising')} icon={<AssignmentTurnedInRoundedIcon />} tone="blue" allTo="/advisor/registrations"
           links={[
-            { label: 'طلبات التسجيل', to: '/advisor/registrations', icon: <AssignmentTurnedInRoundedIcon /> },
-            { label: 'تسجيل مواد لطالب', to: '/advisor/student-registration', icon: <HowToRegRoundedIcon /> },
+            { label: tr('registrationRequests'), to: '/advisor/registrations', icon: <AssignmentTurnedInRoundedIcon /> },
+            { label: tr('registerCoursesForAStudent'), to: '/advisor/student-registration', icon: <HowToRegRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="الطلاب والخطط" icon={<GroupsRoundedIcon />} tone="green" allTo="/students"
+          title={tr('studentsAndPlans')} icon={<GroupsRoundedIcon />} tone="green" allTo="/students"
           links={[
-            { label: 'الطلاب', to: '/students', icon: <GroupsRoundedIcon /> },
-            { label: 'الخطط الدراسية', to: '/supervisor/study-plan', icon: <AccountTreeRoundedIcon /> },
-            { label: 'المقررات', to: '/courses', icon: <MenuBookRoundedIcon /> },
+            { label: tr('students'), to: '/students', icon: <GroupsRoundedIcon /> },
+            { label: tr('studyPlans'), to: '/supervisor/study-plan', icon: <AccountTreeRoundedIcon /> },
+            { label: tr('courses'), to: '/courses', icon: <MenuBookRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="المعاملات والدعم" icon={<SupportAgentRoundedIcon />} tone="gold" allTo="/advisor/affairs"
+          title={tr('transactionsAndSupport')} icon={<SupportAgentRoundedIcon />} tone="gold" allTo="/advisor/affairs"
           links={[
-            { label: 'شؤون الطلاب (المحالة إليّ)', to: '/advisor/affairs', icon: <SupportAgentRoundedIcon /> },
-            { label: 'المشكلات والاقتراحات', to: '/support-tickets', icon: <ForumRoundedIcon /> },
+            { label: tr('studentAffairsReferredToMe'), to: '/advisor/affairs', icon: <SupportAgentRoundedIcon /> },
+            { label: tr('issuesAndSuggestions'), to: '/support-tickets', icon: <ForumRoundedIcon /> },
           ]}
         />
       </ModuleGrid>
 
       <PanelGrid>
-        <Panel title="طلبات التسجيل" icon={<AssignmentTurnedInRoundedIcon />} action={{ to: '/advisor/registrations' }}>
+        <Panel title={tr('registrationRequests')} icon={<AssignmentTurnedInRoundedIcon />} action={{ to: '/advisor/registrations' }}>
           <Typography sx={{ fontSize: 15, fontWeight: 700, color: universityColors.navyDark }}>
-            {pending > 0 ? `لديك ${pending} طلبات بانتظار المراجعة` : 'لا توجد طلبات معلقة حاليًا'}
+            {pending > 0 ? tr('youHaveRequestWaitingForReview', { count: pending }) : tr('thereAreNoPendingRequestsAt')}
           </Typography>
           <Typography sx={{ mt: 0.8, fontSize: 12.5, color: universityColors.textSecondary }}>
-            إجمالي الطلبات المرتبطة بحسابك: {approvals.length}
+            {tr('totalRequestsLinkedToYourAccount', { count: approvals.length })}
           </Typography>
-          {pending > 0 && <Button variant="contained" onClick={() => navigate('/advisor/registrations')} sx={{ mt: 2 }}>مراجعة الطلبات</Button>}
+          {pending > 0 && <Button variant="contained" onClick={() => navigate('/advisor/registrations')} sx={{ mt: 2 }}>{tr('reviewTheRequests')}</Button>}
         </Panel>
         <AnnouncementsPanel />
       </PanelGrid>
@@ -431,7 +433,7 @@ function AdministrationDashboard({ role }: { role: string }) {
       setSections(sectionsData);
       setEnrollments(enrollmentsData);
     } catch {
-      setError('تعذر تحميل بعض إحصاءات النظام.');
+      setError(tr('someOfTheSystemStatisticsCould'));
     } finally {
       setLoading(false);
     }
@@ -450,51 +452,51 @@ function AdministrationDashboard({ role }: { role: string }) {
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, mb: 1 }}>
-        <Button size="small" startIcon={<RefreshRoundedIcon />} onClick={() => void loadData()} disabled={loading}>تحديث البيانات</Button>
+        <Button size="small" startIcon={<RefreshRoundedIcon />} onClick={() => void loadData()} disabled={loading}>{tr('refreshTheData')}</Button>
       </Box>
 
       <StatRow>
-        <StatTile label="الطلاب" value={num(students.length)} loading={loading} icon={<GroupsRoundedIcon />} tone="blue" to="/students" />
-        <StatTile label="المقررات" value={num(courses.length)} loading={loading} icon={<MenuBookRoundedIcon />} tone="gold" to="/courses" />
-        <StatTile label="الشعب المفتوحة" value={num(openSections)} loading={loading} hint={loading ? undefined : `من أصل ${sections.length} شعبة`} icon={<ClassRoundedIcon />} tone="green" to="/supervisor/sections" />
-        <StatTile label="طلبات التسجيل" value={num(pendingEnrollments)} loading={loading} hint={loading ? undefined : `إجمالي التسجيلات: ${enrollments.length}`} icon={<AssignmentTurnedInRoundedIcon />} tone="blue" to="/academic-affairs/registrations" />
+        <StatTile label={tr('students')} value={num(students.length)} loading={loading} icon={<GroupsRoundedIcon />} tone="blue" to="/students" />
+        <StatTile label={tr('courses')} value={num(courses.length)} loading={loading} icon={<MenuBookRoundedIcon />} tone="gold" to="/courses" />
+        <StatTile label={tr('openSections')} value={num(openSections)} loading={loading} hint={loading ? undefined : tr('outOfSection', { count: sections.length })} icon={<ClassRoundedIcon />} tone="green" to="/supervisor/sections" />
+        <StatTile label={tr('registrationRequests')} value={num(pendingEnrollments)} loading={loading} hint={loading ? undefined : tr('totalRegistrations', { count: enrollments.length })} icon={<AssignmentTurnedInRoundedIcon />} tone="blue" to="/academic-affairs/registrations" />
       </StatRow>
 
       <ModuleGrid>
         <ModuleCard
-          title="الإدارة الأكاديمية" icon={<SchoolRoundedIcon />} tone="blue" allTo="/courses"
+          title={tr('academicAdministration')} icon={<SchoolRoundedIcon />} tone="blue" allTo="/courses"
           links={[
-            { label: 'المقررات', to: '/courses', icon: <MenuBookRoundedIcon /> },
-            { label: 'الشعب الدراسية', to: '/supervisor/sections', icon: <ClassRoundedIcon /> },
-            { label: 'الهيكل الأكاديمي', to: '/academic-structure', icon: <ApartmentRoundedIcon /> },
-            { label: 'الفصول والفترات', to: '/supervisor/registration-periods', icon: <DateRangeRoundedIcon /> },
+            { label: tr('courses'), to: '/courses', icon: <MenuBookRoundedIcon /> },
+            { label: tr('courseSections'), to: '/supervisor/sections', icon: <ClassRoundedIcon /> },
+            { label: tr('academicStructure'), to: '/academic-structure', icon: <ApartmentRoundedIcon /> },
+            { label: tr('semestersAndPeriods'), to: '/supervisor/registration-periods', icon: <DateRangeRoundedIcon /> },
           ]}
         />
         <ModuleCard
-          title="الطلاب والتسجيل" icon={<GroupsRoundedIcon />} tone="green" allTo="/students"
+          title={tr('studentsAndRegistration')} icon={<GroupsRoundedIcon />} tone="green" allTo="/students"
           links={[
-            { label: 'الطلاب', to: '/students', icon: <GroupsRoundedIcon /> },
-            { label: 'الخطط الدراسية', to: '/supervisor/study-plan', icon: <AccountTreeRoundedIcon /> },
-            { label: 'متابعة التسجيل الأكاديمي', to: '/academic-affairs/registrations', icon: <QueryStatsRoundedIcon /> },
-            { label: 'استيراد النتائج', to: '/results/import', icon: <AssessmentRoundedIcon /> },
+            { label: tr('students'), to: '/students', icon: <GroupsRoundedIcon /> },
+            { label: tr('studyPlans'), to: '/supervisor/study-plan', icon: <AccountTreeRoundedIcon /> },
+            { label: tr('academicRegistrationFollowUp'), to: '/academic-affairs/registrations', icon: <QueryStatsRoundedIcon /> },
+            { label: tr('resultsImport'), to: '/results/import', icon: <AssessmentRoundedIcon /> },
           ]}
         />
         {isAdmin ? (
           <ModuleCard
-            title="إدارة النظام" icon={<AdminPanelSettingsRoundedIcon />} tone="gold" allTo="/settings"
+            title={tr('systemAdministration')} icon={<AdminPanelSettingsRoundedIcon />} tone="gold" allTo="/settings"
             links={[
-              { label: 'المستخدمون والصلاحيات', to: '/users', icon: <PersonRoundedIcon /> },
-              { label: 'سلم الدرجات', to: '/grade-scale', icon: <GradingRoundedIcon /> },
-              { label: 'إعدادات النظام', to: '/settings', icon: <SettingsRoundedIcon /> },
-              { label: 'لوحة الموقع', to: '/site-admin', icon: <PublicRoundedIcon /> },
+              { label: tr('usersAndPermissions'), to: '/users', icon: <PersonRoundedIcon /> },
+              { label: tr('gradingScale'), to: '/grade-scale', icon: <GradingRoundedIcon /> },
+              { label: tr('systemSettings'), to: '/settings', icon: <SettingsRoundedIcon /> },
+              { label: tr('websiteDashboard'), to: '/site-admin', icon: <PublicRoundedIcon /> },
             ]}
           />
         ) : (
           <ModuleCard
-            title="المتابعة والرقابة" icon={<BalanceRoundedIcon />} tone="gold" allTo="/affairs"
+            title={tr('monitoringAndOversight')} icon={<BalanceRoundedIcon />} tone="gold" allTo="/affairs"
             links={[
-              { label: 'شؤون الطلاب', to: '/affairs', icon: <SupportAgentRoundedIcon /> },
-              { label: 'الإعدادات الأكاديمية', to: '/academic-settings', icon: <TuneRoundedIcon /> },
+              { label: tr('studentAffairs'), to: '/affairs', icon: <SupportAgentRoundedIcon /> },
+              { label: tr('academicSettings'), to: '/academic-settings', icon: <TuneRoundedIcon /> },
             ]}
           />
         )}
@@ -517,13 +519,13 @@ export default function DashboardPage() {
   // موظف المكتبة: لوحة المكتبة في رئيسيته.
   const library = LIBRARY_KEYS.some((k) => perms?.has(k));
   const own = hr ? HR_HEAD : library && role !== 'SITE_EDITOR' ? LIBRARY_HEAD : null;
-  const head = (own ?? ROLE_DASHBOARD[role]) ?? { title: 'مرحبًا بك في نظام جامعة المعالي', description: 'مرحبًا بك في نظام الإدارة الجامعية.' };
+  const head = (own ?? ROLE_DASHBOARD[role]) ?? { title: tr('welcomeToTheAlmaaliUniversitySystem'), description: tr('welcomeToTheUniversityManagementSystem') };
 
-  if (user?.accountType === 'SUPER_ADMIN') return <Box dir="rtl" sx={{ width: '100%' }}><Suspense fallback={<DashboardLoading />}><CentralDashboard /></Suspense></Box>;
+  if (user?.accountType === 'SUPER_ADMIN') return <Box dir={dir} sx={{ width: '100%' }}><Suspense fallback={<DashboardLoading />}><CentralDashboard /></Suspense></Box>;
   if (help && !hr && role !== 'SITE_EDITOR') return <Suspense fallback={<DashboardLoading />}><HelpHome><TodayReminder /></HelpHome></Suspense>;
   return (
-    <Box dir="rtl" sx={{ width: '100%' }}>
-      <WelcomeBanner title={own || ROLE_DASHBOARD[role] ? `مرحبًا بك في ${head.title}` : head.title} description={head.description} icon={own === LIBRARY_HEAD ? <LocalLibraryRoundedIcon /> : role === 'SITE_EDITOR' && !hr ? <PublicRoundedIcon /> : undefined} />
+    <Box dir={dir} sx={{ width: '100%' }}>
+      <WelcomeBanner title={own || ROLE_DASHBOARD[role] ? tr('welcomeTo', { title: head.title }) : head.title} description={head.description} icon={own === LIBRARY_HEAD ? <LocalLibraryRoundedIcon /> : role === 'SITE_EDITOR' && !hr ? <PublicRoundedIcon /> : undefined} />
       <TodayReminder />
       {role === 'SITE_EDITOR' && <Suspense fallback={<DashboardLoading />}><SiteHome /></Suspense>}
       {role === 'STUDENT' && <StudentDashboard />}

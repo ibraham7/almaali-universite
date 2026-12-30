@@ -1,3 +1,5 @@
+import { locale, tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Chip, CircularProgress, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
@@ -14,7 +16,7 @@ import { universityColors } from '../../theme/theme';
 const PAGE_SIZE = 20;
 type ReadFilter = 'all' | 'unread' | 'read';
 
-const when = (value: string) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+const when = (value: string) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
 // سجل الإشعارات: كل ما وصل للمستخدم (مقروءًا وغير مقروء) بالأحدث أولًا. لا حذف: يُعلَّم مقروءًا فقط.
 export default function NotificationsLogPage() {
@@ -38,7 +40,7 @@ export default function NotificationsLogPage() {
     let alive = true;
     getNotificationLog(page, { read: readFilter === 'read', unread: readFilter === 'unread', group, from, to, pageSize: PAGE_SIZE })
       .then((res) => { if (alive) { setItems(res.items); setTotal(res.total); setUnread(res.unread); setError(''); } })
-      .catch(() => { if (alive) setError('تعذر تحميل سجل الإشعارات.'); })
+      .catch(() => { if (alive) setError(tr('theNotificationsLogCouldNotBe')); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [page, readFilter, group, from, to, tick]);
@@ -58,40 +60,40 @@ export default function NotificationsLogPage() {
   }
 
   async function readAll() {
-    try { await markAllNotificationsRead(); setUnread(0); setTick((n) => n + 1); } catch { setError('تعذر تعليم الإشعارات كمقروءة.'); }
+    try { await markAllNotificationsRead(); setUnread(0); setTick((n) => n + 1); } catch { setError(tr('theNotificationsCouldNotBeMarked')); }
   }
 
   return (
     <Box sx={{ maxWidth: 1000, mx: 'auto', p: { xs: 1, md: 3 } }}>
       <PageHeader icon={<NotificationsActiveRoundedIcon />} tone="gold">
         <Box>
-          <Typography variant="h4">سجل الإشعارات</Typography>
-          <Typography color="text.secondary">كل إشعاراتك المقروءة وغير المقروءة، الأحدث أولًا. لا يُحذف أي إشعار.</Typography>
+          <Typography variant="h4">{tr('notificationsLog')}</Typography>
+          <Typography color="text.secondary">{tr('allYourReadAndUnreadNotifications')}</Typography>
         </Box>
-        <Button variant="outlined" onClick={readAll} disabled={unread === 0}>تعليم الكل كمقروء{unread > 0 ? ` (${unread})` : ''}</Button>
+        <Button variant="outlined" onClick={readAll} disabled={unread === 0}>{tr('markAllAsRead', { v0: unread > 0 ? ` (${unread})` : '' })}</Button>
       </PageHeader>
 
       <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: '14px' }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
-          <TextField select size="small" label="الحالة" value={readFilter} onChange={(e) => changeFilter(() => setReadFilter(e.target.value as ReadFilter))} sx={{ minWidth: 150 }}>
-            <MenuItem value="all">الكل</MenuItem>
-            <MenuItem value="unread">غير المقروءة</MenuItem>
-            <MenuItem value="read">المقروءة</MenuItem>
+          <TextField select size="small" label={tr('status')} value={readFilter} onChange={(e) => changeFilter(() => setReadFilter(e.target.value as ReadFilter))} sx={{ minWidth: 150 }}>
+            <MenuItem value="all">{tc('all')}</MenuItem>
+            <MenuItem value="unread">{tr('unread')}</MenuItem>
+            <MenuItem value="read">{tr('read')}</MenuItem>
           </TextField>
-          <TextField select size="small" label="النوع" value={group} onChange={(e) => changeFilter(() => setGroup(e.target.value))} sx={{ minWidth: 170 }}>
+          <TextField select size="small" label={tr('type')} value={group} onChange={(e) => changeFilter(() => setGroup(e.target.value))} sx={{ minWidth: 170 }}>
             {NOTIFICATION_GROUPS.map((g) => <MenuItem key={g.value} value={g.value}>{g.label}</MenuItem>)}
           </TextField>
-          <TextField size="small" type="date" label="من تاريخ" value={from} onChange={(e) => changeFilter(() => setFrom(e.target.value))} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField size="small" type="date" label="إلى تاريخ" value={to} onChange={(e) => changeFilter(() => setTo(e.target.value))} slotProps={{ inputLabel: { shrink: true } }} />
-          {(readFilter !== 'all' || group || from || to) && <Button onClick={() => changeFilter(() => { setReadFilter('all'); setGroup(''); setFrom(''); setTo(''); })}>مسح الفلاتر</Button>}
+          <TextField size="small" type="date" label={tr('fromDate')} value={from} onChange={(e) => changeFilter(() => setFrom(e.target.value))} slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField size="small" type="date" label={tr('toDate')} value={to} onChange={(e) => changeFilter(() => setTo(e.target.value))} slotProps={{ inputLabel: { shrink: true } }} />
+          {(readFilter !== 'all' || group || from || to) && <Button onClick={() => changeFilter(() => { setReadFilter('all'); setGroup(''); setFrom(''); setTo(''); })}>{tr('clearFilters')}</Button>}
         </Stack>
       </Paper>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }} data-testid="log-total">{total} إشعار</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }} data-testid="log-total">{tr('notification', { count: total })}</Typography>
       <Paper variant="outlined" sx={{ borderRadius: '14px', overflow: 'hidden' }}>
         {loading && items.length === 0 && <Box sx={{ p: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box>}
-        {!loading && items.length === 0 && !error && <Typography sx={{ p: 4, textAlign: 'center' }} color="text.secondary">لا توجد إشعارات تطابق الفلاتر.</Typography>}
+        {!loading && items.length === 0 && !error && <Typography sx={{ p: 4, textAlign: 'center' }} color="text.secondary">{tr('noNotificationsMatchTheFilters')}</Typography>}
         {items.map((item) => {
           const target = notificationTarget(role, item);
           return (
@@ -99,14 +101,14 @@ export default function NotificationsLogPage() {
               key={item.id} component="button" type="button" onClick={() => void open(item)} data-testid="log-item"
               sx={{ all: 'unset', display: 'flex', gap: 1.5, alignItems: 'flex-start', width: '100%', boxSizing: 'border-box', cursor: target ? 'pointer' : 'default', p: 1.75, borderBottom: `1px solid ${universityColors.border}`, bgcolor: item.isRead ? 'transparent' : 'action.hover', '&:hover': { bgcolor: 'action.selected' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}
             >
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', mt: 1, flex: 'none', bgcolor: item.isRead ? 'transparent' : universityColors.blue }} aria-label={item.isRead ? 'مقروء' : 'غير مقروء'} />
+              <Box sx={{ width: 8, height: 8, borderRadius: '50%', mt: 1, flex: 'none', bgcolor: item.isRead ? 'transparent' : universityColors.blue }} aria-label={item.isRead ? tr('read2') : tr('unread2')} />
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <LevelChip level={item.level} />
                 <Typography sx={{ fontWeight: item.isRead ? 500 : 800 }}>{item.title}</Typography>
                 {item.body && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{item.body}</Typography>}
                 <Typography variant="caption" color="text.secondary">{when(item.createdAt)}</Typography>
               </Box>
-              {target && <Chip size="small" label="فتح" variant="outlined" sx={{ flex: 'none' }} />}
+              {target && <Chip size="small" label={tr('open')} variant="outlined" sx={{ flex: 'none' }} />}
             </Box>
           );
         })}

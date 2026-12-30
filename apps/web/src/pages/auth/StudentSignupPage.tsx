@@ -1,4 +1,4 @@
-import { joinList, tAuth } from '../../i18n';
+import { joinList, tAuth, tTerm } from '../../i18n';
 import { useState, type FormEvent } from 'react';
 import { Box, Button, CircularProgress, Link as MuiLink, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -69,7 +69,7 @@ export default function StudentSignupPage() {
           <TextField label={tAuth('applicationNumber')} value={data.applicationNumber} onChange={set('applicationNumber')} required helperText={tAuth('digitsOnlyArabicOrEnglishDigits')} slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9٠-٩۰-۹]+' } }} />
           <TextField select label={tAuth('placeOfBirthIfItIs')} value={data.birthPlace === '' ? '' : knownBirthPlace ? data.birthPlace : STUDENT_OTHER_OPTION} helperText={tAuth('leaveItEmptyIfItIs2')} onChange={(event) => setData((current) => ({ ...current, birthPlace: event.target.value === STUDENT_OTHER_OPTION ? ' ' : event.target.value }))}>
             <MenuItem value="">{tAuth('notRecordedIDontKnow')}</MenuItem>
-            {STUDENT_BIRTH_PLACES.slice(0, -1).map((place) => <MenuItem key={place} value={place}>{place}</MenuItem>)}
+            {STUDENT_BIRTH_PLACES.slice(0, -1).map((place) => <MenuItem key={place} value={place}>{tTerm(place)}</MenuItem>)}
             <MenuItem value={STUDENT_OTHER_OPTION}>{tAuth('outsideSyriaAnotherPlace')}</MenuItem>
           </TextField>
           {data.birthPlace !== '' && !knownBirthPlace && <TextField label={tAuth('placeOfBirthAsInThe')} value={data.birthPlace} onChange={set('birthPlace')} helperText={tAuth('enterItAsItAppearsIn')} />}
