@@ -746,7 +746,7 @@ export default function GradeScalePage() {
                       }}
                     >
                       {
-                        scale.label
+                        tTerm(scale.label)
                       }
                     </Typography>
 

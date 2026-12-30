@@ -59,7 +59,7 @@ export default function StudentAcademicStatusPage() {
       <PageHeader icon={<SchoolRoundedIcon />} tone="green" sx={{ mb: 2 }}><Box>
         <Typography variant="h4">{tr('academicStatus')}</Typography>
         <Typography color="text.secondary">
-          {tr('universityIdCurrentLevel', { universityId: data.student.universityId, currentLevel: data.student.currentLevel, studyPlan: data.studyPlan })}
+          {tr('universityIdCurrentLevel', { universityId: data.student.universityId, currentLevel: tTerm(data.student.currentLevel), studyPlan: data.studyPlan })}
         </Typography>
       </Box></PageHeader>
 

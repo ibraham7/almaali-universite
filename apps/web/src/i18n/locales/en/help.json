@@ -78,7 +78,6 @@
   "yourRequestWasSentToThe": "Your request was sent to the documentation officer.",
   "theImageCouldNotBeLoaded": "The image could not be loaded.",
   "video2": "Video: {{title}}",
-  "guide": "Guide: {{v0}}",
   "guides": "Guides ({{count}})",
   "searchByGuideOrDashboardName": "Search by guide or dashboard name",
   "status": "Status",

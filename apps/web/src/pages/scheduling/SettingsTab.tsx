@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tTerm, tc } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Autocomplete, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -36,7 +36,7 @@ export default function SettingsTab() {
             <TableBody>
               {days.map((d, i) => (
                 <TableRow key={d.day}>
-                  <TableCell sx={{ fontWeight: 700 }}>{d.day}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{tTerm(d.day)}</TableCell>
                   <TableCell><Switch checked={d.active} onChange={(e) => setDays(days.map((x, j) => (j === i ? { ...x, active: e.target.checked } : x)))} /></TableCell>
                   <TableCell><TextField size="small" type="time" disabled={!d.active} value={d.start} onChange={(e) => setDays(days.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} /></TableCell>
                   <TableCell><TextField size="small" type="time" disabled={!d.active} value={d.end} onChange={(e) => setDays(days.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} /></TableCell>

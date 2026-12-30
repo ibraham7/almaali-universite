@@ -22,14 +22,14 @@ for (const [arabic, english] of [[AR.labels, EN.labels], [AR.terms, EN.terms]] a
 // حقول لا تحمل إلا تسمية يكتبها الكود.
 const LABEL_FIELDS = new Set(['label', 'amountLabel', 'typeLabel', 'statusLabel', 'moduleLabel', 'panelLabel', 'kindLabel', 'gradeLabel', 'termLabel', 'scopeLabel', 'eventTypeLabel', 'timingLabel', 'audienceLabels', 'permissionName', 'party', 'newPages', 'one']);
 // مسارات للقراءة فقط: كل نص فيها يطابق القاموس هو تسمية.
-const READ_ONLY = /^\/(central(\/(modules|reports|quality))?(\/|$)|insights|access\/me$|exam-followup\/|hr\/reports|requests\/types|hr-requests\/types|affairs\/(settings|reports)|academic-settings$|calendar\/(options|terms|stage-policies|policies|rules)|finance\/dashboard)/;
+const READ_ONLY = /^\/(central(\/(modules|reports|quality))?(\/|$)|insights|access\/me$|exam-followup\/|hr\/reports|hr\/me\/updates$|requests\/types|hr-requests\/types|affairs\/(settings|reports)|academic-settings$|calendar\/(options|terms|stage-policies|policies|rules)|finance\/dashboard)/;
 // تقرير مولّد الجداول وخيارات الموارد البشرية: كل ما تحت هذه الحقول تسميات.
 const LABEL_TREES = /^(criteria|hard|relaxed|unplaced|kinds|categories|recordKinds)$/;
 const HAS_TREES = /^\/(scheduling|hr\/options)/;
 // تفصيل الراتب (غياب، تأخير، بدلات): يحسبه الخادم ولا يعود إليه.
 const PAY_DETAILS = /^\/hr\/(payroll|me\/slips)(\/|$)/;
-// قيم أدخلها مستخدم ويعدّلها في مكانها.
-const UNTOUCHED = /^\/(grade-scales|surveys|site(\/|$)|help(-center)?\/(guides|mine|versions))/;
+// قيم أدخلها مستخدم ويعدّلها في مكانها (ومنها أسئلة خانات قوالب الوثائق: تعود كاملة عند الحفظ).
+const UNTOUCHED = /^\/(grade-scales|surveys|site(\/|$)|help(-center)?\/(guides|mine|versions)|affairs\/(documents\/templates|services))/;
 // أسماء الأشخاص وما كتبوه لا يُترجم ولو طابق القاموس.
 const PERSONAL = /^(name|displayName|fullName|\w*Name|nameAr|firstName|fatherName|birthPlace|reason|note|notes|body|message|address)$/;
 

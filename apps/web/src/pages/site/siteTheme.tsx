@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSiteContent } from '../../api/site';
 import { useAuth } from '../../auth/AuthContext';
 import { accountApi } from '../../api/account';
-import { LANGUAGE_NAMES, LANGUAGE_OPEN_TO_ALL, applyLanguage, language, type Language } from '../../i18n';
+import { LANGUAGE_NAMES, applyLanguage, language, type Language } from '../../i18n';
 import { useSiteEffects } from './siteEffects';
 import { FULL_NAME, SITE_LOGO_SM, siteNav } from './siteStyles';
 import FacebookIcon from '@mui/icons-material/Facebook';
@@ -37,10 +37,9 @@ export function SocialTags({ settings }: { settings: Record<string, string> }) {
   );
 }
 
-// زر لغة الزائر: يكتب اسم اللغة الأخرى بلغتها. من سجّل دخوله تُحفظ لغته بحسابه أيضاً. قبل فتح اللغة للجميع يراه مدير النظام الأعلى ومن هو أصلاً بالإنجليزية.
+// زر لغة الزائر: يكتب اسم اللغة الأخرى بلغتها. من سجّل دخوله تُحفظ لغته بحسابه أيضاً.
 function LanguageSwitch() {
-  const { isAuthenticated, user } = useAuth();
-  if (!LANGUAGE_OPEN_TO_ALL && user?.accountType !== 'SUPER_ADMIN' && language === 'ar') return null;
+  const { isAuthenticated } = useAuth();
   const next: Language = language === 'ar' ? 'en' : 'ar';
   const change = async () => {
     if (isAuthenticated) await accountApi.update({ language: next }).catch(() => undefined);

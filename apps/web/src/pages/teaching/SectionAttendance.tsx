@@ -1,5 +1,6 @@
 import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
+import { WEEK_DAYS } from '../../constants/week-days';
 import { useState } from 'react';
 import { Box, Button, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
@@ -11,9 +12,9 @@ import { Bar, Block, Busy, DateInput, Export, Grid, Note, Search } from '../hr-a
 import { useFeedback } from '../hr-admin/useFeedback';
 import { MARKS, pct, type LectureView, type SectionView } from './teachingApi';
 
-const DAYS = [tr('sunday'), tr('monday'), tr('tuesday'), tr('wednesday'), tr('thursday'), tr('friday'), tr('saturday')];
-const dayName = (d: string) => DAYS[new Date(`${d}T00:00:00Z`).getUTCDay()] ?? '';
-const slotOf = (s: SectionView, date: string) => s.schedules.find((x) => x.day.trim() === dayName(date));
+const dayOf = (d: string): string => WEEK_DAYS[(new Date(`${d}T00:00:00Z`).getUTCDay() + 1) % 7] ?? '';
+const dayName = (d: string) => tTerm(dayOf(d));
+const slotOf = (s: SectionView, date: string) => s.schedules.find((x) => x.day.trim() === dayOf(date));
 
 function LectureForm({ s, lecture, onDone, onCancel }: { s: SectionView; lecture: LectureView | null; onDone: (msg: string) => void; onCancel: () => void }) {
   const fb = useFeedback(); const [busy, setBusy] = useState(false); const slot = slotOf(s, lecture?.date ?? s.today);

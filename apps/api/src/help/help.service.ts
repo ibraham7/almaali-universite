@@ -148,7 +148,8 @@ export class HelpService implements OnModuleInit {
 
   async options() {
     const [categories, roles] = await Promise.all([this.prisma.helpCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }] }), this.prisma.jobRole.findMany({ where: { isActive: true }, orderBy: { nameAr: 'asc' }, select: { code: true, nameAr: true } })]);
-    return { panels: allPanels().map((p) => ({ key: p.key, label: p.label })), categories, roles };
+    // i18n-data: عنوان مقترح يُحفظ مع الدليل، فيبقى بالعربية.
+    return { panels: allPanels().map((p) => ({ key: p.key, label: p.label, guideTitle: `دليل ${p.label}` })), categories, roles };
   }
 
   async guides() {

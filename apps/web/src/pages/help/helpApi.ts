@@ -25,7 +25,7 @@ export interface GuideRow {
   publishedAt: string | null; updatedAt: string; updatedByName: string | null; topics: Array<{ id: string; title: string; videoUrl: string | null; mediaIds: string[]; updatedAt: string }>;
 }
 export interface GuideFull extends Omit<GuideRow, 'topics' | 'category'> { topics: Topic[]; versions: Array<{ id: string; version: number; note: string; publishedByName: string | null; createdAt: string }> }
-export interface Options { panels: Array<{ key: string; label: string }>; categories: Array<{ id: string; nameAr: string; sortOrder: number }>; roles: Array<{ code: string; nameAr: string }> }
+export interface Options { panels: Array<{ key: string; label: string; guideTitle: string }>; categories: Array<{ id: string; nameAr: string; sortOrder: number }>; roles: Array<{ code: string; nameAr: string }> }
 export interface MediaRow { id: string; fileName: string; sizeBytes: number; uploadedByName: string | null; createdAt: string; usedIn: string[] }
 export interface VersionRow { id: string; version: number; note: string; publishedByName: string | null; createdAt: string; guideId: string; guideTitle: string; current: boolean }
 export interface RequestRow { id: string; panelLabel: string; guideId: string | null; guideTitle: string | null; text: string; status: RequestStatus; reply: string | null; createdByName: string | null; handledByName: string | null; handledAt: string | null; createdAt: string }

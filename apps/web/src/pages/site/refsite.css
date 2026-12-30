@@ -865,6 +865,14 @@
 [dir=ltr] .rs nav.menu.open{display:flex}
 [dir=ltr] .rs nav.menu a{text-align:start}
 [dir=ltr] .rs nav.menu a.in-menu{display:block}}
+/* ومع زر اللغة تضيق القائمة العربية أيضاً على الأجهزة اللوحية. */
+@media(min-width:821px) and (max-width:985px){[dir=rtl] .rs .burger{display:block}
+[dir=rtl] .rs header.top .wrap{display:flex}
+[dir=rtl] .rs header.top .hlogin{display:none}
+[dir=rtl] .rs nav.menu{display:none;position:absolute;top:80px;inset-inline:0;width:auto;background:#fff;box-shadow:0 8px 14px rgba(18,72,154,.12);border-radius:18px;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:10px 16px;margin-top:6px}
+[dir=rtl] .rs nav.menu.open{display:flex}
+[dir=rtl] .rs nav.menu a{text-align:start}
+[dir=rtl] .rs nav.menu a.in-menu{display:block}}
 /* زر تبديل اللغة */
 .rs .lang{align-self:center;margin-inline-start:4px;color:var(--p);background:none;border:1px solid currentColor;border-radius:30px;padding:4px 14px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .rs .lang:hover{background:rgba(95,149,232,.18)}

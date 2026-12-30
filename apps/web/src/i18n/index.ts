@@ -10,8 +10,6 @@ import arNav from './locales/ar/nav.json';
 export type Language = 'ar' | 'en';
 
 export const LANGUAGE_NAMES: Record<Language, string> = { ar: 'العربية', en: 'English' };
-// اختيار اللغة ظاهر لمدير النظام الأعلى فقط حتى تكتمل ترجمة كل الصفحات، ثم يصير true للجميع.
-export const LANGUAGE_OPEN_TO_ALL = false;
 
 const STORAGE_KEY = 'ui_language';
 const isLanguage = (value: unknown): value is Language => value === 'ar' || value === 'en';

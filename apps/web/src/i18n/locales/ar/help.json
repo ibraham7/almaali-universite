@@ -78,7 +78,6 @@
   "yourRequestWasSentToThe": "أُرسل طلبك إلى مسؤول التوثيق.",
   "theImageCouldNotBeLoaded": "تعذر تحميل الصورة.",
   "video2": "فيديو: {{title}}",
-  "guide": "دليل {{v0}}",
   "guides": "الأدلة ({{count}})",
   "searchByGuideOrDashboardName": "بحث باسم الدليل أو اللوحة",
   "status": "الحالة",

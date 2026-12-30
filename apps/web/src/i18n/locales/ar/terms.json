@@ -294,5 +294,10 @@
   "administrative2": "إدارية",
   "advance": "سلفة",
   "studentAffairs": "شؤون الطلاب",
-  "admissionAndRegistration": "القبول والتسجيل"
+  "admissionAndRegistration": "القبول والتسجيل",
+  "year": "السنة",
+  "semester": "الفصل",
+  "section": "شعبة",
+  "sectionNumber": "الشعبة",
+  "jobDataUpdatedByDecision": "تم تحديث بياناتك الوظيفية بقرار"
 }

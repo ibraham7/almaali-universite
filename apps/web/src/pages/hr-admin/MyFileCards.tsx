@@ -99,9 +99,9 @@ function Photo() {
 export function PersonalCard({ p }: { p: Profile }) {
   const items: Array<[ReactNode, string, string | null, boolean?]> = [
     [<PersonRoundedIcon key="i" />, tr('fullName'), p.fullName], [<PhoneInTalkRoundedIcon key="i" />, tr('mobileNumber'), s(p.phone), true], [<BadgeOutlinedIcon key="i" />, tr('employeeNumber2'), p.number, true], [<EmailRoundedIcon key="i" />, tr('email'), s(p.email), true],
-    [<PublicRoundedIcon key="i" />, tr('nationality'), s(p.nationality)], [<LocationOnRoundedIcon key="i" />, tr('address'), s(p.address)], [<CalendarMonthRoundedIcon key="i" />, tr('dateOfBirth2'), dmy(p.birthDate), true],
+    [<PublicRoundedIcon key="i" />, tr('nationality'), tTerm(s(p.nationality))], [<LocationOnRoundedIcon key="i" />, tr('address'), s(p.address)], [<CalendarMonthRoundedIcon key="i" />, tr('dateOfBirth2'), dmy(p.birthDate), true],
   ];
-  const more: Array<[string, ReactNode]> = [[tr('fathersName'), s(p.fatherName)], [tr('mothersName'), s(p.motherName)], [tr('nationalIdNumber'), s(p.nationalId)], [tr('placeOfBirth'), s(p.birthPlace)], [tr('gender'), GENDER[p.gender ?? '']], [tr('maritalStatus'), MARITAL[String(p.maritalStatus)]], [tr('forEmergencies'), s(p.emergencyContact)]];
+  const more: Array<[string, ReactNode]> = [[tr('fathersName'), s(p.fatherName)], [tr('mothersName'), s(p.motherName)], [tr('nationalIdNumber'), s(p.nationalId)], [tr('placeOfBirth'), tTerm(s(p.birthPlace))], [tr('gender'), GENDER[p.gender ?? '']], [tr('maritalStatus'), MARITAL[String(p.maritalStatus)]], [tr('forEmergencies'), s(p.emergencyContact)]];
   return (
     <Section title={tr('personalData')} icon={<PersonRoundedIcon />}>
       <Box sx={{ display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '150px minmax(0, 1fr)' } }}>
@@ -127,7 +127,7 @@ export function JobCard({ p }: { p: Profile }) {
   );
 }
 export function DegreesCard({ p }: { p: Profile }) {
-  return <Section title={tr('qualificationsAndCertificates')} icon={<SchoolRoundedIcon />}><Sheet heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating')]} empty={tr('thereAreNoRecordedQualificationsYet')} rows={p.qualifications.map((q) => ({ id: q.id, cells: [tTerm(q.degree), q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), joinList([q.institution, q.country].filter(Boolean)), dmy(q.grantedAt), q.grade] }))} /></Section>;
+  return <Section title={tr('qualificationsAndCertificates')} icon={<SchoolRoundedIcon />}><Sheet heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating')]} empty={tr('thereAreNoRecordedQualificationsYet')} rows={p.qualifications.map((q) => ({ id: q.id, cells: [tTerm(q.degree), q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), joinList([q.institution, q.country].filter(Boolean)), dmy(q.grantedAt), tTerm(q.grade)] }))} /></Section>;
 }
 export function JobsCard({ p, brief, onAll }: { p: Profile; brief?: boolean; onAll?: () => void }) {
   const jobs = jobsOf(p); const shown = brief ? jobs.slice(0, 4) : jobs;

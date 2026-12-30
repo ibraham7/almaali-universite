@@ -25,7 +25,7 @@ const NEW: GuideDraft = { title: '', summary: '', panelKey: '', categoryId: '', 
 
 function Guides({ options, go, start }: { options: Options; go: Go; start: string | null }) {
   const { data, err } = useApi<GuideRow[]>('/help-center/guides'); const [q, setQ] = useState(''); const [panel, setPanel] = useState(''); const [status, setStatus] = useState('');
-  const [draft, setDraft] = useState<GuideDraft | null>(start ? { ...NEW, panelKey: start, title: tr('guide', { v0: options.panels.find((p) => p.key === start)?.label ?? '' }).trim() } : null);
+  const [draft, setDraft] = useState<GuideDraft | null>(start ? { ...NEW, panelKey: start, title: options.panels.find((p) => p.key === start)?.guideTitle ?? '' } : null);
   const rows = (data ?? []).filter((g) => (!panel || g.panelKey === panel) && (status ? (status === 'CHANGES' ? g.hasChanges && g.status !== 'ARCHIVED' : g.status === status) : g.status !== 'ARCHIVED') && (!q || matches(q, g.title, g.summary, g.panelLabel)));
   return (
     <Block title={tr('guides', { count: rows.length })} action={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDraft(NEW)}>{tr('newGuide')}</Button>}>

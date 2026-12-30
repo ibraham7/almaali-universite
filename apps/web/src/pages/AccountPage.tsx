@@ -1,4 +1,4 @@
-import { LANGUAGE_OPEN_TO_ALL, dir, tAccount, tc, tTerm } from '../i18n';
+import { dir, tAccount, tc, tTerm } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Chip, CircularProgress, Stack, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
@@ -9,7 +9,6 @@ import { PageHeader, Panel } from '../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../theme/theme';
 import { accessApi, accessError, type UserProfile } from '../api/access';
 import { fmtDate, fmtDateTime, userName } from './access/accessFormat';
-import { useAuth } from '../auth/AuthContext';
 import LanguageSetting from './LanguageSetting';
 import SecurityPage from './SecurityPage';
 import AccountDetails from './AccountDetails';
@@ -19,7 +18,6 @@ type Tab = 'info' | 'security' | 'permissions';
 
 // «حسابي»: بياناتي + الأمان + صلاحياتي الفعلية ومصدرها (قراءة فقط) في صفحة واحدة.
 export default function AccountPage() {
-  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
   const rawTab: Tab = raw === 'security' || raw === 'permissions' ? raw : 'info';
@@ -61,12 +59,12 @@ export default function AccountPage() {
           <Panel title={userName(u)} icon={<PersonRoundedIcon />}>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               <Chip size="small" label={u.email} variant="outlined" />
-              <Chip size="small" label={tAccount('accountRole2', { roleName: u.roleName })} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />
+              <Chip size="small" label={tAccount('accountRole2', { roleName: tTerm(u.roleName) })} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />
               <Chip size="small" label={tAccount('lastSignIn', { v0: u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : '—' })} variant="outlined" />
             </Stack>
           </Panel>
           <Panel title={tAccount('detailsICanEdit')} icon={<PersonRoundedIcon />}><AccountDetails name={userName(u)} /></Panel>
-          {(LANGUAGE_OPEN_TO_ALL || user?.accountType === 'SUPER_ADMIN') && <Panel title={tAccount('language')} icon={<TranslateRoundedIcon />}><LanguageSetting /></Panel>}
+          <Panel title={tAccount('language')} icon={<TranslateRoundedIcon />}><LanguageSetting /></Panel>
           {!isStudent && <Panel title={tAccount('myJobRoles')} icon={<PersonRoundedIcon />}>
             <Stack spacing={1}>
               {profile.assignments.map((a) => (

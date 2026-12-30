@@ -12,7 +12,7 @@ export function LoadDetails({ row, onHours, onEdit, onDelete }: { row: LoadRow; 
   const edit = Boolean(onHours);
   return (
     <Grid heads={[tr('courseOrAssignment'), tr('source'), tr('hours'), ...(edit ? [''] : [])]} count={row.sections.length + row.manual.length} empty={tr('thereAreNoSectionsOrAssignments')}>
-      {row.sections.map((s) => <tr key={s.id}><td>{s.title}</td><td>{s.overridden ? tr('editedManuallyAutomaticCalculation', { auto: fmt(s.auto) }) : s.basis === 'SLOTS' ? tr('fromLectureTimes') : tr('fromCreditHoursNoTimesYet')}{s.shared && <> <Chip size="small" label={tr('jointLectureCountedOnce')} /></>}</td><td><b>{fmt(s.hours)}</b></td>{edit && <td><Button size="small" onClick={() => onHours?.(s)}>{tr('editTheHours')}</Button></td>}</tr>)}
+      {row.sections.map((s) => <tr key={s.id}><td>{tTerm(s.title)}</td><td>{s.overridden ? tr('editedManuallyAutomaticCalculation', { auto: fmt(s.auto) }) : s.basis === 'SLOTS' ? tr('fromLectureTimes') : tr('fromCreditHoursNoTimesYet')}{s.shared && <> <Chip size="small" label={tr('jointLectureCountedOnce')} /></>}</td><td><b>{fmt(s.hours)}</b></td>{edit && <td><Button size="small" onClick={() => onHours?.(s)}>{tr('editTheHours')}</Button></td>}</tr>)}
       {row.manual.map((m) => <tr key={m.id}><td>{tTerm(m.title)}</td><td>{m.fromTimetable ? tr('fromTheWeeklySchedule') : tTerm(m.type) ?? tr('extraAssignment')}{!m.fromTimetable && m.note ? ` — ${m.note}` : ''}</td><td><b>{fmt(m.hours)}</b></td>{edit && <td><Button size="small" onClick={() => onEdit?.(m)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => onDelete?.(m)}>{tc('delete')}</Button></td>}</tr>)}
     </Grid>
   );
@@ -54,7 +54,7 @@ export default function LoadTab({ o, can }: { o: HrOptions; can: (k: string) => 
         </Grid>}
         {rows.length > 0 && <Typography sx={{ fontSize: 13 }}>{tr('totalHours2')} <b>{fmt(rows.reduce((a, r) => a + r.total, 0))}</b></Typography>}
       </Block>
-      {form && term && <FormDialog title={form.section ? tr('hoursOf', { title: form.section.title }) : form.manual ? tr('editAnAssignment') : tr('extraAssignmentFor', { fullName: form.row.fullName })} fields={fields} initial={form.section ? { hours: form.section.overridden ? form.section.hours : '' } : { ...form.manual }} onClose={() => setForm(null)}
+      {form && term && <FormDialog title={form.section ? tr('hoursOf', { title: tTerm(form.section.title) }) : form.manual ? tr('editAnAssignment') : tr('extraAssignmentFor', { fullName: form.row.fullName })} fields={fields} initial={form.section ? { hours: form.section.overridden ? form.section.hours : '' } : { ...form.manual }} onClose={() => setForm(null)}
         onSave={async (v) => { const base = { employeeId: form.row.employeeId, termId: term.id }; if (form.section) await send('put', '/load/override', { ...base, sectionId: form.section.id, ...v }); else if (form.manual) await send('put', `/load/${form.manual.id}`, v); else await send('post', '/load', { ...base, ...v }); reload(); }} />}
     </Box>
   );

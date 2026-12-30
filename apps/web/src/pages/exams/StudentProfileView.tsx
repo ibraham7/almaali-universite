@@ -71,9 +71,9 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
           <Row label={tr('fullName')}>{a.name}</Row>
           <Row label={tr('nameInEnglish')}>{a.englishName || '—'}</Row>
           <Row label={tr('mothersName')}>{a.motherName || '—'}</Row>
-          <Row label={tr('placeOfBirth')}>{a.birthPlace || '—'}</Row>
-          <Row label={tr('gender')}>{a.gender ? (GENDER[a.gender] ?? safeLabel(a.gender)) : '—'}</Row>
-          <Row label={tr('nationality')}>{a.nationality || '—'}</Row>
+          <Row label={tr('placeOfBirth')}>{tTerm(a.birthPlace) || '—'}</Row>
+          <Row label={tr('gender')}>{a.gender ? (GENDER[a.gender] ?? tTerm(safeLabel(a.gender))) : '—'}</Row>
+          <Row label={tr('nationality')}>{tTerm(a.nationality) || '—'}</Row>
           {own && <Row label={tr('nationalIdNumber')}><Secret value={a.nationalId} /></Row>}
           {own && <Row label={tr('dateOfBirth')}><Secret value={day(a.dateOfBirth)} /></Row>}
           {own && <Row label={tr('phoneNumber')}><Secret value={a.phone} /></Row>}
@@ -86,7 +86,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
           <Row label={tr('department')}>{tTerm(c.department) || '—'}</Row>
           <Row label={tr('academicProgram')}>{tTerm(c.program) || '—'}</Row>
           <Row label={tr('studyPlan')}>{c.plan || '—'}</Row>
-          <Row label={tr('studyLevel')}>{c.level || '—'}</Row>
+          <Row label={tr('studyLevel')}>{tTerm(c.level) || '—'}</Row>
           <Row label={tr('admissionDate')}>{day(c.admissionDate) || '—'}</Row>
           <Row label={tr('academicSupervisor')}>{c.advisor || '—'}</Row>
           <Row label={tr('studentStatus')}><Chip size="small" label={status} sx={{ fontWeight: 700, bgcolor: TONES.green.soft, color: TONES.green.main }} /></Row>
@@ -127,7 +127,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
             <Box>
               <TextField select size="small" value={sem} onChange={(e) => setSem(e.target.value)} sx={{ mb: 1.5, minWidth: 240 }}>
                 <MenuItem value="all">{tr('allSemesters')}</MenuItem>
-                {t.semesters.map((s) => <MenuItem key={s.semesterId} value={s.semesterId}>{s.name}</MenuItem>)}
+                {t.semesters.map((s) => <MenuItem key={s.semesterId} value={s.semesterId}>{tTerm(s.name)}</MenuItem>)}
               </TextField>
               <Box sx={{ overflowX: 'auto' }}>
                 <Table size="small">
@@ -137,7 +137,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
                       const st = semStatus(s);
                       return (
                         <TableRow key={s.semesterId}>
-                          <TableCell>{s.name}</TableCell><TableCell>{fmt(s.gpa)}</TableCell><TableCell>{fmt(s.cumGpa)}</TableCell>
+                          <TableCell>{tTerm(s.name)}</TableCell><TableCell>{fmt(s.gpa)}</TableCell><TableCell>{fmt(s.cumGpa)}</TableCell>
                           <TableCell><Chip size="small" label={st.label} sx={{ fontWeight: 700, bgcolor: st.ok ? TONES.green.soft : TONES.red.soft, color: st.ok ? TONES.green.main : TONES.red.main }} /></TableCell>
                         </TableRow>
                       );
@@ -153,7 +153,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
                     <TableBody>
                       {picked.courses.map((x) => (
                         <TableRow key={x.code}>
-                          <TableCell>{shownCode(x.code) || '—'}</TableCell><TableCell>{x.name}</TableCell><TableCell>{x.credits}</TableCell><TableCell>{x.score}</TableCell><TableCell>{x.label}</TableCell>
+                          <TableCell>{shownCode(x.code) || '—'}</TableCell><TableCell>{x.name}</TableCell><TableCell>{x.credits}</TableCell><TableCell>{x.score}</TableCell><TableCell>{tTerm(x.label)}</TableCell>
                           <TableCell sx={{ color: x.passed ? TONES.green.main : TONES.red.main, fontWeight: 700 }}>{x.passed ? tr('passed2') : tr('failed')}</TableCell>
                         </TableRow>
                       ))}

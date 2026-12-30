@@ -1,4 +1,5 @@
-// فحص الترجمة: نفس المفاتيح والمتغيّرات في ملفات اللغتين، ولا نص عربي مكتوب مباشرة في الملفات المترجَمة.
+// فحص الترجمة: نفس المفاتيح والمتغيّرات في ملفات اللغتين، ولا نص مكتوب مباشرة (عربي أو إنجليزي) في أي ملف من الواجهة.
+// يعمل تلقائياً مع كل build، فلا يُنشر نص بلا ترجمة.
 // التشغيل: pnpm --filter web i18n:check
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,43 +12,13 @@ const locales = path.join(src, 'i18n', 'locales');
 const ARABIC = /[\u0600-\u06FF]/;
 const problems = [];
 
-// ما اكتملت ترجمته (مجلد أو ملف). تُضاف إليه كل وحدة عند ترجمتها، وفي النهاية يصير 'src' كله.
-const TRANSLATED = [
-  'App.tsx', 'main.tsx', 'auth', 'components', 'layouts', 'routes', 'pages/auth', 'api', 'constants',
-  'pages/AccountPage.tsx', 'pages/AccountDetails.tsx', 'pages/SecurityPage.tsx', 'pages/LanguageSetting.tsx',
-  'pages/affairs/affairsSections.ts', 'pages/finance/financeSections.ts', 'pages/help/helpSections.ts', 'pages/hr-admin/hrSections.ts',
-  'pages/library/librarySections.ts', 'pages/site-admin/siteAdminSections.ts',
-  'pages/shared',
-  'pages/student',
-  'pages/advisor',
-  'pages/teaching',
-  'pages/timetable',
-  'pages/requests',
-  'pages/documents',
-  'pages/reminders',
-  'pages/surveys',
-  'pages/insights',
-  'pages/affairs',
-  'pages/calendar',
-  'pages/scheduling',
-  'pages/exams',
-  'pages/supervisor',
-  'pages/finance',
-  'pages/hr',
-  'pages/hr-admin',
-  'pages/letters',
-  'pages/stores',
-  'pages/library',
-  'pages/quality',
-  'pages/central',
-  'pages/access',
-  'pages/help',
-  'pages/site-admin',
-  'pages/site',
-  'pages/landing',
-];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];
+
+// أسماء تبقى كما هي باللغتين.
+const NAMES = /^(ALMAALI UNIVERSITY|Excel|Word|PDF|CSV|QR|ECTS)$/;
+const SHOWN = /^(label|title|placeholder|helperText|aria-label|alt|subtitle|description|message|text|header|primary|secondary|caption)$/;
+const isEnglish = (text) => /[A-Za-z]{2,}/.test(text) && !NAMES.test(text.trim());
 
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const variables = (text) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort().join();
@@ -69,15 +40,22 @@ for (const file of new Set(['ar', 'en'].flatMap((lng) => fs.readdirSync(path.joi
 
 // ما بين «i18n-data-start» و«i18n-data-end» (وثيقة رسمية عربية) وسطر عليه (أو فوقه) «i18n-data»: قيم تُحفظ في القاعدة أو تُقارَن كما هي، وعرضها يمر عبر tTerm.
 const list = (target) => (fs.statSync(target).isDirectory() ? fs.readdirSync(target).flatMap((name) => list(path.join(target, name))) : /\.tsx?$/.test(target) ? [target] : []);
-for (const file of TRANSLATED.flatMap((entry) => list(path.join(src, entry)))) {
+for (const file of list(src).filter((name) => !name.startsWith(path.join(src, 'i18n') + path.sep))) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const lines = source.text.split('\n');
   let region = false;
   const inRegion = lines.map((text) => { if (text.includes('i18n-data-start')) region = true; const inside = region; if (text.includes('i18n-data-end')) region = false; return inside; });
   const isData = (line) => inRegion[line] || /i18n-data/.test(`${lines[line - 1] ?? ''}${lines[line]}`);
+  const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart()).line;
+  const report = (node, why, text) => problems.push(`${path.relative(root, file)}:${lineOf(node) + 1}: ${why} «${text.trim().slice(0, 50)}»`);
   const visit = (node) => {
-    if ((ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && ARABIC.test(node.text) && !ALLOWED.some((re) => re.test(node.text)) && !isData(source.getLineAndCharacterOfPosition(node.getStart()).line)) {
-      problems.push(`${path.relative(root, file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: نص مكتوب مباشرة «${node.text.trim().slice(0, 50)}»`);
+    if ((ts.isJsxText(node) && isEnglish(node.text)) || (ts.isJsxAttribute(node) && SHOWN.test(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer) && isEnglish(node.initializer.text) && !ARABIC.test(node.initializer.text))) {
+      if (!isData(lineOf(node))) report(node, 'نص إنجليزي مكتوب مباشرة', node.getText());
+    }
+    // بلا لغة محددة يتبع التاريخ أو الرقم لغة الجهاز لا لغة المستخدم.
+    if (ts.isCallExpression(node) && /\.toLocale(Date|Time)?String$/.test(node.expression.getText()) && !node.arguments.length) report(node, 'تنسيق بلا لغة: استعمل locale()', node.getText());
+    if ((ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && ARABIC.test(node.text) && !ALLOWED.some((re) => re.test(node.text)) && !isData(lineOf(node))) {
+      report(node, 'نص مكتوب مباشرة', node.text);
     }
     ts.forEachChild(node, visit);
   };

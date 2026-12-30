@@ -51,7 +51,7 @@ export default function InsightsPage() {
             </Box>
             <Block title={tr('programComparison')} action={<Export title={tr('performanceIndicatorsByProgram')} heads={[tr('program'), tr('college'), tr('students'), tr('pass'), tr('attendance'), tr('needFollowUp'), tr('highRisk'), tr('sections'), tr('noInstructor'), tr('overdueSheets')]} rows={() => data.rows.map((r) => [r.name, r.college, r.students, r.passRate ?? '', r.attendance ?? '', r.atRisk, r.high, r.sections, r.noTeacher, r.sheetsLate])} />}>
               <Grid heads={[tr('program'), tr('students'), tr('pass2'), tr('attendance2'), tr('needFollowUp'), tr('sections'), tr('noInstructor'), tr('overdueSheets')]} count={data.rows.length} empty={tr('thereAreNoProgramsWithStudents')}>
-                {data.rows.map((r) => <tr key={r.id}><td><b>{r.name}</b><Note>{r.college}</Note></td><td>{r.students}</td><td>{pct(r.passRate)}</td><td>{pct(r.attendance)}</td><td>{r.atRisk}{r.high > 0 && <Note>{tr('high', { high: r.high })}</Note>}</td><td>{r.sections}</td><td>{r.noTeacher}</td><td>{r.sheetsLate}</td></tr>)}
+                {data.rows.map((r) => <tr key={r.id}><td><b>{tTerm(r.name)}</b><Note>{r.college}</Note></td><td>{r.students}</td><td>{pct(r.passRate)}</td><td>{pct(r.attendance)}</td><td>{r.atRisk}{r.high > 0 && <Note>{tr('high', { high: r.high })}</Note>}</td><td>{r.sections}</td><td>{r.noTeacher}</td><td>{r.sheetsLate}</td></tr>)}
               </Grid>
             </Block>
           </>

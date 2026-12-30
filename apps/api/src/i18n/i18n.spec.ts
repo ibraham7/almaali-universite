@@ -28,6 +28,7 @@ class ProbeController {
 }
 @Module({ controllers: [ProbeController], providers: [DenyGuard, { provide: APP_INTERCEPTOR, useClass: LanguageInterceptor }] })
 class ProbeModule {}
+import { translateResponse } from './display.js';
 
 describe('request language', () => {
   let app: INestApplication;
@@ -83,6 +84,15 @@ describe('texts', () => {
     expect(runWithLanguage('en', () => trTerm('المتطلب'))).toBe('Requirement');
     expect(runWithLanguage('en', () => trTerm('كلية الهندسة التجريبية'))).toBe('كلية الهندسة التجريبية');
     expect(trTerm('المتطلب')).toBe('المتطلب');
+  });
+
+  it('keeps values the page sends back when saving, and translates composed labels', () => {
+    const slots = { slots: [{ id: 'a', label: 'الرقم الجامعي' }], fields: { a: { source: 'student', label: 'الرقم الجامعي' } } };
+    runWithLanguage('en', () => {
+      expect(translateResponse(slots, '/affairs/documents/templates/t1')).toEqual(slots);
+      expect(translateResponse([{ steps: [{ label: 'المدير المباشر (سامر)' }] }], '/hr/leaves')).toEqual([{ steps: [{ label: 'Direct manager (سامر)' }] }]);
+      expect(translateResponse([{ text: 'تمت إضافة مؤهل: شهادة' }], '/hr/me/updates')).toEqual([{ text: 'Qualification added: شهادة' }]);
+    });
   });
 
   it('stores notifications in Arabic whatever the sender language, and shows them in the reader language', async () => {

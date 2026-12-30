@@ -85,7 +85,7 @@ export const WEEK = [tr('sunday'), tr('monday'), tr('tuesday'), tr('wednesday'),
 export const amountText = (n: number, unit: string) => (unit === 'HOUR' ? tr('hours3', { count: n }) : tr('days2', { count: n }));
 export const periodText = (r: Pick<LeaveRow, 'from' | 'to' | 'fromTime' | 'toTime'>) => (r.fromTime ? `${r.from} (${r.fromTime} – ${r.toTime})` : r.from === r.to ? r.from : `${r.from} – ${r.to}`);
 // بعض أسماء الفصول تتضمن السنة أصلاً، فلا تُكرَّر.
-export const termName = (t: { nameAr: string; yearLabel: string }) => (t.nameAr.includes(t.yearLabel) ? t.nameAr : `${t.nameAr} ${t.yearLabel}`);
+export const termName = (t: { nameAr: string; yearLabel: string }) => tTerm(t.nameAr.includes(t.yearLabel) ? t.nameAr : `${t.nameAr} ${t.yearLabel}`);
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
 export const hm = (m: number) => (m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : '—');
 // i18n-data: السجلات القديمة حُفظت بكلمة «فارغ».

@@ -34,7 +34,7 @@ export default function ExamReportsPage() {
     examsApi.reportStanding(semesterId).then((d) => { if (alive) setStanding(d); }).catch(() => { if (alive) setStanding(null); });
     return () => { alive = false; };
   }, [semesterId]);
-  const dist = (d: Record<string, number>) => Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(' | ') || '—';
+  const dist = (d: Record<string, number>) => Object.entries(d).map(([k, v]) => `${tTerm(k)}: ${v}`).join(' | ') || '—';
   return (
     <Box>
       <PageHeader icon={<AssessmentRoundedIcon />} tone="navy">

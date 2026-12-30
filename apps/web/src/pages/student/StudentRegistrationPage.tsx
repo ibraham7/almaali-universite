@@ -151,7 +151,7 @@ function scheduleText(
   return schedules
     .map(
       (schedule) =>
-        `${schedule.day} ${schedule.startTime} - ${schedule.endTime}`,
+        `${tTerm(schedule.day)} ${schedule.startTime} - ${schedule.endTime}`,
     )
     .join(' • ');
 }

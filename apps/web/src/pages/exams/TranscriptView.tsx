@@ -23,13 +23,13 @@ export default function TranscriptView({ t }: { t: Transcript }) {
       {t.semesters.length === 0 && <Typography sx={{ p: 2, color: universityColors.textSecondary }}>{tr('thereAreNoPublishedResultsYet')}</Typography>}
       {t.semesters.map((s) => (
         <Box key={s.semesterId} sx={{ mt: 2, breakInside: 'avoid' }}>
-          <Panel title={tr('semesterGpaCumulative', { name: s.name, gpa: fmt(s.gpa), cumGpa: fmt(s.cumGpa) })}>
+          <Panel title={tr('semesterGpaCumulative', { name: tTerm(s.name), gpa: fmt(s.gpa), cumGpa: fmt(s.cumGpa) })}>
             <Table size="small">
               <TableHead><TableRow><TableCell>{tr('code')}</TableCell><TableCell>{tr('course')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('grade')}</TableCell><TableCell>{tr('rating')}</TableCell><TableCell>{tr('result')}</TableCell></TableRow></TableHead>
               <TableBody>
                 {s.courses.map((c) => (
                   <TableRow key={c.code}>
-                    <TableCell>{shownCode(c.code) || '—'}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.credits}</TableCell><TableCell>{c.score}</TableCell><TableCell>{c.label}</TableCell>
+                    <TableCell>{shownCode(c.code) || '—'}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.credits}</TableCell><TableCell>{c.score}</TableCell><TableCell>{tTerm(c.label)}</TableCell>
                     <TableCell sx={{ color: c.passed ? TONES.green.main : TONES.red.main, fontWeight: 700 }}>{c.passed ? tr('passed2') : tr('failed')}</TableCell>
                   </TableRow>
                 ))}

@@ -80,7 +80,7 @@ export default function TimetableImport({ onDone }: { onDone: () => void }) {
                 <TableHead><TableRow><TableCell>{tr('day')}</TableCell><TableCell>{tr('lecture')}</TableCell><TableCell>{tr('from')}</TableCell><TableCell>{tr('to')}</TableCell><TableCell>{tr('asInTheFile')}</TableCell></TableRow></TableHead>
                 <TableBody>
                   {preview.times.map((t) => (
-                    <TableRow key={`${t.day}${t.slot}${t.startTime}${t.endTime}`}><TableCell>{t.day}</TableCell><TableCell>{t.slot}</TableCell><TableCell sx={{ direction: 'ltr', textAlign: start }}>{t.startTime}</TableCell><TableCell sx={{ direction: 'ltr', textAlign: start }}>{t.endTime}</TableCell><TableCell sx={{ direction: 'ltr', textAlign: start }}>{t.raw.join(' | ')}</TableCell></TableRow>
+                    <TableRow key={`${t.day}${t.slot}${t.startTime}${t.endTime}`}><TableCell>{tTerm(t.day)}</TableCell><TableCell>{t.slot}</TableCell><TableCell sx={{ direction: 'ltr', textAlign: start }}>{t.startTime}</TableCell><TableCell sx={{ direction: 'ltr', textAlign: start }}>{t.endTime}</TableCell><TableCell sx={{ direction: 'ltr', textAlign: start }}>{t.raw.join(' | ')}</TableCell></TableRow>
                   ))}
                 </TableBody>
               </Table>

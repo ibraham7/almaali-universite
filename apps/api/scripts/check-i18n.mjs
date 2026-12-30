@@ -1,4 +1,5 @@
-// فحص ترجمة الخادم: نفس المفاتيح والمتغيّرات باللغتين، ولا رسالة خطأ أو إشعار مكتوبة مباشرة في الكود.
+// فحص ترجمة الخادم: نفس المفاتيح والمتغيّرات باللغتين، ولا رسالة خطأ أو إشعار مكتوبة مباشرة في الكود،
+// ولا أي نص عربي جديد خارج القاموس. يعمل تلقائياً مع كل build، فلا يُنشر نص بلا ترجمة.
 // التشغيل: pnpm --filter api i18n:check
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,6 +41,9 @@ for (const file of files) {
 const terms = new Set(Object.values(read(path.join(locales, 'ar', 'terms.json'))));
 // نص ثابت له ترجمة في القاموس: يُبدَّل عند العرض أو التصدير (display.ts).
 const known = new Set(['labels', 'terms'].flatMap((name) => Object.values(read(path.join(locales, 'ar', `${name}.json`)))));
+// نصوص عربية كانت في الكود عند اكتمال الترجمة: تُحفظ في القاعدة أو تُقرأ من ملفات الجامعة أو تدخل في وثيقة عربية.
+// لا يُضاف إليها. النص الجديد يُكتب في ملفات اللغتين، أو يوضع فوق سطره «i18n-data» إن كان يُحفظ أو يُقارَن كما هو.
+const STORED_TEXTS = read(path.join(root, 'scripts', 'i18n-stored.json'));
 const used = new Set();
 const list = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'generated' ? [] : list(path.join(dir, e.name))) : /(?<!\.spec|\.d)\.ts$/.test(e.name) ? [path.join(dir, e.name)] : []));
 for (const file of list(src)) {
@@ -55,6 +59,16 @@ for (const file of list(src)) {
     ts.forEachChild(node, (child) => direct(child, why));
   };
   const sentences = /\.(service|controller|rules|calc)\.ts$/.test(file) && !LATER.test(file);
+  const lines = code.split('\n');
+  const stored = new Set(STORED_TEXTS[path.relative(src, file).split(path.sep).join('/')] ?? []);
+  const newText = (node) => {
+    if ((ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && ARABIC.test(node.text) && !known.has(node.text) && !stored.has(node.text.trim())) {
+      const line = source.getLineAndCharacterOfPosition(node.getStart()).line;
+      if (!/i18n-data/.test(`${lines[line - 1] ?? ''}${lines[line]}`)) report(node, 'نص جديد بلا ترجمة');
+    }
+    ts.forEachChild(node, newText);
+  };
+  if (!LATER.test(file)) newText(source);
   const visit = (node) => {
     if (sentences && ts.isPropertyAssignment(node) && STORED.test(node.name.getText())) return;
     if (sentences && ts.isCallExpression(node) && /(audit|\.log|\.error|\.warn)$/i.test(node.expression.getText())) return;
