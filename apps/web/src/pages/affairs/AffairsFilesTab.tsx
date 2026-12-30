@@ -1,3 +1,5 @@
+import { tTerm } from '../../i18n';
+import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Chip, MenuItem, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
@@ -26,29 +28,29 @@ export default function AffairsFilesTab() {
 
   const load = useCallback(() => getStudentFiles({ search: query || undefined, page, status: status || undefined, collegeId: collegeId || undefined, transferred: transferred ? 'true' : undefined })
     .then((r) => { setRows(r.items); setTotal(r.total); setPageSize(r.pageSize); setError(''); })
-    .catch((cause) => setError(errorText(cause, 'تعذر تحميل الملفات.'))), [query, page, status, collegeId, transferred]);
+    .catch((cause) => setError(errorText(cause, tr('theFilesCouldNotBeLoaded')))), [query, page, status, collegeId, transferred]);
   useEffect(() => { void load(); }, [load]);
 
   return (
     <Stack spacing={2}>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-        <TextField size="small" label="بحث بالاسم أو الرقم الجامعي (الحالي أو السابق) أو الرقم الوطني" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: '3 1 300px' }} />
-        <TextField select size="small" label="الحالة" value={status in STUDENT_STATUS_LABEL ? status : ''} onChange={(e) => put('status', e.target.value)} sx={{ flex: '1 1 150px' }}><MenuItem value="">كل الحالات</MenuItem>{Object.entries(STUDENT_STATUS_LABEL).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
-        <TextField select size="small" label="الكلية" value={collegeId === 'none' || colleges.some((c) => c.id === collegeId) ? collegeId : ''} onChange={(e) => put('collegeId', e.target.value)} sx={{ flex: '1 1 170px' }}><MenuItem value="">كل الكليات</MenuItem>{colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}<MenuItem value="none">بلا كلية</MenuItem></TextField>
-        {transferred && <Chip label="المحوّلون بين الكليات" color="primary" onDelete={() => put('transferred', '')} />}
-        <Chip variant="outlined" label={`العدد: ${total}`} />
+        <TextField size="small" label={tr('searchByNameUniversityIdCurrent')} value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: '3 1 300px' }} />
+        <TextField select size="small" label={tr('status')} value={status in STUDENT_STATUS_LABEL ? status : ''} onChange={(e) => put('status', e.target.value)} sx={{ flex: '1 1 150px' }}><MenuItem value="">{tr('allStatuses')}</MenuItem>{Object.entries(STUDENT_STATUS_LABEL).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
+        <TextField select size="small" label={tr('college')} value={collegeId === 'none' || colleges.some((c) => c.id === collegeId) ? collegeId : ''} onChange={(e) => put('collegeId', e.target.value)} sx={{ flex: '1 1 170px' }}><MenuItem value="">{tr('allColleges')}</MenuItem>{colleges.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}<MenuItem value="none">{tr('noCollege')}</MenuItem></TextField>
+        {transferred && <Chip label={tr('transferredBetweenColleges')} color="primary" onDelete={() => put('transferred', '')} />}
+        <Chip variant="outlined" label={tr('count', { total })} />
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label="ملفات الطلاب">
-          <TableHead><TableRow><TableCell>الرقم الجامعي</TableCell><TableCell>الاسم</TableCell><TableCell>الكلية</TableCell><TableCell>الحالة</TableCell></TableRow></TableHead>
+        <Table size="small" aria-label={tr('studentFiles')}>
+          <TableHead><TableRow><TableCell>{tr('universityId')}</TableCell><TableCell>{tr('name')}</TableCell><TableCell>{tr('college')}</TableCell><TableCell>{tr('status')}</TableCell></TableRow></TableHead>
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => setOpenId(r.id)}>
                 <TableCell sx={{ fontWeight: 700 }}>{r.universityId}</TableCell><TableCell>{r.name}</TableCell><TableCell>{r.college ?? '—'}</TableCell><TableCell>{studentStatusLabel(r.status)}</TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={4} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد نتائج.</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={4} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoResults')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

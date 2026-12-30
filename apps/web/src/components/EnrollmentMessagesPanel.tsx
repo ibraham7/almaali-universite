@@ -1,3 +1,4 @@
+import { tc } from '../i18n';
 import { Box, Button, Card, CardContent, CircularProgress, Divider, Fab, IconButton, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../components/FeedbackAlert';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
@@ -20,7 +21,7 @@ interface Props {
 }
 
 function senderLabel(role: string) {
-  return role === 'ADVISOR' ? 'المرشد الأكاديمي' : 'الطالب';
+  return role === 'ADVISOR' ? tc('academicAdvisor') : tc('student');
 }
 
 function formatMessageDate(value: string) {
@@ -58,7 +59,7 @@ export default function EnrollmentMessagesPanel({
     } catch {
       setMessages([]);
       if (mode === 'advisor') {
-        setError('تعذر تحميل رسائل طلب التسجيل.');
+        setError(tc('theRegistrationRequestMessagesCouldNot'));
       }
     } finally {
       if (!silent) setLoading(false);
@@ -88,7 +89,7 @@ export default function EnrollmentMessagesPanel({
       setText('');
       await loadMessages();
     } catch {
-      setError('تعذر إرسال الرسالة. حاول مرة أخرى.');
+      setError(tc('theMessageCouldNotBeSent'));
     } finally {
       setSending(false);
     }
@@ -98,11 +99,11 @@ export default function EnrollmentMessagesPanel({
     return (
       <Fab
         color="primary"
-        aria-label="فتح رسائل طلب التسجيل"
+        aria-label={tc('openRegistrationRequestMessages')}
         onClick={() => setFloatingOpen(true)}
         sx={{
           position: 'fixed',
-          right: { xs: 16, md: 28 },
+          insetInlineStart: { xs: 16, md: 28 },
           bottom: 'calc(16px + env(safe-area-inset-bottom))',
           zIndex: 1250,
         }}
@@ -118,7 +119,7 @@ export default function EnrollmentMessagesPanel({
         floating
           ? {
               position: 'fixed',
-              right: { xs: 12, md: 28 },
+              insetInlineStart: { xs: 12, md: 28 },
               bottom: 'calc(12px + env(safe-area-inset-bottom))',
               zIndex: 1250,
               width: { xs: 'calc(100vw - 24px)', sm: 360 },
@@ -133,15 +134,15 @@ export default function EnrollmentMessagesPanel({
           <ChatBubbleOutlineRoundedIcon color="primary" />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontWeight: 700 }}>
-              التواصل حول طلب التسجيل
+              {tc('messagesAboutTheRegistrationRequest')}
             </Typography>
             <Typography color="text.secondary" sx={{ fontSize: 11.5 }}>
-              الرسائل مرتبطة بطلب التسجيل الحالي فقط
+              {tc('theseMessagesRelateToTheCurrent')}
             </Typography>
           </Box>
           {floating && (
             <IconButton
-              aria-label="إغلاق الرسائل"
+              aria-label={tc('closeMessages')}
               onClick={() => setFloatingOpen(false)}
               size="small"
             >
@@ -159,7 +160,7 @@ export default function EnrollmentMessagesPanel({
             maxHeight: floating ? 220 : 260,
             minHeight: 90,
             overflowY: 'auto',
-            pr: 0.5,
+            paddingInlineStart: 0.5,
             mb: 1.5,
           }}
         >
@@ -169,7 +170,7 @@ export default function EnrollmentMessagesPanel({
             </Box>
           ) : messages.length === 0 ? (
             <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center', fontSize: 13 }}>
-              لا توجد رسائل بعد.
+              {tc('noMessagesYet')}
             </Typography>
           ) : (
             <Stack spacing={1}>
@@ -211,7 +212,7 @@ export default function EnrollmentMessagesPanel({
           <TextField
             fullWidth
             size="small"
-            placeholder="اكتب رسالة..."
+            placeholder={tc('writeAMessage')}
             value={text}
             disabled={sending}
             onChange={(event) => setText(event.target.value)}

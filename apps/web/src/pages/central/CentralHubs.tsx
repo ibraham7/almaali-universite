@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { start, tc } from '../../i18n';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, ButtonBase, Typography } from '@mui/material';
@@ -25,16 +27,16 @@ import { Card } from './CentralCard';
 
 type Item = [string, string, string, ReactNode];
 const GROUPS: Array<[string, ReactNode, Item[]]> = [
-  ['الجامعة', <AccountBalanceRoundedIcon />, [
-    ['الإعدادات العامة', 'بيانات الجامعة وقواعد التسجيل', '/settings', <SettingsRoundedIcon />], ['الكليات والأقسام والبرامج', 'الهيكل الأكاديمي للجامعة', '/academic-structure', <AccountTreeRoundedIcon />],
-    ['التقويم الجامعي', 'الفصول ومواعيدها وسياساتها', '/academic-calendar', <CalendarMonthRoundedIcon />], ['لوحة الموقع', 'محتوى الموقع العام ووسائطه', '/site-admin', <LanguageRoundedIcon />],
+  [tc('university'), <AccountBalanceRoundedIcon />, [
+    [tr('generalSettings'), tr('universityDetailsAndRegistrationRules'), '/settings', <SettingsRoundedIcon />], [tr('collegesDepartmentsAndPrograms'), tr('theUniversitysAcademicStructure'), '/academic-structure', <AccountTreeRoundedIcon />],
+    [tr('universityCalendar'), tr('semestersTheirDatesAndPolicies'), '/academic-calendar', <CalendarMonthRoundedIcon />], [tr('websiteDashboard'), tr('publicWebsiteContentAndMedia'), '/site-admin', <LanguageRoundedIcon />],
   ]],
-  ['الشؤون الأكاديمية والامتحانات', <GradingRoundedIcon />, [
-    ['الإعدادات الأكاديمية', 'العبء والمعدلات والسياسات', '/academic-settings', <TuneRoundedIcon />], ['سلّم الدرجات', 'التقديرات وحدودها', '/grade-scale', <GradingRoundedIcon />], ['فترات التسجيل', 'فتح التسجيل وإغلاقه', '/supervisor/registration-periods', <EventAvailableRoundedIcon />],
+  [tr('academicAffairsAndExams'), <GradingRoundedIcon />, [
+    [tr('academicSettings'), tr('loadAveragesAndPolicies'), '/academic-settings', <TuneRoundedIcon />], [tr('gradingScale'), tr('ratingsAndTheirLimits'), '/grade-scale', <GradingRoundedIcon />], [tr('registrationPeriods'), tr('openingAndClosingRegistration'), '/supervisor/registration-periods', <EventAvailableRoundedIcon />],
   ]],
-  ['وحدات الخدمة', <GroupsRoundedIcon />, [
-    ['شؤون الطلاب', 'الخدمات والمهل والصلاحيات', '/affairs?tab=settings', <GroupsRoundedIcon />], ['تصنيفات الموارد البشرية', 'القوائم المستخدمة في الملفات', '/human-resources?tab=lists', <ViewListRoundedIcon />],
-    ['أنواع الإجازات', 'الأرصدة والشروط', '/human-resources?tab=leave-types', <EventNoteRoundedIcon />], ['أنظمة الدوام والعطل', 'أوقات العمل والعطل الرسمية', '/human-resources?tab=schedules', <ScheduleRoundedIcon />], ['الأذكار والتذكيرات', 'ما يظهر للمستخدمين يومياً', '/reminders', <NotificationsActiveRoundedIcon />],
+  [tr('serviceUnits'), <GroupsRoundedIcon />, [
+    [tr('studentAffairs'), tr('servicesDeadlinesAndPermissions'), '/affairs?tab=settings', <GroupsRoundedIcon />], [tr('humanResourcesClassifications'), tr('listsUsedInTheFiles'), '/human-resources?tab=lists', <ViewListRoundedIcon />],
+    [tr('leaveTypes'), tr('balancesAndConditions'), '/human-resources?tab=leave-types', <EventNoteRoundedIcon />], [tr('workSchedulesAndHolidays'), tr('workingHoursAndPublicHolidays'), '/human-resources?tab=schedules', <ScheduleRoundedIcon />], [tr('adhkarAndReminders'), tr('whatUsersSeeEveryDay'), '/reminders', <NotificationsActiveRoundedIcon />],
   ]],
 ];
 
@@ -43,7 +45,7 @@ function Links({ items }: { items: Item[] }) {
   return (
     <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' } }}>
       {items.map(([label, hint, to, icon]) => (
-        <ButtonBase key={to} onClick={() => navigate(to)} sx={{ display: 'flex', justifyContent: 'flex-start', gap: 1.5, p: 1.75, borderRadius: '12px', fontFamily: 'inherit', textAlign: 'right', border: `1px solid ${C.border}`, '&:hover, &:focus-visible': { borderColor: C.blue, bgcolor: C.softBlue }, '& svg': { color: C.blue, fontSize: 28 } }}>
+        <ButtonBase key={to} onClick={() => navigate(to)} sx={{ display: 'flex', justifyContent: 'flex-start', gap: 1.5, p: 1.75, borderRadius: '12px', fontFamily: 'inherit', textAlign: start, border: `1px solid ${C.border}`, '&:hover, &:focus-visible': { borderColor: C.blue, bgcolor: C.softBlue }, '& svg': { color: C.blue, fontSize: 28 } }}>
           {icon}<Box><Typography sx={{ fontWeight: 700, fontSize: 14.5, color: C.navyDark }}>{label}</Typography><Typography color="text.secondary" sx={{ fontSize: 12.5 }}>{hint}</Typography></Box>
         </ButtonBase>
       ))}
@@ -54,7 +56,7 @@ function Links({ items }: { items: Item[] }) {
 export function SettingsHubPage() {
   return (
     <Box>
-      <PageHeader icon={<TuneRoundedIcon />} tone="navy"><Box><Typography variant="h5">الوحدات والإعدادات</Typography><Typography color="text.secondary">الإعدادات العامة وإعدادات كل وحدة في مكان واحد. كل تعديل يُسجَّل في سجل التدقيق.</Typography></Box></PageHeader>
+      <PageHeader icon={<TuneRoundedIcon />} tone="navy"><Box><Typography variant="h5">{tr('unitsAndSettings')}</Typography><Typography color="text.secondary">{tr('generalSettingsAndEachUnitsSettings')}</Typography></Box></PageHeader>
       <Box sx={{ display: 'grid', gap: 2 }}>{GROUPS.map(([title, icon, items]) => <Card key={title} title={title} icon={icon}><Links items={items} /></Card>)}</Box>
     </Box>
   );
@@ -63,10 +65,10 @@ export function SettingsHubPage() {
 export function SupportHubPage() {
   return (
     <Box>
-      <PageHeader icon={<SupportAgentRoundedIcon />} tone="navy"><Box><Typography variant="h5">الدعم والمساعدة</Typography><Typography color="text.secondary">طلبات المستخدمين والأدلة التي تساعدهم.</Typography></Box></PageHeader>
-      <Card title="الدعم والمساعدة" icon={<ContactSupportRoundedIcon />}><Links items={[
-        ['طلبات الدعم', 'المشكلات والاقتراحات والرد عليها', '/support-tickets', <SupportAgentRoundedIcon />], ['رسائل الموقع', 'ما يصل من صفحة التواصل', '/site-admin?tab=messages', <MailRoundedIcon />],
-        ['مركز المساعدة', 'أدلة الاستخدام وإدارتها', '/help-center', <AutoStoriesRoundedIcon />], ['دليل الاستخدام', 'الأدلة كما يراها المستخدم', '/guide', <MenuBookRoundedIcon />],
+      <PageHeader icon={<SupportAgentRoundedIcon />} tone="navy"><Box><Typography variant="h5">{tr('supportAndHelp')}</Typography><Typography color="text.secondary">{tr('userRequestsAndTheGuidesThat')}</Typography></Box></PageHeader>
+      <Card title={tr('supportAndHelp')} icon={<ContactSupportRoundedIcon />}><Links items={[
+        [tr('supportRequests'), tr('problemsAndSuggestionsAndReplyingTo'), '/support-tickets', <SupportAgentRoundedIcon />], [tr('websiteMessages'), tr('whatComesFromTheContactPage'), '/site-admin?tab=messages', <MailRoundedIcon />],
+        [tr('helpCenter'), tr('userGuidesAndManagingThem'), '/help-center', <AutoStoriesRoundedIcon />], [tr('userGuide'), tr('theGuidesAsUsersSeeThem'), '/guide', <MenuBookRoundedIcon />],
       ]} /></Card>
     </Box>
   );

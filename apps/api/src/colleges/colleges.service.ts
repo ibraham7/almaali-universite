@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -17,19 +18,19 @@ export class CollegesService {
   private async validCode(code: string | null | undefined, universityId: string, excludeId?: string) {
     const value = code?.trim();
     if (!value) return null;
-    if (!/^\d{2}$/.test(value)) throw new BadRequestException('رمز الكلية: أدخل رقمين بالضبط (مثل 01).');
+    if (!/^\d{2}$/.test(value)) throw new BadRequestException(tr('academic:collegeCodeEnterExactlyTwoDigitsSuch'));
     const taken = await this.prisma.college.findFirst({
       where: { universityId, code: value, ...(excludeId ? { id: { not: excludeId } } : {}) },
       select: { nameAr: true },
     });
-    if (taken) throw new ConflictException(`رمز الكلية ${value} مستخدم لكلية «${taken.nameAr}».`);
+    if (taken) throw new ConflictException(tr('academic:theCollegeCodeValueIsUsedBy', { value, nameAr: taken.nameAr }));
     return value;
   }
 
   private validType(type: unknown) {
     if (type === undefined) return undefined;
     if (type === null || type === '') return null;
-    if (type !== 'THEORETICAL' && type !== 'APPLIED') throw new BadRequestException('تصنيف الكلية: نظرية أو تطبيقية.');
+    if (type !== 'THEORETICAL' && type !== 'APPLIED') throw new BadRequestException(tr('academic:collegeClassificationTheoreticalOrApplied'));
     return type;
   }
 
@@ -41,7 +42,7 @@ export class CollegesService {
     type?: string | null;
   }) {
     const type = this.validType(data.type);
-    if (!data.code?.trim()) throw new BadRequestException('رمز الكلية: مطلوب (رقمان، مثل 01). يدخل في الرقم الجامعي.');
+    if (!data.code?.trim()) throw new BadRequestException(tr('academic:collegeCodeRequiredTwoDigitsSuchAs'));
     const code = await this.validCode(data.code, data.universityId);
     return this.prisma.college.create({
       data: {

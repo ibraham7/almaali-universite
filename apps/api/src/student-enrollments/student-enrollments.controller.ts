@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { semesterLock } from '../academic-calendar/term-lock.js';
 import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import {
@@ -72,7 +73,7 @@ export class StudentEnrollmentsController {
     if (!student.semesterId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بفصل دراسي. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoSemester')],
       };
     }
 
@@ -92,7 +93,7 @@ export class StudentEnrollmentsController {
     if (enrollment.revisionCount >= 2) {
       return {
         success: false,
-        errors: ['تم استنفاد مرتي تعديل التسجيل المسموحتين'],
+        errors: [tr('students:theTwoAllowedRegistrationChangesHaveBeen')],
       };
     }
 
@@ -124,19 +125,19 @@ export class StudentEnrollmentsController {
     if (!activePeriod) {
       return {
         success: false,
-        errors: ['فترة التسجيل مغلقة حاليًا.'],
+        errors: [tr('students:registrationPeriodClosedNow')],
       };
     }
 
     if (activePeriod.addDropDeadline && now > activePeriod.addDropDeadline) {
       return {
         success: false,
-        errors: ['انتهى موعد الإضافة والحذف.'],
+        errors: [tr('students:addDropDeadlinePassed')],
       };
     }
 
     const lockedTerm = await semesterLock(this.prisma, enrollment.semesterId, enrollment.createdAt);
-    if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن إعادة فتح التسجيل فيه.`] };
+    if (lockedTerm) return { success: false, errors: [tr('students:registrationTermClosedNoReopen', { term: lockedTerm })] };
 
     const updatedEnrollment = await this.prisma.$transaction(async (tx) => {
       const reopened = await tx.studentEnrollment.updateMany({
@@ -152,7 +153,7 @@ export class StudentEnrollmentsController {
       });
 
       if (!reopened.count) {
-        throw new BadRequestException('تم استنفاد مرتي تعديل التسجيل المسموحتين');
+        throw new BadRequestException(tr('students:theTwoAllowedRegistrationChangesHaveBeen'));
       }
 
       await tx.advisorApproval.deleteMany({ where: { enrollmentId: enrollment.id } });

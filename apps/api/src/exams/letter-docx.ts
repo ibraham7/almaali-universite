@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { norm } from '../timetable/timetable-parse.js';
 
@@ -52,11 +53,11 @@ function repeatRows(xml: string, rows: LetterRow[]) {
 }
 
 export function openDocx(data: Uint8Array) {
-  if (data[0] !== 0x50 || data[1] !== 0x4b) throw new Error('الملف ليس بصيغة Word الحديثة ‎(.docx). احفظه من Word بهذه الصيغة ثم ارفعه.');
+  if (data[0] !== 0x50 || data[1] !== 0x4b) throw new Error(tr('exams:theFileIsNotInTheModern'));
   let size = 0; let files: Record<string, Uint8Array>;
-  try { files = unzipSync(data, { filter: (f) => { size += f.originalSize; if (size > MAX_UNPACKED) throw new Error('big'); return true; } }); } catch { throw new Error('تعذر فتح ملف Word: قد يكون تالفاً أو محمياً بكلمة سر أو كبيراً جداً.'); }
-  if (!files['word/document.xml']) throw new Error('الملف ليس مستند Word.');
-  if (Object.keys(files).some((n) => /vbaProject/i.test(n))) throw new Error('الملف يحتوي وحدات ماكرو. احفظه بصيغة ‎.docx بلا ماكرو.');
+  try { files = unzipSync(data, { filter: (f) => { size += f.originalSize; if (size > MAX_UNPACKED) throw new Error('big'); return true; } }); } catch { throw new Error(tr('exams:theWordFileCouldNotBeOpened')); }
+  if (!files['word/document.xml']) throw new Error(tr('exams:theFileIsNotAWordDocument'));
+  if (Object.keys(files).some((n) => /vbaProject/i.test(n))) throw new Error(tr('exams:theFileContainsMacrosSaveItAs'));
   return files;
 }
 

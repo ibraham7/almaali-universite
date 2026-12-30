@@ -1,13 +1,14 @@
+import { tAccount, type Language } from '../i18n';
 import { apiClient } from './client';
 
-export interface AccountContact { name: string | null; phone: string | null; recoveryEmail: string | null; hasAvatar: boolean }
+export interface AccountContact { name: string | null; phone: string | null; recoveryEmail: string | null; hasAvatar: boolean; language?: string }
 
 export const AVATAR_CHANGED = 'almaali:avatar-changed';
 const notifyAvatar = () => window.dispatchEvent(new Event(AVATAR_CHANGED));
 
 export const accountApi = {
   me: async () => (await apiClient.get<AccountContact>('/account/me')).data,
-  update: async (body: { phone?: string | null; recoveryEmail?: string | null }) => (await apiClient.patch<AccountContact>('/account/me', body)).data,
+  update: async (body: { phone?: string | null; recoveryEmail?: string | null; language?: Language }) => (await apiClient.patch<AccountContact>('/account/me', body)).data,
   setAvatar: async (file: Blob) => {
     const form = new FormData();
     form.append('file', file, 'avatar.jpg');
@@ -21,7 +22,7 @@ export const accountApi = {
 
 // قص الصورة مربعة من المنتصف وتصغيرها إلى 256px قبل الرفع (الخادم يقبل حتى 512KB).
 export async function squareAvatar(file: File): Promise<Blob> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('اختر صورة JPG أو PNG أو WebP.');
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(tAccount('chooseAJpgPngOrWebp'));
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
   const canvas = document.createElement('canvas');
@@ -29,6 +30,6 @@ export async function squareAvatar(file: File): Promise<Blob> {
   canvas.getContext('2d')?.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
-  if (!blob) throw new Error('تعذّر معالجة الصورة.');
+  if (!blob) throw new Error(tAccount('thePhotoCouldNotBeProcessed'));
   return blob;
 }

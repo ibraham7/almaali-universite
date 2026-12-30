@@ -1,0 +1,66 @@
+// فحص الترجمة: نفس المفاتيح والمتغيّرات في ملفات اللغتين، ولا نص مكتوب مباشرة (عربي أو إنجليزي) في أي ملف من الواجهة.
+// يعمل تلقائياً مع كل build، فلا يُنشر نص بلا ترجمة.
+// التشغيل: pnpm --filter web i18n:check
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const src = path.join(root, 'src');
+const locales = path.join(src, 'i18n', 'locales');
+const ARABIC = /[\u0600-\u06FF]/;
+const problems = [];
+
+// نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
+const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];
+
+// أسماء تبقى كما هي باللغتين.
+const NAMES = /^(ALMAALI UNIVERSITY|Excel|Word|PDF|CSV|QR|ECTS)$/;
+const SHOWN = /^(label|title|placeholder|helperText|aria-label|alt|subtitle|description|message|text|header|primary|secondary|caption)$/;
+const isEnglish = (text) => /[A-Za-z]{2,}/.test(text) && !NAMES.test(text.trim());
+
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const variables = (text) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort().join();
+for (const file of new Set(['ar', 'en'].flatMap((lng) => fs.readdirSync(path.join(locales, lng))))) {
+  const [arFile, enFile] = ['ar', 'en'].map((lng) => path.join(locales, lng, file));
+  if (!fs.existsSync(arFile) || !fs.existsSync(enFile)) { problems.push(`${file}: موجود بلغة واحدة فقط`); continue; }
+  const ar = read(arFile);
+  const en = read(enFile);
+  // صيغ الجمع الإنجليزية (_one و_other) تقابل مفتاحاً عربياً واحداً.
+  const base = (key) => (ar[key] === undefined ? key.replace(/_(one|other)$/, '') : key);
+  for (const key of Object.keys(ar)) if (en[key] === undefined && !(en[`${key}_one`] && en[`${key}_other`])) problems.push(`en/${file}: ناقص «${key}»`);
+  for (const [key, text] of Object.entries(en)) {
+    const source = ar[base(key)];
+    if (source === undefined) problems.push(`ar/${file}: ناقص «${key}»`);
+    else if (variables(source) !== variables(text)) problems.push(`${file}: متغيّرات «${key}» مختلفة بين اللغتين`);
+    if (!text.trim() || ARABIC.test(text)) problems.push(`en/${file}: «${key}» فارغ أو فيه عربي`);
+  }
+}
+
+// ما بين «i18n-data-start» و«i18n-data-end» (وثيقة رسمية عربية) وسطر عليه (أو فوقه) «i18n-data»: قيم تُحفظ في القاعدة أو تُقارَن كما هي، وعرضها يمر عبر tTerm.
+const list = (target) => (fs.statSync(target).isDirectory() ? fs.readdirSync(target).flatMap((name) => list(path.join(target, name))) : /\.tsx?$/.test(target) ? [target] : []);
+for (const file of list(src).filter((name) => !name.startsWith(path.join(src, 'i18n') + path.sep))) {
+  const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const lines = source.text.split('\n');
+  let region = false;
+  const inRegion = lines.map((text) => { if (text.includes('i18n-data-start')) region = true; const inside = region; if (text.includes('i18n-data-end')) region = false; return inside; });
+  const isData = (line) => inRegion[line] || /i18n-data/.test(`${lines[line - 1] ?? ''}${lines[line]}`);
+  const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart()).line;
+  const report = (node, why, text) => problems.push(`${path.relative(root, file)}:${lineOf(node) + 1}: ${why} «${text.trim().slice(0, 50)}»`);
+  const visit = (node) => {
+    if ((ts.isJsxText(node) && isEnglish(node.text)) || (ts.isJsxAttribute(node) && SHOWN.test(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer) && isEnglish(node.initializer.text) && !ARABIC.test(node.initializer.text))) {
+      if (!isData(lineOf(node))) report(node, 'نص إنجليزي مكتوب مباشرة', node.getText());
+    }
+    // بلا لغة محددة يتبع التاريخ أو الرقم لغة الجهاز لا لغة المستخدم.
+    if (ts.isCallExpression(node) && /\.toLocale(Date|Time)?String$/.test(node.expression.getText()) && !node.arguments.length) report(node, 'تنسيق بلا لغة: استعمل locale()', node.getText());
+    if ((ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && ARABIC.test(node.text) && !ALLOWED.some((re) => re.test(node.text)) && !isData(lineOf(node))) {
+      report(node, 'نص مكتوب مباشرة', node.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+console.log('الترجمة سليمة.');

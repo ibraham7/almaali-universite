@@ -1,3 +1,5 @@
+import { tTerm } from '../../i18n';
+import { tr } from './i18n';
 import { useApi } from '../../api/useApi';
 import { apiClient } from '../../api/client';
 
@@ -69,26 +71,28 @@ export const useGet = <T,>(url: string | null) => useApi<T>(url === null ? null 
 
 // بحث عن الموظفين لحقول الاختيار.
 export interface Hit { id: string; name: string; hint?: string | null }
-export const findEmployees = async (q: string): Promise<Hit[]> => (await apiClient.get<Paged<EmployeeRow>>(`/hr/employees${query({ search: q })}`)).data.rows.map((e) => ({ id: e.id, name: e.fullName, hint: [e.number, e.jobTitle ?? e.classification, e.department ?? e.college ?? e.unit].filter(Boolean).join(' — ') }));
+export const findEmployees = async (q: string): Promise<Hit[]> => (await apiClient.get<Paged<EmployeeRow>>(`/hr/employees${query({ search: q })}`)).data.rows.map((e) => ({ id: e.id, name: e.fullName, hint: [e.number, tTerm(e.jobTitle ?? e.classification), tTerm(e.department ?? e.college ?? e.unit)].filter(Boolean).join(' — ') }));
 
 /* ---------- التسميات ---------- */
 export type Tint = 'default' | 'success' | 'warning' | 'error' | 'info';
-export const CATEGORY: Record<string, string> = { ACADEMIC: 'أكاديمي', ADMIN: 'إداري' };
+export const CATEGORY: Record<string, string> = { ACADEMIC: tr('academic'), ADMIN: tr('administrative') };
 export const EFFECT_TINT: Record<string, Tint> = { ACTIVE: 'success', SUSPENDED: 'warning', ENDED: 'default' };
-export const LEAVE_STATUS: Record<string, [string, Tint]> = { SUBMITTED: ['قيد الاعتماد', 'info'], RETURNED: ['مُعاد للاستكمال', 'warning'], APPROVED: ['معتمد', 'success'], REJECTED: ['مرفوض', 'error'], CANCELLED: ['ملغى', 'default'] };
-export const CONTRACT_STATE: Record<string, [string, Tint]> = { ACTIVE: ['ساري', 'success'], EXPIRING: ['ينتهي قريباً', 'warning'], EXPIRED: ['انتهى دون تجديد', 'error'], RENEWED: ['جُدّد', 'info'], CLOSED: ['مغلق', 'default'], DRAFT: ['مسودة', 'default'] };
-export const LOAD_STATE: Record<string, [string, Tint]> = { OVER: ['فوق النصاب', 'warning'], UNDER: ['دون النصاب', 'info'], FULL: ['مكتمل', 'success'], NO_QUOTA: ['بلا نصاب محدد', 'default'] };
-export const DAY_STATE: Record<string, [string, Tint]> = { PRESENT: ['حاضر', 'success'], LATE: ['متأخر', 'warning'], EARLY: ['خرج مبكراً', 'warning'], LATE_EARLY: ['متأخر وخرج مبكراً', 'warning'], INCOMPLETE: ['بصمة ناقصة', 'info'], ABSENT: ['غائب', 'error'], EXCUSED: ['غياب بعذر', 'info'], LEAVE: ['إجازة', 'info'], HOLIDAY: ['عطلة', 'default'], OFF: ['خارج أيام دوامه', 'default'], NONE: ['لم يُسجَّل', 'default'] };
-export const WEEK = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-export const amountText = (n: number, unit: string) => `${n} ${unit === 'HOUR' ? 'ساعة' : 'يوم'}`;
+export const LEAVE_STATUS: Record<string, [string, Tint]> = { SUBMITTED: [tr('waitingForApproval'), 'info'], RETURNED: [tr('returnedForCompletion'), 'warning'], APPROVED: [tr('approved2'), 'success'], REJECTED: [tr('rejected2'), 'error'], CANCELLED: [tr('cancelled'), 'default'] };
+export const CONTRACT_STATE: Record<string, [string, Tint]> = { ACTIVE: [tr('inEffect'), 'success'], EXPIRING: [tr('endingSoon'), 'warning'], EXPIRED: [tr('endedWithoutRenewal'), 'error'], RENEWED: [tr('renewed'), 'info'], CLOSED: [tr('closed'), 'default'], DRAFT: [tr('draft'), 'default'] };
+export const LOAD_STATE: Record<string, [string, Tint]> = { OVER: [tr('overTheLoad'), 'warning'], UNDER: [tr('underTheLoad'), 'info'], FULL: [tr('completed'), 'success'], NO_QUOTA: [tr('noLoadSet'), 'default'] };
+export const DAY_STATE: Record<string, [string, Tint]> = { PRESENT: [tr('present'), 'success'], LATE: [tr('late2'), 'warning'], EARLY: [tr('leftEarly'), 'warning'], LATE_EARLY: [tr('lateAndLeftEarly'), 'warning'], INCOMPLETE: [tr('incompleteScan'), 'info'], ABSENT: [tr('absent'), 'error'], EXCUSED: [tr('excusedAbsence'), 'info'], LEAVE: [tr('leave'), 'info'], HOLIDAY: [tr('holiday2'), 'default'], OFF: [tr('outsideTheirWorkingDays'), 'default'], NONE: [tr('notRecorded2'), 'default'] };
+export const WEEK = [tr('sunday'), tr('monday'), tr('tuesday'), tr('wednesday'), tr('thursday'), tr('friday'), tr('saturday')];
+export const amountText = (n: number, unit: string) => (unit === 'HOUR' ? tr('hours3', { count: n }) : tr('days2', { count: n }));
 export const periodText = (r: Pick<LeaveRow, 'from' | 'to' | 'fromTime' | 'toTime'>) => (r.fromTime ? `${r.from} (${r.fromTime} – ${r.toTime})` : r.from === r.to ? r.from : `${r.from} – ${r.to}`);
 // بعض أسماء الفصول تتضمن السنة أصلاً، فلا تُكرَّر.
-export const termName = (t: { nameAr: string; yearLabel: string }) => (t.nameAr.includes(t.yearLabel) ? t.nameAr : `${t.nameAr} ${t.yearLabel}`);
+export const termName = (t: { nameAr: string; yearLabel: string }) => tTerm(t.nameAr.includes(t.yearLabel) ? t.nameAr : `${t.nameAr} ${t.yearLabel}`);
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
 export const hm = (m: number) => (m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : '—');
-// السجلات القديمة حُفظت بكلمة «فارغ».
-export const changeText = (c: Change) => { const v = (x: string) => (x === 'فارغ' ? 'غير محدد' : x); return `من «${v(c.from)}» إلى «${v(c.to)}»`; };
+// i18n-data: السجلات القديمة حُفظت بكلمة «فارغ».
+export const isBlank = (x: string) => !x || x === 'فارغ';
+
+export const changeText = (c: Change) => { const v = (x: string) => (x && isBlank(x) ? tr('notSpecified') : tTerm(x)); return tr('fromTo', { from: v(c.from), to: v(c.to) }); };
 // الساعات بصيغة ساعة:دقيقة في كل الشاشات (6:20 وليس 6.33).
 export const hh = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 export const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const active = (o: HrOptions, kind: string, keep?: unknown): Array<[string, string]> => o.lookups.filter((l) => l.kind === kind && (l.isActive || l.id === keep)).map((l) => [l.id, l.nameAr]);
+export const active = (o: HrOptions, kind: string, keep?: unknown): Array<[string, string]> => o.lookups.filter((l) => l.kind === kind && (l.isActive || l.id === keep)).map((l) => [l.id, tTerm(l.nameAr)]);

@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { joinList, locale, tc, tTerm } from '../../i18n';
 import { PageHeader, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
 import UsersListView from './UsersListView';
 import DeleteUsersDialog from './DeleteUsersDialog';
@@ -98,9 +100,7 @@ function getErrorMessage(
                 data?.message,
             )
         ) {
-            return data.message.join(
-                '، ',
-            );
+            return joinList(data.message);
         }
 
         if (
@@ -115,7 +115,7 @@ function getErrorMessage(
         return error.message;
     }
 
-    return 'حدث خطأ غير متوقع.';
+    return tc('anUnexpectedErrorOccurred');
 }
 
 
@@ -298,7 +298,7 @@ export default function UsersPage() {
                 setAdvisorColleges(scopeAdvisor.id, selectedCollegeIds),
             ]);
             setScopeDialogOpen(false);
-            setSuccess(`تم حفظ التعيين للمسؤول ${scopeAdvisor.displayName ?? scopeAdvisor.username ?? ''}.`);
+            setSuccess(tr('theAssignmentOfWasSaved', { v0: scopeAdvisor.displayName ?? scopeAdvisor.username ?? '' }));
         } catch (requestError) {
             setError(getErrorMessage(requestError));
         } finally {
@@ -389,8 +389,8 @@ export default function UsersPage() {
     // تصدير المستخدمين المعروضين (بعد التصفية) إلى CSV يفتحه Excel.
     function exportUsers() {
         const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-        const header = ['الاسم', 'البريد', 'الدور', 'الحالة', 'آخر دخول', 'تاريخ الإنشاء'];
-        const lines = filteredUsers.map((u) => [studentName(u) ?? u.displayName ?? u.username ?? '', u.email, roleLabel(u.role.code), statusLabel(u.status), u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('ar') : '', new Date(u.createdAt).toLocaleString('ar')].map((v) => esc(String(v))).join(','));
+        const header = [tr('name'), tr('email'), tr('role2'), tr('status'), tr('lastSignIn'), tr('creationDate')];
+        const lines = filteredUsers.map((u) => [studentName(u) ?? u.displayName ?? u.username ?? '', u.email, roleLabel(u.role.code), statusLabel(u.status), u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString(locale('ar')) : '', new Date(u.createdAt).toLocaleString(locale('ar'))].map((v) => esc(String(v))).join(','));
         const blob = new Blob([`${String.fromCharCode(0xfeff)}${[header.map(esc).join(','), ...lines].join('\n')}`], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -457,7 +457,7 @@ export default function UsersPage() {
             setDialogOpen(false);
 
             setSuccess(
-                'تم تحديث المستخدم بنجاح.',
+                tr('theUserWasUpdatedSuccessfully'),
             );
 
             await loadData();
@@ -474,12 +474,12 @@ export default function UsersPage() {
 
     async function resetPendingSignup() {
         if (!selectedUser || selectedUser.status !== 'PENDING_VERIFICATION') return;
-        if (!window.confirm('سيُفصل الحساب المعلّق عن سجل الطالب ويُعطَّل، ويمكن للطالب إرسال طلب جديد. هل تريد المتابعة؟')) return;
+        if (!window.confirm(tr('thePendingAccountWillBeSeparated'))) return;
         try {
             setSaving(true);
             await resetStudentSignup(selectedUser.id);
             setDialogOpen(false);
-            setSuccess('تمت إعادة طلب التسجيل، ويمكن للطالب المحاولة من جديد.');
+            setSuccess(tr('theRegistrationWasRequestedAgainAnd'));
             await loadData();
         } catch (requestError) {
             setError(getErrorMessage(requestError));
@@ -509,7 +509,7 @@ export default function UsersPage() {
             let jobRoleNote = '';
             if (staffJobRoleId) {
                 try { await accessApi.assign({ userId: created.id, jobRoleId: staffJobRoleId, scopeType: staffScope.scopeType, scopeId: staffScope.scopeId || undefined }); }
-                catch { jobRoleNote = ' تعذّر إسناد الدور الوظيفي، أسنده من «إدارة الأدوار».'; }
+                catch { jobRoleNote = ` ${tr('theJobRoleCouldNotBe')}`; }
             }
             setStaffJobRoleId('');
             setStaffScope(WHOLE_UNIVERSITY);
@@ -517,7 +517,7 @@ export default function UsersPage() {
             setStaffName('');
             setStaffUsername('');
             setStaffPassword('');
-            setSuccess(`تم إنشاء حساب ${roleLabel(staffRole)} بنجاح. سلّم الموظف اسم الدخول وكلمة المرور التي أدخلتها مباشرة.${jobRoleNote}`);
+            setSuccess(tr('theAccountOfWasCreatedSuccessfully', { staffRole: roleLabel(staffRole), jobRoleNote }));
             await loadData();
         } catch (requestError) {
             setError(getErrorMessage(requestError));
@@ -548,7 +548,7 @@ export default function UsersPage() {
                     <Typography
                         color="text.secondary"
                     >
-                        جاري تحميل المستخدمين...
+                        {tr('loadingTheUsers')}
                     </Typography>
                 </Stack>
             </Box>
@@ -559,16 +559,16 @@ export default function UsersPage() {
         <Box>
             <PageHeader icon={<ManageAccountsRoundedIcon />} tone="gold">
               <Box>
-                <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>المستخدمون والصلاحيات</Typography>
-                <Typography color="text.secondary" sx={{ fontSize: 14 }}>إدارة حسابات النظام والأدوار وحالات الحسابات.</Typography>
+                <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>{tr('usersAndPermissions')}</Typography>
+                <Typography color="text.secondary" sx={{ fontSize: 14 }}>{tr('manageTheSystemAccountsRolesAnd')}</Typography>
               </Box>
             </PageHeader>
 
             <StatRow>
-                <StatTile label="إجمالي المستخدمين" value={users.length} icon={<GroupsRoundedIcon />} tone="blue" />
-                <StatTile label="مستخدمون نشطون" value={users.filter((u) => u.status === 'ACTIVE').length} icon={<HowToRegRoundedIcon />} tone="green" />
-                <StatTile label="مستخدمون غير نشطين" value={users.filter((u) => u.status !== 'ACTIVE').length} icon={<PersonOffRoundedIcon />} tone="red" />
-                <StatTile label="أنواع الحسابات" value={accountTypeChoices.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
+                <StatTile label={tr('totalUsers')} value={users.length} icon={<GroupsRoundedIcon />} tone="blue" />
+                <StatTile label={tr('activeUsers')} value={users.filter((u) => u.status === 'ACTIVE').length} icon={<HowToRegRoundedIcon />} tone="green" />
+                <StatTile label={tr('usersNotActive')} value={users.filter((u) => u.status !== 'ACTIVE').length} icon={<PersonOffRoundedIcon />} tone="red" />
+                <StatTile label={tr('accountTypes')} value={accountTypeChoices.length} icon={<VerifiedUserRoundedIcon />} tone="gold" />
             </StatRow>
 
             {error && (
@@ -598,48 +598,48 @@ export default function UsersPage() {
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', p: 1.5, mb: 1.5, borderRadius: '16px', bgcolor: '#fff', border: '1px solid', borderColor: 'divider' }}>
                 <TextField
                     size="small" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }}
-                    placeholder="ابحث بالاسم أو البريد الإلكتروني أو الرقم الجامعي..." sx={{ flex: '1 1 280px', minWidth: 240 }}
+                    placeholder={tr('searchByNameEmailOrUniversity')} sx={{ flex: '1 1 280px', minWidth: 240 }}
                     slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }}
                 />
-                <Button variant="outlined" startIcon={<FileDownloadRoundedIcon />} onClick={exportUsers} disabled={!filteredUsers.length}>تصدير البيانات</Button>
-                {!isSuperAdmin && <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => navigate('/students')}>استيراد من ملف</Button>}
-                <Button variant="outlined" onClick={() => void openAttemptLog()}>محاولات إنشاء الحساب</Button>
-                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateStaffDialogOpen(true)}>إضافة مستخدم</Button>
+                <Button variant="outlined" startIcon={<FileDownloadRoundedIcon />} onClick={exportUsers} disabled={!filteredUsers.length}>{tr('exportTheData')}</Button>
+                {!isSuperAdmin && <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => navigate('/students')}>{tr('importFromAFile')}</Button>}
+                <Button variant="outlined" onClick={() => void openAttemptLog()}>{tr('accountCreationAttempts')}</Button>
+                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateStaffDialogOpen(true)}>{tr('addAUser')}</Button>
             </Box>
 
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
-                <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, next: 'cards' | 'table' | null) => { if (next) changeView(next); }} aria-label="طريقة العرض">
-                    <ToggleButton value="cards" aria-label="بطاقات"><GridViewRoundedIcon fontSize="small" />&nbsp;بطاقات</ToggleButton>
-                    <ToggleButton value="table" aria-label="جدول"><TableRowsRoundedIcon fontSize="small" />&nbsp;جدول</ToggleButton>
+                <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, next: 'cards' | 'table' | null) => { if (next) changeView(next); }} aria-label={tr('view')}>
+                    <ToggleButton value="cards" aria-label={tr('cards')}><GridViewRoundedIcon fontSize="small" />{tr('cards')}</ToggleButton>
+                    <ToggleButton value="table" aria-label={tr('table')}><TableRowsRoundedIcon fontSize="small" />{tr('table')}</ToggleButton>
                 </ToggleButtonGroup>
                 <FormControl size="small" sx={{ minWidth: 170 }}>
                     <Select value={statusFilter} displayEmpty onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}>
-                        <MenuItem value="">جميع الحالات</MenuItem>
-                        <MenuItem value="ACTIVE">نشط</MenuItem>
-                        <MenuItem value="PENDING_VERIFICATION">بانتظار التفعيل</MenuItem>
-                        <MenuItem value="SUSPENDED">موقوف</MenuItem>
-                        <MenuItem value="LOCKED">مقفل</MenuItem>
-                        <MenuItem value="DISABLED">معطل</MenuItem>
+                        <MenuItem value="">{tr('allStatuses')}</MenuItem>
+                        <MenuItem value="ACTIVE">{tr('active3')}</MenuItem>
+                        <MenuItem value="PENDING_VERIFICATION">{tr('waitingForActivation')}</MenuItem>
+                        <MenuItem value="SUSPENDED">{tr('paused')}</MenuItem>
+                        <MenuItem value="LOCKED">{tr('locked')}</MenuItem>
+                        <MenuItem value="DISABLED">{tr('disabled')}</MenuItem>
                     </Select>
                 </FormControl>
                 <FormControl size="small" sx={{ minWidth: 190 }}>
                     <Select value={roleFilter} displayEmpty onChange={(event) => { setRoleFilter(event.target.value); setPage(0); }}>
-                        <MenuItem value="">جميع أنواع الحسابات</MenuItem>
+                        <MenuItem value="">{tr('allAccountTypes')}</MenuItem>
                         {accountTypeChoices.map((role) => <MenuItem key={role.id} value={role.code}>{roleLabel(role.code)}</MenuItem>)}
                     </Select>
                 </FormControl>
-                <TextField size="small" type="date" label="أُنشئ من" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField size="small" type="date" label="إلى" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
-                {canDelete && !picked && <Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => setPicked(new Set())}>تحديد للحذف</Button>}
-                <Chip label={`${filteredUsers.length} مستخدم`} sx={{ marginInlineStart: 'auto' }} />
+                <TextField size="small" type="date" label={tr('createdFrom')} value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField size="small" type="date" label={tr('to')} value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+                {canDelete && !picked && <Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => setPicked(new Set())}>{tr('selectForDeletion')}</Button>}
+                <Chip label={tr('user2', { count: filteredUsers.length })} sx={{ marginInlineStart: 'auto' }} />
             </Box>
 
             {picked && (
                 <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center', p: 1.5, mb: 2, borderRadius: '14px', bgcolor: '#FFF5F5', border: '1px solid', borderColor: 'error.light' }}>
-                    <Typography sx={{ fontWeight: 700, flex: '1 1 260px', fontSize: 14 }}>حدّد الحسابات ثم اضغط حذف. يُحذف غير المرتبط فقط، ويظهر لك سبب بقاء غيره.</Typography>
-                    <Button size="small" onClick={() => setPicked(new Set(filteredUsers.slice(0, MAX_DELETE).map((u) => u.id)))}>{filteredUsers.length > MAX_DELETE ? `تحديد أول ${MAX_DELETE}` : `تحديد كل المعروضين (${filteredUsers.length})`}</Button>
-                    <Button size="small" color="error" variant="contained" disabled={!picked.size || picked.size > MAX_DELETE} onClick={() => setDeleting(users.filter((u) => picked.has(u.id)))}>{`حذف المحدد (${picked.size})`}</Button>
-                    <Button size="small" onClick={() => setPicked(null)}>إلغاء</Button>
+                    <Typography sx={{ fontWeight: 700, flex: '1 1 260px', fontSize: 14 }}>{tr('selectTheAccountsThenDeleteOnly')}</Typography>
+                    <Button size="small" onClick={() => setPicked(new Set(filteredUsers.slice(0, MAX_DELETE).map((u) => u.id)))}>{filteredUsers.length > MAX_DELETE ? tr('selectTheFirst', { MAX_DELETE }) : tr('selectAllShown', { count: filteredUsers.length })}</Button>
+                    <Button size="small" color="error" variant="contained" disabled={!picked.size || picked.size > MAX_DELETE} onClick={() => setDeleting(users.filter((u) => picked.has(u.id)))}>{tr('deleteTheSelected', { size: picked.size })}</Button>
+                    <Button size="small" onClick={() => setPicked(null)}>{tc('cancel')}</Button>
                 </Box>
             )}
 
@@ -651,7 +651,7 @@ export default function UsersPage() {
                         <Box sx={{ minHeight: 220, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
                             <Box>
                                 <ManageAccountsRoundedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
-                                <Typography variant="h6">لا توجد حسابات مطابقة</Typography>
+                                <Typography variant="h6">{tr('thereAreNoMatchingAccounts')}</Typography>
                             </Box>
                         </Box>
                     </CardContent>
@@ -676,41 +676,41 @@ export default function UsersPage() {
                 fullWidth
                 maxWidth="sm"
             >
-                <DialogTitle>إنشاء حساب</DialogTitle>
+                <DialogTitle>{tr('createAnAccount')}</DialogTitle>
                 <DialogContent dividers>
                     <Stack component="form" id="create-staff-account" onSubmit={(event) => void submitStaffAccount(event)} spacing={2} sx={{ pt: 1 }}>
                         <FormControl fullWidth>
-                            <InputLabel id="staff-type-label">نوع الحساب</InputLabel>
-                            <Select labelId="staff-type-label" label="نوع الحساب" value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType | 'STUDENT')}>
-                                {isSuperAdmin && <MenuItem value="SUPER_ADMIN">مدير النظام الأعلى</MenuItem>}
-                                <MenuItem value="SYSTEM_ADMIN">مدير النظام</MenuItem>
-                                <MenuItem value="SYSTEM_SUPERVISOR">مشرف النظام</MenuItem>
-                                <MenuItem value="EMPLOYEE">موظف</MenuItem>
-                                {canAddStudent && <MenuItem value="STUDENT">طالب</MenuItem>}
-                                <MenuItem value="FACULTY_STAFF">عضو هيئة تدريسية</MenuItem>
+                            <InputLabel id="staff-type-label">{tr('accountType')}</InputLabel>
+                            <Select labelId="staff-type-label" label={tr('accountType')} value={staffRole} onChange={(event) => setStaffRole(event.target.value as StaffAccountType | 'STUDENT')}>
+                                {isSuperAdmin && <MenuItem value="SUPER_ADMIN">{tr('superAdministrator')}</MenuItem>}
+                                <MenuItem value="SYSTEM_ADMIN">{tr('systemAdministrator')}</MenuItem>
+                                <MenuItem value="SYSTEM_SUPERVISOR">{tr('systemSupervisor')}</MenuItem>
+                                <MenuItem value="EMPLOYEE">{tr('employee')}</MenuItem>
+                                {canAddStudent && <MenuItem value="STUDENT">{tr('student2')}</MenuItem>}
+                                <MenuItem value="FACULTY_STAFF">{tr('facultyMember')}</MenuItem>
                             </Select>
                         </FormControl>
                         {staffRole === 'STUDENT' ? (
-                            <Alert severity="info">حساب الطالب يُنشأ من بياناته الأكاديمية (الرقم الجامعي، الكلية، البرنامج...). اضغط «متابعة» لإدخال بيانات الطالب، ثم يفعّل الطالب حسابه بنفسه من بوابة الطلاب برقمه الجامعي.</Alert>
+                            <Alert severity="info">{tr('aStudentAccountIsCreatedFrom')}</Alert>
                         ) : (
                             <>
-                        <TextField label="اسم الموظف" value={staffName} onChange={(event) => setStaffName(event.target.value)} required slotProps={{ htmlInput: { maxLength: 100 } }} />
-                        <TextField label="اسم الدخول" value={staffUsername} onChange={(event) => setStaffUsername(event.target.value)} required slotProps={{ htmlInput: { minLength: 3, maxLength: 40, pattern: '[A-Za-z0-9._-]+' } }} helperText="3 خانات على الأقل: أحرف لاتينية أو أرقام أو . _ -" />
-                        <TextField label="كلمة مرور الحساب" type="password" value={staffPassword} onChange={(event) => setStaffPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} helperText="12 خانة على الأقل. سلّمها للموظف مباشرة وبطريقة آمنة." />
+                        <TextField label={tr('employeeName')} value={staffName} onChange={(event) => setStaffName(event.target.value)} required slotProps={{ htmlInput: { maxLength: 100 } }} />
+                        <TextField label={tr('username')} value={staffUsername} onChange={(event) => setStaffUsername(event.target.value)} required slotProps={{ htmlInput: { minLength: 3, maxLength: 40, pattern: '[A-Za-z0-9._-]+' } }} helperText={tr('atLeast3CharactersLatinLetters')} />
+                        <TextField label={tr('accountPassword')} type="password" value={staffPassword} onChange={(event) => setStaffPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }} helperText={tr('atLeast12CharactersGiveIt')} />
                         {jobRoleOptions.length > 0 && (
                             <FormControl fullWidth>
-                                <InputLabel id="staff-job-label">الدور الوظيفي (اختياري)</InputLabel>
-                                <Select labelId="staff-job-label" label="الدور الوظيفي (اختياري)" value={staffJobRoleId} onChange={(event) => { const role = jobRoleOptions.find((r) => r.id === event.target.value); setStaffJobRoleId(event.target.value); setStaffScope({ scopeType: defaultScopeOf(role?.code), scopeId: '' }); }}>
-                                    <MenuItem value="">بدون</MenuItem>
-                                    {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
+                                <InputLabel id="staff-job-label">{tr('jobRoleOptional')}</InputLabel>
+                                <Select labelId="staff-job-label" label={tr('jobRoleOptional')} value={staffJobRoleId} onChange={(event) => { const role = jobRoleOptions.find((r) => r.id === event.target.value); setStaffJobRoleId(event.target.value); setStaffScope({ scopeType: defaultScopeOf(role?.code), scopeId: '' }); }}>
+                                    <MenuItem value="">{tr('none3')}</MenuItem>
+                                    {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{tTerm(r.nameAr)}</MenuItem>)}
                                 </Select>
-                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>عمل الموظف يتحدد بدوره الوظيفي (مسجّل، مرشد أكاديمي، مالية...). يمكن تعديله أو إضافة غيره لاحقًا من «الأدوار والصلاحيات».</Typography>
+                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{tr('theEmployeesWorkIsSetBy')}</Typography>
                             </FormControl>
                         )}
                         {staffJobRoleId && (
                             <Box>
                                 <ScopePicker value={staffScope} onChange={setStaffScope} />
-                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>النطاق يحدد أين تعمل صلاحيات الدور. رئيس القسم يُحدَّد له قسمه، والعميد كليته؛ «الجامعة» تعني كل الكليات.</Typography>
+                                <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{tr('theScopeSetsWhereTheRoles')}</Typography>
                             </Box>
                         )}
                             </>
@@ -718,12 +718,12 @@ export default function UsersPage() {
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button disabled={saving} onClick={() => setCreateStaffDialogOpen(false)}>إلغاء</Button>
+                    <Button disabled={saving} onClick={() => setCreateStaffDialogOpen(false)}>{tc('cancel')}</Button>
                     {staffRole === 'STUDENT' ? (
-                        <Button variant="contained" onClick={() => { setCreateStaffDialogOpen(false); setStudentFormOpen(true); }}>متابعة</Button>
+                        <Button variant="contained" onClick={() => { setCreateStaffDialogOpen(false); setStudentFormOpen(true); }}>{tr('continue')}</Button>
                     ) : (
                         <Button type="submit" form="create-staff-account" variant="contained" disabled={saving || staffName.trim().length < 2 || staffUsername.trim().length < 3 || staffPassword.length < 12 || Boolean(staffJobRoleId && staffScope.scopeType !== 'UNIVERSITY' && !staffScope.scopeId)}>
-                            {saving ? <CircularProgress size={20} /> : 'إنشاء الحساب'}
+                            {saving ? <CircularProgress size={20} /> : tr('createAccount')}
                         </Button>
                     )}
                 </DialogActions>
@@ -731,7 +731,7 @@ export default function UsersPage() {
 
             {canAddStudent && <StudentFormDialog open={studentFormOpen} student={null}
                 onClose={() => setStudentFormOpen(false)}
-                onSaved={() => { setStudentFormOpen(false); setStaffRole('EMPLOYEE'); setSuccess('تمت إضافة الطالب. يفعّل حسابه بنفسه من بوابة الطلاب برقمه الجامعي، ويظهر هنا بعد التفعيل.'); void loadData(); }} />}
+                onSaved={() => { setStudentFormOpen(false); setStaffRole('EMPLOYEE'); setSuccess(tr('theStudentWasAddedTheyActivate')); void loadData(); }} />}
 
             <Dialog
                 open={dialogOpen}
@@ -743,7 +743,7 @@ export default function UsersPage() {
                 maxWidth="sm"
             >
                 <DialogTitle>
-                    إدارة المستخدم
+                    {tr('manageTheUser')}
                 </DialogTitle>
 
                 <DialogContent dividers>
@@ -782,31 +782,28 @@ export default function UsersPage() {
                                             mt: 0.5,
                                         }}
                                     >
-                                        الرقم الجامعي:{' '}
-                                        {
-                                            selectedUser
+                                        {tr('universityId2', { universityId: selectedUser
                                                 .student
-                                                .universityId
-                                        }
+                                                .universityId })}
                                     </Typography>
                                 )}
                                 <Typography color="text.secondary" sx={{ fontSize: 12, mt: 1 }}>
-                                    تاريخ إنشاء الحساب: {new Date(selectedUser.createdAt).toLocaleString('ar')}
+                                    {tr('accountCreationDate', { v0: new Date(selectedUser.createdAt).toLocaleString(locale('ar')) })}
                                 </Typography>
                                 <Typography color="text.secondary" sx={{ fontSize: 12, mt: 0.5 }}>
-                                    آخر دخول: {selectedUser.lastLoginAt ? new Date(selectedUser.lastLoginAt).toLocaleString('ar') : 'لم يسجل دخولًا بعد'}
+                                    {tr('lastSignIn3', { v0: selectedUser.lastLoginAt ? new Date(selectedUser.lastLoginAt).toLocaleString(locale('ar')) : tr('hasNotSignedInYet') })}
                                 </Typography>
                             </Box>
 
-                            {!selectedUser.student && <TextField label="الاسم الكامل" value={accountName} onChange={(event) => setAccountName(event.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 100 } }} helperText="هكذا يظهر صاحب الحساب في الطلبات والتقارير." />}
+                            {!selectedUser.student && <TextField label={tr('fullName')} value={accountName} onChange={(event) => setAccountName(event.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 100 } }} helperText={tr('thisIsHowTheAccountOwner')} />}
 
                             <FormControl fullWidth>
                                 <InputLabel>
-                                    نوع الحساب
+                                    {tr('accountType')}
                                 </InputLabel>
 
                                 <Select
-                                    label="نوع الحساب"
+                                    label={tr('accountType')}
                                     value={
                                         selectedRole
                                     }
@@ -835,25 +832,25 @@ export default function UsersPage() {
                             </FormControl>
 
                             <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: 14, mb: 0.5 }}>الأدوار الوظيفية</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: 14, mb: 0.5 }}>{tr('jobRoles')}</Typography>
                                 <Typography color="text.secondary" sx={{ fontSize: 12, mb: 1 }}>
-                                    «نوع الحساب» أعلاه أساسي (موظف، عضو هيئة تدريسية...). الأدوار الوظيفية (مسجّل، مرشد أكاديمي، رئيس قسم، عميد...) تُسند بنطاق وفترة من صفحة الأدوار والصلاحيات، ويمكن أن يجمع المستخدم أكثر من دور.
+                                    {tr('theAccountTypeAboveIsBasic')}
                                 </Typography>
-                                {jobRoles.userId === selectedUser.id && jobRoles.items === null && <Typography sx={{ fontSize: 13 }}>جارٍ التحميل...</Typography>}
-                                {jobRoles.userId === selectedUser.id && jobRoles.items?.length === 0 && <Typography color="text.secondary" sx={{ fontSize: 13 }}>لا أدوار وظيفية مُسندة.</Typography>}
+                                {jobRoles.userId === selectedUser.id && jobRoles.items === null && <Typography sx={{ fontSize: 13 }}>{tr('loading')}</Typography>}
+                                {jobRoles.userId === selectedUser.id && jobRoles.items?.length === 0 && <Typography color="text.secondary" sx={{ fontSize: 13 }}>{tr('noJobRolesAssigned')}</Typography>}
                                 <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap' }}>
-                                    {jobRoles.userId === selectedUser.id && jobRoles.items?.map((a) => <Chip key={a.id} size="small" label={`${a.roleName} · ${a.scopeLabel}`} />)}
+                                    {jobRoles.userId === selectedUser.id && jobRoles.items?.map((a) => <Chip key={a.id} size="small" label={`${tTerm(a.roleName)} · ${a.scopeLabel}`} />)}
                                 </Stack>
-                                <Button size="small" sx={{ mt: 1 }} onClick={() => navigate(`/access/users/${selectedUser.id}`)}>إدارة الأدوار الوظيفية</Button>
+                                <Button size="small" sx={{ mt: 1 }} onClick={() => navigate(`/access/users/${selectedUser.id}`)}>{tr('manageJobRoles')}</Button>
                             </Box>
 
                             <FormControl fullWidth>
                                 <InputLabel>
-                                    حالة الحساب
+                                    {tr('accountStatus')}
                                 </InputLabel>
 
                                 <Select
-                                    label="حالة الحساب"
+                                    label={tr('accountStatus')}
                                     value={
                                         selectedStatus
                                     }
@@ -865,23 +862,23 @@ export default function UsersPage() {
                                     }
                                 >
                                     <MenuItem value="ACTIVE">
-                                        نشط
+                                        {tr('active3')}
                                     </MenuItem>
 
                                     <MenuItem value="PENDING_VERIFICATION">
-                                        بانتظار التفعيل
+                                        {tr('waitingForActivation')}
                                     </MenuItem>
 
                                     <MenuItem value="SUSPENDED">
-                                        موقوف
+                                        {tr('paused')}
                                     </MenuItem>
 
                                     <MenuItem value="LOCKED">
-                                        مقفل
+                                        {tr('locked')}
                                     </MenuItem>
 
                                     <MenuItem value="DISABLED">
-                                        معطل
+                                        {tr('disabled')}
                                     </MenuItem>
                                 </Select>
                             </FormControl>
@@ -890,11 +887,7 @@ export default function UsersPage() {
                                 'STUDENT' &&
                                 !selectedUser.student && (
                                     <Alert severity="warning">
-                                        لا يوجد ملف طالب
-                                        مرتبط بهذا الحساب؛
-                                        لذلك لن يسمح
-                                        الـBackend بتحويله إلى
-                                        دور طالب.
+                                        {tr('thereIsNoStudentFileLinked')}
                                     </Alert>
                                 )}
                         </Stack>
@@ -902,14 +895,14 @@ export default function UsersPage() {
                 </DialogContent>
 
                 <DialogActions>
-                    {selectedUser?.status === 'PENDING_VERIFICATION' && <Button color="error" disabled={saving} onClick={() => void resetPendingSignup()}>إعادة طلب التسجيل</Button>}
+                    {selectedUser?.status === 'PENDING_VERIFICATION' && <Button color="error" disabled={saving} onClick={() => void resetPendingSignup()}>{tr('requestRegistrationAgain')}</Button>}
                     <Button
                         disabled={saving}
                         onClick={() =>
                             setDialogOpen(false)
                         }
                     >
-                        إلغاء
+                        {tc('cancel')}
                     </Button>
 
                     <Button
@@ -920,23 +913,23 @@ export default function UsersPage() {
                         }
                     >
                         {saving
-                            ? 'جاري الحفظ...'
-                            : 'حفظ التغييرات'}
+                            ? tr('saving')
+                            : tr('saveTheChanges2')}
                     </Button>
                 </DialogActions>
             </Dialog>
             <Dialog open={historyDialogOpen} onClose={() => setHistoryDialogOpen(false)} fullWidth maxWidth="sm">
-                <DialogTitle>سجل تعيين الصلاحيات{historyUser ? ` — ${historyUser.displayName ?? historyUser.username ?? ''}` : ''}</DialogTitle>
+                <DialogTitle>{tr('permissionAssignmentLog2', { v0: historyUser ? ` — ${historyUser.displayName ?? historyUser.username ?? ''}` : '' })}</DialogTitle>
                 <DialogContent dividers>
                     {historyEntries.length === 0 ? (
-                        <Alert severity="info">لا يوجد سجل تعديلات لهذا المسؤول حتى الآن.</Alert>
+                        <Alert severity="info">{tr('thereIsNoChangeLogFor')}</Alert>
                     ) : (
                         <Table size="small">
-                            <TableHead><TableRow><TableCell>الوقت</TableCell><TableCell>التفاصيل</TableCell></TableRow></TableHead>
+                            <TableHead><TableRow><TableCell>{tr('time')}</TableCell><TableCell>{tr('details2')}</TableCell></TableRow></TableHead>
                             <TableBody>
                                 {historyEntries.map((entry) => (
                                     <TableRow key={entry.id}>
-                                        <TableCell>{new Date(entry.createdAt).toLocaleString('ar')}</TableCell>
+                                        <TableCell>{new Date(entry.createdAt).toLocaleString(locale('ar'))}</TableCell>
                                         <TableCell>{entry.details}</TableCell>
                                     </TableRow>
                                 ))}
@@ -945,69 +938,69 @@ export default function UsersPage() {
                     )}
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setHistoryDialogOpen(false)}>إغلاق</Button>
+                    <Button onClick={() => setHistoryDialogOpen(false)}>{tc('close')}</Button>
                 </DialogActions>
             </Dialog>
             <Dialog open={attemptDialogOpen} onClose={() => setAttemptDialogOpen(false)} fullWidth maxWidth="sm">
-                <DialogTitle>محاولات إنشاء حسابات الطلاب</DialogTitle>
+                <DialogTitle>{tr('studentAccountCreationAttempts')}</DialogTitle>
                 <DialogContent dividers>
                     {signupAttempts && <>
-                        <Alert severity="info" sx={{ mb: 2 }}>عدد المحاولات غير المطابقة خلال آخر 24 ساعة: {signupAttempts.failedCount}. لا تُعرض بيانات الطالب أو عنوان IP في هذه القائمة.</Alert>
+                        <Alert severity="info" sx={{ mb: 2 }}>{tr('unmatchedAttemptsInTheLast24', { failedCount: signupAttempts.failedCount })}</Alert>
                         <Table size="small">
-                            <TableHead><TableRow><TableCell>الوقت</TableCell><TableCell>النتيجة</TableCell></TableRow></TableHead>
-                            <TableBody>{signupAttempts.attempts.map((attempt) => <TableRow key={attempt.id}><TableCell>{new Date(attempt.createdAt).toLocaleString('ar')}</TableCell><TableCell>{attempt.succeeded ? 'مطابقة' : 'غير مطابقة'}</TableCell></TableRow>)}</TableBody>
+                            <TableHead><TableRow><TableCell>{tr('time')}</TableCell><TableCell>{tr('result')}</TableCell></TableRow></TableHead>
+                            <TableBody>{signupAttempts.attempts.map((attempt) => <TableRow key={attempt.id}><TableCell>{new Date(attempt.createdAt).toLocaleString(locale('ar'))}</TableCell><TableCell>{attempt.succeeded ? tr('matched') : tr('notMatched')}</TableCell></TableRow>)}</TableBody>
                         </Table>
                     </>}
                 </DialogContent>
-                <DialogActions><Button onClick={() => setAttemptDialogOpen(false)}>إغلاق</Button></DialogActions>
+                <DialogActions><Button onClick={() => setAttemptDialogOpen(false)}>{tc('close')}</Button></DialogActions>
             </Dialog>
             <Dialog open={scopeDialogOpen} onClose={() => !saving && setScopeDialogOpen(false)} fullWidth maxWidth="md">
-                <DialogTitle>اختصاصات المسؤول</DialogTitle>
+                <DialogTitle>{tr('assignedMajors')}</DialogTitle>
                 <DialogContent dividers>
                     <Stack spacing={2} sx={{ pt: 1 }}>
-                        <Alert severity="info">اختر الكليات أو الاختصاصات التي يتولاها هذا المسؤول. تعيين كلية كاملة يشمل تلقائيًا كل أقسامها واختصاصاتها الحالية والمستقبلية، دون حاجة لإعادة التعيين عند إضافة اختصاص جديد لها.</Alert>
+                        <Alert severity="info">{tr('chooseTheCollegesOrMajorsThis')}</Alert>
                         <FormControl fullWidth>
-                            <InputLabel id="advisor-colleges-label">الكليات (تشمل كل أقسامها تلقائيًا)</InputLabel>
+                            <InputLabel id="advisor-colleges-label">{tr('collegesIncludeAllTheirDepartmentsAutomatically')}</InputLabel>
                             <Select
                                 labelId="advisor-colleges-label"
                                 multiple
                                 value={selectedCollegeIds}
-                                label="الكليات (تشمل كل أقسامها تلقائيًا)"
+                                label={tr('collegesIncludeAllTheirDepartmentsAutomatically')}
                                 onChange={(event) => setSelectedCollegeIds(typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value)}
-                                renderValue={(selected) => `${selected.length} كلية محددة`}
+                                renderValue={(selected) => tr('collegeSelected', { count: selected.length })}
                             >
                                 {colleges.map((college) => (
                                     <MenuItem key={college.id} value={college.id}>
                                         <Checkbox checked={selectedCollegeIds.includes(college.id)} />
-                                        <ListItemText primary={college.nameAr} />
+                                        <ListItemText primary={tTerm(college.nameAr)} />
                                     </MenuItem>
                                 ))}
                             </Select>
                         </FormControl>
                         <FormControl fullWidth>
-                            <InputLabel id="advisor-programs-label">اختصاصات محددة (اختياري، بالإضافة إلى الكليات)</InputLabel>
+                            <InputLabel id="advisor-programs-label">{tr('specificMajorsOptionalInAdditionTo')}</InputLabel>
                             <Select
                                 labelId="advisor-programs-label"
                                 multiple
                                 value={selectedProgramIds}
-                                label="اختصاصات محددة (اختياري، بالإضافة إلى الكليات)"
+                                label={tr('specificMajorsOptionalInAdditionTo')}
                                 onChange={(event) => setSelectedProgramIds(typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value)}
-                                renderValue={(selected) => `${selected.length} اختصاص محدد`}
+                                renderValue={(selected) => tr('majorSelected', { count: selected.length })}
                             >
                                 {programs.map((program) => (
                                     <MenuItem key={program.id} value={program.id}>
                                         <Checkbox checked={selectedProgramIds.includes(program.id)} />
-                                        <ListItemText primary={program.department?.nameAr ? `${program.department.nameAr} — ${program.nameAr}` : program.nameAr} secondary={program.college?.nameAr ?? program.department?.college?.nameAr ?? 'كلية غير محددة'} />
+                                        <ListItemText primary={program.department?.nameAr ? `${tTerm(program.department.nameAr)} — ${tTerm(program.nameAr)}` : tTerm(program.nameAr)} secondary={tTerm(program.college?.nameAr) ?? tTerm(program.department?.college?.nameAr) ?? tr('collegeNotSpecified')} />
                                     </MenuItem>
                                 ))}
                             </Select>
                         </FormControl>
-                        {programs.length === 0 && <Alert severity="warning">أضف الكليات والأقسام والاختصاصات أولًا قبل إسنادها.</Alert>}
+                        {programs.length === 0 && <Alert severity="warning">{tr('addTheCollegesDepartmentsAndMajors')}</Alert>}
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button disabled={saving} onClick={() => setScopeDialogOpen(false)}>إلغاء</Button>
-                    <Button variant="contained" disabled={saving} onClick={() => void saveAdvisorScopes()}>{saving ? 'جارٍ الحفظ...' : 'حفظ التعيين'}</Button>
+                    <Button disabled={saving} onClick={() => setScopeDialogOpen(false)}>{tc('cancel')}</Button>
+                    <Button variant="contained" disabled={saving} onClick={() => void saveAdvisorScopes()}>{saving ? tr('saving2') : tr('saveTheAssignment')}</Button>
                 </DialogActions>
             </Dialog>
         </Box>

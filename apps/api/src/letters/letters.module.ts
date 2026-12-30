@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { Body, Controller, Delete, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -14,7 +15,7 @@ import { CREATE, LettersService, VIEW } from './letters.service.js';
 type R = { user: Actor }; type B = Record<string, unknown>;
 // المراسلات داخلية: لا يصل إليها حساب طالب بأي مسار.
 @Injectable()
-export class StaffOnlyGuard implements CanActivate { canActivate(c: ExecutionContext) { if (c.switchToHttp().getRequest<{ user?: { role: string } }>().user?.role === 'STUDENT') throw new ForbiddenException('هذه الصفحة للموظفين.'); return true; } }
+export class StaffOnlyGuard implements CanActivate { canActivate(c: ExecutionContext) { if (c.switchToHttp().getRequest<{ user?: { role: string } }>().user?.role === 'STUDENT') throw new ForbiddenException(tr('common:thisPageIsForEmployees')); return true; } }
 
 @Controller('letters')
 @UseGuards(JwtGuard, StaffOnlyGuard, PermissionGuard)
@@ -24,11 +25,11 @@ export class LettersController {
   @Post('referrals/:id/respond') respond(@Req() r: R, @Param('id') id: string, @Body() b: B) { return this.letters.respond(r.user, id, b ?? {}); }
   @Get('people') @RequirePermission(CREATE) people(@Query('q') q?: string) { return this.letters.people(q); }
   @Get('files/:fid') async download(@Req() r: R, @Param('fid') fid: string, @Res() res: Response) {
-    const a = await this.files.get(fid); if (a.ownerType !== 'LETTER') throw new NotFoundException('الملف غير موجود.'); await this.letters.open(r.user, a.ownerId);
+    const a = await this.files.get(fid); if (a.ownerType !== 'LETTER') throw new NotFoundException(tr('common:theFileDoesNotExist')); await this.letters.open(r.user, a.ownerId);
     res.setHeader('Content-Type', a.mimeType); res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.fileName)}`); res.setHeader('X-Content-Type-Options', 'nosniff'); res.send(Buffer.from(a.data));
   }
-  @Delete('files/:fid') @RequirePermission(CREATE) async removeFile(@Req() r: R, @Param('fid') fid: string) { const a = await this.files.get(fid); if (a.ownerType !== 'LETTER') throw new NotFoundException('الملف غير موجود.'); await this.editable(r.user, a.ownerId); return this.files.remove(fid); }
-  private async editable(u: Actor, id: string) { const { l } = await this.letters.open(u, id, true); if (l.status !== 'OPEN') throw new ForbiddenException('الكتاب مؤرشف، فلا تُعدَّل مرفقاته.'); }
+  @Delete('files/:fid') @RequirePermission(CREATE) async removeFile(@Req() r: R, @Param('fid') fid: string) { const a = await this.files.get(fid); if (a.ownerType !== 'LETTER') throw new NotFoundException(tr('common:theFileDoesNotExist')); await this.editable(r.user, a.ownerId); return this.files.remove(fid); }
+  private async editable(u: Actor, id: string) { const { l } = await this.letters.open(u, id, true); if (l.status !== 'OPEN') throw new ForbiddenException(tr('stores:theLetterIsArchivedSoItsAttachments')); }
   @Get() @RequirePermission(VIEW, CREATE) list(@Req() r: R, @Query() q: Record<string, string>) { return this.letters.list(r.user, q); }
   @Post() @RequirePermission(CREATE) create(@Req() r: R, @Body() b: B) { return this.letters.create(r.user, b ?? {}); }
   @Get(':id') get(@Req() r: R, @Param('id') id: string) { return this.letters.get(r.user, id); }

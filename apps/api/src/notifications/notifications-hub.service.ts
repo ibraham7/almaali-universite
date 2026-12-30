@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Client } from 'pg';
+import { readTexts, requestLanguage, type Language } from '../i18n/index.js';
 import { LIVE_CHANNEL, type LiveMessage } from './live-notifications.js';
 
 const HEARTBEAT_MS = 25_000;
@@ -9,7 +10,7 @@ const MAX_STREAM_MS = 20 * 60_000;
 const MAX_STREAMS_PER_USER = 6;
 const RECONNECT_MS = 5_000;
 
-interface Stream { res: Response; close: () => void }
+interface Stream { res: Response; language: Language; close: () => void }
 
 // يستمع لقناة PostgreSQL ويوزّع كل إشعار على اتصالات (SSE) صاحبه المفتوحة في هذه العملية.
 @Injectable()
@@ -40,7 +41,7 @@ export class NotificationsHubService implements OnModuleDestroy {
     const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
     const lifetime = setTimeout(() => close(), MAX_STREAM_MS);
     let closed = false;
-    const stream: Stream = { res, close: () => close() };
+    const stream: Stream = { res, language: requestLanguage(req), close: () => close() };
     const close = () => {
       if (closed) return;
       closed = true;
@@ -56,9 +57,9 @@ export class NotificationsHubService implements OnModuleDestroy {
 
   // يُستدعى لكل رسالة من القناة (ومباشرة في الاختبارات).
   dispatch(message: LiveMessage) {
-    const data = `event: notification\ndata: ${JSON.stringify(message.n)}\n\n`;
+    const data = (language: Language) => `event: notification\ndata: ${JSON.stringify(readTexts(message.n, language))}\n\n`;
     for (const userId of message.u) {
-      for (const stream of this.streams.get(userId) ?? []) stream.res.write(data);
+      for (const stream of this.streams.get(userId) ?? []) stream.res.write(data(stream.language));
     }
   }
 

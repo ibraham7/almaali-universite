@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -12,19 +14,19 @@ export default function FilesPanel({ kind, id, canEdit }: { kind: 'contracts' | 
   const load = useCallback(() => { procApi.files(kind, id).then(setFiles).catch((e) => setErr(accessError(e))); }, [kind, id]);
   useEffect(() => { load(); }, [load]);
   const pick = async (f?: File) => { if (!f) return; setErr(''); try { await procApi.upload(kind, id, f); load(); } catch (e) { setErr(accessError(e)); } if (input.current) input.current.value = ''; };
-  const del = async (f: FileMeta) => { if (!window.confirm(`حذف «${f.fileName}»؟`)) return; try { await procApi.deleteFile(f.id); load(); } catch (e) { setErr(accessError(e)); } };
+  const del = async (f: FileMeta) => { if (!window.confirm(tr('delete', { fileName: f.fileName }))) return; try { await procApi.deleteFile(f.id); load(); } catch (e) { setErr(accessError(e)); } };
   return (
     <Box sx={{ display: 'grid', gap: 1 }}>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
-      {canEdit && <Box><input ref={input} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx" onChange={(e) => void pick(e.target.files?.[0])} /><Button variant="outlined" size="small" onClick={() => input.current?.click()}>إرفاق ملف (PDF/صورة/Word/Excel حتى 8MB)</Button></Box>}
+      {canEdit && <Box><input ref={input} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx" onChange={(e) => void pick(e.target.files?.[0])} /><Button variant="outlined" size="small" onClick={() => input.current?.click()}>{tr('attachAFilePdfImageWord')}</Button></Box>}
       {files.map((f) => (
         <Box key={f.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
           <Button size="small" onClick={() => void procApi.downloadFile(f).catch((e) => setErr(accessError(e)))}>{f.fileName}</Button>
           <Typography color="text.secondary" sx={{ fontSize: 12 }}>{kb(f.sizeBytes)} — {f.uploadedByName ?? ''} — {f.createdAt.slice(0, 10)}</Typography>
-          {canEdit && <Button size="small" color="error" onClick={() => void del(f)}>حذف</Button>}
+          {canEdit && <Button size="small" color="error" onClick={() => void del(f)}>{tc('delete')}</Button>}
         </Box>
       ))}
-      {!files.length && <Typography color="text.secondary" sx={{ fontSize: 13 }}>لا توجد مرفقات.</Typography>}
+      {!files.length && <Typography color="text.secondary" sx={{ fontSize: 13 }}>{tr('thereAreNoAttachments')}</Typography>}
     </Box>
   );
 }

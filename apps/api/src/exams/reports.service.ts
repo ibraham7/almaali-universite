@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService } from '../access-control/access-control.service.js';
@@ -24,9 +25,9 @@ export class ReportsService {
   }
 
   private async checkScope(actor: Actor, programId: string | null) {
-    if (!programId) throw new ForbiddenException('الطالب غير مرتبط ببرنامج.');
+    if (!programId) throw new ForbiddenException(tr('exams:theStudentIsNotLinkedToA'));
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: programId });
-    if (!(await has(KEY))) throw new ForbiddenException('لا تملك صلاحية عرض تقارير هذا البرنامج.');
+    if (!(await has(KEY))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionToView2'));
   }
 
   // إحصائيات مقررات فصل: عدد الطلاب، المنشور، نسبة النجاح، المتوسط، التوزيع.
@@ -85,7 +86,7 @@ export class ReportsService {
 
   private async buildTranscript(studentId: string) {
     const st = await this.prisma.student.findUnique({ where: { id: studentId }, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, programId: true, collegeId: true } });
-    if (!st) throw new NotFoundException('الطالب غير موجود.');
+    if (!st) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     const program = st.programId ? await this.prisma.program.findUnique({ where: { id: st.programId }, select: { nameAr: true } }) : null;
     const results = await this.prisma.courseResult.findMany({ where: { studentId }, include: { course: { select: { code: true, nameAr: true, credits: true } }, semester: { select: { nameAr: true, semesterNumber: true, academicYear: { select: { nameAr: true, levelNumber: true } } } } } });
     const rows = this.rowsOf(results);
@@ -108,7 +109,7 @@ export class ReportsService {
   // الملف الشخصي والدراسي: بيانات الطالب + مقرراته الحالية + سجل دراسته. بيانات التواصل والهوية تظهر للطالب نفسه فقط.
   private async buildProfile(studentId: string, own: boolean) {
     const st = await this.prisma.student.findUnique({ where: { id: studentId } });
-    if (!st) throw new NotFoundException('الطالب غير موجود.');
+    if (!st) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     const college = st.collegeId ? await this.prisma.college.findUnique({ where: { id: st.collegeId }, select: { nameAr: true } }) : null;
     const department = st.departmentId ? await this.prisma.department.findUnique({ where: { id: st.departmentId }, select: { nameAr: true } }) : null;
     const program = st.programId ? await this.prisma.program.findUnique({ where: { id: st.programId }, select: { nameAr: true } }) : null;
@@ -139,27 +140,27 @@ export class ReportsService {
 
   async profileForStaff(actor: Actor, studentId: string) {
     const st = await this.prisma.student.findUnique({ where: { id: studentId }, select: { programId: true } });
-    if (!st) throw new NotFoundException('الطالب غير موجود.');
+    if (!st) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     await this.checkScope(actor, st.programId);
     return this.buildProfile(studentId, false);
   }
 
   async profileMine(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     return this.buildProfile(st.id, true);
   }
 
   async transcriptForStaff(actor: Actor, studentId: string) {
     const st = await this.prisma.student.findUnique({ where: { id: studentId }, select: { programId: true } });
-    if (!st) throw new NotFoundException('الطالب غير موجود.');
+    if (!st) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     await this.checkScope(actor, st.programId);
     return this.buildTranscript(studentId);
   }
 
   async transcriptMine(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     return this.buildTranscript(st.id);
   }
 

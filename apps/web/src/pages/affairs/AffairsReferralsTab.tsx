@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Chip, Pagination, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -5,7 +7,7 @@ import { getReferrals, type ReferralRow } from '../../api/affairs';
 import AffairsRequestDialog from './AffairsRequestDialog';
 import { MODE_LABEL, REFERRAL_OUTCOME_LABEL, REFERRAL_STATUS_LABEL, errorText, formatDate } from './affairsUi';
 
-const FILTERS = [{ value: '', label: 'الكل' }, { value: 'PENDING', label: 'بانتظار الرد' }, { value: 'ANSWERED', label: 'تم الرد' }, { value: 'CANCELLED', label: 'ملغاة' }];
+const FILTERS = [{ value: '', label: tc('all') }, { value: 'PENDING', label: tr('waitingForAReply') }, { value: 'ANSWERED', label: tr('answered') }, { value: 'CANCELLED', label: tr('cancelled') }];
 
 export default function AffairsReferralsTab({ role }: { role: string }) {
   const [status, setStatus] = useState('PENDING');
@@ -18,19 +20,19 @@ export default function AffairsReferralsTab({ role }: { role: string }) {
 
   const load = useCallback(() => getReferrals({ status: status || undefined, page })
     .then((r) => { setRows(r.items); setTotal(r.total); setPageSize(r.pageSize); setError(''); })
-    .catch((cause) => setError(errorText(cause, 'تعذر تحميل الإحالات.'))), [status, page]);
+    .catch((cause) => setError(errorText(cause, tr('theReferralsCouldNotBeLoaded')))), [status, page]);
   useEffect(() => { void load(); }, [load]);
 
   return (
     <Stack spacing={2}>
-      <Alert severity="info">الجهات المستقبلة ليس لها حسابات في النظام حالياً، فيسجّل الموظف المسؤول ردّها من الطلب. افتح الإحالة لتسجيل الرد. الإحالة لا تنقل ملكية المعاملة: تبقى عند موظف الشؤون المسؤول حتى إغلاقها.</Alert>
+      <Alert severity="info">{tr('theReceivingPartiesDoNotHave')}</Alert>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {FILTERS.map((f) => <Chip key={f.value} label={f.label} clickable color={status === f.value ? 'primary' : 'default'} variant={status === f.value ? 'filled' : 'outlined'} onClick={() => { setStatus(f.value); setPage(1); }} />)}
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label="الإحالات">
-          <TableHead><TableRow><TableCell>الطلب</TableCell><TableCell>الطالب</TableCell><TableCell>الجهة</TableCell><TableCell>النوع</TableCell><TableCell>المالك الأساسي</TableCell><TableCell>الحالة</TableCell><TableCell>المدة المستهدفة</TableCell></TableRow></TableHead>
+        <Table size="small" aria-label={tr('referrals')}>
+          <TableHead><TableRow><TableCell>{tr('request')}</TableCell><TableCell>{tc('student')}</TableCell><TableCell>{tr('party')}</TableCell><TableCell>{tr('type')}</TableCell><TableCell>{tr('mainOwner')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell>{tr('targetTime')}</TableCell></TableRow></TableHead>
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => setOpenId(r.requestId)}>
@@ -43,7 +45,7 @@ export default function AffairsReferralsTab({ role }: { role: string }) {
                 <TableCell>{formatDate(r.dueAt)}</TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد إحالات.</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoReferrals')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

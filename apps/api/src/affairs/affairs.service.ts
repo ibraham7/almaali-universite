@@ -1,3 +1,4 @@
+import { tr, trLater, trTerm } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -89,9 +90,9 @@ export class AffairsService {
 
   async createService(dto: CreateServiceDto, user: AffairsUser) {
     const exists = await this.prisma.affairsService.findUnique({ where: { code: dto.code } });
-    if (exists) throw new ConflictException('رمز الخدمة مستخدم مسبقاً.');
+    if (exists) throw new ConflictException(tr('students:thisServiceCodeIsAlreadyUsed'));
     const missing = serviceMissing(dto);
-    if (missing.length) throw new BadRequestException(`أكمل الحقول الإلزامية: ${missing.join('، ')}.`);
+    if (missing.length) throw new BadRequestException(tr('students:fillInTheRequiredFieldsV0', { v0: missing.map((x) => trTerm(x)).join(tr('common:listSeparator')) }));
     const created = await this.prisma.affairsService.create({
       data: {
         // تُنشأ متوقفة: لا تُفعَّل إلا بعد ربط موظف مسؤول واحد على الأقل.
@@ -111,7 +112,7 @@ export class AffairsService {
 
   async updateService(id: string, dto: UpdateServiceDto, user: AffairsUser) {
     const found = await this.prisma.affairsService.findUnique({ where: { id } });
-    if (!found) throw new NotFoundException('الخدمة غير موجودة.');
+    if (!found) throw new NotFoundException(tr('students:theServiceDoesNotExist'));
     const data: Record<string, unknown> = {};
     if (dto.nameAr !== undefined) data.nameAr = dto.nameAr.trim();
     if (dto.description !== undefined) data.description = dto.description.trim() || null;
@@ -125,7 +126,7 @@ export class AffairsService {
     if (dto.workflowNote !== undefined) data.workflowNote = dto.workflowNote.trim() || null;
     if (dto.requiredData !== undefined) data.requiredData = dto.requiredData.trim() || null;
     if (dto.documentTypeId !== undefined) {
-      if (dto.documentTypeId && !(await this.prisma.documentType.findUnique({ where: { id: dto.documentTypeId } }))) throw new BadRequestException('نوع الوثيقة غير موجود.');
+      if (dto.documentTypeId && !(await this.prisma.documentType.findUnique({ where: { id: dto.documentTypeId } }))) throw new BadRequestException(tr('students:theDocumentTypeDoesNotExist'));
       data.documentTypeId = dto.documentTypeId;
     }
     // الخدمة الفعّالة لا تُحفظ ناقصة: الحقول الإلزامية وموظف فعّال واحد على الأقل. الإيقاف لا يتطلب شيئًا.
@@ -133,7 +134,7 @@ export class AffairsService {
     if (result.isActive) {
       const staffCount = await this.prisma.affairsStaffService.count({ where: { serviceId: id, isActive: true, staff: { isActive: true } } });
       const missing = serviceMissing(result, staffCount);
-      if (missing.length) throw new BadRequestException(`أكمل الحقول الإلزامية قبل حفظ الخدمة الفعّالة: ${missing.join('، ')}. أو أوقف الخدمة.`);
+      if (missing.length) throw new BadRequestException(tr('students:fillInTheRequiredFieldsBeforeSaving', { v0: missing.map((x) => trTerm(x)).join(tr('common:listSeparator')) }));
     }
     const updated = await this.prisma.affairsService.update({ where: { id }, data });
     await this.prisma.auditLog.create({ data: { action: 'AFFAIRS_SERVICE_UPDATED', entity: 'AffairsService', entityId: id, userId: user.id, details: JSON.stringify(data) } });
@@ -145,7 +146,7 @@ export class AffairsService {
   async assertStaffPageAccess(user: AffairsUser) {
     if (user.role === 'SYSTEM_ADMIN') return;
     const staff = await this.prisma.affairsStaff.findUnique({ where: { userId: user.id }, select: { isActive: true } });
-    if (!staff?.isActive) throw new ForbiddenException('صفحة الموظفين وتوزيع المهام لموظفي شؤون الطلاب ومدير الوحدة فقط.');
+    if (!staff?.isActive) throw new ForbiddenException(tr('students:theStaffAndTaskAssignmentPageIs'));
   }
 
   async listStaff() {
@@ -188,13 +189,13 @@ export class AffairsService {
   private async assertServicesExist(serviceIds: string[]) {
     if (serviceIds.length === 0) return;
     const count = await this.prisma.affairsService.count({ where: { id: { in: serviceIds } } });
-    if (count !== new Set(serviceIds).size) throw new BadRequestException('إحدى الخدمات المختارة غير موجودة.');
+    if (count !== new Set(serviceIds).size) throw new BadRequestException(tr('students:oneOfTheSelectedServicesDoesNot'));
   }
 
   async createStaff(dto: CreateStaffDto, user: AffairsUser) {
     const target = await this.prisma.user.findUnique({ where: { id: dto.userId }, include: { role: true, affairsStaff: true } });
-    if (!target || !(await userHasRole(this.prisma, target.id, ['REGISTRAR', 'AFFAIRS_STAFF']))) throw new BadRequestException('المستخدم يجب أن يكون مسجّلاً أو موظف شؤون طلاب.');
-    if (target.affairsStaff) throw new ConflictException('هذا المستخدم مضاف كموظف مسبقاً.');
+    if (!target || !(await userHasRole(this.prisma, target.id, ['REGISTRAR', 'AFFAIRS_STAFF']))) throw new BadRequestException(tr('students:theUserMustBeARegistrarOr'));
+    if (target.affairsStaff) throw new ConflictException(tr('students:thisUserHasAlreadyBeenAddedAs'));
     const serviceIds = [...new Set(dto.serviceIds ?? [])];
     await this.assertServicesExist(serviceIds);
     const created = await this.prisma.affairsStaff.create({
@@ -209,10 +210,10 @@ export class AffairsService {
 
   async updateStaff(id: string, dto: UpdateStaffDto, user: AffairsUser) {
     await this.assertStaffPageAccess(user);
-    if (!(await canManage(this.prisma, user))) throw new ForbiddenException('إدارة الموظفين لمدير النظام أو مدير الوحدة.');
-    if (dto.isManager !== undefined && user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('تعيين مدير الوحدة لمدير النظام فقط.');
+    if (!(await canManage(this.prisma, user))) throw new ForbiddenException(tr('students:staffManagementIsForTheSystemAdministrator'));
+    if (dto.isManager !== undefined && user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException(tr('students:onlyTheSystemAdministratorCanAppointThe'));
     const found = await this.prisma.affairsStaff.findUnique({ where: { id } });
-    if (!found) throw new NotFoundException('الموظف غير موجود.');
+    if (!found) throw new NotFoundException(tr('common:theEmployeeDoesNotExist'));
     const serviceIds = dto.serviceIds ? [...new Set(dto.serviceIds)] : undefined;
     if (serviceIds) await this.assertServicesExist(serviceIds);
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -255,17 +256,17 @@ export class AffairsService {
   async createForStudent(studentId: string, serviceId: string, subject: string | undefined, details: string | undefined, user: AffairsUser, form?: { templateId?: string; fields: Record<string, string> }) {
     return this.prisma.$transaction(async (tx) => {
       const service = await tx.affairsService.findUnique({ where: { id: serviceId } });
-      if (!service) throw new NotFoundException('الخدمة غير موجودة.');
-      if (!service.isActive) throw new BadRequestException('هذه الخدمة متوقفة حالياً.');
-      if (user.role === 'STUDENT' && !(await this.settings.get<boolean>('studentOnlineSubmission'))) throw new BadRequestException('استقبال الطلبات الإلكترونية متوقف مؤقتاً. راجع دائرة شؤون الطلاب.');
-      if (user.role === 'STUDENT' && service.channel === 'IN_PERSON') throw new BadRequestException('هذه الخدمة تُقدَّم حضورياً فقط، راجع دائرة شؤون الطلاب.');
+      if (!service) throw new NotFoundException(tr('students:theServiceDoesNotExist'));
+      if (!service.isActive) throw new BadRequestException(tr('students:thisServiceIsCurrentlySuspended'));
+      if (user.role === 'STUDENT' && !(await this.settings.get<boolean>('studentOnlineSubmission'))) throw new BadRequestException(tr('students:onlineRequestsAreTemporarilySuspendedContactStudent'));
+      if (user.role === 'STUDENT' && service.channel === 'IN_PERSON') throw new BadRequestException(tr('students:thisServiceIsAvailableInPersonOnly'));
       const student = await tx.student.findUnique({ where: { id: studentId }, select: { id: true, userId: true, status: true } });
-      if (!student) throw new NotFoundException('الطالب غير موجود.');
+      if (!student) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
       // المنسحب والمفصول والمرقّن قيده: اطلاع فقط، لا يقدّمون طلبات خدمات من حسابهم (الموظف يقدّم عنهم عند اللزوم).
       if (user.role === 'STUDENT' && !canRequestServices(student.status)) throw new ForbiddenException(SERVICES_BLOCKED_MESSAGE(student.status));
 
       const ask = form && service.documentTypeId ? (await this.formsOf([service.documentTypeId], tx as never)).get(service.documentTypeId) : undefined;
-      if (ask && form?.templateId && form.templateId !== ask.templateId) throw new ConflictException('تغيّر نموذج هذه الخدمة قبل قليل. أغلق النافذة وافتح الطلب من جديد.');
+      if (ask && form?.templateId && form.templateId !== ask.templateId) throw new ConflictException(tr('students:theFormForThisServiceHasJust'));
       const formData = ask ? { templateId: ask.templateId, answers: readAnswers(ask.fields, form!.fields) } : undefined;
 
       const now = new Date();
@@ -297,13 +298,13 @@ export class AffairsService {
         await this.audit(tx, 'AFFAIRS_REQUEST_ASSIGNED', request.id, user.id, { number, staffId, auto: true });
       }
       // Notifications: the student gets a receipt; the staff member (or the managers when nobody is assigned) is told there is work.
-      const line = `الطلب ${number} — ${service.nameAr}`;
-      await notifyUsers(tx, [student.userId], { kind: 'REQUEST_CREATED', title: 'تم استلام طلبك', body: line, requestId: request.id });
+      const line = trLater('students:requestNumberNamear', { number, nameAr: service.nameAr });
+      await notifyUsers(tx, [student.userId], { kind: 'REQUEST_CREATED', title: trLater('students:yourRequestHasBeenReceived'), body: line, requestId: request.id });
       if (staffId) {
         const staff = await tx.affairsStaff.findUnique({ where: { id: staffId }, select: { userId: true } });
-        await notifyUsers(tx, [staff?.userId].filter((id) => id !== user.id), { kind: 'REQUEST_ASSIGNED', title: 'أُسند إليك طلب جديد', body: line, requestId: request.id });
+        await notifyUsers(tx, [staff?.userId].filter((id) => id !== user.id), { kind: 'REQUEST_ASSIGNED', title: trLater('students:aNewRequestHasBeenAssignedTo'), body: line, requestId: request.id });
       } else {
-        await notifyUsers(tx, (await managerRecipients(tx)).filter((id) => id !== user.id), { kind: 'REQUEST_UNASSIGNED', title: 'طلب جديد بانتظار الإسناد', body: line, requestId: request.id });
+        await notifyUsers(tx, (await managerRecipients(tx)).filter((id) => id !== user.id), { kind: 'REQUEST_UNASSIGNED', title: trLater('students:aNewRequestIsWaitingToBe'), body: line, requestId: request.id });
       }
       return request;
     });
@@ -378,10 +379,10 @@ export class AffairsService {
   private async takeBlockedReason(user: AffairsUser, request: { status: string; serviceId: string; assignedStaffId?: string | null }): Promise<string | null> {
     if (!isAffairsStaffRole(user.role) || request.status !== 'NEW' || request.assignedStaffId) return null;
     const manager = await isUnitManager(this.prisma, user);
-    if (!manager && !(await this.settings.get<boolean>('capTakeNewRequests'))) return 'استلام الطلبات الجديدة غير مفعّل لدورك. راجع مدير النظام.';
+    if (!manager && !(await this.settings.get<boolean>('capTakeNewRequests'))) return tr('students:takingNewRequestsIsNotEnabledFor');
     const me = await this.prisma.affairsStaff.findUnique({ where: { userId: user.id }, include: { services: { where: { isActive: true } } } });
-    if (!me || !me.isActive) return 'حسابك غير مضاف كموظف فعّال في دائرة شؤون الطلاب.';
-    if (!me.services.some((service: { serviceId: string }) => service.serviceId === request.serviceId)) return 'هذه الخدمة ليست ضمن اختصاصك. اطلب من مدير الوحدة إسنادها إليك أو إضافتها إلى اختصاصك.';
+    if (!me || !me.isActive) return tr('students:yourAccountHasNotBeenAddedAs2');
+    if (!me.services.some((service: { serviceId: string }) => service.serviceId === request.serviceId)) return tr('students:thisServiceIsNotWithinYourResponsibilities2');
     return null;
   }
 
@@ -398,7 +399,7 @@ export class AffairsService {
         documents: { orderBy: { issuedAt: 'desc' }, select: { id: true, number: true, status: true, issuedAt: true, type: { select: { nameAr: true } } } },
       },
     });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
     const actorIds = [...new Set(r.events.map((e) => e.actorUserId).filter((x): x is string => !!x))];
     const actors = actorIds.length ? await this.prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
     const actorName = new Map(actors.map((a) => [a.id, a.displayName || a.username || a.email]));
@@ -432,17 +433,17 @@ export class AffairsService {
   // ---------- actions ----------
   private async loadForAction(tx: any, id: string, user: AffairsUser) {
     const r = await tx.studentRequest.findUnique({ where: { id }, include: { assignedStaff: { select: { userId: true } } } });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
     const isOwner = r.assignedStaff?.userId === user.id;
-    if (user.role !== 'SYSTEM_ADMIN' && !(isAffairsStaffRole(user.role) && isOwner)) throw new ForbiddenException('هذا الطلب غير مسند لك.');
+    if (user.role !== 'SYSTEM_ADMIN' && !(isAffairsStaffRole(user.role) && isOwner)) throw new ForbiddenException(tr('students:thisRequestIsNotAssignedToYou'));
     return r;
   }
 
   async assign(id: string, dto: AssignRequestDto, user: AffairsUser) {
     return this.prisma.$transaction(async (tx) => {
       const r = await tx.studentRequest.findUnique({ where: { id }, include: { assignedStaff: true } });
-      if (!r) throw new NotFoundException('الطلب غير موجود.');
-      if (isTerminal(r.status as RequestStatus)) throw new BadRequestException('الطلب منتهٍ ولا يمكن تغييره.');
+      if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+      if (isTerminal(r.status as RequestStatus)) throw new BadRequestException(tr('students:theRequestIsClosedAndCannotBe'));
       const reason = this.cleanReason(dto.reason);
       let targetStaffId: string;
 
@@ -450,23 +451,23 @@ export class AffairsService {
       if (!manage) {
         await this.settings.assertCapability(user, 'capTakeNewRequests');
         // A staff member may only pick up a new request nobody has taken yet.
-        if (r.status !== 'NEW' || r.assignedStaffId) throw new ForbiddenException('لا يمكنك استلام هذا الطلب.');
+        if (r.status !== 'NEW' || r.assignedStaffId) throw new ForbiddenException(tr('students:youCannotTakeThisRequest'));
         const me = await tx.affairsStaff.findUnique({ where: { userId: user.id }, include: { services: { where: { isActive: true } } } });
-        if (!me || !me.isActive) throw new ForbiddenException('حسابك غير مضاف كموظف في دائرة شؤون الطلاب.');
-        if (dto.staffId && dto.staffId !== me.id) throw new ForbiddenException('يمكنك استلام الطلب لنفسك فقط.');
-        if (!me.services.some((s: { serviceId: string }) => s.serviceId === r.serviceId)) throw new ForbiddenException('هذه الخدمة ليست ضمن اختصاصك.');
+        if (!me || !me.isActive) throw new ForbiddenException(tr('students:yourAccountHasNotBeenAddedAs'));
+        if (dto.staffId && dto.staffId !== me.id) throw new ForbiddenException(tr('students:youCanTakeTheRequestForYourself'));
+        if (!me.services.some((s: { serviceId: string }) => s.serviceId === r.serviceId)) throw new ForbiddenException(tr('students:thisServiceIsNotWithinYourResponsibilities'));
         targetStaffId = me.id;
       } else {
-        if (!dto.staffId) throw new BadRequestException('اختر الموظف.');
+        if (!dto.staffId) throw new BadRequestException(tr('common:chooseTheEmployee'));
         const target = await tx.affairsStaff.findUnique({ where: { id: dto.staffId }, include: { services: { where: { isActive: true } } } });
-        if (!target || !target.isActive) throw new BadRequestException('الموظف غير موجود أو موقوف.');
-        if (!target.services.some((s: { serviceId: string }) => s.serviceId === r.serviceId)) throw new BadRequestException('هذه الخدمة غير مسندة لهذا الموظف.');
-        if (r.assignedStaffId === target.id) throw new BadRequestException('الطلب مسند لهذا الموظف أصلاً.');
+        if (!target || !target.isActive) throw new BadRequestException(tr('students:theEmployeeDoesNotExistOrIs'));
+        if (!target.services.some((s: { serviceId: string }) => s.serviceId === r.serviceId)) throw new BadRequestException(tr('students:thisServiceIsNotAssignedToThis'));
+        if (r.assignedStaffId === target.id) throw new BadRequestException(tr('students:theRequestIsAlreadyAssignedToThis'));
         targetStaffId = target.id;
       }
 
       const isReassign = !!r.assignedStaffId;
-      if (isReassign && !reason) throw new BadRequestException('سبب إعادة الإسناد مطلوب.');
+      if (isReassign && !reason) throw new BadRequestException(tr('students:aReassignmentReasonIsRequired'));
       const nextStatus = r.status === 'NEW' ? 'ASSIGNED' : r.status;
       const updated = await tx.studentRequest.update({ where: { id }, data: { assignedStaffId: targetStaffId, status: nextStatus } });
       await tx.studentRequestEvent.create({
@@ -477,7 +478,7 @@ export class AffairsService {
       });
       await this.audit(tx, isReassign ? 'AFFAIRS_REQUEST_REASSIGNED' : 'AFFAIRS_REQUEST_ASSIGNED', id, user.id, { number: r.number, from: r.assignedStaffId, to: targetStaffId, reason: reason || undefined });
       const assignee = await tx.affairsStaff.findUnique({ where: { id: targetStaffId }, select: { userId: true } });
-      await notifyUsers(tx, [assignee?.userId].filter((uid) => uid !== user.id), { kind: 'REQUEST_ASSIGNED', title: isReassign ? 'أُعيد إسناد طلب إليك' : 'أُسند إليك طلب', body: `الطلب ${r.number}${reason ? ` — ${reason}` : ''}`, requestId: id });
+      await notifyUsers(tx, [assignee?.userId].filter((uid) => uid !== user.id), { kind: 'REQUEST_ASSIGNED', title: isReassign ? trLater('students:aRequestHasBeenReassignedToYou') : trLater('students:aRequestHasBeenAssignedToYou'), body: trLater('students:requestNumberV1', { number: r.number, v1: reason ? ` — ${reason}` : '' }), requestId: id });
       return updated;
     });
   }
@@ -487,13 +488,13 @@ export class AffairsService {
       const r = await this.loadForAction(tx, id, user);
       const from = r.status as RequestStatus;
       const to = dto.status as RequestStatus;
-      if (to === 'ASSIGNED') throw new BadRequestException('الإسناد يتم من خيار الإسناد.');
-      if (to === 'REFERRED') throw new BadRequestException('الإحالة تتم من خيار الإحالة.');
-      if (from === 'REFERRED' && (await tx.requestReferral.count({ where: { requestId: id, status: 'PENDING' } })) > 0) throw new BadRequestException('للطلب إحالة معلّقة: سجّل رد الجهة أو ألغِ الإحالة أولاً.');
-      if (isTerminal(from)) throw new BadRequestException('الطلب منتهٍ ولا يمكن تغيير حالته.');
-      if (!canTransition(from, to)) throw new BadRequestException('لا يمكن الانتقال من هذه الحالة إلى الحالة المطلوبة.');
+      if (to === 'ASSIGNED') throw new BadRequestException(tr('students:assignmentIsDoneFromTheAssignOption'));
+      if (to === 'REFERRED') throw new BadRequestException(tr('students:referralIsDoneFromTheReferOption'));
+      if (from === 'REFERRED' && (await tx.requestReferral.count({ where: { requestId: id, status: 'PENDING' } })) > 0) throw new BadRequestException(tr('students:theRequestHasAPendingReferralRecord'));
+      if (isTerminal(from)) throw new BadRequestException(tr('students:theRequestIsClosedAndItsStatus'));
+      if (!canTransition(from, to)) throw new BadRequestException(tr('students:youCannotMoveFromThisStatusTo'));
       const note = this.cleanReason(dto.note);
-      if (reasonRequired(to) && !note) throw new BadRequestException('السبب مطلوب لهذه الحالة.');
+      if (reasonRequired(to) && !note) throw new BadRequestException(tr('students:aReasonIsRequiredForThisStatus'));
       const closing = isTerminal(to);
       const updated = await tx.studentRequest.update({
         where: { id },
@@ -510,13 +511,13 @@ export class AffairsService {
   // سبب التأخير: يكتبه المالك أو مدير الوحدة أو مدير النظام على معاملة مفتوحة، ويظهر في «المعاملات المتعثرة». داخلي (لا يراه الطالب).
   async setDelayReason(id: string, dto: DelayReasonDto, user: AffairsUser) {
     const reason = dto.reason.trim();
-    if (!reason) throw new BadRequestException('اكتب سبب التأخير.');
+    if (!reason) throw new BadRequestException(tr('students:enterTheReasonForTheDelay'));
     return this.prisma.$transaction(async (tx) => {
       const r = await tx.studentRequest.findUnique({ where: { id }, include: { assignedStaff: { select: { userId: true } } } });
-      if (!r) throw new NotFoundException('الطلب غير موجود.');
+      if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
       const isOwner = isAffairsStaffRole(user.role) && r.assignedStaff?.userId === user.id;
-      if (!isOwner && !(await canManage(tx, user))) throw new ForbiddenException('سبب التأخير يكتبه الموظف المسؤول أو مدير الوحدة أو مدير النظام.');
-      if (isTerminal(r.status as RequestStatus)) throw new BadRequestException('الطلب منتهٍ.');
+      if (!isOwner && !(await canManage(tx, user))) throw new ForbiddenException(tr('students:theDelayReasonIsEnteredByThe'));
+      if (isTerminal(r.status as RequestStatus)) throw new BadRequestException(tr('students:theRequestIsClosed'));
       const updated = await tx.studentRequest.update({ where: { id }, data: { delayReason: reason, delayReasonAt: new Date(), delayReasonById: user.id } });
       await tx.studentRequestEvent.create({ data: { requestId: id, type: 'DELAY_NOTED', note: reason, visibleToStudent: false, actorUserId: user.id, staffId: r.assignedStaffId } });
       await this.audit(tx, 'AFFAIRS_REQUEST_DELAY_NOTED', id, user.id, { number: r.number, reason });
@@ -526,7 +527,7 @@ export class AffairsService {
 
   // المعاملات المتعثرة (للمدير ومدير الوحدة): متأخرة عن موعدها، أو عالقة عند جهة أو بانتظار استكمال، أو جديدة بلا مالك. مع سبب التأخير المسجَّل.
   async stuck(user: AffairsUser) {
-    if (!(await canManage(this.prisma, user))) throw new ForbiddenException('المعاملات المتعثرة لمدير النظام أو مدير الوحدة.');
+    if (!(await canManage(this.prisma, user))) throw new ForbiddenException(tr('students:stalledTransactionsAreForTheSystemAdministrator'));
     const now = new Date();
     const daysAgo = (d: Date) => Math.max(1, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
     const rows = await this.prisma.studentRequest.findMany({
@@ -549,11 +550,11 @@ export class AffairsService {
     });
     const items = rows.map((r) => {
       const reasons: Array<{ kind: string; days: number; label: string }> = [];
-      if (r.dueAt && r.dueAt < now) reasons.push({ kind: 'OVERDUE', days: daysAgo(r.dueAt), label: `متأخرة ${daysAgo(r.dueAt)} يومًا عن موعدها` });
+      if (r.dueAt && r.dueAt < now) reasons.push({ kind: 'OVERDUE', days: daysAgo(r.dueAt), label: tr('students:pastItsDueDateByDueatDays', { dueAt: daysAgo(r.dueAt) }) });
       const pending = r.referrals[0];
-      if (r.status === 'REFERRED' && pending && pending.createdAt < new Date(now.getTime() - STUCK_REFERRAL_DAYS * 86_400_000)) reasons.push({ kind: 'REFERRAL', days: daysAgo(pending.createdAt), label: `عند ${pending.targetName ?? 'جهة'} منذ ${daysAgo(pending.createdAt)} يومًا` });
-      if (r.status === 'WAITING_COMPLETION' && r.updatedAt < new Date(now.getTime() - STUCK_WAITING_DAYS * 86_400_000)) reasons.push({ kind: 'WAITING', days: daysAgo(r.updatedAt), label: `بانتظار استكمال الطالب منذ ${daysAgo(r.updatedAt)} يومًا` });
-      if (r.status === 'NEW' && !r.assignedStaffId && r.createdAt < new Date(now.getTime() - STUCK_UNASSIGNED_DAYS * 86_400_000)) reasons.push({ kind: 'UNASSIGNED', days: daysAgo(r.createdAt), label: `بلا مالك منذ ${daysAgo(r.createdAt)} يومًا` });
+      if (r.status === 'REFERRED' && pending && pending.createdAt < new Date(now.getTime() - STUCK_REFERRAL_DAYS * 86_400_000)) reasons.push({ kind: 'REFERRAL', days: daysAgo(pending.createdAt), label: tr('students:withV0ForCreatedatDays', { v0: pending.targetName ?? tr('students:anotherParty'), createdAt: daysAgo(pending.createdAt) }) });
+      if (r.status === 'WAITING_COMPLETION' && r.updatedAt < new Date(now.getTime() - STUCK_WAITING_DAYS * 86_400_000)) reasons.push({ kind: 'WAITING', days: daysAgo(r.updatedAt), label: tr('students:waitingForTheStudentToCompleteIt', { updatedAt: daysAgo(r.updatedAt) }) });
+      if (r.status === 'NEW' && !r.assignedStaffId && r.createdAt < new Date(now.getTime() - STUCK_UNASSIGNED_DAYS * 86_400_000)) reasons.push({ kind: 'UNASSIGNED', days: daysAgo(r.createdAt), label: tr('students:withoutAnOwnerForCreatedatDays', { createdAt: daysAgo(r.createdAt) }) });
       return {
         id: r.id, number: r.number, status: r.status, serviceName: r.service.nameAr, studentName: this.studentName(r.student), studentUniversityId: r.student.universityId,
         owner: r.assignedStaff ? r.assignedStaff.user.displayName || r.assignedStaff.user.username || r.assignedStaff.user.email : null,
@@ -567,7 +568,7 @@ export class AffairsService {
     return this.prisma.$transaction(async (tx) => {
       const r = await this.loadForAction(tx, id, user);
       const note = this.cleanReason(dto.note);
-      if (!note) throw new BadRequestException('اكتب التعليق.');
+      if (!note) throw new BadRequestException(tr('students:enterTheComment'));
       const event = await tx.studentRequestEvent.create({ data: { requestId: id, type: 'COMMENT', note, visibleToStudent: false, actorUserId: user.id, staffId: r.assignedStaffId } });
       await this.audit(tx, 'AFFAIRS_REQUEST_COMMENTED', id, user.id, { number: r.number });
       return event;
@@ -643,7 +644,7 @@ export class AffairsService {
   // ---------- student side ----------
   private async studentOf(user: AffairsUser) {
     const student = await this.prisma.student.findUnique({ where: { userId: user.id }, select: { id: true } });
-    if (!student) throw new ForbiddenException('حسابك غير مرتبط بملف طالب.');
+    if (!student) throw new ForbiddenException(tr('students:yourAccountIsNotLinkedToA'));
     return student;
   }
 
@@ -676,7 +677,7 @@ export class AffairsService {
         documents: { orderBy: { issuedAt: 'desc' }, select: { id: true, number: true, status: true, issuedAt: true, type: { select: { nameAr: true } } } },
       },
     });
-    if (!r) throw new NotFoundException('الطلب غير موجود.');
+    if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
     return {
       id: r.id, number: r.number, status: r.status, subject: r.subject, details: r.details, decisionReason: r.decisionReason,
       createdAt: r.createdAt, dueAt: r.dueAt, closedAt: r.closedAt, service: r.service, channel: r.channel, attachments: r.attachments, form: answersOf(r.formData),

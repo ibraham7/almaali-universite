@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { ACCOUNT_TYPE_LABEL, type AccountType } from '../access-control/account-types.js';
 import { auditActionWhere, auditKind, auditUnit } from './hr-audit.js';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common';
@@ -50,7 +51,7 @@ export class HrSettingsService implements OnModuleInit {
     const def = LOOKUP_KINDS[kind]; const src = (meta && typeof meta === 'object' ? meta : {}) as Record<string, unknown>; const out: Record<string, unknown> = {};
     for (const f of def.meta) {
       const v = src[f.key];
-      if (f.options) { if (typeof v !== 'string' || !(v in f.options)) throw new BadRequestException(`${f.label}: اختر قيمة.`); out[f.key] = v; }
+      if (f.options) { if (typeof v !== 'string' || !(v in f.options)) throw new BadRequestException(tr('hr:labelChooseAValue', { label: trTerm(f.label) })); out[f.key] = v; }
       else if (f.number) out[f.key] = numOrNull(v, f.label, 0, 100);
       else if (f.bool) out[f.key] = Boolean(v);
     }
@@ -60,14 +61,14 @@ export class HrSettingsService implements OnModuleInit {
 
   async saveLookup(actor: Actor, id: string | null, b: { kind?: string; nameAr?: string; meta?: unknown; isActive?: boolean; position?: number }) {
     const old = id ? await this.prisma.hrLookup.findUnique({ where: { id } }) : null;
-    if (id && !old) throw new NotFoundException('العنصر غير موجود.');
+    if (id && !old) throw new NotFoundException(tr('common:theItemDoesNotExist'));
     const kind = old?.kind ?? String(b.kind ?? '');
-    if (!(kind in LOOKUP_KINDS)) throw new BadRequestException('القائمة غير صالحة.');
+    if (!(kind in LOOKUP_KINDS)) throw new BadRequestException(tr('hr:theListIsNotValid'));
     const nameAr = need(b.nameAr ?? old?.nameAr, 'الاسم', 100); const meta = this.cleanMeta(kind, b.meta ?? old?.meta);
     const isActive = b.isActive ?? old?.isActive ?? true;
-    if (await this.prisma.hrLookup.findFirst({ where: { kind, nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException('هذا الاسم موجود في القائمة.');
+    if (await this.prisma.hrLookup.findFirst({ where: { kind, nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException(tr('hr:thisNameIsAlreadyInTheList'));
     // حالة «على رأس عمله» لازمة لإنشاء الملفات، فلا تُعطَّل آخر واحدة.
-    if (kind === 'STATUS' && old && (old.meta as Record<string, unknown>).effect === 'ACTIVE' && (!isActive || meta.effect !== 'ACTIVE') && !(await this.core.lookups(['STATUS'])).some((s) => s.id !== id && s.isActive && s.meta.effect === 'ACTIVE')) throw new BadRequestException('يجب أن تبقى حالة واحدة فعّالة على الأقل بأثر «على رأس عمله».');
+    if (kind === 'STATUS' && old && (old.meta as Record<string, unknown>).effect === 'ACTIVE' && (!isActive || meta.effect !== 'ACTIVE') && !(await this.core.lookups(['STATUS'])).some((s) => s.id !== id && s.isActive && s.meta.effect === 'ACTIVE')) throw new BadRequestException(tr('hr:atLeastOneActiveStatusWithThe'));
     const data = { nameAr, meta: meta as object, isActive, position: b.position ?? old?.position ?? (await this.prisma.hrLookup.count({ where: { kind } })) };
     const row = id ? await this.prisma.hrLookup.update({ where: { id }, data }) : await this.prisma.hrLookup.create({ data: { kind, ...data } });
     const changes: Change[] = [];
@@ -97,9 +98,9 @@ export class HrSettingsService implements OnModuleInit {
     }
   }
   async deleteLookup(actor: Actor, id: string) {
-    const row = await this.prisma.hrLookup.findUnique({ where: { id } }); if (!row) throw new NotFoundException('العنصر غير موجود.');
-    if (await this.lookupUsage(row.kind, id)) throw new ConflictException('هذه القيمة مستخدمة في ملفات قائمة. يمكنك تعطيلها بدل حذفها.');
-    if (row.kind === 'STATUS' && (row.meta as Record<string, unknown>).effect === 'ACTIVE' && !(await this.core.lookups(['STATUS'])).some((s) => s.id !== id && s.isActive && s.meta.effect === 'ACTIVE')) throw new BadRequestException('يجب أن تبقى حالة واحدة فعّالة على الأقل بأثر «على رأس عمله».');
+    const row = await this.prisma.hrLookup.findUnique({ where: { id } }); if (!row) throw new NotFoundException(tr('common:theItemDoesNotExist'));
+    if (await this.lookupUsage(row.kind, id)) throw new ConflictException(tr('hr:thisValueIsUsedInExistingFiles'));
+    if (row.kind === 'STATUS' && (row.meta as Record<string, unknown>).effect === 'ACTIVE' && !(await this.core.lookups(['STATUS'])).some((s) => s.id !== id && s.isActive && s.meta.effect === 'ACTIVE')) throw new BadRequestException(tr('hr:atLeastOneActiveStatusWithThe'));
     await this.prisma.hrLookup.delete({ where: { id } });
     await this.core.audit(actor, 'HR_LIST_DELETED', 'HrLookup', id, `${LOOKUP_KINDS[row.kind]?.label ?? ''}: ${row.nameAr}`);
     return { ok: true };
@@ -116,12 +117,12 @@ export class HrSettingsService implements OnModuleInit {
 
   async saveLeaveType(actor: Actor, id: string | null, b: Record<string, unknown>) {
     const old = id ? (await this.leaveTypes()).find((t) => t.id === id) : null;
-    if (id && !old) throw new NotFoundException('نوع الإجازة غير موجود.');
+    if (id && !old) throw new NotFoundException(tr('hr:theLeaveTypeDoesNotExist'));
     const path = Array.isArray(b.approvalPath) ? [...new Set(b.approvalPath.filter((x): x is string => typeof x === 'string'))] : [];
-    if (!path.length) throw new BadRequestException('حدّد جهة اعتماد واحدة على الأقل.');
+    if (!path.length) throw new BadRequestException(tr('hr:setAtLeastOneApprovingParty'));
     for (const s of path) {
-      if (s.startsWith('USER:')) { const u = await this.prisma.user.findUnique({ where: { id: s.slice(5) }, select: { role: { select: { code: true } } } }); if (!u || u.role.code === 'STUDENT') throw new BadRequestException('المعتمِد المحدد غير صالح.'); }
-      else if (!(s in APPROVER_LABEL)) throw new BadRequestException('جهة الاعتماد غير صالحة.');
+      if (s.startsWith('USER:')) { const u = await this.prisma.user.findUnique({ where: { id: s.slice(5) }, select: { role: { select: { code: true } } } }); if (!u || u.role.code === 'STUDENT') throw new BadRequestException(tr('hr:theSelectedApproverIsNotValid')); }
+      else if (!(s in APPROVER_LABEL)) throw new BadRequestException(tr('hr:theApprovingPartyIsNotValid'));
     }
     const data = {
       nameAr: need(b.nameAr, 'اسم النوع', 100), unit: b.unit === 'HOUR' ? 'HOUR' : 'DAY',
@@ -131,8 +132,8 @@ export class HrSettingsService implements OnModuleInit {
       countHolidays: Boolean(b.countHolidays), requiresAttachment: Boolean(b.requiresAttachment), category: typeof b.category === 'string' && b.category in CATEGORIES ? b.category : null,
       gender: b.gender === 'MALE' || b.gender === 'FEMALE' ? b.gender : null, conditions: text(b.conditions, 500), approvalPath: path, isActive: b.isActive === undefined ? old?.isActive ?? true : Boolean(b.isActive),
     };
-    if (await this.prisma.hrLeaveType.findFirst({ where: { nameAr: data.nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException('يوجد نوع بهذا الاسم.');
-    if (old && old.unit !== data.unit && (await this.prisma.hrLeaveRequest.count({ where: { typeId: old.id } }))) throw new BadRequestException('لا تُغيَّر وحدة نوع عليه طلبات. أنشئ نوعاً جديداً.');
+    if (await this.prisma.hrLeaveType.findFirst({ where: { nameAr: data.nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException(tr('hr:thereIsATypeWithThisName'));
+    if (old && old.unit !== data.unit && (await this.prisma.hrLeaveRequest.count({ where: { typeId: old.id } }))) throw new BadRequestException(tr('hr:theUnitOfATypeThatHas'));
     const row = id ? await this.prisma.hrLeaveType.update({ where: { id }, data }) : await this.prisma.hrLeaveType.create({ data: { ...data, position: await this.prisma.hrLeaveType.count() } });
     const now = (await this.leaveTypes()).find((t) => t.id === row.id)!;
     const LABELS: Array<[keyof typeof now, string, Record<string, string>?]> = [['nameAr', 'الاسم'], ['unit', 'الوحدة', { DAY: 'أيام', HOUR: 'ساعات' }], ['annualBalance', 'الرصيد السنوي'], ['maxPerRequest', 'الحد الأقصى للطلب'], ['maxTimesPerYear', 'عدد المرات في السنة'], ['minServiceMonths', 'أشهر الخدمة المطلوبة'], ['maxCarryOver', 'الحد الأقصى للترحيل'], ['payPercent', 'نسبة الأجر'], ['countHolidays', 'حساب العطل ضمن المدة'], ['requiresAttachment', 'يتطلب مرفقاً'], ['category', 'الفئة', CATEGORIES], ['gender', 'الجنس', { MALE: 'ذكر', FEMALE: 'أنثى' }], ['conditions', 'الشروط'], ['isActive', 'فعّال']];
@@ -149,22 +150,22 @@ export class HrSettingsService implements OnModuleInit {
 
   async saveSchedule(actor: Actor, id: string | null, b: Record<string, unknown>) {
     const old = id ? await this.prisma.hrWorkSchedule.findUnique({ where: { id } }) : null;
-    if (id && !old) throw new NotFoundException('نظام الدوام غير موجود.');
+    if (id && !old) throw new NotFoundException(tr('hr:theWorkScheduleDoesNotExist'));
     const days: ScheduleDay[] = [];
     for (const d of Array.isArray(b.days) ? (b.days as Array<Record<string, unknown>>) : []) {
       const n = Number(d.day);
-      if (!Number.isInteger(n) || n < 0 || n > 6 || days.some((x) => x.day === n)) throw new BadRequestException('أيام العمل غير صالحة.');
-      if (!isTime(d.start) || !isTime(d.end) || minutes(d.end) <= minutes(d.start)) throw new BadRequestException(`${DAYS[n]}: وقت النهاية يجب أن يكون بعد البداية.`);
+      if (!Number.isInteger(n) || n < 0 || n > 6 || days.some((x) => x.day === n)) throw new BadRequestException(tr('hr:theWorkingDaysAreNotValid'));
+      if (!isTime(d.start) || !isTime(d.end) || minutes(d.end) <= minutes(d.start)) throw new BadRequestException(tr('hr:v0TheEndTimeMustBeAfter', { v0: trTerm(DAYS[n]) }));
       days.push({ day: n, start: d.start, end: d.end });
     }
-    if (!days.length) throw new BadRequestException('اختر يوم عمل واحداً على الأقل.');
+    if (!days.length) throw new BadRequestException(tr('hr:chooseAtLeastOneWorkingDay'));
     days.sort((a, z) => a.day - z.day);
     const classes = new Set((await this.core.lookups(['CLASSIFICATION'])).map((c) => c.id));
     const appliesTo = (Array.isArray(b.appliesTo) ? b.appliesTo : []).filter((x): x is string => typeof x === 'string' && (x in CATEGORIES || classes.has(x)));
     const data = { nameAr: need(b.nameAr, 'اسم نظام الدوام', 100), days: days as unknown as object, graceMinutes: Math.round(numOrNull(b.graceMinutes, 'دقائق السماح', 0, 240) ?? 0), appliesTo, isDefault: Boolean(b.isDefault), isActive: b.isActive === undefined ? true : Boolean(b.isActive) };
-    if (old?.isDefault && (!data.isDefault || !data.isActive)) throw new BadRequestException('هذا هو النظام الافتراضي. عيّن نظاماً آخر افتراضياً أولاً.');
-    if (data.isDefault && !data.isActive) throw new BadRequestException('النظام الافتراضي يجب أن يكون فعّالاً.');
-    if (await this.prisma.hrWorkSchedule.findFirst({ where: { nameAr: data.nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException('يوجد نظام دوام بهذا الاسم.');
+    if (old?.isDefault && (!data.isDefault || !data.isActive)) throw new BadRequestException(tr('hr:thisIsTheDefaultScheduleSetAnother'));
+    if (data.isDefault && !data.isActive) throw new BadRequestException(tr('hr:theDefaultScheduleMustBeActive'));
+    if (await this.prisma.hrWorkSchedule.findFirst({ where: { nameAr: data.nameAr, ...(id ? { id: { not: id } } : {}) } })) throw new ConflictException(tr('hr:thereIsAWorkScheduleWithThis'));
     const row = await this.prisma.$transaction(async (tx) => {
       if (data.isDefault) await tx.hrWorkSchedule.updateMany({ where: { isDefault: true, ...(id ? { id: { not: id } } : {}) }, data: { isDefault: false } });
       return id ? tx.hrWorkSchedule.update({ where: { id }, data }) : tx.hrWorkSchedule.create({ data });
@@ -190,14 +191,14 @@ export class HrSettingsService implements OnModuleInit {
   }
   async addHoliday(actor: Actor, b: { nameAr?: string; from?: string; to?: string }) {
     const nameAr = need(b.nameAr, 'اسم العطلة', 100); const fromDate = dateNeed(b.from, 'تاريخ البداية'); const toDate = dateNeed(b.to || b.from, 'تاريخ النهاية');
-    if (toDate < fromDate) throw new BadRequestException('نهاية العطلة قبل بدايتها.');
-    if (toDate.getTime() - fromDate.getTime() > 120 * 86_400_000) throw new BadRequestException('مدة العطلة أطول من المعقول (120 يوماً).');
+    if (toDate < fromDate) throw new BadRequestException(tr('hr:theHolidayEndsBeforeItStarts'));
+    if (toDate.getTime() - fromDate.getTime() > 120 * 86_400_000) throw new BadRequestException(tr('hr:theHolidayIsLongerThanReasonable120'));
     const row = await this.prisma.hrHoliday.create({ data: { nameAr, fromDate, toDate } });
     await this.core.audit(actor, 'HR_HOLIDAY_CREATED', 'HrHoliday', row.id, `عطلة: ${nameAr} (${day(fromDate)} – ${day(toDate)})`);
     return row;
   }
   async deleteHoliday(actor: Actor, id: string) {
-    const h = await this.prisma.hrHoliday.findUnique({ where: { id } }); if (!h) throw new NotFoundException('العطلة غير موجودة.');
+    const h = await this.prisma.hrHoliday.findUnique({ where: { id } }); if (!h) throw new NotFoundException(tr('hr:theHolidayDoesNotExist'));
     await this.prisma.hrHoliday.delete({ where: { id } });
     await this.core.audit(actor, 'HR_HOLIDAY_DELETED', 'HrHoliday', id, `عطلة: ${h.nameAr} (${day(h.fromDate)} – ${day(h.toDate)})`);
     return { ok: true };

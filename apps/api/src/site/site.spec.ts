@@ -1,3 +1,4 @@
+import { runWithLanguage } from '../i18n/index.js';
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
 import { detectMedia, SiteMediaService } from './site-media.service.js';
@@ -79,6 +80,25 @@ describe('site media files', () => {
   });
 });
 
+describe('English text of the site', () => {
+  it('accepts only known fields within their limits, never touches the Arabic row, and is audited on the item itself', async () => {
+    const prisma = db();
+    prisma.siteTranslation = { upsert: vi.fn() };
+    prisma.siteNews.findUnique = vi.fn().mockImplementation(async ({ where }: any) => (where.id === 'n1' ? { id: 'n1' } : null));
+    const service = new SiteAdminService(prisma as PrismaService, new SiteMediaService(prisma as PrismaService));
+    await expect(service.saveTranslation('USER', 'n1', { title: 'x' }, admin)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.saveTranslation('NEWS', 'n1', { status: 'PUBLISHED' }, admin)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.saveTranslation('NEWS', 'n1', { title: 'x'.repeat(251) }, admin)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.saveTranslation('NEWS', 'missing', { title: 'x' }, admin)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.saveTranslation('SETTING', 'settings', { contactPhone: '1' }, admin)).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.siteTranslation.upsert).not.toHaveBeenCalled();
+    await service.saveTranslation('NEWS', 'n1', { title: ' Title ' }, admin);
+    expect(prisma.siteTranslation.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: { entity: 'NEWS', refId: 'n1', field: 'title', value: 'Title', updatedById: admin } }));
+    expect(prisma.siteNews.update).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: 'SITE_ENGLISH_UPDATED', entity: 'SiteNews', entityId: 'n1' }) });
+  });
+});
+
 describe('public rate limit', () => {
   const guard = (limit: number) => {
     const reflector: any = { getAllAndOverride: () => ({ limit, windowMs: 60_000 }) };
@@ -157,6 +177,28 @@ describe('public site content', () => {
     expect(filtered.OR[0].title.contains).toBe('تسجيل');
     await new SitePublicService(prisma as PrismaService).newsList(1, 9, 'HACK', 'x');
     expect(prisma.siteNews.findMany.mock.calls.at(-1)[0].where.type).toBeUndefined();
+  });
+
+  it('shows the English text where an editor entered one, the Arabic elsewhere, and keeps category values for filtering', async () => {
+    const prisma = db();
+    prisma.siteSetting.findMany.mockResolvedValue([{ key: 'vision', value: 'رؤية' }, { key: 'mission', value: 'رسالة' }]);
+    prisma.siteContentItem.findMany.mockImplementation(async ({ where }: any) => [{ id: 'q1', kind: 'FAQ', title: 'سؤال', text: 'جواب', extra: null }, { id: 'c1', kind: 'NEWS_CATEGORY', title: 'إعلانات عامة', text: '', extra: null }].filter((row) => !where.kind || row.kind === where.kind));
+    prisma.siteNews.findMany.mockResolvedValue([{ id: 'n1', type: 'NEWS', title: 'خبر', category: 'إعلانات عامة', summary: 'ملخص', publishedAt: null }]);
+    prisma.siteNews.count = vi.fn().mockResolvedValue(1);
+    prisma.siteTranslation = { findMany: vi.fn().mockImplementation(async ({ where }: any) => [
+      { refId: 'settings', field: 'vision', value: 'Vision text' }, { refId: 'q1', field: 'title', value: 'Question' }, { refId: 'c1', field: 'title', value: 'General' }, { refId: 'n1', field: 'title', value: 'News title' }, { refId: 'n1', field: 'body', value: 'Long body' },
+    ].filter((row) => where.refId?.in.includes(row.refId))) };
+    const service = new SitePublicService(prisma as PrismaService);
+    const arabic: any = await service.content();
+    expect(arabic.settings.vision).toBe('رؤية');
+    expect(prisma.siteTranslation.findMany).not.toHaveBeenCalled();
+    const content: any = await runWithLanguage('en', () => service.content());
+    expect(content.settings).toEqual({ vision: 'Vision text', mission: 'رسالة' });
+    expect(content.faq).toEqual([{ title: 'Question', text: 'جواب', extra: null }]);
+    expect(content.newsCategories).toEqual(['إعلانات عامة']);
+    expect(content.categoryNames).toEqual({ 'إعلانات عامة': 'General' });
+    const list: any = await runWithLanguage('en', () => service.newsList(1, 9, 'NEWS'));
+    expect(list.items[0]).toEqual({ id: 'n1', type: 'NEWS', title: 'News title', category: 'إعلانات عامة', categoryLabel: 'General', summary: 'ملخص', publishedAt: null });
   });
 
   it('a contact message needs a valid email or phone, ignores bots silently, and stores a hashed address only', async () => {

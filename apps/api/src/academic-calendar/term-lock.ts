@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { ConflictException } from '@nestjs/common';
 
 // قفل بيانات الفصول المغلقة والمؤرشفة (T030/T031): بعد الإغلاق تصبح بيانات التسجيل والعلامات والنتائج للعرض فقط.
@@ -24,7 +25,7 @@ export async function semesterLock(prisma: any, semesterId: string, recordCreate
 
 export async function assertSemesterWritable(prisma: any, semesterId: string, recordCreatedAt?: Date | null) {
   const term = await semesterLock(prisma, semesterId, recordCreatedAt);
-  if (term) throw new ConflictException(`«${term}» مغلق أكاديميًا، وبياناته للعرض فقط ولا يمكن تعديلها.`);
+  if (term) throw new ConflictException(tr('academic:termIsAcademicallyClosedItsDataIs', { term }));
 }
 
 // فصل خطة مرتبط بفصل أكاديمي مفتوح فيه موعد تسجيل: مواعيد فترات تسجيله تُدار من التقويم الجامعي فقط.

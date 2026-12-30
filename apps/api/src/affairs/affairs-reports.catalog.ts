@@ -1,3 +1,5 @@
+import { exportCell } from '../i18n/display.js';
+import { tr, trTerm } from '../i18n/index.js';
 // Catalogue for the report builder. The builder never accepts free SQL or free field names:
 // it can only pick sources, columns and groupings listed here, and the server maps them to fixed queries.
 
@@ -68,19 +70,25 @@ export function sourceOf(id: string) {
 // Returns an Arabic error message when the request asks for something outside the catalogue (or not allowed for the role).
 export function checkSelection(sourceId: string, columns: string[], groupBy: string | undefined, isAdmin: boolean): string | null {
   const source = sourceOf(sourceId);
-  if (!source) return 'مصدر البيانات غير معروف.';
+  if (!source) return tr('common:unknownDataSource');
   for (const id of columns) {
     const col = source.columns.find((c) => c.id === id);
-    if (!col) return `العمود «${id}» غير متاح لهذا المصدر.`;
-    if (col.adminOnly && !isAdmin) return `العمود «${col.label}» لمدير النظام فقط.`;
+    if (!col) return tr('students:theColumnIdIsNotAvailableFor', { id });
+    if (col.adminOnly && !isAdmin) return tr('students:theColumnLabelIsForTheSystem', { label: trTerm(col.label) });
   }
   if (groupBy) {
     const dim = source.dimensions.find((d) => d.id === groupBy);
-    if (!dim) return `التجميع «${groupBy}» غير متاح لهذا المصدر.`;
-    if (dim.adminOnly && !isAdmin) return `التجميع «${dim.label}» لمدير النظام فقط.`;
+    if (!dim) return tr('students:groupingByGroupbyIsNotAvailableFor', { groupBy });
+    if (dim.adminOnly && !isAdmin) return tr('students:groupingByLabelIsForTheSystem', { label: trTerm(dim.label) });
   }
-  if (!groupBy && columns.length === 0) return 'اختر عموداً واحداً على الأقل أو اختر تجميعاً.';
+  if (!groupBy && columns.length === 0) return tr('students:chooseAtLeastOneColumnOrChoose');
   return null;
+}
+
+// The selection uses a column or grouping reserved for the system administrator.
+export function needsAdmin(sourceId: string, columns: string[], groupBy: string | undefined): boolean {
+  const source = sourceOf(sourceId);
+  return Boolean(source?.columns.some((c) => c.adminOnly && columns.includes(c.id)) || source?.dimensions.some((d) => d.adminOnly && d.id === groupBy));
 }
 
 // Spreadsheet programs run cells that start with = + - @ as formulas; prefix them so exported text stays text.
@@ -91,7 +99,7 @@ export function csvCell(value: unknown): string {
 }
 
 export function toCsv(headers: string[], rows: unknown[][]): string {
-  return '﻿' + [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  return '﻿' + [headers, ...rows].map((r) => r.map((cell) => csvCell(exportCell(cell))).join(',')).join('\r\n') + '\r\n';
 }
 
 // Inclusive day range from two YYYY-MM-DD strings (UTC days).

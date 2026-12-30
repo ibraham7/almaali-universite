@@ -1,3 +1,4 @@
+import { tr, trLater, trTermLater, type Text } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { HrEmployee, HrLeaveType } from '../generated/prisma/client.js';
@@ -38,12 +39,12 @@ export class HrLeavesService {
     return out;
   }
   async balances(actor: Actor, employeeId: string, year?: string) { const e = await this.core.employee(actor, employeeId, 'hr.leaves.view'); return this.balancesOf(e, this.year(year)); }
-  private year(y?: string | number) { const n = Number(y) || new Date().getFullYear(); if (n < 2000 || n > 2100) throw new BadRequestException('السنة غير صالحة.'); return n; }
+  private year(y?: string | number) { const n = Number(y) || new Date().getFullYear(); if (n < 2000 || n > 2100) throw new BadRequestException(tr('common:theYearIsNotValid')); return n; }
 
   async saveBalance(actor: Actor, employeeId: string, b: { typeId?: string; year?: number; granted?: number; carried?: number; note?: string }) {
     const e = await this.core.employee(actor, employeeId, 'hr.leaves.manage'); const year = this.year(b.year);
-    const type = await this.prisma.hrLeaveType.findUnique({ where: { id: String(b.typeId ?? '') } }); if (!type) throw new BadRequestException('اختر نوع الإجازة.');
-    const granted = numOrNull(b.granted, 'الرصيد', 0, 1000); if (granted === null) throw new BadRequestException('الرصيد مطلوب.');
+    const type = await this.prisma.hrLeaveType.findUnique({ where: { id: String(b.typeId ?? '') } }); if (!type) throw new BadRequestException(tr('hr:chooseTheLeaveType'));
+    const granted = numOrNull(b.granted, 'الرصيد', 0, 1000); if (granted === null) throw new BadRequestException(tr('hr:theBalanceIsRequired'));
     const carried = numOrNull(b.carried, 'المرحَّل', 0, 1000) ?? 0; const old = await this.balance(this.prisma, e.id, type, year);
     const key = { employeeId: e.id, typeId: type.id, year };
     await this.prisma.hrLeaveBalance.upsert({ where: { employeeId_typeId_year: key }, create: { ...key, granted, carried, note: text(b.note, 300) }, update: { granted, carried, note: text(b.note, 300) } });
@@ -54,9 +55,9 @@ export class HrLeavesService {
   // ترحيل المتبقي من سنة إلى التي تليها ضمن حد كل نوع. لا يمسّ رصيداً رُحّل أو عُدّل يدوياً.
   async carryOver(actor: Actor, y: number) {
     const year = this.year(y); const scope = await this.core.scope(actor, 'hr.leaves.manage');
-    if (year >= new Date().getFullYear()) throw new BadRequestException('تُرحَّل الأرصدة بعد انتهاء السنة.');
+    if (year >= new Date().getFullYear()) throw new BadRequestException(tr('hr:balancesAreCarriedOverAfterTheYear'));
     const types = (await this.prisma.hrLeaveType.findMany({ where: { isActive: true, annualBalance: { not: null } } })).filter((t) => Number(t.maxCarryOver) > 0);
-    if (!types.length) throw new BadRequestException('لا يوجد نوع إجازة يسمح بالترحيل. حدّد ذلك من الإعدادات.');
+    if (!types.length) throw new BadRequestException(tr('hr:noLeaveTypeAllowsCarryOverSet'));
     const ended = await this.core.statusIds('ENDED'); const employees = await this.prisma.hrEmployee.findMany({ where: { AND: [scope, { statusId: { notIn: ended } }] } }); let count = 0;
     for (const e of employees) for (const t of types) {
       if ((t.category && t.category !== e.category) || (t.gender && t.gender !== e.gender)) continue;
@@ -90,15 +91,15 @@ export class HrLeavesService {
 
   private async evaluate(tx: Tx, e: HrEmployee, b: LeaveBody, exceptId?: string) {
     const type = await tx.hrLeaveType.findUnique({ where: { id: String(b.typeId ?? '') } });
-    if (!type || !type.isActive) throw new BadRequestException('اختر نوع الإجازة.');
+    if (!type || !type.isActive) throw new BadRequestException(tr('hr:chooseTheLeaveType'));
     const fromDate = dateNeed(b.from, 'تاريخ البداية'); const hourly = type.unit === 'HOUR'; const toDateV = hourly ? fromDate : dateNeed(b.to || b.from, 'تاريخ النهاية');
     const from = day(fromDate)!, to = day(toDateV)!;
-    if (to < from) throw new BadRequestException('تاريخ النهاية قبل البداية.');
-    if (toDateV.getTime() - fromDate.getTime() > 366 * 86_400_000) throw new BadRequestException('مدة الإجازة أطول من سنة.');
-    if (type.annualBalance !== null && from.slice(0, 4) !== to.slice(0, 4)) throw new BadRequestException('الإجازة تمتد على سنتين: قدّم طلباً لكل سنة لأن الرصيد سنوي.');
+    if (to < from) throw new BadRequestException(tr('common:theEndDateIsBeforeTheStart'));
+    if (toDateV.getTime() - fromDate.getTime() > 366 * 86_400_000) throw new BadRequestException(tr('hr:theLeaveIsLongerThanAYear'));
+    if (type.annualBalance !== null && from.slice(0, 4) !== to.slice(0, 4)) throw new BadRequestException(tr('hr:theLeaveSpansTwoYearsSubmitA'));
     let amount: number; let fromTime: string | null = null, toTime: string | null = null;
     if (hourly) {
-      if (!isTime(b.fromTime) || !isTime(b.toTime) || minutes(b.toTime) <= minutes(b.fromTime)) throw new BadRequestException('حدّد وقت بداية الإذن ونهايته.');
+      if (!isTime(b.fromTime) || !isTime(b.toTime) || minutes(b.toTime) <= minutes(b.fromTime)) throw new BadRequestException(tr('hr:setTheStartAndEndTimeOf'));
       fromTime = b.fromTime; toTime = b.toTime; amount = round2((minutes(toTime) - minutes(fromTime)) / 60);
     } else {
       const schedule = (await this.core.scheduleResolver())(e);
@@ -106,7 +107,7 @@ export class HrLeavesService {
     }
     const clash = await tx.hrLeaveRequest.findMany({ where: { employeeId: e.id, status: { in: ['APPROVED', ...OPEN] }, fromDate: { lte: toDateV }, toDate: { gte: fromDate }, ...(exceptId ? { id: { not: exceptId } } : {}) }, include: { type: { select: { unit: true, nameAr: true } } } });
     const hit = clash.find((c) => !(hourly && c.type.unit === 'HOUR') || (c.fromTime! < toTime! && c.toTime! > fromTime!));
-    if (hit) throw new ConflictException(`تتقاطع هذه الفترة مع ${hit.type.nameAr} رقم ${hit.number}.`);
+    if (hit) throw new ConflictException(tr('hr:thisPeriodOverlapsWithNamearNumberNumber', { nameAr: hit.type.nameAr, number: hit.number }));
     const bal = await this.balance(tx, e.id, type, Number(from.slice(0, 4)), exceptId);
     const error = leaveError({ unit: type.unit, annualBalance: num(type.annualBalance), maxPerRequest: num(type.maxPerRequest), maxTimesPerYear: type.maxTimesPerYear, minServiceMonths: type.minServiceMonths, category: type.category, gender: type.gender }, { amount, from, serviceFrom: day(e.startDate ?? e.hireDate), category: e.category, gender: e.gender, remaining: bal.remaining, timesThisYear: bal.times });
     if (error) throw new BadRequestException(error);
@@ -114,15 +115,15 @@ export class HrLeavesService {
   }
 
   // معاينة قبل التقديم: كم يوماً ستُحسب وهل الرصيد يكفي.
-  async preview(e: HrEmployee, b: LeaveBody) { try { const r = await this.evaluate(this.prisma, e, b); return { amount: r.data.amount, unit: r.type.unit, error: null }; } catch (x) { return { amount: null, unit: null, error: x instanceof Error ? x.message : 'تعذر الاحتساب.' }; } }
+  async preview(e: HrEmployee, b: LeaveBody) { try { const r = await this.evaluate(this.prisma, e, b); return { amount: r.data.amount, unit: r.type.unit, error: null }; } catch (x) { return { amount: null, unit: null, error: x instanceof Error ? x.message : tr('hr:itCouldNotBeCalculated') }; } }
   // قفل الموظف داخل المعاملة: طلبان متزامنان لا يتجاوزان الرصيد معاً.
   private lock(tx: Tx, employeeId: string) { return tx.$queryRaw`SELECT "id" FROM "HrEmployee" WHERE "id" = ${employeeId} FOR UPDATE`; }
 
   async create(actor: Actor, b: LeaveBody) {
     let e: HrEmployee | null;
     if (b.employeeId) e = await this.core.employee(actor, b.employeeId, 'hr.leaves.manage');
-    else { e = await this.employeeOf(actor.id); if (!e) throw new BadRequestException('لا يوجد ملف وظيفي مرتبط بحسابك. راجع الموارد البشرية لربطه.'); }
-    if ((await this.core.statusIds('ENDED')).includes(e.statusId)) throw new BadRequestException('انتهت خدمة هذا الموظف.');
+    else { e = await this.employeeOf(actor.id); if (!e) throw new BadRequestException(tr('hr:noEmploymentFileIsLinkedToYour')); }
+    if ((await this.core.statusIds('ENDED')).includes(e.statusId)) throw new BadRequestException(tr('hr:thisEmployeesServiceHasEnded'));
     const by = await this.core.nameOf(actor.id); const employee = e;
     const row = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, employee.id);
@@ -132,19 +133,19 @@ export class HrLeavesService {
       await this.core.audit(actor, 'HR_LEAVE_CREATED', 'HrLeaveRequest', r.id, `${type.nameAr} رقم ${r.number} — ${employee.fullName}`, [], tx);
       return { ...r, typeName: type.nameAr, steps };
     });
-    await this.notifyStep(row.steps[0], employee, `طلب ${row.typeName} جديد`, row.number);
+    await this.notifyStep(row.steps[0], employee, trLater('hr:newTypenameRequest', { typeName: row.typeName }), row.number);
     return { id: row.id, number: row.number };
   }
 
-  private async notifyStep(step: LeaveStep | undefined, e: HrEmployee, title: string, number: string) {
+  private async notifyStep(step: LeaveStep | undefined, e: HrEmployee, title: Text, number: string) {
     if (!step) return;
     const users = step.userId ? [step.userId] : await this.core.usersWith(APPROVER_PERMISSION[step.key] ?? 'hr.leaves.approve');
-    await notifyUsers(this.prisma, users.filter((u) => u !== e.userId), { kind: 'HR_LEAVE', title, body: `${e.fullName} — طلب رقم ${number}`, link: '/my-file?tab=approvals' }).catch(() => undefined);
+    await notifyUsers(this.prisma, users.filter((u) => u !== e.userId), { kind: 'HR_LEAVE', title, body: trLater('hr:fullnameRequestNumberNumber', { fullName: e.fullName, number }), link: '/my-file?tab=approvals' }).catch(() => undefined);
   }
 
   async resubmit(actor: Actor, id: string, b: LeaveBody) {
-    const cur = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: { employee: true } }); if (!cur) throw new NotFoundException('الطلب غير موجود.');
-    if (cur.employee.userId !== actor.id && !(cur.createdById === actor.id && (await this.core.can(actor, 'hr.leaves.manage')))) throw new ForbiddenException('الطلب ليس لك.');
+    const cur = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: { employee: true } }); if (!cur) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (cur.employee.userId !== actor.id && !(cur.createdById === actor.id && (await this.core.can(actor, 'hr.leaves.manage')))) throw new ForbiddenException(tr('hr:theRequestIsNotYours'));
     const by = await this.core.nameOf(actor.id);
     const next = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, cur.employeeId);
@@ -154,23 +155,23 @@ export class HrLeavesService {
       const steps = changed ? await this.steps(cur.employee, type) : (cur.steps as unknown as LeaveStep[]); const currentStep = changed ? 0 : cur.currentStep;
       const history = [...(cur.history as unknown as HistoryItem[]), { at: new Date().toISOString(), by, action: changed ? 'عدّل المدة وأعاد التقديم' : 'استكمل الطلب وأعاد تقديمه' }];
       const done = await tx.hrLeaveRequest.updateMany({ where: { id, status: 'RETURNED' }, data: { ...data, status: 'SUBMITTED', steps: steps as unknown as object, currentStep, history: history as unknown as object } });
-      if (!done.count) throw new BadRequestException('لا يُعدَّل إلا الطلب المُعاد للاستكمال.');
+      if (!done.count) throw new BadRequestException(tr('hr:onlyARequestReturnedForCompletionCan'));
       return steps[currentStep];
     });
-    await this.notifyStep(next, cur.employee, 'أُعيد تقديم طلب إجازة بعد استكماله', cur.number);
+    await this.notifyStep(next, cur.employee, trLater('hr:aLeaveRequestHasBeenResubmittedAfter'), cur.number);
     return { ok: true };
   }
 
   async cancel(actor: Actor, id: string, note?: string) {
-    const r = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: { employee: true, type: true } }); if (!r) throw new NotFoundException('الطلب غير موجود.');
+    const r = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: { employee: true, type: true } }); if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
     const own = r.employee.userId === actor.id && OPEN.includes(r.status);
-    if (!own) { await this.core.employee(actor, r.employeeId, 'hr.leaves.manage'); if (r.employee.userId === actor.id) throw new ForbiddenException('لا تلغي إجازتك المعتمدة بنفسك.'); if (!text(note)) throw new BadRequestException('سبب الإلغاء مطلوب.'); }
+    if (!own) { await this.core.employee(actor, r.employeeId, 'hr.leaves.manage'); if (r.employee.userId === actor.id) throw new ForbiddenException(tr('hr:youCannotCancelYourOwnApprovedLeave')); if (!text(note)) throw new BadRequestException(tr('common:aCancellationReasonIsRequired')); }
     const by = await this.core.nameOf(actor.id);
     const history = [...(r.history as unknown as HistoryItem[]), { at: new Date().toISOString(), by, action: 'ألغى الطلب', note: text(note, 500) }];
     const done = await this.prisma.hrLeaveRequest.updateMany({ where: { id, status: own ? { in: OPEN } : { in: [...OPEN, 'APPROVED'] } }, data: { status: 'CANCELLED', history: history as unknown as object } });
-    if (!done.count) throw new BadRequestException('لا يمكن إلغاء هذا الطلب.');
+    if (!done.count) throw new BadRequestException(tr('common:thisRequestCannotBeCancelled'));
     await this.core.audit(actor, 'HR_LEAVE_CANCELLED', 'HrLeaveRequest', id, `${r.type.nameAr} رقم ${r.number} — ${r.employee.fullName}${text(note) ? `: ${text(note, 200)}` : ''}`);
-    if (!own) await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: `أُلغيت إجازتك رقم ${r.number}`, body: text(note, 300), link: '/my-hr-requests?view=mine' }).catch(() => undefined);
+    if (!own) await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: trLater('hr:yourLeaveNumberNumberHasBeenCancelled', { number: r.number }), body: text(note, 300), link: '/my-hr-requests?view=mine' }).catch(() => undefined);
     return { ok: true };
   }
 
@@ -186,12 +187,12 @@ export class HrLeavesService {
   }
 
   async decide(actor: Actor, id: string, b: { action?: string; note?: string }) {
-    const r = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: { employee: true, type: true } }); if (!r) throw new NotFoundException('الطلب غير موجود.');
-    if (!this.mayDecide(actor, r, await this.core.grants(actor))) throw new ForbiddenException(r.employee.userId === actor.id ? 'لا تعتمد إجازتك بنفسك.' : r.status !== 'SUBMITTED' ? 'الطلب ليس بانتظار قرار.' : 'هذه الخطوة ليست من صلاحيتك.');
+    const r = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: { employee: true, type: true } }); if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (!this.mayDecide(actor, r, await this.core.grants(actor))) throw new ForbiddenException(r.employee.userId === actor.id ? tr('hr:youCannotApproveYourOwnLeave') : r.status !== 'SUBMITTED' ? tr('hr:theRequestIsNotWaitingForA') : tr('hr:youDoNotHavePermissionForThis'));
     const action = String(b.action); const note = text(b.note, 500);
-    if (!['APPROVE', 'REJECT', 'RETURN'].includes(action)) throw new BadRequestException('القرار غير صالح.');
-    if (action !== 'APPROVE' && !note) throw new BadRequestException(action === 'REJECT' ? 'سبب الرفض مطلوب.' : 'اكتب ما المطلوب استكماله.');
-    if (action === 'APPROVE' && r.type.requiresAttachment && !(await this.prisma.attachment.count({ where: { ownerType: 'HR_LEAVE', ownerId: id } }))) throw new BadRequestException('هذا النوع يتطلب مرفقاً ولم يُرفق. أعد الطلب للاستكمال.');
+    if (!['APPROVE', 'REJECT', 'RETURN'].includes(action)) throw new BadRequestException(tr('hr:theDecisionIsNotValid'));
+    if (action !== 'APPROVE' && !note) throw new BadRequestException(action === 'REJECT' ? tr('hr:aRejectionReasonIsRequired') : tr('hr:enterWhatNeedsToBeCompleted'));
+    if (action === 'APPROVE' && r.type.requiresAttachment && !(await this.prisma.attachment.count({ where: { ownerType: 'HR_LEAVE', ownerId: id } }))) throw new BadRequestException(tr('hr:thisTypeRequiresAnAttachmentAndNone'));
     const by = await this.core.nameOf(actor.id); const steps = (r.steps as unknown as LeaveStep[]).map((s) => ({ ...s })); const at = new Date().toISOString();
     const last = r.currentStep === steps.length - 1; let status = 'SUBMITTED'; let currentStep = r.currentStep;
     if (action === 'APPROVE') { steps[currentStep] = { ...steps[currentStep], status: 'APPROVED', by, at, note }; if (last) status = 'APPROVED'; else currentStep += 1; }
@@ -200,13 +201,13 @@ export class HrLeavesService {
     const history = [...(r.history as unknown as HistoryItem[]), { at, by, action: action === 'APPROVE' ? `وافق (${steps[r.currentStep].label})` : action === 'REJECT' ? 'رفض الطلب' : 'أعاد الطلب للاستكمال', note }];
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, r.employeeId);
-      if (status === 'APPROVED') { const bal = await this.balance(tx, r.employeeId, r.type, r.fromDate.getUTCFullYear(), id); if (bal.remaining !== null && Number(r.amount) > bal.remaining) throw new BadRequestException(`الرصيد المتبقي (${bal.remaining}) لم يعد يكفي لهذا الطلب.`); }
+      if (status === 'APPROVED') { const bal = await this.balance(tx, r.employeeId, r.type, r.fromDate.getUTCFullYear(), id); if (bal.remaining !== null && Number(r.amount) > bal.remaining) throw new BadRequestException(tr('hr:theRemainingBalanceRemainingNoLongerCovers', { remaining: bal.remaining })); }
       const done = await tx.hrLeaveRequest.updateMany({ where: { id, status: 'SUBMITTED', currentStep: r.currentStep, updatedAt: r.updatedAt }, data: { status, currentStep, steps: steps as unknown as object, history: history as unknown as object } });
-      if (!done.count) throw new ConflictException('تغيّر الطلب للتو. حدّث الصفحة.');
+      if (!done.count) throw new ConflictException(tr('hr:theRequestHasJustChangedRefreshThe'));
       await this.core.audit(actor, `HR_LEAVE_${action === 'APPROVE' ? 'APPROVED' : action === 'REJECT' ? 'REJECTED' : 'RETURNED'}`, 'HrLeaveRequest', id, `${r.type.nameAr} رقم ${r.number} — ${r.employee.fullName}${note ? `: ${note}` : ''}`, [], tx);
     });
-    if (status === 'SUBMITTED') await this.notifyStep(steps[currentStep], r.employee, `طلب ${r.type.nameAr} بانتظار اعتمادك`, r.number);
-    else await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: `${LEAVE_STATUS[status as keyof typeof LEAVE_STATUS]}: ${r.type.nameAr} رقم ${r.number}`, body: note, link: '/my-hr-requests?view=mine' }).catch(() => undefined);
+    if (status === 'SUBMITTED') await this.notifyStep(steps[currentStep], r.employee, trLater('hr:aNamearRequestIsWaitingForYour', { nameAr: r.type.nameAr }), r.number);
+    else await notifyUsers(this.prisma, [r.employee.userId], { kind: 'HR_LEAVE', title: trLater('hr:labelNamearNumberNumber', { label: trTermLater(LEAVE_STATUS[status as keyof typeof LEAVE_STATUS]), nameAr: r.type.nameAr, number: r.number }), body: note, link: '/my-hr-requests?view=mine' }).catch(() => undefined);
     return { status };
   }
 
@@ -229,8 +230,8 @@ export class HrLeavesService {
 
   // من يرى مرفقات الطلب: صاحبه، ومن يبتّ فيه أو بتّ، ومن يملك عرض الإجازات ضمن نطاقه.
   async assertSeen(actor: Actor, id: string, write = false) {
-    const r = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: this.include }); if (!r) throw new NotFoundException('الطلب غير موجود.');
-    if (write && !OPEN.includes(r.status)) throw new BadRequestException('لا تُعدَّل مرفقات طلب منتهٍ.');
+    const r = await this.prisma.hrLeaveRequest.findUnique({ where: { id }, include: this.include }); if (!r) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
+    if (write && !OPEN.includes(r.status)) throw new BadRequestException(tr('hr:theAttachmentsOfAClosedRequestCannot'));
     if (r.employee.userId === actor.id) return r;
     if (!write && ((r.steps as unknown as LeaveStep[]).some((s) => s.userId === actor.id) || this.mayDecide(actor, r, await this.core.grants(actor)))) return r;
     await this.core.employee(actor, r.employeeId, write ? 'hr.leaves.manage' : 'hr.leaves.view'); return r;

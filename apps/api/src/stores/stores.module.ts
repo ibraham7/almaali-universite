@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { Body, Controller, Delete, ForbiddenException, Get, Module, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AccessControlModule } from '../access-control/access-control.module.js';
@@ -14,7 +15,7 @@ const VIEW = 'stores.stock.view'; const ITEMS = 'stores.items.manage'; const VOU
 export class StoresController {
   constructor(private readonly stores: StoresService) {}
   // طلبات الموظف نفسه: لكل الموظفين دون الطلاب.
-  private staff(r: R) { if (r.user.role === 'STUDENT') throw new ForbiddenException('هذه الخدمة للموظفين.'); return r.user; }
+  private staff(r: R) { if (r.user.role === 'STUDENT') throw new ForbiddenException(tr('stores:thisServiceIsForEmployees')); return r.user; }
   @Get('mine/catalog') catalog(@Req() r: R) { this.staff(r); return this.stores.catalog(); }
   @Get('mine/requests') mine(@Req() r: R) { return this.stores.myRequests(this.staff(r)); }
   @Post('mine/requests') ask(@Req() r: R, @Body() b: B) { return this.stores.ask(this.staff(r), b ?? {}); }

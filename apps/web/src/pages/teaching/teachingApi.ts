@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { TimetableEntry } from '../../api/timetable';
 import type { Tint } from '../hr-admin/hrApi';
 import type { Availability } from '../scheduling/AvailabilityFields';
@@ -12,6 +13,6 @@ export interface LectureView { id: string; date: string; startTime: string; endT
 export interface MyAvailability { teacher: { name: string } | null; saved: (Availability & { note: string | null; byTeacher: boolean; updatedAt: string }) | null }
 export interface MyAttendance extends Tally { id: string; course: string; code: string; sectionNumber: string; teacher: string | null; semester: string; lectures: Array<{ date: string; startTime: string; endTime: string; topic: string | null; status: string }> }
 
-export const MARKS: Record<string, [string, Tint]> = { PRESENT: ['حاضر', 'success'], LATE: ['متأخر', 'warning'], ABSENT: ['غائب', 'error'], EXCUSED: ['غياب بعذر', 'info'] };
-export const pct = (t: Tally) => (t.percent === null ? '—' : `${t.percent}% (${t.absent} من ${t.held})`);
-export const NOT_LINKED = 'حسابك غير مربوط باسمك كمدرّس بعد، فلا يمكن عرض جدولك وشعبك. اطلب من موظف الامتحانات أو مدير النظام الربط من «كشوف العلامات» ← «ربط الأساتذة».';
+export const MARKS: Record<string, [string, Tint]> = { PRESENT: [tr('present'), 'success'], LATE: [tr('late'), 'warning'], ABSENT: [tr('absent'), 'error'], EXCUSED: [tr('excusedAbsence'), 'info'] };
+export const pct = (t: Tally) => (t.percent === null ? '—' : tr('of', { percent: t.percent, absent: t.absent, held: t.held }));
+export const NOT_LINKED = tr('yourAccountIsNotLinkedTo');

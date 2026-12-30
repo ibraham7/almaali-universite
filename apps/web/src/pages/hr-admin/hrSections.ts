@@ -1,3 +1,5 @@
+import { tNav } from '../../i18n';
+
 // أقسام الموارد البشرية وصفحاتها الفرعية: تظهر بالقائمة الجانبية وتُعرض بصفحة /human-resources?tab=<صفحة>. بلا tab تظهر اللوحة والإحصائيات.
 export interface HrSub { id: string; label: string; perms: string[] }
 export interface HrSection { id: string; label: string; subs: HrSub[] }
@@ -5,45 +7,45 @@ export interface HrSection { id: string; label: string; subs: HrSub[] }
 export const HR_PATH = '/human-resources';
 export const HR_SECTIONS: HrSection[] = [
   {
-    id: 'staff', label: 'الموظفون',
+    id: 'staff', label: tNav('employees'),
     subs: [
-      { id: 'employees', label: 'ملفات الموظفين', perms: ['hr.employees.view'] },
-      { id: 'decisions', label: 'التعيينات والقرارات', perms: ['hr.contracts.view'] },
-      { id: 'contracts', label: 'العقود وتجديدها', perms: ['hr.contracts.view'] },
+      { id: 'employees', label: tNav('employeeFiles'), perms: ['hr.employees.view'] },
+      { id: 'decisions', label: tNav('appointmentsAndDecisions'), perms: ['hr.contracts.view'] },
+      { id: 'contracts', label: tNav('contractsAndRenewals'), perms: ['hr.contracts.view'] },
     ],
   },
-  { id: 'load', label: 'العبء التدريسي', subs: [{ id: 'load', label: 'العبء التدريسي', perms: ['hr.load.view'] }] },
+  { id: 'load', label: tNav('teachingLoad'), subs: [{ id: 'load', label: tNav('teachingLoad'), perms: ['hr.load.view'] }] },
   {
-    id: 'leaves', label: 'الإجازات والأذونات',
+    id: 'leaves', label: tNav('leavesAndPermits'),
     subs: [
-      { id: 'leaves', label: 'طلبات الإجازات', perms: ['hr.leaves.view'] },
-      { id: 'balances', label: 'أرصدة الإجازات', perms: ['hr.leaves.view'] },
-    ],
-  },
-  {
-    id: 'attendance', label: 'الحضور والدوام',
-    subs: [
-      { id: 'attendance', label: 'الدوام اليومي', perms: ['hr.attendance.view'] },
-      { id: 'attendance-month', label: 'ملخص الشهر', perms: ['hr.attendance.view'] },
+      { id: 'leaves', label: tNav('leaveRequests'), perms: ['hr.leaves.view'] },
+      { id: 'balances', label: tNav('leaveBalances'), perms: ['hr.leaves.view'] },
     ],
   },
   {
-    id: 'payroll', label: 'الرواتب والأجور',
+    id: 'attendance', label: tNav('attendanceAndWorkingHours'),
     subs: [
-      { id: 'salaries', label: 'الرواتب والبدلات', perms: ['hr.payroll.view'] },
-      { id: 'pay-month', label: 'احتساب الشهر', perms: ['hr.payroll.view'] },
-      { id: 'pay-rules', label: 'قواعد الاحتساب', perms: ['hr.payroll.view'] },
+      { id: 'attendance', label: tNav('dailyAttendance'), perms: ['hr.attendance.view'] },
+      { id: 'attendance-month', label: tNav('monthSummary'), perms: ['hr.attendance.view'] },
     ],
   },
   {
-    id: 'settings', label: 'إعدادات الموارد البشرية',
+    id: 'payroll', label: tNav('salariesAndWages'),
     subs: [
-      { id: 'lists', label: 'التصنيفات والقوائم', perms: ['hr.settings.manage'] },
-      { id: 'leave-types', label: 'أنواع الإجازات', perms: ['hr.settings.manage'] },
-      { id: 'schedules', label: 'أنظمة الدوام والعطل', perms: ['hr.settings.manage'] },
+      { id: 'salaries', label: tNav('salariesAndAllowances'), perms: ['hr.payroll.view'] },
+      { id: 'pay-month', label: tNav('monthCalculation'), perms: ['hr.payroll.view'] },
+      { id: 'pay-rules', label: tNav('calculationRules'), perms: ['hr.payroll.view'] },
     ],
   },
-  { id: 'audit', label: 'سجل التعديلات', subs: [{ id: 'audit', label: 'سجل التعديلات', perms: ['hr.audit.view'] }] },
+  {
+    id: 'settings', label: tNav('humanResourcesSettings'),
+    subs: [
+      { id: 'lists', label: tNav('categoriesAndLists'), perms: ['hr.settings.manage'] },
+      { id: 'leave-types', label: tNav('leaveTypes'), perms: ['hr.settings.manage'] },
+      { id: 'schedules', label: tNav('workSchedulesAndHolidays'), perms: ['hr.settings.manage'] },
+    ],
+  },
+  { id: 'audit', label: tNav('changeLog'), subs: [{ id: 'audit', label: tNav('changeLog'), perms: ['hr.audit.view'] }] },
 ];
 
 export const hrHref = (subId: string) => `${HR_PATH}?tab=${subId}`;

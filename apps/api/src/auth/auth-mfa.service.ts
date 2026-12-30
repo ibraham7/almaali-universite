@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
@@ -5,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 import { decryptSecret, encryptSecret, hashRecoveryCode, looksLikeRecoveryCode, newRecoveryCodes, newSecret, otpauthUrl, verifyTotp } from './mfa.js';
 
-const INVALID_CODE = 'الرمز غير صحيح أو انتهت صلاحيته.';
+const invalidCode = () => tr('system:theCodeIsIncorrectOrHasExpired');
 
 @Injectable()
 export class AuthMfaService {
@@ -19,13 +20,13 @@ export class AuthMfaService {
 
   private async userFromToken(token: string, purpose: 'mfa' | 'mfa-setup') {
     let payload: { sub?: string; purpose?: string; display?: string };
-    try { payload = await this.jwt.verifyAsync(token); } catch { throw new UnauthorizedException('انتهت جلسة الدخول، أعد المحاولة من البداية.'); }
-    if (payload.purpose !== purpose || !payload.sub) throw new UnauthorizedException('انتهت جلسة الدخول، أعد المحاولة من البداية.');
+    try { payload = await this.jwt.verifyAsync(token); } catch { throw new UnauthorizedException(tr('system:theSignInSessionHasExpiredStart')); }
+    if (payload.purpose !== purpose || !payload.sub) throw new UnauthorizedException(tr('system:theSignInSessionHasExpiredStart'));
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, include: { role: { select: { code: true } } } });
-    if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException('انتهت جلسة الدخول، أعد المحاولة من البداية.');
+    if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException(tr('system:theSignInSessionHasExpiredStart'));
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       const minutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000));
-      throw new HttpException(`تم إيقاف الدخول لهذا الحساب مؤقتاً بسبب محاولات متكررة. حاول بعد ${minutes} دقيقة.`, HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(tr('system:signInToThisAccountIsTemporarily', { minutes }), HttpStatus.TOO_MANY_REQUESTS);
     }
     return { user, display: payload.display ?? user.username ?? user.email };
   }
@@ -55,7 +56,7 @@ export class AuthMfaService {
     const { user, display } = await this.userFromToken(token, 'mfa');
     if (!user.mfaEnabledAt || !(await this.checkCode(user, code))) {
       await this.auth.recordLoginFailure(user.id);
-      throw new UnauthorizedException(INVALID_CODE);
+      throw new UnauthorizedException(invalidCode());
     }
     return this.withDevice(user, await this.auth.issueSession(user, display), remember);
   }
@@ -98,17 +99,17 @@ export class AuthMfaService {
 
   private async assertPasswordAndCode(userId: string, password: string, code: string) {
     const user = await this.loadUser(userId);
-    if (!user.mfaEnabledAt) throw new BadRequestException('المصادقة الثنائية غير مفعّلة لهذا الحساب.');
+    if (!user.mfaEnabledAt) throw new BadRequestException(tr('system:twoStepVerificationIsNotTurnedOn'));
     if (!(await argon2.verify(user.passwordHash, password).catch(() => false)) || !(await this.checkCode(user, code))) {
       await this.auth.recordLoginFailure(user.id);
-      throw new UnauthorizedException('كلمة السر أو الرمز غير صحيح.');
+      throw new UnauthorizedException(tr('system:thePasswordOrCodeIsIncorrect'));
     }
     return user;
   }
 
   async disable(userId: string, password: string, code: string) {
     const user = await this.assertPasswordAndCode(userId, password, code);
-    if (!this.auth.mfaDisabled() && (await this.auth.mfaRequiredFor(user.id, user.role.code))) throw new BadRequestException('المصادقة الثنائية إلزامية لدورك ولا يمكن إيقافها.');
+    if (!this.auth.mfaDisabled() && (await this.auth.mfaRequiredFor(user.id, user.role.code))) throw new BadRequestException(tr('system:twoStepVerificationIsMandatoryForYour'));
     await this.prisma.user.update({ where: { id: userId }, data: { mfaSecretEnc: null, mfaEnabledAt: null, mfaLastStep: null, mfaRecoveryHashes: [] }, select: { id: true } });
     await this.audit('MFA_DISABLED', userId, { by: 'self' });
     return { enabled: false };
@@ -125,7 +126,7 @@ export class AuthMfaService {
   // مدير النظام: من فقد هاتفه ورموز الطوارئ. يُلزم بإعادة التسجيل عند دخوله التالي (إن كان دوره إلزامياً).
   async adminReset(targetUserId: string, actorId: string) {
     const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true } });
-    if (!target) throw new BadRequestException('المستخدم غير موجود.');
+    if (!target) throw new BadRequestException(tr('common:theUserDoesNotExist'));
     await this.prisma.user.update({ where: { id: targetUserId }, data: { mfaSecretEnc: null, mfaEnabledAt: null, mfaLastStep: null, mfaRecoveryHashes: [] }, select: { id: true } });
     await this.audit('MFA_RESET_BY_ADMIN', actorId, { targetUserId });
     return { reset: true };
@@ -134,17 +135,17 @@ export class AuthMfaService {
   // ---------- مشترك ----------
 
   private async beginEnrollment(userId: string, enabledAt: Date | null, account: string) {
-    if (enabledAt) throw new BadRequestException('المصادقة الثنائية مفعّلة مسبقاً.');
+    if (enabledAt) throw new BadRequestException(tr('system:twoStepVerificationIsAlreadyOn'));
     const secret = newSecret();
     await this.prisma.user.update({ where: { id: userId }, data: { mfaSecretEnc: encryptSecret(secret), mfaLastStep: null }, select: { id: true } });
     return { secret, otpauthUrl: otpauthUrl(secret, account) };
   }
 
   private async confirmEnrollment(user: { id: string; mfaEnabledAt: Date | null; mfaSecretEnc: string | null; mfaLastStep: number | null }, code: string) {
-    if (user.mfaEnabledAt) throw new BadRequestException('المصادقة الثنائية مفعّلة مسبقاً.');
-    if (!user.mfaSecretEnc) throw new BadRequestException('ابدأ الإعداد أولاً.');
+    if (user.mfaEnabledAt) throw new BadRequestException(tr('system:twoStepVerificationIsAlreadyOn'));
+    if (!user.mfaSecretEnc) throw new BadRequestException(tr('system:startTheSetupFirst'));
     const step = verifyTotp(decryptSecret(user.mfaSecretEnc), code, null);
-    if (step === null) throw new UnauthorizedException(INVALID_CODE);
+    if (step === null) throw new UnauthorizedException(invalidCode());
     const codes = newRecoveryCodes();
     await this.prisma.user.update({ where: { id: user.id }, data: { mfaEnabledAt: new Date(), mfaLastStep: step, mfaRecoveryHashes: codes.map(hashRecoveryCode) }, select: { id: true } });
     await this.audit('MFA_ENABLED', user.id, {});

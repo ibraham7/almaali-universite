@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { ARROW, LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -49,11 +51,11 @@ function getErrorMessage(error: unknown) {
       | undefined;
 
     if (Array.isArray(data?.errors)) {
-      return data.errors.join('، ');
+      return joinList(data.errors);
     }
 
     if (Array.isArray(data?.message)) {
-      return data.message.join('، ');
+      return joinList(data.message);
     }
 
     if (typeof data?.message === 'string') {
@@ -65,15 +67,15 @@ function getErrorMessage(error: unknown) {
     return error.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 function requirementLabel(
   requirement: CourseRequirement,
 ) {
   return requirement === 'MANDATORY'
-    ? 'إلزامي'
-    : 'اختياري';
+    ? tr('required')
+    : tr('elective');
 }
 
 export default function StudyPlanPage() {
@@ -150,7 +152,7 @@ export default function StudyPlanPage() {
           id: plan.programId,
           college: plan.program?.college?.nameAr ?? plan.program?.department?.college?.nameAr ?? '—',
           department: plan.program?.department?.nameAr ?? '—',
-          label: plan.program?.nameAr || studyPlanProgramLabel(plan) || plan.nameAr,
+          label: tTerm(plan.program?.nameAr) || studyPlanProgramLabel(plan) || tTerm(plan.nameAr),
         });
       }
     }
@@ -383,8 +385,8 @@ export default function StudyPlanPage() {
 
         if (!response.success) {
           setError(
-            response.errors?.join('، ') ??
-              'تعذر تحميل مقررات الخطة.',
+            response.errors?.join(LIST_SEPARATOR) ??
+              tr('thePlanCoursesCouldNotBe'),
           );
 
           setPlanCourses([]);
@@ -428,7 +430,7 @@ export default function StudyPlanPage() {
       !selectedCourseId
     ) {
       setError(
-        'اختر الخطة والمستوى والفصل والمقرر أولًا.',
+        tr('chooseThePlanLevelSemesterAnd'),
       );
       return;
     }
@@ -452,8 +454,8 @@ export default function StudyPlanPage() {
 
       if (!response.success) {
         setError(
-          response.errors?.join('، ') ??
-            'تعذر إضافة المقرر.',
+          response.errors?.join(LIST_SEPARATOR) ??
+            tr('theCourseCouldNotBeAdded'),
         );
         return;
       }
@@ -462,7 +464,7 @@ export default function StudyPlanPage() {
       setSelectedCourseId('');
 
       setSuccess(
-        'تمت إضافة المقرر إلى الخطة.',
+        tr('theCourseWasAddedToThe'),
       );
 
       await loadPlanCourses();
@@ -513,7 +515,7 @@ export default function StudyPlanPage() {
       !selectedPrerequisiteIds.length
     ) {
       setError(
-        'اختر المقرر المتطلب السابق أولًا.',
+        tr('chooseThePrerequisiteCourseFirst'),
       );
       return;
     }
@@ -533,8 +535,8 @@ export default function StudyPlanPage() {
 
       if (!response.success) {
         setError(
-          response.errors?.join('، ') ??
-            'تعذر إضافة المتطلب السابق.',
+          response.errors?.join(LIST_SEPARATOR) ??
+            tr('thePrerequisiteCouldNotBeAdded'),
         );
         return;
       }
@@ -543,7 +545,7 @@ export default function StudyPlanPage() {
       setSelectedPrerequisiteIds([]);
 
       setSuccess(
-        `تمت إضافة ${selectedPrerequisiteIds.length} من المتطلبات السابقة.`,
+        tr('prerequisiteWasAdded', { count: selectedPrerequisiteIds.length }),
       );
 
       const [coursesData] =
@@ -609,8 +611,8 @@ export default function StudyPlanPage() {
 
       if (!response.success) {
         setError(
-          response.errors?.join('، ') ??
-            'تعذر إعادة ترتيب المقررات.',
+          response.errors?.join(LIST_SEPARATOR) ??
+            tr('theCoursesCouldNotBeReordered'),
         );
         return;
       }
@@ -620,7 +622,7 @@ export default function StudyPlanPage() {
       );
 
       setSuccess(
-        'تم تحديث ترتيب الأولوية.',
+        tr('thePriorityOrderWasUpdated'),
       );
     } catch (err) {
       setError(getErrorMessage(err));
@@ -657,22 +659,20 @@ export default function StudyPlanPage() {
               mb: 0.8,
             }}
           >
-            إدارة الخطة الدراسية
+            {tr('studyPlanManagement')}
           </Typography>
 
           <Typography
             color="text.secondary"
             sx={{ fontSize: 14 }}
           >
-            إدارة مقررات الخطة حسب
-            المستوى والفصل وترتيب
-            الأولوية.
+            {tr('manageThePlanCoursesByLevel')}
           </Typography>
         </Box>
 
         <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
           <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/new')}>
-            إنشاء خطة جديدة
+            {tr('createANewPlan')}
           </Button>
 
           <Button
@@ -691,7 +691,7 @@ export default function StudyPlanPage() {
               handleOpenAddDialog
             }
           >
-            إضافة مقرر
+            {tr('addACourse')}
           </Button>
         </Stack>
       </PageHeader>
@@ -716,7 +716,7 @@ export default function StudyPlanPage() {
 
       {selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT' && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          {`هذه الخطة ${selectedPlan.status === 'APPROVED' ? 'معتمدة' : 'إصدار قديم'} (إصدار ${selectedPlan.versionNumber ?? 1}) ومقفلة للتعديل، فلا يتأثر طلابها. لتعديلها أنشئ إصدارًا جديدًا من «الهيكل الأكاديمي» ← بطاقة الخطة ← «إصدار جديد».`}
+          {tr('thisPlanIsLockedForEditing', { v0: selectedPlan.status === 'APPROVED' ? tr('approved3') : tr('oldVersion'), v1: selectedPlan.versionNumber ?? 1, ARROW })}
         </Alert>
       )}
 
@@ -728,11 +728,7 @@ export default function StudyPlanPage() {
             '1px solid #D6E7F5',
         }}
       >
-        الأولوية هنا لترتيب المقرر
-        داخل الخطة فقط، ولا تعني أن
-        المقرر يعتمد على المقرر
-        السابق. المتطلبات السابقة
-        تُدار بشكل مستقل.
+        {tr('thePriorityHereOnlyOrdersThe')}
       </Alert>
 
       <Card sx={{ mb: 3 }}>
@@ -741,7 +737,7 @@ export default function StudyPlanPage() {
             variant="h6"
             sx={{ mb: 2.5 }}
           >
-            تحديد الخطة والفصل
+            {tr('chooseThePlanAndSemester')}
           </Typography>
 
           <Box
@@ -755,22 +751,22 @@ export default function StudyPlanPage() {
             }}
           >
             <FormControl fullWidth>
-              <InputLabel>الكلية</InputLabel>
-              <Select value={currentProgram?.college ?? ''} label="الكلية" onChange={(event) => { const first = programOptions.find((item) => item.college === event.target.value); if (first) chooseProgram(first.id); }}>
+              <InputLabel>{tr('college')}</InputLabel>
+              <Select value={currentProgram?.college ?? ''} label={tr('college')} onChange={(event) => { const first = programOptions.find((item) => item.college === event.target.value); if (first) chooseProgram(first.id); }}>
                 {collegeNames.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
               </Select>
             </FormControl>
 
             <FormControl fullWidth>
-              <InputLabel>القسم / الاختصاص</InputLabel>
-              <Select value={currentProgram?.department ?? ''} label="القسم / الاختصاص" onChange={(event) => { const first = programOptions.find((item) => item.college === currentProgram?.college && item.department === event.target.value); if (first) chooseProgram(first.id); }}>
+              <InputLabel>{tr('departmentSpecialty')}</InputLabel>
+              <Select value={currentProgram?.department ?? ''} label={tr('departmentSpecialty')} onChange={(event) => { const first = programOptions.find((item) => item.college === currentProgram?.college && item.department === event.target.value); if (first) chooseProgram(first.id); }}>
                 {departmentNames.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
               </Select>
             </FormControl>
 
             <FormControl fullWidth>
-              <InputLabel>البرنامج</InputLabel>
-              <Select value={programId} label="البرنامج" onChange={(event) => chooseProgram(event.target.value)}>
+              <InputLabel>{tr('program')}</InputLabel>
+              <Select value={programId} label={tr('program')} onChange={(event) => chooseProgram(event.target.value)}>
                 {levelPrograms.map((program) => <MenuItem key={program.id} value={program.id}>{program.label}</MenuItem>)}
               </Select>
             </FormControl>
@@ -780,12 +776,12 @@ export default function StudyPlanPage() {
               disabled={!programId}
             >
               <InputLabel>
-                الخطة الدراسية
+                {tr('studyPlan2')}
               </InputLabel>
 
               <Select
                 value={studyPlanId}
-                label="الخطة الدراسية"
+                label={tr('studyPlan2')}
                 onChange={(event) =>
                   setStudyPlanId(
                     event.target.value,
@@ -798,7 +794,7 @@ export default function StudyPlanPage() {
                       key={plan.id}
                       value={plan.id}
                     >
-                      {plan.nameAr}
+                      {tTerm(plan.nameAr)}
                     </MenuItem>
                   ),
                 )}
@@ -810,14 +806,14 @@ export default function StudyPlanPage() {
               disabled={!studyPlanId}
             >
               <InputLabel>
-                المستوى
+                {tr('level3')}
               </InputLabel>
 
               <Select
                 value={
                   academicYearId
                 }
-                label="المستوى"
+                label={tr('level3')}
                 onChange={(event) =>
                   setAcademicYearId(
                     event.target.value,
@@ -830,7 +826,7 @@ export default function StudyPlanPage() {
                       key={level.id}
                       value={level.id}
                     >
-                      {level.nameAr}
+                      {tTerm(level.nameAr)}
                     </MenuItem>
                   ),
                 )}
@@ -844,12 +840,12 @@ export default function StudyPlanPage() {
               }
             >
               <InputLabel>
-                الفصل
+                {tr('semester')}
               </InputLabel>
 
               <Select
                 value={semesterId}
-                label="الفصل"
+                label={tr('semester')}
                 onChange={(event) =>
                   setSemesterId(
                     event.target.value,
@@ -865,7 +861,7 @@ export default function StudyPlanPage() {
                       }
                     >
                       {
-                        semester.nameAr
+                        tTerm(semester.nameAr)
                       }
                     </MenuItem>
                   ),
@@ -888,7 +884,7 @@ export default function StudyPlanPage() {
               {selectedPlan && (
                 <Chip
                   label={
-                    selectedPlan.nameAr
+                    tTerm(selectedPlan.nameAr)
                   }
                   variant="outlined"
                 />
@@ -897,7 +893,7 @@ export default function StudyPlanPage() {
               {selectedLevel && (
                 <Chip
                   label={
-                    selectedLevel.nameAr
+                    tTerm(selectedLevel.nameAr)
                   }
                   variant="outlined"
                 />
@@ -906,7 +902,7 @@ export default function StudyPlanPage() {
               {selectedSemester && (
                 <Chip
                   label={
-                    selectedSemester.nameAr
+                    tTerm(selectedSemester.nameAr)
                   }
                   variant="outlined"
                 />
@@ -948,7 +944,7 @@ export default function StudyPlanPage() {
           >
             <Box>
               <Typography variant="h6">
-                مقررات الخطة
+                {tr('planCourses')}
               </Typography>
 
               <Typography
@@ -958,8 +954,7 @@ export default function StudyPlanPage() {
                   mt: 0.4,
                 }}
               >
-                ترتيب الأولوية خاص
-                بالفصل المحدد.
+                {tr('thePriorityOrderIsForThe')}
               </Typography>
             </Box>
 
@@ -971,12 +966,12 @@ export default function StudyPlanPage() {
               }}
             >
               <Chip
-                label={`${planCourses.length} مقرر`}
+                label={tr('course', { count: planCourses.length })}
                 variant="outlined"
               />
 
               <Chip
-                label={`${totalCredits} ساعة`}
+                label={tr('hour3', { count: totalCredits })}
                 variant="outlined"
               />
             </Stack>
@@ -1015,7 +1010,7 @@ export default function StudyPlanPage() {
               />
 
               <Typography variant="h6">
-                اختر الفصل الدراسي
+                {tr('chooseTheSemester2')}
               </Typography>
             </Box>
           ) : planCourses.length ===
@@ -1056,7 +1051,7 @@ export default function StudyPlanPage() {
                 variant="h6"
                 sx={{ mb: 0.7 }}
               >
-                لا توجد مقررات
+                {tr('noCourses')}
               </Typography>
 
               <Typography
@@ -1066,9 +1061,7 @@ export default function StudyPlanPage() {
                   fontSize: 13,
                 }}
               >
-                لا توجد مقررات مضافة
-                لهذا المستوى والفصل
-                حاليًا.
+                {tr('noCoursesHaveBeenAddedTo')}
               </Typography>
             </Box>
           ) : (
@@ -1141,7 +1134,7 @@ export default function StudyPlanPage() {
 
                           <Chip
                             size="small"
-                            label={`الأولوية ${item.priority}`}
+                            label={tr('priority', { priority: item.priority })}
                           />
 
                           <Chip
@@ -1161,8 +1154,8 @@ export default function StudyPlanPage() {
                           }}
                         >
                           {
-                            item.course
-                              .nameAr
+                            tTerm(item.course
+                              .nameAr)
                           }
                         </Typography>
 
@@ -1173,11 +1166,8 @@ export default function StudyPlanPage() {
                             fontSize: 12,
                           }}
                         >
-                          {
-                            item.course
-                              .credits
-                          }{' '}
-                          ساعة معتمدة
+                          {tr('creditHour', { count: item.course
+                              .credits })}
                         </Typography>
 
                         <Box
@@ -1196,7 +1186,7 @@ export default function StudyPlanPage() {
                               fontWeight: 600,
                             }}
                           >
-                            المتطلبات السابقة:
+                            {tr('prerequisites3')}
                           </Typography>
 
                           {(item.course.prerequisites ?? [])
@@ -1205,7 +1195,7 @@ export default function StudyPlanPage() {
                               color="text.secondary"
                               sx={{ fontSize: 12 }}
                             >
-                              لا يوجد
+                              {tr('none')}
                             </Typography>
                           ) : (
                             (item.course.prerequisites ?? []).map(
@@ -1214,7 +1204,7 @@ export default function StudyPlanPage() {
                                   key={entry.prerequisiteId}
                                   size="small"
                                   variant="outlined"
-                                  label={`${entry.prerequisite.code} — ${entry.prerequisite.nameAr}`}
+                                  label={`${entry.prerequisite.code} — ${tTerm(entry.prerequisite.nameAr)}`}
                                 />
                               ),
                             )
@@ -1250,7 +1240,7 @@ export default function StudyPlanPage() {
                           <ArrowUpwardRoundedIcon />
                         }
                       >
-                        أعلى
+                        {tr('up')}
                       </Button>
 
                       <Button
@@ -1272,7 +1262,7 @@ export default function StudyPlanPage() {
                           <ArrowDownwardRoundedIcon />
                         }
                       >
-                        أسفل
+                        {tr('down')}
                       </Button>
 
                       <Button
@@ -1285,7 +1275,7 @@ export default function StudyPlanPage() {
                           )
                         }
                       >
-                        المتطلبات السابقة
+                        {tr('prerequisites2')}
                       </Button>
 
                       <Button
@@ -1300,7 +1290,7 @@ export default function StudyPlanPage() {
                           setSuccess('');
                         }}
                       >
-                        إزالة من الخطة
+                        {tr('removeFromThePlan')}
                       </Button>
 
                     </Stack>
@@ -1323,7 +1313,7 @@ export default function StudyPlanPage() {
         maxWidth="sm"
       >
         <DialogTitle>
-          إضافة مقرر إلى الخطة
+          {tr('addACourseToThePlan')}
         </DialogTitle>
 
         <DialogContent>
@@ -1333,14 +1323,14 @@ export default function StudyPlanPage() {
           >
             <FormControl fullWidth>
               <InputLabel>
-                المقرر
+                {tr('course2')}
               </InputLabel>
 
               <Select
                 value={
                   selectedCourseId
                 }
-                label="المقرر"
+                label={tr('course2')}
                 onChange={(event) =>
                   setSelectedCourseId(
                     event.target.value,
@@ -1353,9 +1343,7 @@ export default function StudyPlanPage() {
                       key={course.id}
                       value={course.id}
                     >
-                      {courseLabel(course.code, course.nameAr)} —{' '}
-                      {course.credits}{' '}
-                      ساعات
+                      {tr('hours3', { v0: courseLabel(course.code, course.nameAr), credits: course.credits })}
                     </MenuItem>
                   ),
                 )}
@@ -1364,12 +1352,12 @@ export default function StudyPlanPage() {
 
             <FormControl fullWidth>
               <InputLabel>
-                نوع المقرر في الخطة
+                {tr('courseTypeInThePlan')}
               </InputLabel>
 
               <Select
                 value={requirement}
-                label="نوع المقرر في الخطة"
+                label={tr('courseTypeInThePlan')}
                 onChange={(event) =>
                   setRequirement(
                     event.target
@@ -1378,21 +1366,17 @@ export default function StudyPlanPage() {
                 }
               >
                 <MenuItem value="MANDATORY">
-                  إلزامي
+                  {tr('required')}
                 </MenuItem>
 
                 <MenuItem value="ELECTIVE">
-                  اختياري
+                  {tr('elective')}
                 </MenuItem>
               </Select>
             </FormControl>
 
             <Alert severity="info">
-              سيتم وضع المقرر في
-              الأولوية رقم{' '}
-              {planCourses.length + 1}.
-              يمكنك تغيير ترتيبه بعد
-              الإضافة.
+              {tr('theCourseWillBePlacedAt', { v0: planCourses.length + 1 })}
             </Alert>
           </Stack>
         </DialogContent>
@@ -1406,7 +1390,7 @@ export default function StudyPlanPage() {
             }
             disabled={actionLoading}
           >
-            إلغاء
+            {tc('cancel')}
           </Button>
 
           <Button
@@ -1420,8 +1404,8 @@ export default function StudyPlanPage() {
             }
           >
             {actionLoading
-              ? 'جارٍ الإضافة...'
-              : 'إضافة المقرر'}
+              ? tr('adding')
+              : tr('addTheCourse')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1437,24 +1421,22 @@ export default function StudyPlanPage() {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>إزالة مقرر من الخطة</DialogTitle>
+        <DialogTitle>{tr('removeACourseFromThePlan')}</DialogTitle>
 
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {removeTarget && (
               <Typography>
-                المقرر: {courseLabel(removeTarget.course.code, removeTarget.course.nameAr)}
+                {tr('course3', { v0: courseLabel(removeTarget.course.code, removeTarget.course.nameAr) })}
               </Typography>
             )}
 
             <Alert severity="info">
-              لا يُحذف المقرر نهائياً: يُزال من هذه الخطة فقط ويبقى بالسجل مع السبب.
-              تسجيلات الطلاب السابقة ونتائجهم لا تتأثر، لكن المقرر لن يظهر بعد الآن
-              في خطة هذا الفصل ولن يُقبل بتسجيل الطلاب منها.
+              {tr('theCourseIsNotPermanentlyDeleted')}
             </Alert>
 
             <TextField
-              label="سبب الإزالة (إلزامي)"
+              label={tr('removalReasonRequired')}
               value={removeReason}
               onChange={(event) => setRemoveReason(event.target.value)}
               multiline
@@ -1474,7 +1456,7 @@ export default function StudyPlanPage() {
               setRemoveReason('');
             }}
           >
-            إلغاء
+            {tc('cancel')}
           </Button>
 
           <Button
@@ -1483,7 +1465,7 @@ export default function StudyPlanPage() {
             disabled={!removeReason.trim() || actionLoading}
             onClick={() => void handleRemoveFromPlan()}
           >
-            {actionLoading ? 'جارٍ الإزالة...' : 'إزالة من الخطة'}
+            {actionLoading ? tr('removing') : tr('removeFromThePlan')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1499,18 +1481,18 @@ export default function StudyPlanPage() {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>إدارة المتطلبات السابقة</DialogTitle>
+        <DialogTitle>{tr('managePrerequisites')}</DialogTitle>
 
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {prerequisiteDialogCourse && (
               <Alert severity="info">
-                المقرر: {courseLabel(prerequisiteDialogCourse.course.code, prerequisiteDialogCourse.course.nameAr)}
+                {tr('course3', { v0: courseLabel(prerequisiteDialogCourse.course.code, prerequisiteDialogCourse.course.nameAr) })}
               </Alert>
             )}
 
             <FormControl fullWidth>
-              <InputLabel>المتطلب السابق</InputLabel>
+              <InputLabel>{tr('prerequisite')}</InputLabel>
               <Select
                 multiple
                 value={selectedPrerequisiteIds}
@@ -1522,7 +1504,7 @@ export default function StudyPlanPage() {
                     })}
                   </Box>
                 )}
-                label="المتطلب السابق"
+                label={tr('prerequisite')}
                 onChange={(event) =>
                   setSelectedPrerequisiteIds(typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value)
                 }
@@ -1555,14 +1537,14 @@ export default function StudyPlanPage() {
               (prerequisiteDialogCourse.course.prerequisites ?? []).length > 0 && (
                 <Box>
                   <Typography sx={{ mb: 1, fontWeight: 600, fontSize: 13 }}>
-                    المتطلبات الحالية
+                    {tr('currentPrerequisites')}
                   </Typography>
                   <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                     {(prerequisiteDialogCourse.course.prerequisites ?? []).map(
                       (entry) => (
                         <Chip
                           key={entry.prerequisiteId}
-                          label={`${entry.prerequisite.code} — ${entry.prerequisite.nameAr}`}
+                          label={`${entry.prerequisite.code} — ${tTerm(entry.prerequisite.nameAr)}`}
                           variant="outlined"
                         />
                       ),
@@ -1581,7 +1563,7 @@ export default function StudyPlanPage() {
               setSelectedPrerequisiteIds([]);
             }}
           >
-            إلغاء
+            {tc('cancel')}
           </Button>
 
           <Button
@@ -1589,7 +1571,7 @@ export default function StudyPlanPage() {
             disabled={!selectedPrerequisiteIds.length || actionLoading}
             onClick={() => void handleAddPrerequisite()}
           >
-            {actionLoading ? 'جارٍ الحفظ...' : 'إضافة المحدد'}
+            {actionLoading ? tr('saving2') : tr('addTheSelected')}
           </Button>
         </DialogActions>
       </Dialog>

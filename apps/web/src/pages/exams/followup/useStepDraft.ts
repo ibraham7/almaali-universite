@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import { call } from '../../../api/useApi';
 import { useFeedback } from '../../hr-admin/useFeedback';
@@ -14,6 +15,6 @@ export function useStepDraft(track: Track, onSaved: () => void) {
   const set = (k: string, c: Partial<Draft>) => setDraft((o) => ({ ...o, [k]: { ...o[k], ...c } }));
   const changes = track.steps.flatMap((s) => { const d = draft[s.kind]; const c: Record<string, unknown> = {}; if (d.dueDate !== (s.dueDate ?? '')) c.dueDate = d.dueDate || null; if (d.doneDate !== (s.doneDate ?? '')) c.doneDate = d.doneDate || null; if (d.skipped !== s.skipped) c.skipped = d.skipped; if (d.note.trim() !== (s.note ?? '')) c.note = d.note.trim() || null; return Object.keys(c).length ? [{ kind: s.kind, ...c }] : []; });
   const needsReason = changes.some((c) => { const s = track.steps.find((x) => x.kind === c.kind)!; return ('dueDate' in c && s.dueDate) || ('doneDate' in c && s.doneDate); });
-  const save = async () => { setBusy(true); const ok = await fb.run(() => call('post', `${BASE}/tracks/save`, { ids: [track.id], changes, reason }), 'حُفظت التعديلات.'); if (ok) { setReason(''); onSaved(); } setBusy(false); return Boolean(ok); };
+  const save = async () => { setBusy(true); const ok = await fb.run(() => call('post', `${BASE}/tracks/save`, { ids: [track.id], changes, reason }), tr('theChangesWereSaved')); if (ok) { setReason(''); onSaved(); } setBusy(false); return Boolean(ok); };
   return { node: fb.node, draft, set, reason, setReason, busy, dirty: changes.length > 0, needsReason, blocked: busy || !changes.length || (needsReason && !reason.trim()), save };
 }

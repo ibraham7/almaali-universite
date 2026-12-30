@@ -1,3 +1,4 @@
+import { dir, end, isRtl, start, tNav, tc } from '../i18n';
 import { HELP_PERMS } from '../pages/help/helpApi';
 import { HELP_PATH, helpSectionsFor } from '../pages/help/helpSections';
 import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded';
@@ -151,33 +152,33 @@ const COMMON_BOTTOM = ['/guide', '/account'];
 
 // مجموعات القائمة الجانبية (قابلة للفتح والإغلاق). العناصر خارج أي مجموعة تظهر أولاً.
 const NAV_GROUPS: Array<{ key: string; label: string; paths: string[] }> = [
-  { key: 'study', label: 'الدراسة', paths: ['/student/registration', '/student/schedule', '/student/timetable', '/student/attendance', '/student/academic-status', '/student/transcript'] },
-  { key: 'sexams', label: 'الامتحانات', paths: ['/student/exam-card', '/student/appeals'] },
-  { key: 'saffairs', label: 'شؤون الطالب', paths: ['/student/requests', '/student/forms'] },
-  { key: 'advising', label: 'الإرشاد الأكاديمي', paths: ['/advisor/registrations', '/advisor/student-registration'] },
-  { key: 'students', label: 'إدارة شؤون الطلاب', paths: ['/students', '/affairs', '/advisor/affairs'] },
-  { key: 'academic', label: 'الإدارة الأكاديمية', paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/academic-calendar'] },
-  { key: 'finance', label: 'الشؤون المالية', paths: ['/finance'] },
-  { key: 'hr', label: 'الموارد البشرية', paths: ['/human-resources'] },
+  { key: 'study', label: tNav('study'), paths: ['/student/registration', '/student/schedule', '/student/timetable', '/student/attendance', '/student/academic-status', '/student/transcript'] },
+  { key: 'sexams', label: tNav('exams'), paths: ['/student/exam-card', '/student/appeals'] },
+  { key: 'saffairs', label: tNav('studentAffairs'), paths: ['/student/requests', '/student/forms'] },
+  { key: 'advising', label: tNav('academicAdvising'), paths: ['/advisor/registrations', '/advisor/student-registration'] },
+  { key: 'students', label: tNav('studentAffairsAdministration'), paths: ['/students', '/affairs', '/advisor/affairs'] },
+  { key: 'academic', label: tNav('academicAdministration'), paths: ['/timetable', '/scheduling', '/academic-structure', '/supervisor/study-plan', '/courses', '/supervisor/sections', '/supervisor/registration-periods', '/academic-settings', '/academic-affairs/registrations', '/academic-decisions', '/student-requests', '/academic-calendar'] },
+  { key: 'finance', label: tNav('financialAffairs'), paths: ['/finance'] },
+  { key: 'hr', label: tNav('humanResources'), paths: ['/human-resources'] },
   // طلبات الموظف (موارد بشرية ومالية) وملفه: تبويبان مستقلان لكل موظف.
-  { key: 'requests', label: 'الطلبات', paths: ['/my-hr-requests', '/hr-requests'] },
-  { key: 'myfile', label: 'ملفي الوظيفي', paths: ['/my-file'] },
-  { key: 'teaching', label: 'التدريس', paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
-  { key: 'exams', label: 'الامتحانات والنتائج', paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/teachers', '/exams/letters', '/exams/tracking', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
-  { key: 'services', label: 'الخدمات الجامعية', paths: ['/correspondence', '/surveys', '/complaints', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
-  { key: 'help', label: 'مركز التوثيق', paths: ['/help-center'] },
-  { key: 'system', label: 'إدارة النظام', paths: ['/users', '/access', '/settings', '/site-admin'] },
-  { key: 'support', label: 'التواصل والدعم', paths: ['/support-tickets'] },
-  { key: 'audit', label: 'المتابعة والرقابة', paths: ['/insights', '/quality', '/my-quality', '/audit-logs', '/central/modules', '/central/reports', '/central/quality', '/central/system', '/central/backup'] },
+  { key: 'requests', label: tNav('requests'), paths: ['/my-hr-requests', '/hr-requests'] },
+  { key: 'myfile', label: tNav('myEmploymentFile'), paths: ['/my-file'] },
+  { key: 'teaching', label: tNav('teaching'), paths: ['/teaching/timetable', '/teaching/sections', '/teaching/availability'] },
+  { key: 'exams', label: tNav('examsAndResults'), paths: ['/exams/grades', '/exams/eligibility', '/exams/schedule', '/exams/teachers', '/exams/letters', '/exams/tracking', '/exams/invigilation', '/exams/exam-day', '/exams/appeals', '/exams/reports', '/exams/transcript'] },
+  { key: 'services', label: tNav('universityServices'), paths: ['/correspondence', '/surveys', '/complaints', '/my-library', '/library', '/store-requests', '/stores', '/reminders'] },
+  { key: 'help', label: tNav('documentationCenter'), paths: ['/help-center'] },
+  { key: 'system', label: tNav('systemAdministration'), paths: ['/users', '/access', '/settings', '/site-admin'] },
+  { key: 'support', label: tNav('communicationAndSupport'), paths: ['/support-tickets'] },
+  { key: 'audit', label: tNav('monitoringAndOversight'), paths: ['/insights', '/quality', '/my-quality', '/audit-logs', '/central/modules', '/central/reports', '/central/quality', '/central/system', '/central/backup'] },
 ];
 // قائمة مدير النظام الأعلى: متابعة ورقابة وإدارة فقط. اللوحات التشغيلية للوحدات لا تفتح له (انظر auth/superPages).
 const SUPER_GROUPS: typeof NAV_GROUPS = [
-  { key: 'cwatch', label: 'المتابعة والتحليل', paths: ['/dashboard', '/central/reports', '/central/modules'] },
-  { key: 'caudit', label: 'الرقابة والتدقيق', paths: ['/central/system', '/audit-logs', '/central/quality'] },
-  { key: 'csystem', label: 'إدارة النظام', paths: ['/users', '/access', '/central/settings'] },
-  { key: 'csupport', label: 'الصيانة والدعم', paths: ['/central/backup', '/central/support'] },
+  { key: 'cwatch', label: tNav('monitoringAndAnalysis'), paths: ['/dashboard', '/central/reports', '/central/modules'] },
+  { key: 'caudit', label: tNav('oversightAndAuditing'), paths: ['/central/system', '/audit-logs', '/central/quality'] },
+  { key: 'csystem', label: tNav('systemAdministration'), paths: ['/users', '/access', '/central/settings'] },
+  { key: 'csupport', label: tNav('maintenanceAndSupport'), paths: ['/central/backup', '/central/support'] },
 ];
-const SUPER_LABELS: Record<string, string> = { '/users': 'المستخدمون', '/audit-logs': 'سجل التدقيق' };
+const SUPER_LABELS: Record<string, string> = { '/users': tNav('users'), '/audit-logs': tNav('auditLog') };
 
 // أيقونات المجموعات والأقسام الفرعية (حجم موحّد، وتبقى على اليمين قبل النص).
 // لون مميّز لكل مجموعة: عناصر المجموعة الواحدة مترابطة ببطاقة بلونها، والمجموعات متباينة فيما بينها.
@@ -203,14 +204,16 @@ const AFFAIRS_SECTION_ICON: Record<string, ReactNode> = {
 
 // ثلاثة مستويات بصرية موحّدة: مجموعة (١) ← صفحة (٢) ← قسم فرعي (٣). التمييز بخلفية هادئة ولون الأيقونة، بلا خطوط جانبية.
 // البند النشط بالمستوى الرئيسي: خلفية ذهبية ممتلئة ونص أبيض (حسب النموذج المعتمد).
-const NAV_ACTIVE_FILL = `linear-gradient(270deg, ${universityColors.gold} 0%, #B8914A 100%)`;
+const NAV_ACTIVE_FILL = `linear-gradient(${isRtl ? 270 : 90}deg, ${universityColors.gold} 0%, #B8914A 100%)`;
+// سهم القسم المغلق يشير نحو نهاية السطر.
+const CLOSED_ARROW = isRtl ? 'rotate(90deg)' : 'rotate(-90deg)';
 const NAV_HOVER_BG = 'rgba(255,255,255,0.06)';
 // عمود أيقونات موحّد لكل المستويات: الأيقونات والعناوين تبدأ من نفس الحافة اليمنى.
 const NAV_ICON_COL = 36;
 const NAV_ROW_PX = '10px';
 // رأس البطاقة: إطارها اليميني 4px وأيقونتها 34px، فتقع أيقونتها ونصها على نفس عمود البنود العادية.
-const CARD_HEAD_PAD = { pr: '7px', pl: NAV_ROW_PX };
-const navIconSx = (size: number, color: string) => ({ minWidth: NAV_ICON_COL, width: NAV_ICON_COL, justifyContent: 'center', mr: 0, ml: 1, color, '& svg': { fontSize: size } });
+const CARD_HEAD_PAD = { paddingInlineStart: '7px', paddingInlineEnd: NAV_ROW_PX };
+const navIconSx = (size: number, color: string) => ({ minWidth: NAV_ICON_COL, width: NAV_ICON_COL, justifyContent: 'center', marginInlineStart: 0, marginInlineEnd: 1, color, '& svg': { fontSize: size } });
 // مستوى ٣: صف فرعي (أقسام شؤون الطلاب ولوحة الموقع).
 const subRowSx = (active: boolean) => ({
   minHeight: 40, mb: 0.3, px: NAV_ROW_PX, borderRadius: '10px',
@@ -229,7 +232,7 @@ const SubDot = ({ active }: { active: boolean }) => <Box sx={{ width: 6, height:
 const HR_ROLES = STAFF_ROLES;
 const navigationItems: NavigationItem[] = [
   {
-    label: 'الرئيسية',
+    label: tNav('home'),
     path: '/dashboard',
     icon: <DashboardRoundedIcon />,
     roles: [
@@ -249,85 +252,85 @@ const navigationItems: NavigationItem[] = [
       'SITE_EDITOR',
     ],
   },
-  { label: 'مركز التوثيق', path: '/help-center', icon: <AutoStoriesRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'دليل الاستخدام', path: '/guide', icon: <MenuBookRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: tNav('documentationCenter'), path: '/help-center', icon: <AutoStoriesRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('userGuide'), path: '/guide', icon: <MenuBookRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
 
   {
-    label: 'تسجيل المقررات',
+    label: tNav('courseRegistration'),
     path: '/student/registration',
     icon: <MenuBookRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'البرنامج الأسبوعي',
+    label: tNav('weeklySchedule'),
     path: '/student/timetable',
     icon: <CalendarMonthRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'البرنامج الأسبوعي',
+    label: tNav('weeklySchedule'),
     path: '/timetable',
     icon: <CalendarMonthRoundedIcon />,
     roles: ['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {
-    label: 'حضوري',
+    label: tNav('myAttendance'),
     path: '/student/attendance',
     icon: <FactCheckRoundedIcon />,
     roles: ['STUDENT'],
   },
 
-  { label: 'المكتبة', path: '/my-library', icon: <LocalLibraryRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
-  { label: 'إدارة المكتبة', path: '/library', icon: <LibraryBooksRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'طلب مواد', path: '/store-requests', icon: <Inventory2RoundedIcon />, roles: STAFF_ROLES },
-  { label: 'المستودعات', path: '/stores', icon: <WarehouseRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'المراسلات', path: '/correspondence', icon: <MarkunreadMailboxRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'الاستبيانات', path: '/surveys', icon: <PollRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
-  { label: 'الشكاوى والمقترحات', path: '/complaints', icon: <RecordVoiceOverRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
-  { label: 'جودة وحدتي', path: '/my-quality', icon: <FactCheckRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'مكتب ضمان الجودة', path: '/quality', icon: <VerifiedRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'الأذكار والتذكيرات', path: '/reminders', icon: <NotificationsActiveRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'التقارير', path: '/central/reports', icon: <AssessmentRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'الوحدات', path: '/central/modules', icon: <ViewInArRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'مراقبة النظام', path: '/central/system', icon: <MonitorHeartRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'جودة البيانات', path: '/central/quality', icon: <VerifiedUserRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'الوحدات والإعدادات', path: '/central/settings', icon: <TuneRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'النسخ الاحتياطي', path: '/central/backup', icon: <BackupRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'الدعم والمساعدة', path: '/central/support', icon: <SupportAgentRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'مؤشرات الأداء والإنذارات', path: '/insights', icon: <QueryStatsRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('library'), path: '/my-library', icon: <LocalLibraryRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: tNav('libraryAdministration'), path: '/library', icon: <LibraryBooksRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('supplyRequest'), path: '/store-requests', icon: <Inventory2RoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('warehouses'), path: '/stores', icon: <WarehouseRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('correspondence'), path: '/correspondence', icon: <MarkunreadMailboxRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('surveys'), path: '/surveys', icon: <PollRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: tNav('complaintsAndSuggestions'), path: '/complaints', icon: <RecordVoiceOverRoundedIcon />, roles: [...STAFF_ROLES, 'STUDENT'] },
+  { label: tNav('myUnitsQuality'), path: '/my-quality', icon: <FactCheckRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('qualityAssuranceOffice'), path: '/quality', icon: <VerifiedRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('adhkarAndReminders'), path: '/reminders', icon: <NotificationsActiveRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('reports'), path: '/central/reports', icon: <AssessmentRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('units'), path: '/central/modules', icon: <ViewInArRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('systemMonitoring'), path: '/central/system', icon: <MonitorHeartRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('dataQuality'), path: '/central/quality', icon: <VerifiedUserRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('unitsAndSettings'), path: '/central/settings', icon: <TuneRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('backup'), path: '/central/backup', icon: <BackupRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('supportAndHelp'), path: '/central/support', icon: <SupportAgentRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('performanceIndicatorsAndAlerts'), path: '/insights', icon: <QueryStatsRoundedIcon />, roles: STAFF_ROLES },
   {
-    label: 'برنامجي الأسبوعي',
+    label: tNav('myWeeklySchedule'),
     path: '/teaching/timetable',
     icon: <CalendarMonthRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'الشعب وحضور المحاضرات',
+    label: tNav('sectionsAndLectureAttendance'),
     path: '/teaching/sections',
     icon: <FactCheckRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'أوقات تفرّغي',
+    label: tNav('myAvailability'),
     path: '/teaching/availability',
     icon: <EventNoteRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'مولّد الجداول',
+    label: tNav('timetableGenerator'),
     path: '/scheduling',
     icon: <CalendarMonthRoundedIcon />,
     roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {
-    label: 'الشؤون المالية',
+    label: tNav('financialAffairs'),
     path: '/finance',
     icon: <PaymentsRoundedIcon />,
     // يظهر لمن يملك شيئاً من الشؤون المالية فعلاً (انظر financeAccess أدناه).
@@ -335,7 +338,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الموارد البشرية',
+    label: tNav('humanResources'),
     path: '/human-resources',
     icon: <BadgeRoundedIcon />,
     // تظهر لمن يملك شيئاً من صلاحيات الموارد البشرية فعلاً (انظر hrAccess أدناه).
@@ -343,109 +346,109 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'ملفي الوظيفي',
+    label: tNav('myEmploymentFile'),
     path: '/my-file',
     icon: <FolderSharedRoundedIcon />,
     roles: HR_ROLES,
   },
 
   {
-    label: 'التقويم الجامعي',
+    label: tNav('universityCalendar'),
     path: '/academic-calendar',
     icon: <EventNoteRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'الخدمات الذاتية',
+    label: tNav('selfService'),
     path: '/my-hr-requests',
     icon: <AssignmentRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'طلبات الموظفين',
+    label: tNav('employeeRequests'),
     path: '/hr-requests',
     icon: <FactCheckRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'طلبات الطلاب',
+    label: tNav('studentRequests'),
     path: '/student-requests',
     icon: <PaymentsRoundedIcon />,
     roles: STAFF_ROLES,
   },
 
   {
-    label: 'نماذجي وطلباتي',
+    label: tNav('myFormsAndRequests'),
     path: '/student/forms',
     icon: <PaymentsRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'دفعاتي',
+    label: tNav('myPayments'),
     path: '/student/payments',
     icon: <PaymentsRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'جدولي الدراسي',
+    label: tNav('myClassSchedule'),
     path: '/student/schedule',
     icon: <CalendarMonthRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'الحالة الأكاديمية',
+    label: tNav('academicStatus'),
     path: '/student/academic-status',
     icon: <SchoolRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'ملفي الشخصي والدراسي',
+    label: tNav('myPersonalAndAcademicFile'),
     path: '/student/transcript',
     icon: <ReceiptLongRoundedIcon />,
     roles: ['STUDENT'],
   },
   {
-    label: 'بطاقة الامتحان',
+    label: tNav('examCard'),
     path: '/student/exam-card',
     icon: <BadgeRoundedIcon />,
     roles: ['STUDENT'],
   },
   {
-    label: 'تظلّمات النتائج',
+    label: tNav('gradeAppeals'),
     path: '/student/appeals',
     icon: <GavelRoundedIcon />,
     roles: ['STUDENT'],
   },
   {
-    label: 'طلباتي',
+    label: tNav('myRequests'),
     path: '/student/requests',
     icon: <AssignmentRoundedIcon />,
     roles: ['STUDENT'],
   },
 
   {
-    label: 'شؤون الطلاب',
+    label: tNav('studentAffairs2'),
     path: '/affairs',
     icon: <SupportAgentRoundedIcon />,
     roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF'],
   },
 
   {
-    label: 'شؤون الطلاب (المحالة إليّ)',
+    label: tNav('studentAffairsReferredToMe'),
     path: '/advisor/affairs',
     icon: <SupportAgentRoundedIcon />,
     roles: ['ADVISOR'],
   },
 
   {
-    label: 'طلبات التسجيل',
+    label: tNav('registrationRequests'),
     path: '/advisor/registrations',
     icon: (
       <AssignmentTurnedInRoundedIcon />
@@ -454,14 +457,14 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'تسجيل مواد لطالب',
+    label: tNav('registerCoursesForAStudent'),
     path: '/advisor/student-registration',
     icon: <AssignmentTurnedInRoundedIcon />,
     roles: ['ADVISOR'],
   },
 
   {
-    label: 'الخطط الدراسية',
+    label: tNav('studyPlans'),
     path: '/supervisor/study-plan',
     icon: <AccountTreeRoundedIcon />,
     roles: [
@@ -473,7 +476,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الطلاب',
+    label: tNav('students'),
     path: '/students',
     icon: <GroupsRoundedIcon />,
     roles: [
@@ -484,7 +487,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'المقررات',
+    label: tNav('courses'),
     path: '/courses',
     icon: <MenuBookRoundedIcon />,
     roles: [
@@ -496,7 +499,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الشعب الدراسية',
+    label: tNav('courseSections'),
     path: '/supervisor/sections',
     icon: <ClassRoundedIcon />,
     roles: [
@@ -506,7 +509,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الهيكل الأكاديمي',
+    label: tNav('academicStructure'),
     path: '/academic-structure',
     icon: <SchoolRoundedIcon />,
     roles: [
@@ -517,7 +520,7 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الفصول والفترات',
+    label: tNav('semestersAndPeriods'),
     path:
       '/supervisor/registration-periods',
     icon: <DateRangeRoundedIcon />,
@@ -530,26 +533,26 @@ const navigationItems: NavigationItem[] = [
   },
 
   {
-    label: 'الإعدادات الأكاديمية',
+    label: tNav('academicSettings'),
     path: '/academic-settings',
     icon: <TuneRoundedIcon />,
     roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
   {
-    label: 'متابعة التسجيل الأكاديمي',
+    label: tNav('academicRegistrationFollowUp'),
     path: '/academic-affairs/registrations',
     icon: <QueryStatsRoundedIcon />,
     roles: ['REGISTRAR', 'SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
   {
-    label: 'القرارات والاعتمادات',
+    label: tNav('decisionsAndApprovals'),
     path: '/academic-decisions',
     icon: <AssignmentTurnedInRoundedIcon />,
     roles: ['SYSTEM_ADMIN', 'ACADEMIC_AFFAIRS'],
   },
 
   {
-    label: 'سجل العمليات',
+    label: tNav('operationsLog'),
     path: '/audit-logs',
     icon: <HistoryRoundedIcon />,
     roles: ['SYSTEM_ADMIN'],
@@ -557,89 +560,89 @@ const navigationItems: NavigationItem[] = [
 
   {
     label:
-      'المستخدمون والصلاحيات',
+      tNav('usersAndPermissions'),
     path: '/users',
     icon: <PersonRoundedIcon />,
     roles: ['SYSTEM_ADMIN'],
   },
 
   {
-    label: 'جدول الامتحانات',
+    label: tNav('examSchedule'),
     path: '/exams/schedule',
     icon: <EventNoteRoundedIcon />,
     roles: STAFF_ROLES,
   },
-  { label: 'المدرّسون والمقررات', path: '/exams/teachers', icon: <GroupsRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'خطابات التكليف', path: '/exams/letters', icon: <DescriptionRoundedIcon />, roles: STAFF_ROLES },
-  { label: 'سجل متابعة العمليات', path: '/exams/tracking', icon: <FactCheckRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('instructorsAndCourses'), path: '/exams/teachers', icon: <GroupsRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('assignmentLetters'), path: '/exams/letters', icon: <DescriptionRoundedIcon />, roles: STAFF_ROLES },
+  { label: tNav('operationsFollowUpLog'), path: '/exams/tracking', icon: <FactCheckRoundedIcon />, roles: STAFF_ROLES },
   {
-    label: 'تقارير النتائج',
+    label: tNav('resultReports'),
     path: '/exams/reports',
     icon: <AssessmentRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'ملف الطالب',
+    label: tNav('studentFile'),
     path: '/exams/transcript',
     icon: <ReceiptLongRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'المراقبون',
+    label: tNav('invigilators'),
     path: '/exams/invigilation',
     icon: <SupervisorAccountRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'مراقبتي',
+    label: tNav('myInvigilation'),
     path: '/exams/exam-day',
     icon: <FactCheckRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'أهلية الامتحانات',
+    label: tNav('examEligibility'),
     path: '/exams/eligibility',
     icon: <HowToRegRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'تظلّمات الطلاب',
+    label: tNav('studentAppeals'),
     path: '/exams/appeals',
     icon: <GavelRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'كشوف العلامات',
+    label: tNav('gradeSheets'),
     path: '/exams/grades',
     icon: <FactCheckRoundedIcon />,
     roles: STAFF_ROLES,
   },
   {
-    label: 'لوحة الموقع',
+    label: tNav('websiteDashboard'),
     path: '/site-admin',
     icon: <PublicRoundedIcon />,
     roles: ['SYSTEM_ADMIN', 'SITE_EDITOR'],
   },
   {
-    label: 'الأدوار والصلاحيات',
+    label: tNav('rolesAndPermissions'),
     path: '/access',
     icon: <AdminPanelSettingsRoundedIcon />,
     roles: ['SYSTEM_ADMIN'],
   },
   {
-    label: 'إعدادات النظام',
+    label: tNav('systemSettings'),
     path: '/settings',
     icon: <SettingsRoundedIcon />,
     roles: ['SYSTEM_ADMIN'],
   },
   {
-    label: 'المشكلات والاقتراحات',
+    label: tNav('issuesAndSuggestions'),
     path: '/support-tickets',
     icon: <ForumRoundedIcon />,
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN'],
   },
   {
-    label: 'حسابي',
+    label: tNav('myAccount'),
     path: '/account',
     icon: <LockOutlinedIcon />,
     roles: ['STUDENT', 'ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN', 'AFFAIRS_STAFF', 'SITE_EDITOR', 'ACADEMIC_AFFAIRS', 'FINANCE_STAFF', 'HR_STAFF', 'LIBRARY_STAFF', 'QUALITY_OFFICE', 'SECRETARIAT', 'FACULTY_STAFF', 'SYSTEM_SUPERVISOR', 'EMPLOYEE'],
@@ -651,80 +654,80 @@ function getRoleLabel(
 ) {
   switch (role) {
     case 'SUPER_ADMIN':
-      return 'مدير النظام الأعلى';
+      return tNav('superAdministrator');
 
     case 'SYSTEM_SUPERVISOR':
-      return 'مشرف النظام';
+      return tNav('systemSupervisor');
 
     case 'EMPLOYEE':
-      return 'موظف';
+      return tNav('employee');
 
     case 'STUDENT':
-      return 'طالب';
+      return tNav('student');
 
     case 'ADVISOR':
-      return 'المرشد الأكاديمي';
+      return tc('academicAdvisor');
 
     case 'REGISTRAR':
-      return 'مسجل الجامعة';
+      return tNav('universityRegistrar');
 
     case 'SYSTEM_ADMIN':
-      return 'مدير النظام';
+      return tNav('systemAdministrator');
 
     case 'AFFAIRS_STAFF':
-      return 'موظف شؤون الطلاب';
+      return tNav('studentAffairsOfficer');
 
     case 'SITE_EDITOR':
-      return 'محرر الموقع';
+      return tNav('websiteEditor');
 
     case 'ACADEMIC_AFFAIRS':
-      return 'الشؤون العلمية والأكاديمية';
+      return tNav('scientificAndAcademicAffairs');
 
     case 'FINANCE_STAFF':
-      return 'موظف مالية';
+      return tNav('financeOfficer');
 
     case 'HR_STAFF':
-      return 'موارد بشرية';
+      return tNav('humanResourcesOfficer');
 
     case 'LIBRARY_STAFF':
-      return 'المكتبة';
+      return tNav('library');
 
     case 'QUALITY_OFFICE':
-      return 'مكتب الجودة';
+      return tNav('qualityOffice');
 
     case 'SECRETARIAT':
-      return 'السكرتاريا';
+      return tNav('secretariat');
 
     case 'FACULTY_STAFF':
-      return 'عضو هيئة تدريسية';
+      return tNav('facultyMember');
 
     default:
-      return 'مستخدم';
+      return tNav('user');
   }
 }
 
 // عنوان الشريط العلوي في الصفحة الرئيسية لكل دور.
 const DASHBOARD_TITLES: Record<string, string> = {
-  STUDENT: 'لوحة الطالب',
-  ADVISOR: 'لوحة المرشد الأكاديمي',
-  REGISTRAR: 'لوحة مسجّل الجامعة',
-  SYSTEM_ADMIN: 'لوحة إدارة النظام',
-  ACADEMIC_AFFAIRS: 'لوحة الشؤون العلمية والأكاديمية',
-  FINANCE_STAFF: 'لوحة موظف مالية',
-  HR_STAFF: 'لوحة موارد بشرية',
-  LIBRARY_STAFF: 'لوحة المكتبة',
-  QUALITY_OFFICE: 'لوحة مكتب الجودة',
-  SECRETARIAT: 'لوحة السكرتاريا',
-  FACULTY_STAFF: 'لوحة عضو هيئة تدريسية',
-  SYSTEM_SUPERVISOR: 'لوحة مشرف النظام',
-  EMPLOYEE: 'لوحة الموظف',
-  SITE_EDITOR: 'لوحة الموقع',
+  STUDENT: tNav('studentDashboard'),
+  ADVISOR: tNav('academicAdvisorDashboard'),
+  REGISTRAR: tNav('universityRegistrarDashboard'),
+  SYSTEM_ADMIN: tNav('systemAdministrationDashboard'),
+  ACADEMIC_AFFAIRS: tNav('scientificAndAcademicAffairsDashboard'),
+  FINANCE_STAFF: tNav('financeOfficerDashboard'),
+  HR_STAFF: tNav('humanResourcesDashboard'),
+  LIBRARY_STAFF: tNav('libraryDashboard'),
+  QUALITY_OFFICE: tNav('qualityOfficeDashboard'),
+  SECRETARIAT: tNav('secretariatDashboard'),
+  FACULTY_STAFF: tNav('facultyMemberDashboard'),
+  SYSTEM_SUPERVISOR: tNav('systemSupervisorDashboard'),
+  EMPLOYEE: tNav('employeeDashboard'),
+  SITE_EDITOR: tNav('websiteDashboard'),
 };
 
 // صفحات خارج القائمة الجانبية (تُفتح من الرئيسية أو من صفحات أخرى).
 const OFF_MENU_TITLES: Array<[string, string]> = [
-  ['/grade-scale', 'سلم الدرجات'],
-  ['/results/import', 'استيراد النتائج'],
+  ['/grade-scale', tNav('gradingScale')],
+  ['/results/import', tNav('resultsImport')],
 ];
 
 function getPageTitle(
@@ -752,7 +755,7 @@ function getPageTitle(
   return (
     item?.label ??
     OFF_MENU_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ??
-    'نظام إدارة الجامعة'
+    tNav('universityManagementSystem')
   );
 }
 
@@ -798,7 +801,7 @@ export default function DashboardLayout() {
     return () => { alive = false; };
   }, []);
 
-  const roleTitle = userRole === 'EMPLOYEE' && [HELP_PERMS.edit, HELP_PERMS.publish, HELP_PERMS.requests].every((k) => myPerms?.has(k)) ? 'مسؤول التوثيق' : getRoleLabel(user?.accountType === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : user?.role);
+  const roleTitle = userRole === 'EMPLOYEE' && [HELP_PERMS.edit, HELP_PERMS.publish, HELP_PERMS.requests].every((k) => myPerms?.has(k)) ? tNav('documentationOfficer') : getRoleLabel(user?.accountType === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : user?.role);
 
   // الشؤون المالية: موظف المالية بصلاحياته، وغيره بالمنح أو التفويض الصريح، ومدير النظام للمؤشرات العامة.
   const financeAccess = useFinanceAccess(userRole !== 'STUDENT');
@@ -820,7 +823,7 @@ export default function DashboardLayout() {
   const [headerPhoto, setHeaderPhoto] = useState('');
   // اسم الشخص برأس الصفحة؛ وحتى يصل (أو إن لم يُسجَّل له اسم) يظهر اسم الدخول.
   const [headerName, setHeaderName] = useState('');
-  const shownName = headerName || user?.email || 'المستخدم';
+  const shownName = headerName || user?.email || tNav('user2');
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState('');
@@ -912,7 +915,7 @@ export default function DashboardLayout() {
         {canOpenDashboard(financeAccess) && (
           <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate('/finance')} sx={subRowSx(dashActive)}>
             <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
-            <ListItemText primary="لوحة التحكم المالية" sx={subTextSx(dashActive)} />
+            <ListItemText primary={tNav('financeDashboard')} sx={subTextSx(dashActive)} />
             <Box sx={{ width: 18, flexShrink: 0 }} />
           </ListItemButton>
         )}
@@ -949,7 +952,7 @@ export default function DashboardLayout() {
       <Box key={HELP_PATH}>
         <ListItemButton selected={homeActive} aria-current={homeActive ? 'page' : undefined} onClick={() => handleNavigate(HELP_PATH)} sx={subRowSx(homeActive)}>
           <ListItemIcon sx={navIconSx(19, subIconColor(homeActive))}><DashboardRoundedIcon /></ListItemIcon>
-          <ListItemText primary="لوحة مركز التوثيق" sx={subTextSx(homeActive)} />
+          <ListItemText primary={tNav('documentationCenterDashboard')} sx={subTextSx(homeActive)} />
           <Box sx={{ width: 18, flexShrink: 0 }} />
         </ListItemButton>
         {renderHelpSections()}
@@ -975,7 +978,7 @@ export default function DashboardLayout() {
   const hrFound = location.pathname.startsWith(HR_PATH) ? resolveHrPath(currentTab) : null;
   function renderHrSections() {
     return renderNestedSections(location.pathname.startsWith(HR_PATH), {
-      key: 'hr', sections: hrStandalone ? hrSections.map((s) => (s.id === 'settings' ? { ...s, label: 'الإعدادات' } : s)) : hrSections, icons: hrSectionIcon, subIcons: hrSubIcon,
+      key: 'hr', sections: hrStandalone ? hrSections.map((s) => (s.id === 'settings' ? { ...s, label: tNav('settings') } : s)) : hrSections, icons: hrSectionIcon, subIcons: hrSubIcon,
       current: hrFound ? { sectionId: hrFound.section.id, subId: hrFound.sub.id } : null, standalone: hrStandalone,
       sectionHref: (s) => hrHref(s.subs[0]?.id ?? ''), subHref: (_s, subId) => hrHref(subId),
     });
@@ -987,7 +990,7 @@ export default function DashboardLayout() {
         {hrAccess?.keys.has('hr.reports.view') && (
           <ListItemButton selected={dashActive} aria-current={dashActive ? 'page' : undefined} onClick={() => handleNavigate(HR_PATH)} sx={subRowSx(dashActive)}>
             <ListItemIcon sx={navIconSx(19, subIconColor(dashActive))}><DashboardRoundedIcon /></ListItemIcon>
-            <ListItemText primary="لوحة الموارد البشرية" sx={subTextSx(dashActive)} />
+            <ListItemText primary={tNav('humanResourcesDashboard2')} sx={subTextSx(dashActive)} />
             <Box sx={{ width: 18, flexShrink: 0 }} />
           </ListItemButton>
         )}
@@ -1039,9 +1042,9 @@ export default function DashboardLayout() {
                 onClick={toggle}
                 sx={{ ...CARD_HEAD_PAD, minHeight: 48, borderRadius: 0, bgcolor: expanded ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
               >
-                <Box sx={{ width: 34, height: 34, ml: '9px', mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{cfg.icons[section.id]}</Box>
+                <Box sx={{ width: 34, height: 34, marginInlineEnd: '9px', marginInlineStart: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{cfg.icons[section.id]}</Box>
                 <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, color: active ? accent : '#FFFFFF' } }} />
-                {single ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
+                {single ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: expanded ? 'none' : CLOSED_ARROW, transition: 'transform .2s' }} />}
               </ListItemButton>
               {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
             </Box>
@@ -1055,7 +1058,7 @@ export default function DashboardLayout() {
               >
                 <ListItemIcon sx={navIconSx(19, active ? parentActiveColor : subIconColor(false))}>{cfg.icons[section.id]}</ListItemIcon>
                 <ListItemText primary={section.label} sx={{ '& .MuiListItemText-primary': { fontSize: 13, fontWeight: active ? 700 : 400, lineHeight: 1.5 } }} />
-                {single ? <Box sx={{ width: 18, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
+                {single ? <Box sx={{ width: 18, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', transform: expanded ? 'none' : CLOSED_ARROW, transition: 'transform .2s' }} />}
               </ListItemButton>
               {!single && <Collapse in={expanded} timeout="auto" unmountOnExit>{subsList}</Collapse>}
             </>
@@ -1114,9 +1117,9 @@ export default function DashboardLayout() {
                 aria-expanded={open}
                 sx={{ ...CARD_HEAD_PAD, minHeight: 48, borderRadius: 0, bgcolor: open ? alpha(accent, 0.16) : 'transparent', color: '#FFFFFF', '&:hover': { bgcolor: alpha(accent, 0.2) } }}
               >
-                <Box sx={{ width: 34, height: 34, ml: '9px', mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{AFFAIRS_GROUP_ICON[group.key]}</Box>
+                <Box sx={{ width: 34, height: 34, marginInlineEnd: '9px', marginInlineStart: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{AFFAIRS_GROUP_ICON[group.key]}</Box>
                 <ListItemText primary={group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive ? accent : '#FFFFFF' } }} />
-                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />
+                <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : CLOSED_ARROW, transition: 'transform .2s' }} />
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
                 <List disablePadding aria-label={group.label} sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>
@@ -1193,9 +1196,9 @@ export default function DashboardLayout() {
                   '&:hover': { bgcolor: alpha(accent, 0.2) },
                 }}
               >
-                <Box sx={{ width: 34, height: 34, ml: '9px', mr: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{direct?.icon ?? NAV_GROUP_ICON[group.key]}</Box>
+                <Box sx={{ width: 34, height: 34, marginInlineEnd: '9px', marginInlineStart: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: alpha(accent, 0.22), color: accent, flexShrink: 0, '& svg': { fontSize: 20 } }}>{direct?.icon ?? NAV_GROUP_ICON[group.key]}</Box>
                 <ListItemText primary={direct?.label ?? group.label} sx={{ '& .MuiListItemText-primary': { fontSize: 14, fontWeight: 800, letterSpacing: 0.2, color: hasActive && group.key !== 'finance' ? accent : '#FFFFFF' } }} />
-                {direct ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : 'rotate(90deg)', transition: 'transform .2s' }} />}
+                {direct ? <Box sx={{ width: 20, flexShrink: 0 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: alpha(accent, 0.8), transform: open ? 'none' : CLOSED_ARROW, transition: 'transform .2s' }} />}
               </ListItemButton>
               <Collapse in={open} timeout="auto" unmountOnExit={false}>
                 <Box sx={{ px: 0.75, py: 0.75, borderTop: `1px solid ${alpha(accent, 0.25)}` }}>{group.key === 'finance' ? renderFinanceGroup() : items.map((it) => (it.path === HR_PATH ? renderHrGroup() : it.path === HELP_PATH ? renderHelpGroup() : renderItem(it)))}</Box>
@@ -1212,12 +1215,12 @@ export default function DashboardLayout() {
   const onDashboard = location.pathname === '/dashboard';
   const hrStandaloneHome = hrStandalone && Boolean(hrAccess?.keys.has('hr.reports.view'));
   const pageTitle = onDashboard && helpStandalone && !hrStandaloneHome
-    ? 'مركز المساعدة'
+    ? tNav('helpCenter')
     : helpFound ? helpFound.label
     : libraryFound ? libraryFound.label
-    : onDashboard && libraryStandalone && !hrStandaloneHome ? 'المكتبة الجامعية'
+    : onDashboard && libraryStandalone && !hrStandaloneHome ? tNav('universityLibrary')
     : onDashboard
-    ? (user?.accountType === 'SUPER_ADMIN' ? 'لوحة التحكم المركزية' : DASHBOARD_TITLES[userRole] ?? 'الرئيسية')
+    ? (user?.accountType === 'SUPER_ADMIN' ? tNav('centralDashboard') : DASHBOARD_TITLES[userRole] ?? tNav('home'))
     : hrStandalone && hrFound ? hrFound.sub.label : (user?.accountType === 'SUPER_ADMIN' && SUPER_LABELS[location.pathname]) || getPageTitle(location.pathname);
   const pageIcon = helpFound ? helpIcon[helpFound.id] : libraryFound ? libraryIcon[libraryFound.id] : onDashboard
     ? <HomeRoundedIcon />
@@ -1259,7 +1262,7 @@ export default function DashboardLayout() {
         color: '#FFFFFF',
 
         // زر القائمة في المكتبة يجعل النص يساراً: نعيده بجانب أيقونته.
-        '& .MuiListItemText-root': { textAlign: 'right' },
+        '& .MuiListItemText-root': { textAlign: start },
       }}
     >
       <Box
@@ -1279,7 +1282,7 @@ export default function DashboardLayout() {
         <Box
           component="img"
           src="/logo-white.webp"
-          alt="جامعة المعالي"
+          alt={tc('almaaliUniversity')}
           sx={{
             width: 58,
             height: 58,
@@ -1292,15 +1295,15 @@ export default function DashboardLayout() {
 
         <Box
           sx={{
-            mr: 1.5,
+            marginInlineStart: 1.5,
 
             minWidth: 0,
           }}
         >
           <Typography sx={{ fontSize: 17, fontWeight: 800, lineHeight: 1.35, color: '#FFFFFF' }}>
-            جامعة المعالي الخاصة
+            {tNav('almaaliPrivateUniversity')}
           </Typography>
-          <Typography dir="ltr" sx={{ mt: 0.3, fontSize: 10.5, fontWeight: 600, letterSpacing: 1.2, color: 'rgba(255,255,255,0.72)', textAlign: 'right' }}>
+          <Typography dir="ltr" sx={{ mt: 0.3, fontSize: 10.5, fontWeight: 600, letterSpacing: 1.2, color: 'rgba(255,255,255,0.72)', textAlign: start }}>
             ALMAALI UNIVERSITY
           </Typography>
         </Box>
@@ -1376,7 +1379,7 @@ export default function DashboardLayout() {
                 <Box key={item.path}>
                   {button}
                   <Collapse in={onPath} timeout="auto" unmountOnExit>
-                    <List disablePadding aria-label={`أقسام ${item.label}`} sx={{ mb: 0.8 }}>
+                    <List disablePadding aria-label={tNav('sections', { label: item.label })} sx={{ mb: 0.8 }}>
                       {item.path === '/affairs' ? renderAffairsSections(subSections, onPath, true) : item.path === '/site-admin' ? renderSiteAdminSections(onPath) : item.path === '/finance' ? renderFinanceSections(onPath) : subSections.map((section) => {
                         const active = onPath && currentSection === section.id;
                         return (
@@ -1407,7 +1410,7 @@ export default function DashboardLayout() {
           sx={{ minHeight: 46, px: NAV_ROW_PX, borderRadius: '12px', color: 'rgba(255,255,255,0.86)', '&:hover': { bgcolor: NAV_HOVER_BG, color: '#FFFFFF' } }}
         >
           <ListItemIcon sx={navIconSx(22, 'rgba(255,255,255,0.78)')}><LogoutRoundedIcon /></ListItemIcon>
-          <ListItemText primary="تسجيل الخروج" sx={{ '& .MuiListItemText-primary': { fontSize: 13.5, fontWeight: 600 } }} />
+          <ListItemText primary={tNav('logOut')} sx={{ '& .MuiListItemText-primary': { fontSize: 13.5, fontWeight: 600 } }} />
         </ListItemButton>
       </Box>
     </Box>
@@ -1415,7 +1418,7 @@ export default function DashboardLayout() {
 
   return (
     <Box
-      dir="rtl"
+      dir={dir}
       sx={{
         minHeight: '100vh',
 
@@ -1426,7 +1429,7 @@ export default function DashboardLayout() {
       {!isMobile && (
         <Drawer
           variant="permanent"
-          anchor="right"
+          anchor={start}
           sx={{
             width:
               DRAWER_WIDTH,
@@ -1443,9 +1446,9 @@ export default function DashboardLayout() {
 
               border: 0,
 
-              right: 0,
+              right: isRtl ? 0 : 'auto',
 
-              left: 'auto',
+              left: isRtl ? 'auto' : 0,
             },
           }}
         >
@@ -1456,7 +1459,7 @@ export default function DashboardLayout() {
       {isMobile && (
         <Drawer
           variant="temporary"
-          anchor="right"
+          anchor={start}
           open={mobileOpen}
           onClose={() =>
             setMobileOpen(false)
@@ -1482,7 +1485,7 @@ export default function DashboardLayout() {
         sx={{
           minHeight: '100vh',
 
-          mr: {
+          marginInlineStart: {
             xs: 0,
 
             md: `${DRAWER_WIDTH}px`,
@@ -1523,14 +1526,14 @@ export default function DashboardLayout() {
           >
             {isMobile && (
               <IconButton
-                aria-label="فتح القائمة الرئيسية"
+                aria-label={tNav('openTheMainMenu')}
                 onClick={() =>
                   setMobileOpen(
                     true,
                   )
                 }
                 sx={{
-                  ml: 1,
+                  marginInlineEnd: 1,
 
                   color:
                     universityColors.navy,
@@ -1572,9 +1575,9 @@ export default function DashboardLayout() {
 
             <ButtonBase
               onClick={(e) => setAccountAnchor(e.currentTarget)}
-              aria-label="قائمة الحساب"
+              aria-label={tNav('accountMenu')}
               aria-haspopup="dialog"
-              sx={{ display: 'flex', alignItems: 'center', gap: 1.1, borderRadius: '12px', px: 0.75, py: 0.5, textAlign: 'right', '&:hover': { bgcolor: universityColors.blueSoft } }}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.1, borderRadius: '12px', px: 0.75, py: 0.5, textAlign: start, '&:hover': { bgcolor: universityColors.blueSoft } }}
             >
               <Avatar src={headerPhoto || undefined} sx={{ width: 37, height: 37, bgcolor: universityColors.navy, fontSize: 14, fontWeight: 700 }}>
                 {shownName.charAt(0).toUpperCase()}
@@ -1588,20 +1591,20 @@ export default function DashboardLayout() {
               open={Boolean(accountAnchor)}
               anchorEl={accountAnchor}
               onClose={() => setAccountAnchor(null)}
-              anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-              transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+              anchorOrigin={{ vertical: 'bottom', horizontal: end }}
+              transformOrigin={{ vertical: 'top', horizontal: end }}
               slotProps={{ paper: { sx: { mt: 1, width: 340, maxWidth: 'calc(100vw - 24px)', borderRadius: '24px', p: 1.5, bgcolor: '#F1F5FA', boxShadow: '0 12px 40px rgba(5,39,70,0.25)' } } }}
             >
-              <Box dir="rtl">
+              <Box dir={dir}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <IconButton size="small" aria-label="إغلاق" onClick={() => setAccountAnchor(null)}><CloseRoundedIcon /></IconButton>
+                  <IconButton size="small" aria-label={tc('close')} onClick={() => setAccountAnchor(null)}><CloseRoundedIcon /></IconButton>
                 </Box>
                 <Box sx={{ bgcolor: '#FFFFFF', borderRadius: '18px', p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Box sx={{ position: 'relative', flexShrink: 0 }}>
                     <Avatar src={headerPhoto || undefined} sx={{ width: 68, height: 68, bgcolor: universityColors.navy, fontSize: 26, fontWeight: 700 }}>{shownName.charAt(0).toUpperCase()}</Avatar>
                     <IconButton
-                      size="small" aria-label="تغيير الصورة" disabled={photoBusy} onClick={() => photoInput.current?.click()}
-                      sx={{ position: 'absolute', bottom: -4, left: -4, width: 26, height: 26, bgcolor: '#FFFFFF', border: `1px solid ${universityColors.border}`, '&:hover': { bgcolor: universityColors.blueSoft } }}
+                      size="small" aria-label={tNav('changePhoto')} disabled={photoBusy} onClick={() => photoInput.current?.click()}
+                      sx={{ position: 'absolute', bottom: -4, insetInlineEnd: -4, width: 26, height: 26, bgcolor: '#FFFFFF', border: `1px solid ${universityColors.border}`, '&:hover': { bgcolor: universityColors.blueSoft } }}
                     ><EditRoundedIcon sx={{ fontSize: 15 }} /></IconButton>
                     <input
                       ref={photoInput} type="file" accept="image/*" hidden
@@ -1610,21 +1613,21 @@ export default function DashboardLayout() {
                         e.target.value = '';
                         if (!file) return;
                         setPhotoBusy(true); setPhotoError('');
-                        squareAvatar(file).then((b) => accountApi.setAvatar(b)).catch(() => setPhotoError('تعذّر رفع الصورة. تأكد أنها صورة صالحة.')).finally(() => setPhotoBusy(false));
+                        squareAvatar(file).then((b) => accountApi.setAvatar(b)).catch(() => setPhotoError(tNav('thePhotoCouldNotBeUploaded'))).finally(() => setPhotoBusy(false));
                       }}
                     />
                   </Box>
                   <Box sx={{ minWidth: 0 }}>
                     <Typography noWrap sx={{ fontWeight: 800, color: universityColors.navyDark }}>{shownName}</Typography>
                     <Typography noWrap sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>{roleTitle}</Typography>
-                    <Typography noWrap dir="ltr" sx={{ fontSize: 13, color: universityColors.textSecondary, textAlign: 'right' }}>{user?.email}</Typography>
+                    <Typography noWrap dir="ltr" sx={{ fontSize: 13, color: universityColors.textSecondary, textAlign: start }}>{user?.email}</Typography>
                   </Box>
                 </Box>
                 {photoError && <Typography sx={{ mt: 0.75, px: 1, fontSize: 12, color: 'error.main' }}>{photoError}</Typography>}
                 <Box sx={{ mt: 0.75, bgcolor: '#FFFFFF', borderRadius: '18px', overflow: 'hidden' }}>
                   {[
-                    ...(userRole === 'STUDENT' ? [{ label: 'عرض الملف الشخصي', icon: <PersonRoundedIcon />, to: '/student/transcript' }] : []),
-                    { label: 'الأمان وتغيير كلمة المرور', icon: <ShieldRoundedIcon />, to: '/account?tab=security' },
+                    ...(userRole === 'STUDENT' ? [{ label: tNav('viewProfile'), icon: <PersonRoundedIcon />, to: '/student/transcript' }] : []),
+                    { label: tNav('securityAndPasswordChange'), icon: <ShieldRoundedIcon />, to: '/account?tab=security' },
                   ].map((row) => (
                     <ListItemButton key={row.to} onClick={() => { setAccountAnchor(null); navigate(row.to); }} sx={{ py: 1.4, px: 2.5, borderBottom: `1px solid ${universityColors.border}` }}>
                       <ListItemIcon sx={{ minWidth: 40, color: universityColors.navy }}>{row.icon}</ListItemIcon>
@@ -1633,10 +1636,10 @@ export default function DashboardLayout() {
                   ))}
                   <ListItemButton onClick={() => { setAccountAnchor(null); handleLogout(); }} sx={{ py: 1.4, px: 2.5 }}>
                     <ListItemIcon sx={{ minWidth: 40, color: 'error.main' }}><LogoutRoundedIcon /></ListItemIcon>
-                    <ListItemText primary="تسجيل الخروج" sx={{ '& .MuiListItemText-primary': { color: 'error.main', fontWeight: 600 } }} />
+                    <ListItemText primary={tNav('logOut')} sx={{ '& .MuiListItemText-primary': { color: 'error.main', fontWeight: 600 } }} />
                   </ListItemButton>
                 </Box>
-                <Typography sx={{ mt: 1.25, mb: 0.5, textAlign: 'center', fontSize: 11, color: universityColors.textSecondary }}>جامعة المعالي الخاصة</Typography>
+                <Typography sx={{ mt: 1.25, mb: 0.5, textAlign: 'center', fontSize: 11, color: universityColors.textSecondary }}>{tNav('almaaliPrivateUniversity')}</Typography>
               </Box>
             </Popover>
           </Toolbar>

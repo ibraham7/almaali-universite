@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 // قواعد التقويم الجامعي (دوال صرفة قابلة للاختبار): دورة حياة الفصل، أنواع المواعيد، وتوقيت الإشعارات.
 
 export type TermStatus = 'DRAFT' | 'PREPARING' | 'READY' | 'OPEN' | 'EXAMS' | 'GRADING' | 'CLOSED' | 'ARCHIVED';
@@ -107,26 +108,26 @@ export function readinessFor(target: TermStatus, input: ReadinessInput): Check[]
   const has = (t: EventType) => input.events.some((e) => e.type === t && !e.isCancelled);
   const checks: Check[] = [];
   if (idx(target) >= idx('PREPARING')) {
-    checks.push({ key: 'dates', label: 'تاريخ بداية الفصل ونهايته محددان', ok: input.validDates });
-    checks.push({ key: 'semesters', label: 'ربط فصل دراسي واحد على الأقل من الخطط', ok: input.semesters > 0, detail: `${input.semesters} فصل مرتبط` });
+    checks.push({ key: 'dates', label: tr('academic:theStartAndEndDatesOfThe'), ok: input.validDates });
+    checks.push({ key: 'semesters', label: tr('academic:atLeastOneStudyPlanSemesterIs'), ok: input.semesters > 0, detail: tr('academic:semestersLinkedSemesters', { semesters: input.semesters }) });
   }
   if (idx(target) >= idx('READY')) {
-    checks.push({ key: 'registration', label: 'تحديد موعد التسجيل', ok: has('REGISTRATION') });
-    checks.push({ key: 'teaching', label: 'تحديد فترة التدريس', ok: has('TEACHING') });
+    checks.push({ key: 'registration', label: tr('academic:theRegistrationDateIsSet'), ok: has('REGISTRATION') });
+    checks.push({ key: 'teaching', label: tr('academic:theTeachingPeriodIsSet'), ok: has('TEACHING') });
   }
   const now = (input.now ?? new Date()).getTime();
   const live = (t: EventType) => input.events.filter((e) => e.type === t && !e.isCancelled);
   const started = (t: EventType) => live(t).some((e) => e.startAt && e.startAt.getTime() <= now);
   if (target === 'OPEN') {
-    checks.push({ key: 'registrationStarted', label: 'بدء موعد التسجيل', ok: started('REGISTRATION') });
+    checks.push({ key: 'registrationStarted', label: tr('academic:theRegistrationDateHasStarted'), ok: started('REGISTRATION') });
   }
   if (target === 'EXAMS') {
-    checks.push({ key: 'finals', label: 'تحديد موعد الامتحانات النهائية', ok: has('FINAL_EXAMS') });
-    checks.push({ key: 'examsStarted', label: 'بدء فترة الامتحانات (النصفية أو النهائية)', ok: started('MIDTERM_EXAMS') || started('FINAL_EXAMS') });
+    checks.push({ key: 'finals', label: tr('academic:theFinalExamsDateIsSet'), ok: has('FINAL_EXAMS') });
+    checks.push({ key: 'examsStarted', label: tr('academic:theExamPeriodMidtermOrFinalHas'), ok: started('MIDTERM_EXAMS') || started('FINAL_EXAMS') });
   }
   if (target === 'GRADING') {
-    checks.push({ key: 'gradeEntry', label: 'تحديد موعد رصد العلامات', ok: has('GRADE_ENTRY') });
-    checks.push({ key: 'finalsStarted', label: 'بدء الامتحانات النهائية', ok: started('FINAL_EXAMS') });
+    checks.push({ key: 'gradeEntry', label: tr('academic:theGradeEntryDateIsSet'), ok: has('GRADE_ENTRY') });
+    checks.push({ key: 'finalsStarted', label: tr('academic:theFinalExamsHaveStarted'), ok: started('FINAL_EXAMS') });
   }
   return checks;
 }

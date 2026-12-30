@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { ExamAttendanceStatus, ExamIncidentType, InvigilatorRole } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -22,7 +23,7 @@ export class ExamDayService {
 
   private async session(id: string) {
     const s = await this.prisma.examSession.findUnique({ where: { id } });
-    if (!s) throw new NotFoundException('الموعد غير موجود.');
+    if (!s) throw new NotFoundException(tr('exams:theExamDateDoesNotExist'));
     return s;
   }
 
@@ -44,7 +45,7 @@ export class ExamDayService {
     const s = await this.session(sessionId);
     const canManage = await this.manage(actor, s.semesterId);
     const mine = await this.myRooms(actor, sessionId);
-    if (!canManage && !mine.length) throw new ForbiddenException('لا تملك صلاحية على مراقبة هذا الموعد.');
+    if (!canManage && !mine.length) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThe3'));
     const [rooms, assigned, seats, teachers, att] = await Promise.all([
       this.prisma.examSessionRoom.findMany({ where: { sessionId }, include: { classroom: true } }),
       this.prisma.examInvigilator.findMany({ where: { sessionId }, include: { teacher: { select: { id: true, name: true } } } }),
@@ -68,32 +69,32 @@ export class ExamDayService {
 
   async assign(actor: Actor, sessionId: string, body: { classroomId?: string; teacherId?: string; role?: string }) {
     const s = await this.session(sessionId);
-    if (!(await this.manage(actor, s.semesterId))) throw new ForbiddenException('لا تملك صلاحية تعيين المراقبين.');
-    if (s.status === 'CANCELLED') throw new ConflictException('الموعد ملغى.');
+    if (!(await this.manage(actor, s.semesterId))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionToAssign'));
+    if (s.status === 'CANCELLED') throw new ConflictException(tr('exams:theExamDateIsCancelled'));
     const role: InvigilatorRole = body.role === 'HEAD' ? 'HEAD' : 'INVIGILATOR';
     const room = await this.prisma.examSessionRoom.findFirst({ where: { sessionId, classroomId: body.classroomId ?? '' } });
-    if (!room) throw new BadRequestException('القاعة ليست ضمن هذا الموعد.');
+    if (!room) throw new BadRequestException(tr('exams:theRoomIsNotPartOfThis'));
     const teacher = await this.prisma.teacher.findUnique({ where: { id: body.teacherId ?? '' } });
-    if (!teacher) throw new NotFoundException('الأستاذ غير موجود.');
+    if (!teacher) throw new NotFoundException(tr('exams:theInstructorDoesNotExist'));
     // لا يُعيَّن مراقب في موعدين متقاطعين.
     const others = await this.prisma.examInvigilator.findMany({ where: { teacherId: teacher.id, NOT: { sessionId }, session: { date: s.date, status: { not: 'CANCELLED' } } }, include: { session: true } });
-    if (others.some((o) => overlaps(s.startTime, s.endTime, o.session.startTime, o.session.endTime))) throw new ConflictException(`${teacher.name} مُعيَّن في امتحان آخر بالوقت نفسه.`);
-    if (role === 'HEAD' && (await this.prisma.examInvigilator.findFirst({ where: { sessionId, classroomId: room.classroomId, role: 'HEAD' } }))) throw new ConflictException('للقاعة رئيس مراقبة بالفعل.');
+    if (others.some((o) => overlaps(s.startTime, s.endTime, o.session.startTime, o.session.endTime))) throw new ConflictException(tr('exams:nameIsAssignedToAnotherExamAt', { name: teacher.name }));
+    if (role === 'HEAD' && (await this.prisma.examInvigilator.findFirst({ where: { sessionId, classroomId: room.classroomId, role: 'HEAD' } }))) throw new ConflictException(tr('exams:theRoomAlreadyHasAHeadInvigilator'));
     try {
       const row = await this.prisma.examInvigilator.create({ data: { sessionId, classroomId: room.classroomId, teacherId: teacher.id, role, assignedById: actor.id } });
       await this.audit(actor.id, 'EXAM_INVIGILATOR_ASSIGNED', sessionId, { teacher: teacher.name, classroomId: room.classroomId, role });
       return { id: row.id };
     } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('هذا الأستاذ مُعيَّن في هذا الموعد مسبقاً.');
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException(tr('exams:thisInstructorIsAlreadyAssignedToThis'));
       throw e;
     }
   }
 
   async unassign(actor: Actor, sessionId: string, assignmentId: string) {
     const s = await this.session(sessionId);
-    if (!(await this.manage(actor, s.semesterId))) throw new ForbiddenException('لا تملك صلاحية تعيين المراقبين.');
+    if (!(await this.manage(actor, s.semesterId))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionToAssign'));
     const a = await this.prisma.examInvigilator.findFirst({ where: { id: assignmentId, sessionId }, include: { teacher: { select: { name: true } } } });
-    if (!a) throw new NotFoundException('التعيين غير موجود.');
+    if (!a) throw new NotFoundException(tr('exams:theAssignmentDoesNotExist'));
     await this.prisma.examInvigilator.delete({ where: { id: a.id } });
     await this.audit(actor.id, 'EXAM_INVIGILATOR_REMOVED', sessionId, { teacher: a.teacher.name, classroomId: a.classroomId });
     return { ok: true };
@@ -113,7 +114,7 @@ export class ExamDayService {
     const s = await this.session(sessionId);
     const canManage = await this.manage(actor, s.semesterId);
     const mine = (await this.myRooms(actor, sessionId)).includes(classroomId);
-    if (!canManage && !mine) throw new ForbiddenException('لست مراقباً لهذه القاعة.');
+    if (!canManage && !mine) throw new ForbiddenException(tr('exams:youAreNotAnInvigilatorForThis'));
     return { s, canManage };
   }
 
@@ -140,15 +141,15 @@ export class ExamDayService {
   async recordAttendance(actor: Actor, sessionId: string, body: { classroomId?: string; entries?: Array<{ enrollmentItemId?: string; status?: string }> }) {
     const classroomId = body.classroomId ?? '';
     const { s } = await this.recordAccess(actor, sessionId, classroomId);
-    if (s.status !== 'PUBLISHED') throw new ConflictException('الموعد غير منشور.');
-    if (s.date.getTime() > todayUtc().getTime()) throw new ConflictException('لم يحن يوم الامتحان بعد.');
+    if (s.status !== 'PUBLISHED') throw new ConflictException(tr('exams:theExamDateIsNotPublished'));
+    if (s.date.getTime() > todayUtc().getTime()) throw new ConflictException(tr('exams:theExamDayHasNotComeYet'));
     const list = body.entries ?? [];
-    if (!list.length || list.length > 500) throw new BadRequestException('أرسل بين 1 و500 طالب.');
+    if (!list.length || list.length > 500) throw new BadRequestException(tr('exams:sendBetween1And500Students'));
     const seats = await this.prisma.examSeat.findMany({ where: { sessionId, classroomId }, select: { enrollmentItemId: true } });
     const allowed = new Set(seats.map((x) => x.enrollmentItemId));
     for (const e of list) {
-      if (!e.enrollmentItemId || !allowed.has(e.enrollmentItemId)) throw new BadRequestException('طالب ليس ضمن هذه القاعة.');
-      if (e.status !== 'PRESENT' && e.status !== 'ABSENT') throw new BadRequestException('حالة الحضور غير صالحة.');
+      if (!e.enrollmentItemId || !allowed.has(e.enrollmentItemId)) throw new BadRequestException(tr('exams:aStudentIsNotInThisRoom'));
+      if (e.status !== 'PRESENT' && e.status !== 'ABSENT') throw new BadRequestException(tr('exams:theAttendanceStatusIsNotValid'));
     }
     await this.prisma.$transaction(list.map((e) => this.prisma.examAttendance.upsert({
       where: { sessionId_enrollmentItemId: { sessionId, enrollmentItemId: e.enrollmentItemId as string } },
@@ -162,11 +163,11 @@ export class ExamDayService {
   async reportIncident(actor: Actor, sessionId: string, body: { classroomId?: string; type?: string; description?: string; enrollmentItemId?: string }) {
     const classroomId = body.classroomId ?? '';
     const { s } = await this.recordAccess(actor, sessionId, classroomId);
-    if (s.status !== 'PUBLISHED') throw new ConflictException('الموعد غير منشور.');
-    if (!INCIDENTS.includes(body.type as ExamIncidentType)) throw new BadRequestException('نوع الواقعة غير صالح.');
+    if (s.status !== 'PUBLISHED') throw new ConflictException(tr('exams:theExamDateIsNotPublished'));
+    if (!INCIDENTS.includes(body.type as ExamIncidentType)) throw new BadRequestException(tr('exams:theIncidentTypeIsNotValid'));
     const description = (body.description ?? '').trim();
-    if (description.length < 5 || description.length > 1000) throw new BadRequestException('صِف الواقعة (5 إلى 1000 حرف).');
-    if (body.enrollmentItemId && !(await this.prisma.examSeat.findFirst({ where: { sessionId, classroomId, enrollmentItemId: body.enrollmentItemId } }))) throw new BadRequestException('الطالب ليس ضمن هذه القاعة.');
+    if (description.length < 5 || description.length > 1000) throw new BadRequestException(tr('exams:describeTheIncident5To1000Characters'));
+    if (body.enrollmentItemId && !(await this.prisma.examSeat.findFirst({ where: { sessionId, classroomId, enrollmentItemId: body.enrollmentItemId } }))) throw new BadRequestException(tr('exams:theStudentIsNotInThisRoom'));
     const row = await this.prisma.examIncident.create({ data: { sessionId, classroomId, enrollmentItemId: body.enrollmentItemId ?? null, type: body.type as ExamIncidentType, description, reportedById: actor.id } });
     await this.audit(actor.id, 'EXAM_INCIDENT_REPORTED', sessionId, { incidentId: row.id, type: body.type, classroomId });
     return { id: row.id };
@@ -175,7 +176,7 @@ export class ExamDayService {
   // ملخص اليوم لكل القاعات (لمن يملك التعيين).
   async summary(actor: Actor, sessionId: string) {
     const s = await this.session(sessionId);
-    if (!(await this.manage(actor, s.semesterId))) throw new ForbiddenException('لا تملك صلاحية الاطلاع على ملخص الموعد.');
+    if (!(await this.manage(actor, s.semesterId))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionToView'));
     const [seats, att, inc] = await Promise.all([
       this.prisma.examSeat.count({ where: { sessionId } }),
       this.prisma.examAttendance.groupBy({ by: ['status'], _count: { _all: true }, where: { sessionId } }),

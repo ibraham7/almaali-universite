@@ -1,0 +1,24 @@
+name: فحص الترجمة
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+
+permissions:
+  contents: read
+
+jobs:
+  i18n:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable && corepack prepare pnpm@12.4.1 --activate
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --dir apps/web run i18n:check
+      - run: pnpm --dir apps/api run i18n:check

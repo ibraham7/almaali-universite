@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -7,12 +9,12 @@ import { StatusChip } from './AffairsBits';
 import { CHANNEL_LABEL, DOCUMENT_STATUS_LABEL, errorText, formatDate, formatSize, saveBlob } from './affairsUi';
 
 const PERSONAL_LABELS: [string, string][] = [
-  ['fullName', 'الاسم الكامل'], ['firstName', 'الاسم الأول'], ['middleName', 'اسم الأب'], ['familyName', 'اسم العائلة'], ['motherName', 'اسم الأم'],
-  ['englishName', 'الاسم بالإنجليزية'], ['gender', 'الجنس'], ['dateOfBirth', 'تاريخ الميلاد'], ['birthPlace', 'مكان الولادة'], ['nationality', 'الجنسية'],
-  ['nationalId', 'الرقم الوطني'], ['idOrPassport', 'الهوية / جواز السفر'], ['meritNumber', 'رقم المفاضلة'], ['applicationNumber', 'رقم الاكتتاب'],
+  ['fullName', tr('fullName')], ['firstName', tr('firstName')], ['middleName', tr('fathersName')], ['familyName', tr('familyName')], ['motherName', tr('mothersName')],
+  ['englishName', tr('nameInEnglish')], ['gender', tr('gender')], ['dateOfBirth', tr('dateOfBirth')], ['birthPlace', tr('placeOfBirth')], ['nationality', tr('nationality')],
+  ['nationalId', tr('nationalIdNumber')], ['idOrPassport', tr('idPassport')], ['meritNumber', tr('admissionApplicationNumber')], ['applicationNumber', tr('subscriptionNumber')],
 ];
 
-const FIELD_LABEL: Record<string, string> = Object.fromEntries([...PERSONAL_LABELS, ['phone', 'الهاتف'], ['universityEmail', 'البريد الجامعي'], ['status', 'الحالة'], ['collegeId', 'الكلية'], ['departmentId', 'القسم'], ['programId', 'البرنامج'], ['advisorId', 'المشرف'], ['admissionDate', 'تاريخ القبول'], ['universityId', 'الرقم الجامعي']]);
+const FIELD_LABEL: Record<string, string> = Object.fromEntries([...PERSONAL_LABELS, ['phone', tr('phone')], ['universityEmail', tr('universityEmail')], ['status', tr('status')], ['collegeId', tr('college')], ['departmentId', tr('department')], ['programId', tr('program')], ['advisorId', tr('supervisor')], ['admissionDate', tr('admissionDate')], ['universityId', tr('universityId')]]);
 
 function Rows({ rows }: { rows: [string, string | null | undefined][] }) {
   return (
@@ -29,7 +31,7 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
   const [tab, setTab] = useState('data');
 
   useEffect(() => {
-    loader(studentId).then(setFile).catch((cause) => setError(errorText(cause, 'تعذر تحميل الملف.')));
+    loader(studentId).then(setFile).catch((cause) => setError(errorText(cause, tr('theFileCouldNotBeLoaded'))));
   }, [studentId, loader]);
 
   async function download(requestId: string, id: string, name: string) {
@@ -38,40 +40,40 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md" aria-labelledby="student-file-title">
-      <DialogTitle id="student-file-title">{file ? `ملف الطالب: ${file.name} (${file.university.universityId})` : 'ملف الطالب'}</DialogTitle>
+      <DialogTitle id="student-file-title">{file ? tr('studentFile2', { name: file.name, universityId: file.university.universityId }) : tr('studentFile')}</DialogTitle>
       <DialogContent dividers>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        {!file && !error && <Typography color="text.secondary">جارٍ التحميل...</Typography>}
+        {!file && !error && <Typography color="text.secondary">{tr('loading')}</Typography>}
         {file && (
           <Stack spacing={2}>
-            <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable" scrollButtons="auto" aria-label="أقسام ملف الطالب">
-              <Tab value="data" label="البيانات" />
-              <Tab value="numbers" label="الأرقام الجامعية" />
-              <Tab value="requests" label={`الطلبات (${file.requests.length})`} />
-              <Tab value="attachments" label={`المرفقات (${file.attachments.length})`} />
-              <Tab value="changes" label="سجل التعديلات" />
-              <Tab value="documents" label={`الوثائق (${file.documents.length})`} />
+            <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable" scrollButtons="auto" aria-label={tr('studentFileSections')}>
+              <Tab value="data" label={tr('data')} />
+              <Tab value="numbers" label={tr('universityIds')} />
+              <Tab value="requests" label={tr('requests2', { requests: file.requests.length })} />
+              <Tab value="attachments" label={tr('attachments2', { attachments: file.attachments.length })} />
+              <Tab value="changes" label={tr('changeLog')} />
+              <Tab value="documents" label={tr('documents', { documents: file.documents.length })} />
             </Tabs>
 
             {tab === 'data' && (
               <Stack spacing={2}>
-                <Box><Typography sx={{ fontWeight: 700, mb: 1 }}>البيانات الجامعية</Typography>
-                  <Rows rows={[['الرقم الجامعي الحالي', file.university.universityId], ['الكلية', file.university.college], ['القسم', file.university.department], ['البرنامج', file.university.program],
-                    ['الوضع الدراسي', studentStatusLabel(file.university.status)], ['المشرف الأكاديمي', file.university.advisor], ['تاريخ القبول', file.university.admissionDate ? formatDate(file.university.admissionDate) : null]]} /></Box>
-                <Box><Typography sx={{ fontWeight: 700, mb: 1 }}>البيانات الشخصية</Typography>
+                <Box><Typography sx={{ fontWeight: 700, mb: 1 }}>{tr('universityData')}</Typography>
+                  <Rows rows={[[tr('currentUniversityId'), file.university.universityId], [tr('college'), file.university.college], [tr('department'), file.university.department], [tr('program'), file.university.program],
+                    [tr('studyStatus'), studentStatusLabel(file.university.status)], [tr('academicSupervisor'), file.university.advisor], [tr('admissionDate'), file.university.admissionDate ? formatDate(file.university.admissionDate) : null]]} /></Box>
+                <Box><Typography sx={{ fontWeight: 700, mb: 1 }}>{tr('personalData')}</Typography>
                   <Rows rows={PERSONAL_LABELS.map(([k, label]) => [label, k === 'dateOfBirth' && file.personal[k] ? formatDate(file.personal[k]) : file.personal[k]])} /></Box>
-                <Box><Typography sx={{ fontWeight: 700, mb: 1 }}>بيانات التواصل</Typography>
-                  <Rows rows={[['الهاتف', file.contact.phone], ['البريد الجامعي', file.contact.universityEmail]]} /></Box>
-                <Typography variant="caption" color="text.secondary">لتعديل البيانات استخدم صفحة «الطلاب». كل تعديل يظهر في «سجل التعديلات».</Typography>
+                <Box><Typography sx={{ fontWeight: 700, mb: 1 }}>{tr('contactData')}</Typography>
+                  <Rows rows={[[tr('phone'), file.contact.phone], [tr('universityEmail'), file.contact.universityEmail]]} /></Box>
+                <Typography variant="caption" color="text.secondary">{tr('toEditTheDataUseThe')}</Typography>
               </Stack>
             )}
 
             {tab === 'numbers' && (
               <TableContainer component={Paper} variant="outlined">
-                <Table size="small" aria-label="الأرقام الجامعية">
-                  <TableHead><TableRow><TableCell>الرقم</TableCell><TableCell>الكلية</TableCell><TableCell>من</TableCell><TableCell>إلى</TableCell><TableCell>استُبدل بـ</TableCell><TableCell>السبب</TableCell></TableRow></TableHead>
+                <Table size="small" aria-label={tr('universityIds')}>
+                  <TableHead><TableRow><TableCell>{tr('number')}</TableCell><TableCell>{tr('college')}</TableCell><TableCell>{tr('from')}</TableCell><TableCell>{tr('to')}</TableCell><TableCell>{tr('replacedBy')}</TableCell><TableCell>{tr('reason3')}</TableCell></TableRow></TableHead>
                   <TableBody>
-                    <TableRow><TableCell sx={{ fontWeight: 700 }}>{file.university.universityId} (الحالي)</TableCell><TableCell>{file.university.college ?? '—'}</TableCell><TableCell>—</TableCell><TableCell>—</TableCell><TableCell>—</TableCell><TableCell>—</TableCell></TableRow>
+                    <TableRow><TableCell sx={{ fontWeight: 700 }}>{tr('current', { universityId: file.university.universityId })}</TableCell><TableCell>{file.university.college ?? '—'}</TableCell><TableCell>—</TableCell><TableCell>—</TableCell><TableCell>—</TableCell><TableCell>—</TableCell></TableRow>
                     {file.numberHistory.map((h) => (
                       <TableRow key={h.universityId}><TableCell>{h.universityId}</TableCell><TableCell>{h.college ?? '—'}</TableCell><TableCell>{formatDate(h.validFrom)}</TableCell><TableCell>{formatDate(h.validTo)}</TableCell><TableCell>{h.replacedBy}</TableCell><TableCell>{h.reason ?? '—'}</TableCell></TableRow>
                     ))}
@@ -82,13 +84,13 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
 
             {tab === 'requests' && (
               <TableContainer component={Paper} variant="outlined">
-                <Table size="small" aria-label="طلبات الطالب">
-                  <TableHead><TableRow><TableCell>الرقم</TableCell><TableCell>الخدمة</TableCell><TableCell>المصدر</TableCell><TableCell>الحالة</TableCell><TableCell>التاريخ</TableCell><TableCell>إحالات</TableCell></TableRow></TableHead>
+                <Table size="small" aria-label={tr('studentsRequests')}>
+                  <TableHead><TableRow><TableCell>{tr('number')}</TableCell><TableCell>{tr('service')}</TableCell><TableCell>{tr('source')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell>{tr('date')}</TableCell><TableCell>{tr('referrals3')}</TableCell></TableRow></TableHead>
                   <TableBody>
                     {file.requests.map((r) => (
                       <TableRow key={r.id}><TableCell sx={{ fontWeight: 700 }}>{r.number}</TableCell><TableCell>{r.service}</TableCell><TableCell>{CHANNEL_LABEL[r.channel]}</TableCell><TableCell><StatusChip status={r.status} /></TableCell><TableCell>{formatDate(r.createdAt)}</TableCell><TableCell>{r.referrals.length}</TableCell></TableRow>
                     ))}
-                    {file.requests.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا توجد طلبات.</TableCell></TableRow>}
+                    {file.requests.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoRequests')}</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -96,12 +98,12 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
 
             {tab === 'attachments' && (
               <Stack spacing={1}>
-                {file.attachments.length === 0 && <Typography color="text.secondary">لا توجد مرفقات.</Typography>}
+                {file.attachments.length === 0 && <Typography color="text.secondary">{tr('thereAreNoAttachments')}</Typography>}
                 {file.attachments.map((a) => (
                   <Stack key={a.id} direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
-                    <Typography variant="body2" sx={{ flex: 1, minWidth: 140, overflowWrap: 'anywhere' }}>{a.fileName} <Box component="span" sx={{ color: 'text.secondary' }}>· الطلب {a.requestNumber}</Box></Typography>
+                    <Typography variant="body2" sx={{ flex: 1, minWidth: 140, overflowWrap: 'anywhere' }}>{a.fileName} <Box component="span" sx={{ color: 'text.secondary' }}>{tr('request3', { requestNumber: a.requestNumber })}</Box></Typography>
                     <Typography variant="caption" color="text.secondary">{formatSize(a.sizeBytes)} · {formatDate(a.createdAt)}</Typography>
-                    {canDownload && <Button size="small" onClick={() => void download(a.requestId, a.id, a.fileName)}>تنزيل</Button>}
+                    {canDownload && <Button size="small" onClick={() => void download(a.requestId, a.id, a.fileName)}>{tr('download')}</Button>}
                   </Stack>
                 ))}
               </Stack>
@@ -109,13 +111,13 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
 
             {tab === 'changes' && (
               <TableContainer component={Paper} variant="outlined">
-                <Table size="small" aria-label="سجل تعديلات البيانات">
-                  <TableHead><TableRow><TableCell>الوقت</TableCell><TableCell>الحقل</TableCell><TableCell>القيمة السابقة</TableCell><TableCell>القيمة الجديدة</TableCell><TableCell>بواسطة</TableCell></TableRow></TableHead>
+                <Table size="small" aria-label={tr('dataChangeLog')}>
+                  <TableHead><TableRow><TableCell>{tr('time')}</TableCell><TableCell>{tr('field')}</TableCell><TableCell>{tr('previousValue')}</TableCell><TableCell>{tr('newValue')}</TableCell><TableCell>{tr('by')}</TableCell></TableRow></TableHead>
                   <TableBody>
                     {file.dataChanges.map((c) => (
                       <TableRow key={c.id}><TableCell>{formatDate(c.createdAt, true)}</TableCell><TableCell>{FIELD_LABEL[c.field] ?? c.field}</TableCell><TableCell>{c.oldValue ?? '—'}</TableCell><TableCell>{c.newValue ?? '—'}</TableCell><TableCell>{c.changedBy ?? '—'}</TableCell></TableRow>
                     ))}
-                    {file.dataChanges.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا توجد تعديلات مسجّلة. التعديلات السابقة لهذه الميزة لا تحمل القيم.</TableCell></TableRow>}
+                    {file.dataChanges.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoRecordedChangesChanges')}</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -123,14 +125,14 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
 
             {tab === 'documents' && (
               <TableContainer component={Paper} variant="outlined">
-                <Table size="small" aria-label="وثائق الطالب">
-                  <TableHead><TableRow><TableCell>الرقم</TableCell><TableCell>النوع</TableCell><TableCell>التاريخ</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
+                <Table size="small" aria-label={tr('studentsDocuments')}>
+                  <TableHead><TableRow><TableCell>{tr('number')}</TableCell><TableCell>{tr('type')}</TableCell><TableCell>{tr('date')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell /></TableRow></TableHead>
                   <TableBody>
                     {file.documents.map((d) => (
                       <TableRow key={d.id}><TableCell sx={{ fontWeight: 700 }}>{d.number}</TableCell><TableCell>{d.typeName}</TableCell><TableCell>{formatDate(d.issuedAt)}</TableCell><TableCell>{DOCUMENT_STATUS_LABEL[d.status]}{d.revokedReason ? ` — ${d.revokedReason}` : ''}</TableCell>
-                        <TableCell><Button size="small" component="a" href={`/documents/${d.id}`} target="_blank" rel="noopener noreferrer">عرض / طباعة</Button></TableCell></TableRow>
+                        <TableCell><Button size="small" component="a" href={`/documents/${d.id}`} target="_blank" rel="noopener noreferrer">{tr('viewPrint')}</Button></TableCell></TableRow>
                     ))}
-                    {file.documents.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا توجد وثائق صادرة.</TableCell></TableRow>}
+                    {file.documents.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoIssuedDocuments')}</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -138,7 +140,7 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
           </Stack>
         )}
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>إغلاق</Button></DialogActions>
+      <DialogActions><Button onClick={onClose}>{tc('close')}</Button></DialogActions>
     </Dialog>
   );
 }

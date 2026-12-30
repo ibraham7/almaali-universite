@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -33,7 +34,7 @@ export class FinanceBudgetGuardService {
     const after = round2((await this.spent(f.year, c.category, c.unitId ?? null)) + c.amount);
     if (after <= ceiling + 0.0001) return;
     if (c.overBudget && (await this.access.has(actor, ['finance.budget.approve']))) return;
-    throw new BadRequestException(`الصرف يتجاوز سقف بند «${c.category}» في موازنة ${f.year} (السقف ${ceiling}، سيصبح المصروف ${after}). ارفع السقف أو يأذن بالتجاوز صاحب صلاحية اعتماد الموازنة.`);
+    throw new BadRequestException(tr('finance:thisSpendingExceedsTheCeilingOfThe', { category: c.category, year: f.year, ceiling, after }));
   }
 
   async afterSpend(c: SpendCheck) {
@@ -48,7 +49,7 @@ export class FinanceBudgetGuardService {
       const grants = await this.prisma.jobRolePermission.findMany({ where: { permission: { key: 'finance.budget.view' } }, select: { jobRole: { select: { assignments: { select: { userId: true } } } } } });
       const admins = await activeUsersWithRoles(this.prisma, ['SYSTEM_ADMIN']);
       const ids = [...new Set([...grants.flatMap((g) => g.jobRole.assignments.map((a) => a.userId)), ...admins])];
-      await notifyUsers(this.prisma, ids, { kind: 'BUDGET', title: level === 2 ? `تجاوز سقف بند «${c.category}»` : `بند «${c.category}» اقترب من سقفه (${Math.round((actual / ceiling) * 100)}%)`, body: `موازنة ${f.year} — المصروف ${round2(actual)} من ${ceiling}`, link: '/finance' });
+      await notifyUsers(this.prisma, ids, { kind: 'BUDGET', title: level === 2 ? trLater('finance:theCeilingOfTheItemCategoryHas', { category: c.category }) : trLater('finance:theItemCategoryIsCloseToIts', { category: c.category, v1: Math.round((actual / ceiling) * 100) }), body: trLater('finance:yearBudgetSpentActualOfCeiling', { year: f.year, actual: round2(actual), ceiling }), link: '/finance' });
     } catch { /* التنبيه لا يُفشل السند */ }
   }
 }

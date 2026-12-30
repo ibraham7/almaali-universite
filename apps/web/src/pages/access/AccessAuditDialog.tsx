@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Chip, Dialog, DialogContent, DialogTitle, IconButton, InputAdornment, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TablePagination, TextField, Typography } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -43,29 +45,29 @@ export default function AccessAuditDialog({ open, onClose }: { open: boolean; on
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg">
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-        سجل عمليات الأدوار والصلاحيات
-        <IconButton aria-label="إغلاق" onClick={onClose}><CloseRoundedIcon /></IconButton>
+        {tr('rolesAndPermissionsOperationsLog')}
+        <IconButton aria-label={tc('close')} onClick={onClose}><CloseRoundedIcon /></IconButton>
       </DialogTitle>
       <DialogContent dividers>
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1.4fr 1fr 0.8fr 0.8fr' }, mb: 2 }}>
-          <TextField size="small" label="بحث (اسم المنفّذ أو المستهدف أو نص التفاصيل)" value={search} onChange={(e) => setSearch(e.target.value)}
+          <TextField size="small" label={tr('searchNameOfWhoDidIt')} value={search} onChange={(e) => setSearch(e.target.value)}
             slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
-          <TextField select size="small" label="نوع العملية" value={action} onChange={(e) => { setAction(e.target.value); setPage(0); }}>
-            <MenuItem value="">كل العمليات</MenuItem>
+          <TextField select size="small" label={tr('operationType')} value={action} onChange={(e) => { setAction(e.target.value); setPage(0); }}>
+            <MenuItem value="">{tr('allOperations')}</MenuItem>
             {Object.entries(ACCESS_ACTION_LABELS).map(([k, v]) => <MenuItem key={k} value={k}>{v.label}</MenuItem>)}
           </TextField>
-          <TextField size="small" type="date" label="من تاريخ" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField size="small" type="date" label="إلى تاريخ" value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField size="small" type="date" label={tr('fromDate')} value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField size="small" type="date" label={tr('toDate')} value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} slotProps={{ inputLabel: { shrink: true } }} />
         </Box>
         {error && <Typography color="error" sx={{ mb: 1 }}>{error}</Typography>}
         <Box sx={{ overflowX: 'auto', opacity: loading ? 0.5 : 1 }}>
           <Table size="small">
             <TableHead>
-              <TableRow><TableCell>التاريخ</TableCell><TableCell>العملية</TableCell><TableCell>المنفّذ</TableCell><TableCell>على</TableCell><TableCell>التفاصيل</TableCell></TableRow>
+              <TableRow><TableCell>{tr('date')}</TableCell><TableCell>{tr('operation')}</TableCell><TableCell>{tr('carriedOutBy')}</TableCell><TableCell>{tr('on')}</TableCell><TableCell>{tr('details')}</TableCell></TableRow>
             </TableHead>
             <TableBody>
               {rows.map((l) => {
-                const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: 'عملية أخرى', tone: 'navy' as const };
+                const meta = ACCESS_ACTION_LABELS[l.action] ?? { label: tr('otherOperation'), tone: 'navy' as const };
                 const t = TONES[meta.tone];
                 return (
                   <TableRow key={l.id} hover>
@@ -77,14 +79,14 @@ export default function AccessAuditDialog({ open, onClose }: { open: boolean; on
                   </TableRow>
                 );
               })}
-              {!rows.length && !loading && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 4, color: universityColors.textSecondary }}>لا عمليات مطابقة.</TableCell></TableRow>}
+              {!rows.length && !loading && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 4, color: universityColors.textSecondary }}>{tr('noMatchingOperations')}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </Box>
         <TablePagination
           component="div" count={data?.total ?? 0} page={page} onPageChange={(_, p) => setPage(p)}
           rowsPerPage={pageSize} onRowsPerPageChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }} rowsPerPageOptions={[25, 50, 100]}
-          labelRowsPerPage="عدد الصفوف" labelDisplayedRows={({ from: a, to: b, count }) => `${a}–${b} من ${count}`}
+          labelRowsPerPage={tr('rowsPerPage')} labelDisplayedRows={({ from: a, to: b, count }) => tr('of', { a, b, count })}
         />
       </DialogContent>
     </Dialog>

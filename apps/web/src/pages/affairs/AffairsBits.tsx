@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { Box, Chip, Stack, Typography } from '@mui/material';
 import type { RequestEvent, RequestStatus } from '../../api/affairs';
 import { EVENT_LABEL, STATUS_COLOR, STATUS_LABEL, formatDate } from './affairsUi';
@@ -9,7 +10,7 @@ export function StatusChip({ status }: { status: RequestStatus }) {
 
 export function Timeline({ events, showActor = false }: { events: RequestEvent[]; showActor?: boolean }) {
   return (
-    <Stack spacing={1.5} sx={{ borderInlineStart: '2px solid', borderColor: 'divider', ps: 2, ms: 1 }} aria-label="سجل الطلب">
+    <Stack spacing={1.5} sx={{ borderInlineStart: '2px solid', borderColor: 'divider', ps: 2, ms: 1 }} aria-label={tr('requestLog')}>
       {events.map((event) => (
         <Box key={event.id} sx={{ position: 'relative' }}>
           <Box sx={{ position: 'absolute', insetInlineStart: -23, top: 6, width: 10, height: 10, borderRadius: '50%', bgcolor: event.visibleToStudent === false ? 'warning.main' : 'primary.main' }} />

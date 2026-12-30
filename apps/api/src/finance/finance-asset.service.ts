@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Actor } from '../access-control/access-control.service.js';
@@ -29,23 +30,23 @@ export class FinanceAssetService {
 
   private clean(b: AssetBody) {
     const name = (b.name ?? '').trim(); const category = (b.category ?? '').trim();
-    if (!name || name.length > 120) throw new BadRequestException('اسم الأصل مطلوب (حتى 120 حرفاً).');
-    if (!category || category.length > 60) throw new BadRequestException('الفئة مطلوبة.');
+    if (!name || name.length > 120) throw new BadRequestException(tr('finance:theAssetNameIsRequiredUpTo'));
+    if (!category || category.length > 60) throw new BadRequestException(tr('finance:theCategoryIsRequired'));
     const quantity = Number(b.quantity ?? 1); const unitCost = round2(Number(b.unitCost));
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000) throw new BadRequestException('الكمية غير صالحة.');
-    if (!Number.isFinite(unitCost) || unitCost < 0 || unitCost > 1e10) throw new BadRequestException('التكلفة غير صالحة.');
-    const acquiredAt = dayOf(b.acquiredAt); if (!acquiredAt) throw new BadRequestException('تاريخ الاقتناء غير صالح.');
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000) throw new BadRequestException(tr('finance:theQuantityIsNotValid'));
+    if (!Number.isFinite(unitCost) || unitCost < 0 || unitCost > 1e10) throw new BadRequestException(tr('finance:theCostIsNotValid'));
+    const acquiredAt = dayOf(b.acquiredAt); if (!acquiredAt) throw new BadRequestException(tr('finance:theAcquisitionDateIsNotValid'));
     const life = b.usefulLifeYears == null || (b.usefulLifeYears as unknown) === '' ? null : Number(b.usefulLifeYears);
-    if (life !== null && (!Number.isInteger(life) || life < 1 || life > 100)) throw new BadRequestException('العمر الافتراضي بين 1 و100 سنة.');
+    if (life !== null && (!Number.isInteger(life) || life < 1 || life > 100)) throw new BadRequestException(tr('finance:theUsefulLifeMustBeBetween1'));
     return { name, category, quantity, unitCost, acquiredAt, usefulLifeYears: life, custodian: t(b.custodian), serialNo: t(b.serialNo, 60), requestNumber: t(b.requestNumber, 30), note: t(b.note, 300) };
   }
 
   // الكلية والقسم والمبنى والموقع. القسم يجب أن يتبع الكلية.
   private async placement(b: { collegeId?: string; departmentId?: string; building?: string; location?: string }) {
     const collegeId = b.collegeId || null; const departmentId = b.departmentId || null;
-    if (departmentId && !collegeId) throw new BadRequestException('اختر الكلية أولاً قبل القسم.');
-    if (collegeId && !(await this.prisma.college.findUnique({ where: { id: collegeId }, select: { id: true } }))) throw new BadRequestException('الكلية غير موجودة.');
-    if (departmentId) { const d = await this.prisma.department.findUnique({ where: { id: departmentId }, select: { collegeId: true } }); if (!d || d.collegeId !== collegeId) throw new BadRequestException('القسم لا يتبع هذه الكلية.'); }
+    if (departmentId && !collegeId) throw new BadRequestException(tr('finance:chooseTheCollegeBeforeTheDepartment'));
+    if (collegeId && !(await this.prisma.college.findUnique({ where: { id: collegeId }, select: { id: true } }))) throw new BadRequestException(tr('common:theCollegeDoesNotExist'));
+    if (departmentId) { const d = await this.prisma.department.findUnique({ where: { id: departmentId }, select: { collegeId: true } }); if (!d || d.collegeId !== collegeId) throw new BadRequestException(tr('finance:theDepartmentDoesNotBelongToThis')); }
     return { collegeId, departmentId, building: t(b.building, 80), location: t(b.location) };
   }
 
@@ -55,7 +56,7 @@ export class FinanceAssetService {
   }
 
   private async me(actor: Actor) { const u = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { displayName: true, email: true } }).catch(() => null); return u?.displayName || u?.email || null; }
-  private async supplierOf(id?: string) { if (!id) return null; if (!(await this.prisma.supplier.findUnique({ where: { id }, select: { id: true } }))) throw new BadRequestException('المورّد غير موجود.'); return id; }
+  private async supplierOf(id?: string) { if (!id) return null; if (!(await this.prisma.supplier.findUnique({ where: { id }, select: { id: true } }))) throw new BadRequestException(tr('finance:theSupplierDoesNotExist')); return id; }
 
   async create(actor: Actor, b: AssetBody) {
     const data = this.clean(b); const place = await this.placement(b); const supplierId = await this.supplierOf(b.supplierId); const by = await this.me(actor);
@@ -65,13 +66,13 @@ export class FinanceAssetService {
       try { return await this.prisma.asset.create({ data: { ...data, ...place, supplierId, code, createdByName: by, events: { create: { kind: 'CREATED', toLabel: await this.label({ ...place, custodian: data.custodian }), byName: by, note: 'تسجيل الأصل' } } } }); }
       catch (e) { if ((e as { code?: string }).code !== 'P2002' || i === 2) throw e; }
     }
-    throw new BadRequestException('تعذّر توليد رمز الأصل.');
+    throw new BadRequestException(tr('finance:theAssetCodeCouldNotBeGenerated'));
   }
 
   private async live(id: string) {
     const a = await this.prisma.asset.findUnique({ where: { id } });
-    if (!a) throw new NotFoundException('الأصل غير موجود.');
-    if (a.status === 'DISPOSED') throw new BadRequestException('الأصل مُستبعَد ولا يُعدَّل.');
+    if (!a) throw new NotFoundException(tr('finance:theAssetDoesNotExist'));
+    if (a.status === 'DISPOSED') throw new BadRequestException(tr('finance:theAssetHasBeenDisposedOfAnd'));
     return a;
   }
 
@@ -86,11 +87,11 @@ export class FinanceAssetService {
 
   async transfer(actor: Actor, id: string, b: PlaceBody) {
     const a = await this.live(id);
-    if (!b.reason?.trim()) throw new BadRequestException('سبب النقل مطلوب.');
+    if (!b.reason?.trim()) throw new BadRequestException(tr('finance:aTransferReasonIsRequired'));
     const place = await this.placement(b); const custodian = t(b.custodian);
     const from = await this.label({ collegeId: a.collegeId, departmentId: a.departmentId, building: a.building, location: a.location, custodian: a.custodian });
     const to = await this.label({ ...place, custodian });
-    if (from === to) throw new BadRequestException('الموقع والعهدة الجديدان مطابقان للحاليين.');
+    if (from === to) throw new BadRequestException(tr('finance:theNewLocationAndCustodianAreThe'));
     await this.prisma.$transaction([
       this.prisma.asset.update({ where: { id }, data: { ...place, custodian } }),
       this.prisma.assetEvent.create({ data: { assetId: id, kind: 'TRANSFER', fromLabel: from, toLabel: to, note: b.reason.trim().slice(0, 300), byName: await this.me(actor) } }),
@@ -100,10 +101,10 @@ export class FinanceAssetService {
 
   async setStatus(actor: Actor, id: string, b: { status?: string; note?: string }) {
     const a = await this.live(id);
-    if (b.status !== 'IN_USE' && b.status !== 'OUT_OF_SERVICE') throw new BadRequestException('الحالة غير صالحة.');
-    if (a.status === 'MAINTENANCE') throw new BadRequestException('الأصل في الصيانة؛ أغلق أمر الصيانة أولاً.');
-    if (b.status === 'OUT_OF_SERVICE' && !b.note?.trim()) throw new BadRequestException('سبب الإخراج من الخدمة مطلوب.');
-    if (a.status === b.status) throw new BadRequestException('الأصل بهذه الحالة مسبقاً.');
+    if (b.status !== 'IN_USE' && b.status !== 'OUT_OF_SERVICE') throw new BadRequestException(tr('common:theStatusIsNotValid'));
+    if (a.status === 'MAINTENANCE') throw new BadRequestException(tr('finance:theAssetIsUnderMaintenanceCloseThe'));
+    if (b.status === 'OUT_OF_SERVICE' && !b.note?.trim()) throw new BadRequestException(tr('finance:aReasonForTakingItOutOf'));
+    if (a.status === b.status) throw new BadRequestException(tr('finance:theAssetAlreadyHasThisStatus'));
     await this.prisma.$transaction([
       this.prisma.asset.update({ where: { id }, data: { status: b.status } }),
       this.prisma.assetEvent.create({ data: { assetId: id, kind: 'STATUS', fromLabel: a.status, toLabel: b.status, note: t(b.note, 300), byName: await this.me(actor) } }),
@@ -113,11 +114,11 @@ export class FinanceAssetService {
 
   async openMaintenance(actor: Actor, id: string, b: { kind?: string; description?: string; vendor?: string; cost?: number; date?: string }) {
     const a = await this.live(id);
-    if (b.kind !== 'MAINTENANCE' && b.kind !== 'REPAIR') throw new BadRequestException('اختر صيانة أو إصلاحاً.');
-    if (!b.description?.trim()) throw new BadRequestException('وصف العمل مطلوب.');
+    if (b.kind !== 'MAINTENANCE' && b.kind !== 'REPAIR') throw new BadRequestException(tr('finance:chooseMaintenanceOrRepair'));
+    if (!b.description?.trim()) throw new BadRequestException(tr('finance:aWorkDescriptionIsRequired'));
     const cost = b.cost === undefined || b.cost === null || (b.cost as unknown) === '' ? null : round2(Number(b.cost));
-    if (cost !== null && (!Number.isFinite(cost) || cost < 0)) throw new BadRequestException('التكلفة غير صالحة.');
-    const openedAt = dayOf(b.date ?? new Date().toISOString().slice(0, 10)); if (!openedAt) throw new BadRequestException('التاريخ غير صالح.');
+    if (cost !== null && (!Number.isFinite(cost) || cost < 0)) throw new BadRequestException(tr('finance:theCostIsNotValid'));
+    const openedAt = dayOf(b.date ?? new Date().toISOString().slice(0, 10)); if (!openedAt) throw new BadRequestException(tr('common:theDateIsNotValid2'));
     const by = await this.me(actor);
     await this.prisma.$transaction([
       this.prisma.assetMaintenance.create({ data: { assetId: id, kind: b.kind, description: b.description.trim().slice(0, 300), vendor: t(b.vendor), cost, openedAt, byName: by } }),
@@ -129,13 +130,13 @@ export class FinanceAssetService {
 
   async closeMaintenance(actor: Actor, mid: string, b: { result?: string; cost?: number; returnStatus?: string }) {
     const m = await this.prisma.assetMaintenance.findUnique({ where: { id: mid } });
-    if (!m) throw new NotFoundException('أمر الصيانة غير موجود.');
-    if (m.closedAt) throw new BadRequestException('أمر الصيانة مغلق مسبقاً.');
+    if (!m) throw new NotFoundException(tr('finance:theMaintenanceOrderDoesNotExist'));
+    if (m.closedAt) throw new BadRequestException(tr('finance:theMaintenanceOrderIsAlreadyClosed'));
     const back = b.returnStatus === 'OUT_OF_SERVICE' ? 'OUT_OF_SERVICE' : 'IN_USE';
     const cost = b.cost === undefined || b.cost === null || (b.cost as unknown) === '' ? m.cost : round2(Number(b.cost));
-    if (cost !== null && (!Number.isFinite(Number(cost)) || Number(cost) < 0)) throw new BadRequestException('التكلفة غير صالحة.');
+    if (cost !== null && (!Number.isFinite(Number(cost)) || Number(cost) < 0)) throw new BadRequestException(tr('finance:theCostIsNotValid'));
     const claimed = await this.prisma.assetMaintenance.updateMany({ where: { id: mid, closedAt: null }, data: { closedAt: new Date(), result: t(b.result, 300), cost } });
-    if (!claimed.count) throw new ConflictException('أُغلق الأمر للتو.');
+    if (!claimed.count) throw new ConflictException(tr('finance:theOrderHasJustBeenClosed'));
     const stillOpen = await this.prisma.assetMaintenance.count({ where: { assetId: m.assetId, closedAt: null } });
     const asset = await this.prisma.asset.findUnique({ where: { id: m.assetId }, select: { status: true } });
     if (!stillOpen && asset?.status === 'MAINTENANCE') await this.prisma.asset.update({ where: { id: m.assetId }, data: { status: back } });
@@ -145,8 +146,8 @@ export class FinanceAssetService {
 
   async dispose(actor: Actor, id: string, reason?: string) {
     const a = await this.live(id);
-    if (!reason?.trim()) throw new BadRequestException('سبب الاستبعاد مطلوب.');
-    if (await this.prisma.assetMaintenance.count({ where: { assetId: id, closedAt: null } })) throw new BadRequestException('أغلق أوامر الصيانة المفتوحة أولاً.');
+    if (!reason?.trim()) throw new BadRequestException(tr('finance:aDisposalReasonIsRequired'));
+    if (await this.prisma.assetMaintenance.count({ where: { assetId: id, closedAt: null } })) throw new BadRequestException(tr('finance:closeTheOpenMaintenanceOrdersFirst'));
     await this.prisma.$transaction([
       this.prisma.asset.update({ where: { id }, data: { status: 'DISPOSED', disposedAt: new Date(), disposeReason: reason.trim().slice(0, 300) } }),
       this.prisma.assetEvent.create({ data: { assetId: id, kind: 'DISPOSE', fromLabel: a.status, toLabel: 'DISPOSED', note: reason.trim().slice(0, 300), byName: await this.me(actor) } }),
@@ -156,7 +157,7 @@ export class FinanceAssetService {
 
   async get(id: string) {
     const a = await this.prisma.asset.findUnique({ where: { id }, include: { events: { orderBy: { createdAt: 'desc' } }, maintenance: { orderBy: { openedAt: 'desc' } } } });
-    if (!a) throw new NotFoundException('الأصل غير موجود.');
+    if (!a) throw new NotFoundException(tr('finance:theAssetDoesNotExist'));
     const [label, supplier] = await Promise.all([this.label(a), a.supplierId ? this.prisma.supplier.findUnique({ where: { id: a.supplierId }, select: { name: true, code: true } }) : null]);
     const total = round2(num(a.unitCost) * a.quantity);
     return {

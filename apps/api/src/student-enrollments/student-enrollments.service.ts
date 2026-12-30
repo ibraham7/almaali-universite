@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import { assertSemesterWritable, semesterLock } from '../academic-calendar/term-lock.js';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -51,13 +52,13 @@ export class StudentEnrollmentsService {
       where: { universityId },
       select: { id: true, universityId: true, firstName: true, middleName: true, familyName: true, collegeId: true, departmentId: true, programId: true, studyPlanId: true, academicYearId: true, semesterId: true, advisorId: true },
     });
-    if (!student) throw new NotFoundException('لم يُعثر على طالب بهذا الرقم الجامعي.');
+    if (!student) throw new NotFoundException(tr('students:noStudentWasFoundWithThisUniversity'));
     if (role === 'ADVISOR') {
       const inScope = student.advisorId === actorId
         || (student.programId ? await isProgramAllowedForAdvisor(this.prisma, actorId, student.programId) : false);
-      if (!inScope) throw new ForbiddenException('هذا الطالب خارج الاختصاصات المسندة إلى حسابك.');
+      if (!inScope) throw new ForbiddenException(tr('students:thisStudentIsOutsideTheSpecializationsAssigned'));
     }
-    if (!student.studyPlanId || !student.academicYearId) throw new ForbiddenException('بيانات الخطة أو المستوى الدراسي للطالب غير مكتملة.');
+    if (!student.studyPlanId || !student.academicYearId) throw new ForbiddenException(tr('students:theStudentsPlanOrStudyLevelDetails'));
     return student;
   }
 
@@ -90,9 +91,9 @@ export class StudentEnrollmentsService {
       }),
       this.prisma.academicYear.findUnique({ where: { id: student.academicYearId! }, select: { levelNumber: true, studyPlanId: true } }),
     ]);
-    if (!plan || !level || level.studyPlanId !== plan.id) throw new ForbiddenException('الخطة أو المستوى الدراسي غير صالح.');
+    if (!plan || !level || level.studyPlanId !== plan.id) throw new ForbiddenException(tr('students:thePlanOrStudyLevelIsNot'));
     const planCollege = plan.program.college ?? plan.program.department?.college;
-    if (!planCollege) throw new ForbiddenException('الكلية المرتبطة بالخطة غير موجودة.');
+    if (!planCollege) throw new ForbiddenException(tr('students:theCollegeLinkedToThePlanDoes'));
     const maxLevel = level.levelNumber + (planCollege.university.allowedFutureYears ?? 0);
     const courses = await this.prisma.studyPlanCourse.findMany({
       where: { studyPlanId: plan.id, status: 'ACTIVE', academicYear: { levelNumber: { gte: level.levelNumber, lte: maxLevel } }, course: { status: 'ACTIVE' } },
@@ -145,23 +146,23 @@ export class StudentEnrollmentsService {
 
   async registerDirectlyByAdvisor(universityId: string, advisorId: string, items: Array<{ courseId: string; sectionId: string }>, role = 'ADVISOR') {
     const student = await this.getStudentForAdvisorRegistration(universityId, advisorId, role);
-    if (!items.length) return { success: false, errors: ['اختر مادة واحدة على الأقل.'] };
+    if (!items.length) return { success: false, errors: [tr('students:selectAtLeastOneCourse')] };
     const sections = await Promise.all(items.map(({ sectionId }) => this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: { id: true, semesterId: true } })));
-    if (sections.some((section) => !section)) return { success: false, errors: ['إحدى الشعب المحددة غير موجودة.'] };
+    if (sections.some((section) => !section)) return { success: false, errors: [tr('students:aSelectedSectionDoesNotExist')] };
     const semesterIds = new Set(sections.map((section) => section!.semesterId));
-    if (semesterIds.size !== 1) return { success: false, errors: ['سجّل مواد فصل دراسي واحد في كل عملية.'] };
+    if (semesterIds.size !== 1) return { success: false, errors: [tr('students:registerOneSemesterAtATime')] };
     const semesterId = sections[0]!.semesterId;
     const lockedTerm = await semesterLock(this.prisma, semesterId);
-    if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن التسجيل فيه.`] };
+    if (lockedTerm) return { success: false, errors: [tr('students:registrationTermClosed', { term: lockedTerm })] };
     const period = await this.prisma.registrationPeriod.findFirst({
       where: { semesterId, startDateTime: { lte: new Date() }, endDateTime: { gte: new Date() }, ...periodGroupWhere(await studentGroupOf(this.prisma, student.id, semesterId)) },
       orderBy: { startDateTime: 'desc' },
       select: { id: true },
     });
-    if (!period) return { success: false, errors: ['فترة تسجيل هذا الفصل مغلقة.'] };
+    if (!period) return { success: false, errors: [tr('students:semesterRegistrationPeriodClosed')] };
 
     let enrollment = await this.prisma.studentEnrollment.findUnique({ where: { studentId_semesterId: { studentId: student.id, semesterId } } });
-    if (enrollment && enrollment.status !== 'DRAFT') return { success: false, errors: ['يوجد تسجيل مرسل لهذا الفصل. أعد فتحه قبل إضافة مواد جديدة.'] };
+    if (enrollment && enrollment.status !== 'DRAFT') return { success: false, errors: [tr('students:submittedRegistrationExists')] };
     if (!enrollment) enrollment = await this.prisma.studentEnrollment.create({ data: { studentId: student.id, semesterId } });
 
     const createdItemIds: string[] = [];
@@ -194,21 +195,21 @@ export class StudentEnrollmentsService {
     if (!student.studyPlanId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بخطة دراسية. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoStudyPlan')],
       };
     }
 
     if (!student.academicYearId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بمستوى دراسي. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoLevel')],
       };
     }
 
     if (!student.semesterId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بفصل دراسي. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoSemester')],
       };
     }
 
@@ -478,7 +479,7 @@ export class StudentEnrollmentsService {
     if (!student.semesterId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بفصل دراسي. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoSemester')],
       };
     }
 
@@ -532,12 +533,12 @@ export class StudentEnrollmentsService {
     if (!registrationPeriod) {
       return {
         success: false,
-        errors: ['فترة التسجيل مغلقة حاليًا.'],
+        errors: [tr('students:registrationPeriodClosedNow')],
       };
     }
 
     const lockedTerm = await semesterLock(this.prisma, student.semesterId);
-    if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن التسجيل فيه.`] };
+    if (lockedTerm) return { success: false, errors: [tr('students:registrationTermClosed', { term: lockedTerm })] };
 
     const enrollment =
       await this.prisma.studentEnrollment.create({
@@ -592,7 +593,7 @@ export class StudentEnrollmentsService {
     if (!student.semesterId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بفصل دراسي. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoSemester')],
       };
     }
 
@@ -629,12 +630,12 @@ export class StudentEnrollmentsService {
       if (!registrationPeriod) {
         return {
           success: false,
-          errors: ['فترة التسجيل مغلقة حاليًا.'],
+          errors: [tr('students:registrationPeriodClosedNow')],
         };
       }
 
       const lockedTerm = await semesterLock(this.prisma, student.semesterId);
-      if (lockedTerm) return { success: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن التسجيل فيه.`] };
+      if (lockedTerm) return { success: false, errors: [tr('students:registrationTermClosed', { term: lockedTerm })] };
 
       enrollment =
         await this.prisma.studentEnrollment.create({
@@ -679,7 +680,7 @@ export class StudentEnrollmentsService {
     if (!student.semesterId) {
       return {
         success: false,
-        errors: ['حسابك غير مرتبط بفصل دراسي. راجع إدارة الجامعة.'],
+        errors: [tr('students:accountHasNoSemester')],
       };
     }
 
@@ -1222,7 +1223,7 @@ export class StudentEnrollmentsService {
         if (!advisorId) {
           return {
             success: false,
-            errors: ['لا يوجد مرشد أكاديمي مسند لحسابك لاعتماد التسجيل. راجع إدارة الجامعة لتعيين مرشد لك.'],
+            errors: [tr('students:noAdvisorAssigned')],
           };
         }
 
@@ -1294,8 +1295,8 @@ export class StudentEnrollmentsService {
       // المرشد صاحب الموافقة: يصله طلب التسجيل لحظة إرساله.
       await notifyAfter(this.prisma, [existingApproval?.advisorId ?? advisorId], {
         kind: 'REGISTRATION_PENDING',
-        title: 'طلب تسجيل بانتظار موافقتك',
-        body: `${studentLabel(enrollment.student)} — ${enrollment.items.length} مادة`,
+        title: trLater('students:aRegistrationRequestIsWaitingForYour'),
+        body: trLater('students:studentCoursesLength', { student: studentLabel(enrollment.student), length: enrollment.items.length }),
         link: LINKS.advisorRegistrations,
       });
 
@@ -1342,8 +1343,8 @@ export class StudentEnrollmentsService {
     if (confirmedBy && confirmedBy !== enrollment.student.userId) {
       await notifyAfter(this.prisma, [enrollment.student.userId], {
         kind: 'REGISTRATION_CONFIRMED',
-        title: 'تم تثبيت تسجيلك',
-        body: `${enrollment.items.length} مادة مسجلة لهذا الفصل.`,
+        title: trLater('students:yourRegistrationHasBeenConfirmed'),
+        body: trLater('students:coursesRegisteredForThisSemesterLength', { length: enrollment.items.length }),
         link: LINKS.studentRegistration,
       });
     }
@@ -1433,7 +1434,7 @@ export class StudentEnrollmentsService {
     ) {
       return {
         success: false,
-        errors: ['انتهى موعد الإضافة والحذف.'],
+        errors: [tr('students:addDropDeadlinePassed')],
       };
     }
 
@@ -1484,7 +1485,7 @@ export class StudentEnrollmentsService {
         const course = await this.prisma.course.findUnique({ where: { id: item.courseId }, select: { nameAr: true, code: true } });
         return {
           kind: 'REGISTRATION_COURSE_DROPPED',
-          title: 'حُذفت مادة من تسجيلك',
+          title: trLater('students:aCourseWasRemovedFromYourRegistration'),
           body: [course ? nameWithCode(course) : null, reason].filter(Boolean).join(' — ') || null,
           link: LINKS.studentRegistration,
         };

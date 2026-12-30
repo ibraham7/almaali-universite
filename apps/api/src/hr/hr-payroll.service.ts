@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -19,7 +20,7 @@ export class HrPayrollService {
   /* ---------- الاحتساب ---------- */
 
   async plan(month: string, where: Prisma.HrEmployeeWhereInput = {}) {
-    if (!isMonth(month)) throw new BadRequestException('اختر الشهر.');
+    if (!isMonth(month)) throw new BadRequestException(tr('common:chooseTheMonth'));
     const { from, to } = monthRange(month);
     const [employees, statuses, items, rules, resolve, att] = await Promise.all([
       this.prisma.hrEmployee.findMany({ where: { AND: [where, { party: { isActive: true, salary: { isActive: true } } }] }, include: { party: { include: { salary: true } }, payItems: { where: { fromMonth: { lte: month }, OR: [{ toMonth: null }, { toMonth: { gte: month } }] } }, leaves: { where: { status: 'APPROVED', type: { payPercent: { lt: 100 } }, fromDate: { lte: toDate(to) }, toDate: { gte: toDate(from) } }, include: { type: { select: { unit: true, payPercent: true } } } } }, orderBy: { fullName: 'asc' } }),
@@ -66,8 +67,8 @@ export class HrPayrollService {
 
   async saveSalary(actor: Actor, id: string, b: { basic?: number; allowances?: number; taxRate?: number; isActive?: boolean }) {
     const e = await this.core.employee(actor, id, 'hr.payroll.manage');
-    if (e.userId === actor.id) throw new BadRequestException('لا يعدّل الموظف راتبه بنفسه.');
-    const basic = numOrNull(b.basic, 'الراتب الأساسي', 0.01, 1e10); if (basic === null) throw new BadRequestException('الراتب الأساسي مطلوب.');
+    if (e.userId === actor.id) throw new BadRequestException(tr('hr:employeesCannotEditTheirOwnSalary'));
+    const basic = numOrNull(b.basic, 'الراتب الأساسي', 0.01, 1e10); if (basic === null) throw new BadRequestException(tr('hr:theBasicSalaryIsRequired'));
     const data = { basic, allowances: numOrNull(b.allowances, 'البدلات الثابتة', 0, 1e10) ?? 0, taxRate: numOrNull(b.taxRate, 'نسبة الضريبة', 0, 100) ?? 0, isActive: b.isActive ?? true };
     await this.prisma.$transaction(async (tx) => {
       let partyId = e.partyId;
@@ -88,10 +89,10 @@ export class HrPayrollService {
   }
 
   async addItem(actor: Actor, id: string, b: { typeId?: string; mode?: string; value?: number; fromMonth?: string; toMonth?: string | null; note?: string }) {
-    const e = await this.core.employee(actor, id, 'hr.payroll.manage'); if (e.userId === actor.id) throw new BadRequestException('لا يعدّل الموظف راتبه بنفسه.');
+    const e = await this.core.employee(actor, id, 'hr.payroll.manage'); if (e.userId === actor.id) throw new BadRequestException(tr('hr:employeesCannotEditTheirOwnSalary'));
     const type = await this.core.lookup('PAY_ITEM', b.typeId, 'البند'); const mode = b.mode === 'PERCENT' ? 'PERCENT' : 'AMOUNT';
-    const value = numOrNull(b.value, mode === 'PERCENT' ? 'النسبة' : 'المبلغ', 0.01, mode === 'PERCENT' ? 200 : 1e10); if (value === null) throw new BadRequestException('القيمة مطلوبة.');
-    if (!isMonth(b.fromMonth)) throw new BadRequestException('اختر شهر البداية.'); const toMonth = b.toMonth || null; if (toMonth && (!isMonth(toMonth) || toMonth < b.fromMonth)) throw new BadRequestException('شهر النهاية قبل شهر البداية.');
+    const value = numOrNull(b.value, mode === 'PERCENT' ? 'النسبة' : 'المبلغ', 0.01, mode === 'PERCENT' ? 200 : 1e10); if (value === null) throw new BadRequestException(tr('common:theValueIsRequired'));
+    if (!isMonth(b.fromMonth)) throw new BadRequestException(tr('hr:chooseTheStartMonth')); const toMonth = b.toMonth || null; if (toMonth && (!isMonth(toMonth) || toMonth < b.fromMonth)) throw new BadRequestException(tr('hr:theEndMonthIsBeforeTheStart'));
     await this.assertOpen(b.fromMonth, toMonth);
     const r = await this.prisma.hrPayItem.create({ data: { employeeId: id, typeId: type.id, mode, value, fromMonth: b.fromMonth, toMonth, note: text(b.note, 300), createdByName: await this.core.nameOf(actor.id) } });
     await this.core.audit(actor, 'HR_PAY_ITEM_CREATED', 'HrPay', id, `${type.nameAr} — ${e.fullName}`, [{ label: 'القيمة', from: 'غير محدد', to: `${value}${mode === 'PERCENT' ? '%' : ''} (${b.fromMonth}${toMonth === b.fromMonth ? '' : ` – ${toMonth ?? 'مستمر'}`})` }]);
@@ -100,15 +101,15 @@ export class HrPayrollService {
   // كشف معتمد لا يتغيّر: بند لشهر واحد اعتُمد كشفه لن يُصرف أبداً، فنمنعه بوضوح.
   private async assertOpen(from: string, to: string | null) {
     if (to !== from) return; const run = await this.prisma.payrollRun.findUnique({ where: { month: from }, select: { status: true } });
-    if (run?.status === 'APPROVED') throw new ConflictException('كشف رواتب هذا الشهر معتمد. سجّل البند على شهر لاحق.');
+    if (run?.status === 'APPROVED') throw new ConflictException(tr('hr:thisMonthsPayrollSheetIsApprovedRecord'));
   }
   async endItem(actor: Actor, id: string, toMonth: string | null) {
-    const p = await this.prisma.hrPayItem.findUnique({ where: { id } }); if (!p) throw new NotFoundException('البند غير موجود.');
-    const e = await this.core.employee(actor, p.employeeId, 'hr.payroll.manage'); if (e.userId === actor.id) throw new BadRequestException('لا يعدّل الموظف راتبه بنفسه.');
+    const p = await this.prisma.hrPayItem.findUnique({ where: { id } }); if (!p) throw new NotFoundException(tr('common:theItemDoesNotExist2'));
+    const e = await this.core.employee(actor, p.employeeId, 'hr.payroll.manage'); if (e.userId === actor.id) throw new BadRequestException(tr('hr:employeesCannotEditTheirOwnSalary'));
     const name = (await this.core.names(['PAY_ITEM'])).get(p.typeId) ?? 'بند'; const range = `${p.fromMonth} – ${p.toMonth ?? 'مستمر'}`;
-    if (toMonth) { if (!isMonth(toMonth) || toMonth < p.fromMonth) throw new BadRequestException('شهر الإيقاف قبل بداية البند.'); await this.prisma.hrPayItem.update({ where: { id }, data: { toMonth } }); }
+    if (toMonth) { if (!isMonth(toMonth) || toMonth < p.fromMonth) throw new BadRequestException(tr('hr:theStopMonthIsBeforeTheStart')); await this.prisma.hrPayItem.update({ where: { id }, data: { toMonth } }); }
     else {
-      if (await this.prisma.payrollRun.count({ where: { status: 'APPROVED', month: { gte: p.fromMonth, ...(p.toMonth ? { lte: p.toMonth } : {}) } } })) throw new BadRequestException('دخل هذا البند في كشف معتمد. أوقفه من شهر محدد بدل حذفه.');
+      if (await this.prisma.payrollRun.count({ where: { status: 'APPROVED', month: { gte: p.fromMonth, ...(p.toMonth ? { lte: p.toMonth } : {}) } } })) throw new BadRequestException(tr('hr:thisItemIsPartOfAnApproved'));
       await this.prisma.hrPayItem.delete({ where: { id } });
     }
     await this.core.audit(actor, toMonth ? 'HR_PAY_ITEM_ENDED' : 'HR_PAY_ITEM_DELETED', 'HrPay', e.id, `${name} — ${e.fullName}`, [{ label: 'المدة', from: range, to: toMonth ? `${p.fromMonth} – ${toMonth}` : 'محذوف' }]);

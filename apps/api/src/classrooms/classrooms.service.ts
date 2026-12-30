@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import {
   BadRequestException,
   Injectable,
@@ -22,7 +23,7 @@ export class ClassroomsService {
 
     if (!normalized) {
       throw new BadRequestException(
-        'اسم القاعة مطلوب.',
+        tr('academic:theRoomNameIsRequired'),
       );
     }
 
@@ -38,7 +39,7 @@ export class ClassroomsService {
       (!Number.isInteger(capacity) || capacity < 1)
     ) {
       throw new BadRequestException(
-        'سعة القاعة يجب أن تكون عددًا صحيحًا أكبر من صفر.',
+        tr('academic:theRoomCapacityMustBeAWhole'),
       );
     }
   }
@@ -106,7 +107,7 @@ export class ClassroomsService {
       });
 
     if (!classroom) {
-      throw new NotFoundException('القاعة غير موجودة.');
+      throw new NotFoundException(tr('common:theRoomDoesNotExist'));
     }
 
     return {
@@ -133,7 +134,7 @@ export class ClassroomsService {
       });
 
     if (!existing) {
-      throw new NotFoundException('القاعة غير موجودة.');
+      throw new NotFoundException(tr('common:theRoomDoesNotExist'));
     }
 
     if (input.capacity !== undefined) {
@@ -148,7 +149,7 @@ export class ClassroomsService {
 
         if (oversizedSection) {
           throw new BadRequestException(
-            'لا يمكن تقليل سعة القاعة إلى أقل من سعة إحدى الشعب المرتبطة بها.',
+            tr('academic:theRoomCapacityCannotBeLowerThan'),
           );
         }
       }

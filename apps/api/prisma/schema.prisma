@@ -304,6 +304,8 @@ model User {
   recoveryEmail     String?
   avatarMime        String?
   avatarData        Bytes?
+  // لغة الواجهة التي اختارها المستخدم: ar أو en (للعرض فقط).
+  language          String    @default("ar")
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])
@@ -1183,6 +1185,8 @@ model AffairsNotification {
   kind      String
   title     String
   body      String?
+  // مفتاح النص وقيمه، ليُعرض بلغة من يقرؤه. فارغ للإشعارات القديمة ولما كتبه المستخدمون
+  i18n      Json?
   requestId String?
   // صفحة الإشعار لغير طلبات الشؤون (التسجيل، الرسائل، التذاكر، القرارات)
   link      String?
@@ -1353,6 +1357,21 @@ model SiteAcademicProfile {
   updatedAt   DateTime        @updatedAt
 
   @@unique([kind, refId])
+}
+
+// النص الإنجليزي لمحتوى الموقع: سطر لكل حقل. الفارغ أو الناقص يظهر مكانه الأصل العربي.
+model SiteTranslation {
+  id          String   @id @default(uuid())
+  // SETTING | ITEM | NEWS | ENTRY | TESTIMONIAL | PROFILE
+  entity      String
+  // رقم العنصر، أو رقم الكلية/القسم/البرنامج، أو «settings» للنصوص المفردة (والحقل عندها مفتاح النص)
+  refId       String
+  field       String
+  value       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([entity, refId, field])
 }
 
 model SiteContactMessage {

@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { assertSemesterWritable, calendarManagedTerm } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
@@ -23,7 +24,7 @@ export class RegistrationPeriodsService {
     const date = value instanceof Date ? value : new Date(value);
 
     if (Number.isNaN(date.getTime())) {
-      throw new BadRequestException(`${fieldName} غير صالح`);
+      throw new BadRequestException(tr('students:fieldnameIsNotValid', { fieldName: trTerm(fieldName) }));
     }
 
     return date;
@@ -35,31 +36,31 @@ export class RegistrationPeriodsService {
   ) {
     if (minCredits == null) {
       throw new BadRequestException(
-        'الحد الأدنى للساعات مطلوب',
+        tr('students:theMinimumNumberOfHoursIsRequired'),
       );
     }
 
     if (maxCredits == null) {
       throw new BadRequestException(
-        'الحد الأقصى للساعات مطلوب',
+        tr('students:theMaximumNumberOfHoursIsRequired'),
       );
     }
 
     if (!Number.isInteger(minCredits) || minCredits < 0) {
       throw new BadRequestException(
-        'الحد الأدنى للساعات يجب أن يكون عددًا صحيحًا غير سالب',
+        tr('students:theMinimumNumberOfHoursMustBe'),
       );
     }
 
     if (!Number.isInteger(maxCredits) || maxCredits < 1) {
       throw new BadRequestException(
-        'الحد الأقصى للساعات يجب أن يكون عددًا صحيحًا أكبر من صفر',
+        tr('students:theMaximumNumberOfHoursMustBe'),
       );
     }
 
     if (minCredits > maxCredits) {
       throw new BadRequestException(
-        'الحد الأدنى للساعات لا يمكن أن يكون أكبر من الحد الأقصى',
+        tr('students:theMinimumNumberOfHoursCannotBe'),
       );
     }
   }
@@ -71,13 +72,13 @@ export class RegistrationPeriodsService {
   ) {
     if (endDateTime <= startDateTime) {
       throw new BadRequestException(
-        'نهاية فترة التسجيل يجب أن تكون بعد بدايتها',
+        tr('students:theRegistrationPeriodMustEndAfterIt'),
       );
     }
 
     if (addDropDeadline && addDropDeadline < startDateTime) {
       throw new BadRequestException(
-        'موعد انتهاء الإضافة والحذف لا يمكن أن يكون قبل بداية فترة التسجيل',
+        tr('students:theAddDropDeadlineCannotBeBefore'),
       );
     }
   }
@@ -89,7 +90,7 @@ export class RegistrationPeriodsService {
     });
 
     if (!semester) {
-      throw new NotFoundException('الفصل الدراسي غير موجود');
+      throw new NotFoundException(tr('students:theSemesterDoesNotExist'));
     }
     if (actor?.role === 'ADVISOR') {
       const allowed = await isProgramAllowedForAdvisor(
@@ -97,7 +98,7 @@ export class RegistrationPeriodsService {
         actor.id,
         semester.academicYear.studyPlan.programId,
       );
-      if (!allowed) throw new ForbiddenException('لا تملك صلاحية ضبط فترة هذا الفصل.');
+      if (!allowed) throw new ForbiddenException(tr('students:youDoNotHavePermissionToSet'));
     }
   }
 
@@ -105,7 +106,7 @@ export class RegistrationPeriodsService {
     await this.ensureSemesterExists(dto.semesterId, actor);
     await assertSemesterWritable(this.prisma, dto.semesterId);
     const managed = await calendarManagedTerm(this.prisma, dto.semesterId);
-    if (managed) throw new BadRequestException(`مواعيد التسجيل لهذا الفصل تُدار من التقويم الجامعي («${managed}»). أضف الموعد أو عدّله من هناك.`);
+    if (managed) throw new BadRequestException(tr('students:registrationDatesForThisSemesterAreManaged', { managed }));
 
     const startDateTime = this.parseDate(
       dto.startDateTime,
@@ -128,7 +129,7 @@ export class RegistrationPeriodsService {
 
     if (dto.minCredits == null || dto.maxCredits == null) {
       throw new BadRequestException(
-        'الحد الأدنى والأقصى للساعات مطلوبان',
+        tr('students:theMinimumAndMaximumHoursAreRequired'),
       );
     }
 
@@ -194,7 +195,7 @@ export class RegistrationPeriodsService {
 
     if (!period) {
       throw new NotFoundException(
-        'فترة التسجيل غير موجودة',
+        tr('students:theRegistrationPeriodDoesNotExist'),
       );
     }
     await this.ensureSemesterExists(period.semesterId, actor);
@@ -249,7 +250,7 @@ export class RegistrationPeriodsService {
 
     if (minCredits == null || maxCredits == null) {
       throw new BadRequestException(
-        'الحد الأدنى والأقصى للساعات مطلوبان',
+        tr('students:theMinimumAndMaximumHoursAreRequired'),
       );
     }
 
@@ -266,7 +267,7 @@ export class RegistrationPeriodsService {
     const managed = await calendarManagedTerm(this.prisma, semesterId);
     const same = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
     if (managed && (semesterId !== current.semesterId || !same(startDateTime, current.startDateTime) || !same(endDateTime, current.endDateTime) || !same(addDropDeadline, current.addDropDeadline) || (dto.studentGroup && dto.studentGroup !== current.studentGroup))) {
-      throw new BadRequestException(`مواعيد التسجيل لهذا الفصل تُدار من التقويم الجامعي («${managed}»). عدّلها من هناك، ويمكنك هنا تعديل الساعات والإعدادات فقط.`);
+      throw new BadRequestException(tr('students:registrationDatesForThisSemesterAreManaged2', { managed }));
     }
 
     const updated = await this.prisma.registrationPeriod.update({

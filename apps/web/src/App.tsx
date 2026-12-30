@@ -1,3 +1,4 @@
+import { tc } from './i18n';
 import { lazy, Suspense } from 'react';
 import {
   Navigate,
@@ -137,7 +138,7 @@ function App() {
 
   return (
     <>
-      <Suspense fallback={<div role="status" aria-live="polite" style={{ minHeight: '50vh', display: 'grid', placeItems: 'center', color: '#60758a' }}>جارٍ تحميل الصفحة...</div>}>
+      <Suspense fallback={<div role="status" aria-live="polite" style={{ minHeight: '50vh', display: 'grid', placeItems: 'center', color: '#60758a' }}>{tc('loadingThePage')}</div>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<AboutPage />} />

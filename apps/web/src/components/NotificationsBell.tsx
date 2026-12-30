@@ -1,3 +1,4 @@
+import { end, locale, tc } from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, AlertTitle, Badge, Box, Button, Divider, IconButton, Popover, Portal, Snackbar, Stack, Tooltip, Typography } from '@mui/material';
@@ -12,10 +13,11 @@ const POLL_MS = 60_000;
 
 function ago(value: string) {
   const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
-  if (minutes < 1) return 'الآن';
-  if (minutes < 60) return `منذ ${minutes} د`;
-  if (minutes < 60 * 24) return `منذ ${Math.round(minutes / 60)} س`;
-  return new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'medium' }).format(new Date(value));
+  if (minutes < 1) return tc('now');
+  if (minutes < 60) return tc('minAgo', { minutes });
+  const hours = Math.round(minutes / 60);
+  if (minutes < 60 * 24) return tc('hAgo', { hours });
+  return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(new Date(value));
 }
 
 // لون خلفية التنبيه اللحظي: كحلي عادي، وللمهل حسب الخطورة (ذهبي داكن للعاجل، أحمر للموعد وما بعده).
@@ -78,23 +80,23 @@ export default function NotificationsBell({ role }: { role: string }) {
 
   return (
     <>
-      <Tooltip title="الإشعارات">
+      <Tooltip title={tc('notifications')}>
         <IconButton
-          aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'} onClick={(e) => openMenu(e.currentTarget)}
+          aria-label={unread > 0 ? tc('notificationsUnread', { unread }) : tc('notifications')} onClick={(e) => openMenu(e.currentTarget)}
           sx={{ width: 40, height: 40, color: universityColors.navy, bgcolor: 'transparent', me: 1, '&:hover': { bgcolor: universityColors.softBlue } }}
         >
           <Badge badgeContent={unread} max={99} color="error" data-testid="bell-badge"><NotificationsRoundedIcon fontSize="small" /></Badge>
         </IconButton>
       </Tooltip>
-      <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} transformOrigin={{ vertical: 'top', horizontal: 'left' }} slotProps={{ paper: { sx: { width: 360, maxWidth: '94vw' } } }}>
+      <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: end }} transformOrigin={{ vertical: 'top', horizontal: end }} slotProps={{ paper: { sx: { width: 360, maxWidth: '94vw' } } }}>
         <Stack direction="row" sx={{ p: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontWeight: 700 }}>الإشعارات</Typography>
-          <Button size="small" onClick={readAll} disabled={unread === 0}>تعليم الكل كمقروء</Button>
+          <Typography sx={{ fontWeight: 700 }}>{tc('notifications')}</Typography>
+          <Button size="small" onClick={readAll} disabled={unread === 0}>{tc('markAllAsRead')}</Button>
         </Stack>
         <Divider />
-        <Box role="list" aria-label="قائمة الإشعارات" sx={{ maxHeight: 420, overflowY: 'auto' }}>
-          {failed && <Typography sx={{ p: 2 }} color="error">تعذر تحميل الإشعارات.</Typography>}
-          {!failed && items.length === 0 && <Typography sx={{ p: 3, textAlign: 'center' }} color="text.secondary">لا توجد إشعارات.</Typography>}
+        <Box role="list" aria-label={tc('notificationsList')} sx={{ maxHeight: 420, overflowY: 'auto' }}>
+          {failed && <Typography sx={{ p: 2 }} color="error">{tc('notificationsCouldNotBeLoaded')}</Typography>}
+          {!failed && items.length === 0 && <Typography sx={{ p: 3, textAlign: 'center' }} color="text.secondary">{tc('noNotifications')}</Typography>}
           {items.map((item) => (
             <Box
               key={item.id} role="listitem" component="button" type="button" onClick={() => go(item)}
@@ -109,19 +111,19 @@ export default function NotificationsBell({ role }: { role: string }) {
         </Box>
         <Divider />
         <Box sx={{ p: 0.75, textAlign: 'center' }}>
-          <Button size="small" onClick={() => { setAnchor(null); navigate('/notifications'); }}>عرض الكل</Button>
+          <Button size="small" onClick={() => { setAnchor(null); navigate('/notifications'); }}>{tc('viewAll')}</Button>
         </Box>
       </Popover>
       {/* Portal: الشريط العلوي فيه blur يجعل position:fixed نسبيًا له، فنرسم التنبيه في جسم الصفحة */}
       <Portal>
       <Snackbar
         open={Boolean(toast)} autoHideDuration={7000} onClose={(_, reason) => { if (reason !== 'clickaway') setToast(null); }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: end }}
       >
         <Alert
           severity="info" variant="filled" onClose={() => setToast(null)} role="status"
           sx={{ width: 340, maxWidth: '92vw', bgcolor: toastColor(toast?.level), '& .MuiAlert-icon': { color: universityColors.gold } }}
-          action={toast && targetOf(toast) ? <Button color="inherit" size="small" onClick={() => { const target = targetOf(toast)!; setToast(null); navigate(target); }}>عرض</Button> : undefined}
+          action={toast && targetOf(toast) ? <Button color="inherit" size="small" onClick={() => { const target = targetOf(toast)!; setToast(null); navigate(target); }}>{tc('view')}</Button> : undefined}
         >
           {toast?.level && <Box sx={{ mb: 0.5 }}><LevelChip level={toast.level} onDark /></Box>}
           <AlertTitle sx={{ fontWeight: 800, mb: toast?.body ? 0.25 : 0 }}>{toast?.title}</AlertTitle>

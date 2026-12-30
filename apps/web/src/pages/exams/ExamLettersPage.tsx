@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { dir } from '../../i18n';
 import { useState } from 'react';
 import { Box, Tab, Tabs } from '@mui/material';
 import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
@@ -16,11 +18,11 @@ import { BASE, LETTER_PERMS, type GateContext, type Term } from './followup/foll
 export default function ExamLettersPage() {
   const { perms, admin } = useOutletContext<GateContext>(); const can = (k: string) => admin || Boolean(perms?.has(k)); const [params, setParams] = useSearchParams(); const [tick, setTick] = useState(0); const [pick, setPick] = useState<{ year: string; termId: string } | null>(null);
   const { data: terms, err } = useApi<Term[]>(`${BASE}/terms`);
-  const tabs: Array<[string, string]> = [...(can(LETTER_PERMS.create) ? [['issue', 'إصدار خطابات'] as [string, string]] : []), ['archive', 'أرشيف الخطابات'], ...(can(LETTER_PERMS.create) || can(LETTER_PERMS.template) ? [['template', 'القالب المعتمد'] as [string, string]] : [])];
+  const tabs: Array<[string, string]> = [...(can(LETTER_PERMS.create) ? [['issue', tr('issueLetters')] as [string, string]] : []), ['archive', tr('letterArchive')], ...(can(LETTER_PERMS.create) || can(LETTER_PERMS.template) ? [['template', tr('approvedTemplate')] as [string, string]] : [])];
   const tab = tabs.find(([k]) => k === params.get('tab'))?.[0] ?? tabs[0][0]; const term = terms?.find((t) => t.id === pick?.termId) ?? terms?.find((t) => t.current) ?? terms?.[0];
   return (
-    <Box dir="rtl">
-      <WelcomeBanner title="خطابات التكليف" description="إصدار خطابات تكليف المدرّسين بإعداد الأسئلة الامتحانية من بيانات المنظومة، وإرسالها للعمادة ومتابعتها." icon={<DescriptionRoundedIcon />} />
+    <Box dir={dir}>
+      <WelcomeBanner title={tr('assignmentLetters')} description={tr('issueTheLettersAssigningInstructorsTo')} icon={<DescriptionRoundedIcon />} />
       {err && <Alert inline severity="error">{err}</Alert>}{!terms && !err && <Busy />}
       {terms && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
@@ -28,7 +30,7 @@ export default function ExamLettersPage() {
             <Tabs value={tab} onChange={(_, v: string) => setParams({ tab: v }, { replace: true })} variant="scrollable" allowScrollButtonsMobile sx={{ flex: 1, minWidth: 0 }}>{tabs.map(([k, l]) => <Tab key={k} value={k} label={l} sx={{ fontWeight: 700 }} />)}</Tabs>
             {tab !== 'template' && term && <TermPick terms={terms} year={term.yearLabel} termId={term.id} onChange={(year, termId) => setPick({ year, termId })} />}
           </Bar>
-          {tab === 'template' ? <TemplateTab canUpload={can(LETTER_PERMS.template)} /> : !term ? <Alert inline severity="info">لا يوجد فصل جامعي بعد. يُنشأ الفصل من «التقويم الجامعي».</Alert>
+          {tab === 'template' ? <TemplateTab canUpload={can(LETTER_PERMS.template)} /> : !term ? <Alert inline severity="info">{tr('thereIsNoUniversityTermYet')}</Alert>
             : tab === 'issue' ? <IssueTab key={term.id} term={term} onIssued={() => setTick((n) => n + 1)} /> : <ArchiveTab key={term.id} termId={term.id} tick={tick} />}
         </Box>
       )}

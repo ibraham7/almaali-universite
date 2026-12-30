@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { language } from '../i18n';
 
 const API_URL =
   import.meta.env.VITE_API_URL ??
@@ -17,6 +18,9 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // لغة رسائل الخادم حسب لغة الواجهة الحالية.
+  config.headers['Accept-Language'] = language;
 
   return config;
 });

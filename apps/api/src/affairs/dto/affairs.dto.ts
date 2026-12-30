@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import { STUDENT_STATUSES } from '../../students/student-status.js';
 import { Type } from 'class-transformer';
 import { ALL_COLUMN_IDS, ALL_DIMENSION_IDS, ALL_STATUS_IDS } from '../affairs-reports.catalog.js';
@@ -32,7 +33,7 @@ class ServiceSetupDto {
 }
 
 export class CreateServiceDto extends ServiceSetupDto {
-  @IsString() @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: 'رمز الخدمة: أحرف إنجليزية كبيرة وأرقام و _ فقط.' })
+  @IsString() @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: () => tr('students:serviceCodeUppercaseEnglishLettersDigitsAnd') })
   code!: string;
 
   @IsString() @IsNotEmpty() @MaxLength(150)
@@ -283,7 +284,7 @@ export class ArchiveAttachmentDto {
 
 export class CreateDocumentTypeDto {
   // اختياري: يُولَّد رمز داخلي إن لم يُرسل.
-  @IsOptional() @IsString() @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: 'رمز النوع: أحرف إنجليزية كبيرة وأرقام و _ فقط.' })
+  @IsOptional() @IsString() @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: () => tr('students:typeCodeUppercaseEnglishLettersDigitsAnd') })
   code?: string;
 
   @IsString() @IsNotEmpty() @MaxLength(150)

@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException } from '@nestjs/common';
 import type { Links, Slot } from './document-docx.js';
 import { norm } from '../timetable/timetable-parse.js';
@@ -18,14 +19,14 @@ export function readAnswers(fields: FormField[], given: Record<string, unknown>)
   for (const f of fields) {
     const raw = given[f.id]; const value = (typeof raw === 'string' || typeof raw === 'number' ? String(raw) : '').trim();
     if (!value) { if (f.required) left.push(`«${f.label}»`); continue; }
-    if (value.length > 1000) throw new BadRequestException(`النص في «${f.label}» أطول من المسموح (1000 حرف).`);
-    if (f.type === 'number' && !/^\d+([.,]\d+)?$/.test(value)) throw new BadRequestException(`اكتب رقماً في «${f.label}».`);
-    if (f.type === 'choice' && !f.options.includes(value)) throw new BadRequestException(`اختر قيمة من القائمة في «${f.label}».`);
-    if (f.type === 'date') { const d = new Date(`${value}T00:00:00Z`); if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw new BadRequestException(`التاريخ غير صحيح في «${f.label}».`); }
+    if (value.length > 1000) throw new BadRequestException(tr('students:theTextInLabelIsLongerThan', { label: trTerm(f.label) }));
+    if (f.type === 'number' && !/^\d+([.,]\d+)?$/.test(value)) throw new BadRequestException(tr('students:enterANumberInLabel', { label: trTerm(f.label) }));
+    if (f.type === 'choice' && !f.options.includes(value)) throw new BadRequestException(tr('students:chooseAValueFromTheListIn', { label: trTerm(f.label) }));
+    if (f.type === 'date') { const d = new Date(`${value}T00:00:00Z`); if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw new BadRequestException(tr('students:theDateInLabelIsNotValid', { label: trTerm(f.label) })); }
     // التاريخ يُحفظ كما يُكتب في الوثيقة: يوم/شهر/سنة.
     out.push({ id: f.id, label: f.label, value: f.type === 'date' ? value.split('-').reverse().join('/') : value });
   }
-  if (left.length) throw new BadRequestException(`أكمل بيانات النموذج: ${left.join('، ')}.`);
+  if (left.length) throw new BadRequestException(tr('students:completeTheFormDetailsV0', { v0: left.join(tr('common:listSeparator')) }));
   return out;
 }
 

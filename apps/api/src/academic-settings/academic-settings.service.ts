@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AcademicSettingScope, AcademicTerm, CollegeType } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -72,7 +73,7 @@ export class AcademicSettingsService {
   }
 
   async history(key: string, limit = 100) {
-    if (!defOf(key)) throw new BadRequestException('إعداد غير معروف.');
+    if (!defOf(key)) throw new BadRequestException(tr('academic:unknownSetting'));
     const rows = await this.prisma.academicSettingValue.findMany({ where: { key }, orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }], take: Math.min(Math.max(limit, 1), 300) });
     const userIds = [...new Set(rows.map((r) => r.createdByUserId).filter((v): v is string => !!v))];
     const users = userIds.length ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, displayName: true, username: true, email: true } }) : [];
@@ -92,32 +93,32 @@ export class AcademicSettingsService {
 
   private async validateInput(input: SetInput) {
     const def = defOf(input.key);
-    if (!def) throw new BadRequestException('إعداد غير معروف.');
+    if (!def) throw new BadRequestException(tr('academic:unknownSetting'));
     const problem = validateAcademicValue(def, input.value);
     if (problem) throw new BadRequestException(problem);
     const reason = (input.reason ?? '').trim();
-    if (reason.length < 3) throw new BadRequestException('اكتب سبب التعديل أو القرار المرجعي.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveFrom ?? '') || Number.isNaN(day(input.effectiveFrom).getTime())) throw new BadRequestException('تاريخ السريان غير صالح.');
+    if (reason.length < 3) throw new BadRequestException(tr('academic:enterTheReasonForTheChangeOr'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveFrom ?? '') || Number.isNaN(day(input.effectiveFrom).getTime())) throw new BadRequestException(tr('academic:theEffectiveDateIsNotValid'));
     const effectiveFrom = day(input.effectiveFrom);
-    if (effectiveFrom < todayUtc()) throw new BadRequestException('لا يُطبَّق التعديل بأثر رجعي: اختر تاريخ سريان اليوم أو بعده.');
+    if (effectiveFrom < todayUtc()) throw new BadRequestException(tr('academic:changesDoNotApplyRetroactivelyChooseToday'));
 
     const term: AcademicTerm = input.term ?? 'ALL';
-    if (!TERMS.includes(term)) throw new BadRequestException('فصل غير صالح.');
-    if (term !== 'ALL' && !def.termAware) throw new BadRequestException('هذا الإعداد لا يختلف بين الفصول.');
-    if (def.terms && !def.terms.includes(term)) throw new BadRequestException('هذا الفصل غير مسموح لهذا الإعداد.');
+    if (!TERMS.includes(term)) throw new BadRequestException(tr('academic:theTermIsNotValid'));
+    if (term !== 'ALL' && !def.termAware) throw new BadRequestException(tr('academic:thisSettingDoesNotVaryBetweenTerms'));
+    if (def.terms && !def.terms.includes(term)) throw new BadRequestException(tr('academic:thisTermIsNotAllowedForThis'));
 
     let scopeId = '';
     let programCollegeId: string | null = null;
     if (input.scope === 'COLLEGE_TYPE') {
       scopeId = input.scopeId ?? '';
-      if (!(COLLEGE_TYPES as readonly string[]).includes(scopeId)) throw new BadRequestException('اختر تصنيف الكلية: نظرية أو تطبيقية.');
+      if (!(COLLEGE_TYPES as readonly string[]).includes(scopeId)) throw new BadRequestException(tr('academic:chooseTheCollegeClassificationTheoreticalOrApplied'));
     } else if (input.scope === 'COLLEGE') {
       scopeId = input.scopeId ?? '';
-      if (!scopeId || !(await this.prisma.college.findUnique({ where: { id: scopeId }, select: { id: true } }))) throw new BadRequestException('اختر كلية صحيحة.');
+      if (!scopeId || !(await this.prisma.college.findUnique({ where: { id: scopeId }, select: { id: true } }))) throw new BadRequestException(tr('academic:chooseAValidCollege'));
     } else if (input.scope === 'PROGRAM') {
       scopeId = input.scopeId ?? '';
       const program = scopeId ? await this.prisma.program.findUnique({ where: { id: scopeId }, select: { collegeId: true, department: { select: { collegeId: true } } } }) : null;
-      if (!program) throw new BadRequestException('اختر برنامجاً صحيحاً.');
+      if (!program) throw new BadRequestException(tr('academic:chooseAValidProgram'));
       programCollegeId = program.collegeId ?? program.department?.collegeId ?? null;
     }
 
@@ -133,7 +134,7 @@ export class AcademicSettingsService {
   // جهة اعتماد الفئة: من القاعدة المضبوطة، وإلا مدير النظام.
   async approverRoleFor(key: string): Promise<string> {
     const def = defOf(key);
-    if (!def) throw new BadRequestException('إعداد غير معروف.');
+    if (!def) throw new BadRequestException(tr('academic:unknownSetting'));
     const rule = await this.prisma.academicApprovalRule.findUnique({ where: { groupId: def.group } });
     return rule?.approverRole ?? DEFAULT_APPROVER;
   }
@@ -142,7 +143,7 @@ export class AcademicSettingsService {
   async propose(input: SetInput, userId: string) {
     const { reason, effectiveFrom, scopeId, term, before } = await this.validateInput(input);
     const taken = await this.prisma.academicSettingValue.findFirst({ where: { key: input.key, scope: input.scope, scopeId, term, effectiveFrom }, select: { id: true } });
-    if (taken) throw new ConflictException('توجد نسخة معتمدة لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما. اختر تاريخاً آخر.');
+    if (taken) throw new ConflictException(tr('academic:thereIsAnApprovedVersionOfThis'));
     try {
       const row = await this.prisma.$transaction(async (tx) => {
         const created = await tx.academicSettingProposal.create({ data: { key: input.key, scope: input.scope, scopeId, term, value: input.value as never, effectiveFrom, reason, proposedByUserId: userId } });
@@ -151,11 +152,11 @@ export class AcademicSettingsService {
       });
       // الجهة المخوّلة بالاعتماد يصلها الاقتراح لحظة تقديمه.
       await notifyAfter(this.prisma, await this.approverRoleFor(input.key).then((role) => activeUsersWithRoles(this.prisma, [role], userId)).catch(() => []), {
-        kind: 'DECISION_PROPOSED', title: 'اقتراح بانتظار اعتمادك', body: `${defOf(input.key)?.label ?? input.key} — ${reason}`, link: LINKS.academicDecisions,
+        kind: 'DECISION_PROPOSED', title: trLater('academic:aProposalIsWaitingForYourApproval'), body: `${defOf(input.key)?.label ?? input.key} — ${reason}`, link: LINKS.academicDecisions,
       });
       return { id: row.id, status: row.status };
     } catch (error) {
-      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('يوجد اقتراح معلّق لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما.');
+      if ((error as { code?: string }).code === 'P2002') throw new ConflictException(tr('academic:thereIsAPendingProposalForThis'));
       throw error;
     }
   }
@@ -202,49 +203,49 @@ export class AcademicSettingsService {
 
   // إحالة اقتراح لا تملك الجهة اعتماده إلى الجهة المختصة (دور أو مستخدم) مع سبب. لا تغيّر الاقتراح نفسه.
   async refer(id: string, actor: Actor, target: { toRole?: string; toUserId?: string; note?: string }) {
-    if (!(PROPOSER_ROLES as readonly string[]).includes(actor.role)) throw new ForbiddenException('لا تملك صلاحية إحالة القرارات.');
+    if (!(PROPOSER_ROLES as readonly string[]).includes(actor.role)) throw new ForbiddenException(tr('academic:youDoNotHavePermissionToRefer'));
     const proposal = await this.prisma.academicSettingProposal.findUnique({ where: { id } });
-    if (!proposal) throw new NotFoundException('الاقتراح غير موجود.');
-    if (proposal.status !== 'PENDING') throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+    if (!proposal) throw new NotFoundException(tr('academic:theProposalDoesNotExist'));
+    if (proposal.status !== 'PENDING') throw new ConflictException(tr('academic:thisProposalHasAlreadyBeenDecided'));
     const approverRole = await this.approverRoleFor(proposal.key);
-    if (this.mayDecide(actor, approverRole, proposal)) throw new BadRequestException('تملك اعتماد هذا الاقتراح، فلا حاجة لإحالته.');
+    if (this.mayDecide(actor, approverRole, proposal)) throw new BadRequestException(tr('academic:youCanApproveThisProposalYourselfSo'));
     const note = (target.note ?? '').trim();
-    if (note.length < 3) throw new BadRequestException('اكتب سبب الإحالة.');
+    if (note.length < 3) throw new BadRequestException(tr('academic:enterTheReferralReason'));
     let toRole = target.toRole || approverRole;
     let toUserId: string | null = null;
     if (target.toUserId) {
       const user = await this.prisma.user.findFirst({ where: { id: target.toUserId, status: 'ACTIVE', ...withRoles([...APPROVER_ROLES]) }, select: { id: true, role: { select: { code: true } } } });
-      if (!user) throw new BadRequestException('المستخدم المحال إليه غير صالح للاعتماد.');
-      if (user.id === actor.id) throw new BadRequestException('لا يمكن الإحالة لنفسك.');
+      if (!user) throw new BadRequestException(tr('academic:theUserItIsReferredToCannot'));
+      if (user.id === actor.id) throw new BadRequestException(tr('academic:youCannotReferToYourself'));
       toUserId = user.id; toRole = (await resolveRoles(this.prisma, user.id, user.role.code)).role;
     }
-    if (!(APPROVER_ROLES as readonly string[]).includes(toRole)) throw new BadRequestException('جهة الإحالة غير مسموحة.');
-    if (toRole === actor.role && !toUserId) throw new BadRequestException('اختر جهة غير دورك الحالي.');
+    if (!(APPROVER_ROLES as readonly string[]).includes(toRole)) throw new BadRequestException(tr('academic:referralToThisPartyIsNotAllowed'));
+    if (toRole === actor.role && !toUserId) throw new BadRequestException(tr('academic:chooseAPartyOtherThanYourCurrent'));
     await this.prisma.$transaction([
       this.prisma.academicSettingProposal.update({ where: { id }, data: { referredToRole: toRole, referredToUserId: toUserId, referredByUserId: actor.id, referredAt: new Date(), referralNote: note } }),
       this.prisma.auditLog.create({ data: { action: 'ACADEMIC_SETTING_REFERRED', entity: 'AcademicSettingProposal', entityId: id, userId: actor.id, details: JSON.stringify({ key: proposal.key, toRole, toUserId, note }) } }),
     ]);
     await notifyAfter(this.prisma, toUserId ? [toUserId] : await activeUsersWithRoles(this.prisma, [toRole], actor.id).catch(() => []), {
-      kind: 'DECISION_REFERRED', title: 'أُحيل إليك اقتراح للاعتماد', body: `${defOf(proposal.key)?.label ?? proposal.key} — ${note}`, link: LINKS.academicDecisions,
+      kind: 'DECISION_REFERRED', title: trLater('academic:aProposalHasBeenReferredToYou'), body: `${defOf(proposal.key)?.label ?? proposal.key} — ${note}`, link: LINKS.academicDecisions,
     });
     return { status: 'REFERRED' as const, toRole, toUserId };
   }
 
   async decide(id: string, actor: Actor, approve: boolean, note?: string) {
     const proposal = await this.prisma.academicSettingProposal.findUnique({ where: { id } });
-    if (!proposal) throw new NotFoundException('الاقتراح غير موجود.');
-    if (proposal.status !== 'PENDING') throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+    if (!proposal) throw new NotFoundException(tr('academic:theProposalDoesNotExist'));
+    if (proposal.status !== 'PENDING') throw new ConflictException(tr('academic:thisProposalHasAlreadyBeenDecided'));
     const approverRole = await this.approverRoleFor(proposal.key);
-    if (!this.mayDecide(actor, approverRole, proposal)) throw new ForbiddenException('هذا الاقتراح تعتمده جهة أخرى حسب إعدادات الاعتماد. يمكنك إحالته للجهة المختصة.');
+    if (!this.mayDecide(actor, approverRole, proposal)) throw new ForbiddenException(tr('academic:accordingToTheApprovalSettingsAnotherParty'));
     const selfApproved = proposal.proposedByUserId === actor.id;
-    if (selfApproved && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('لا يجوز اعتماد اقتراح قدّمته بنفسك؛ يعتمده مستخدم آخر من الجهة المخوّلة.');
+    if (selfApproved && actor.role !== 'SYSTEM_ADMIN') throw new ForbiddenException(tr('academic:youMayNotApproveAProposalYou'));
     const decisionNote = (note ?? '').trim();
     if (!approve) {
-      if (decisionNote.length < 3) throw new BadRequestException('اكتب سبب الرفض.');
+      if (decisionNote.length < 3) throw new BadRequestException(tr('academic:enterTheRejectionReason'));
       const result = await this.prisma.academicSettingProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REJECTED', decidedByUserId: actor.id, decidedAt: new Date(), decisionNote } });
-      if (result.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+      if (result.count !== 1) throw new ConflictException(tr('academic:thisProposalHasAlreadyBeenDecided'));
       await this.prisma.auditLog.create({ data: { action: 'ACADEMIC_SETTING_REJECTED', entity: 'AcademicSettingProposal', entityId: id, userId: actor.id, details: JSON.stringify({ key: proposal.key, note: decisionNote }) } });
-      if (!selfApproved) await notifyAfter(this.prisma, [proposal.proposedByUserId], { kind: 'DECISION_REJECTED', title: 'رُفض اقتراحك', body: `${defOf(proposal.key)?.label ?? proposal.key} — ${decisionNote}`, link: LINKS.academicDecisions });
+      if (!selfApproved) await notifyAfter(this.prisma, [proposal.proposedByUserId], { kind: 'DECISION_REJECTED', title: trLater('academic:yourProposalWasRejected'), body: `${defOf(proposal.key)?.label ?? proposal.key} — ${decisionNote}`, link: LINKS.academicDecisions });
       return { status: 'REJECTED' as const };
     }
 
@@ -253,16 +254,16 @@ export class AcademicSettingsService {
     try {
       const value = await this.prisma.$transaction(async (tx) => {
         const claimed = await tx.academicSettingProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPROVED', decidedByUserId: actor.id, decidedAt: new Date(), decisionNote: decisionNote || null } });
-        if (claimed.count !== 1) throw new ConflictException('تم البتّ في هذا الاقتراح مسبقاً.');
+        if (claimed.count !== 1) throw new ConflictException(tr('academic:thisProposalHasAlreadyBeenDecided'));
         const created = await tx.academicSettingValue.create({ data: { key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId, term: proposal.term, value: proposal.value as never, effectiveFrom: checked.effectiveFrom, reason: proposal.reason, createdByUserId: proposal.proposedByUserId } });
         await tx.academicSettingProposal.update({ where: { id }, data: { valueId: created.id } });
-        if (!selfApproved) await notifyUsers(tx, [proposal.proposedByUserId], { kind: 'DECISION_APPROVED', title: 'اعتُمد اقتراحك', body: defOf(proposal.key)?.label ?? proposal.key, link: LINKS.academicDecisions });
+        if (!selfApproved) await notifyUsers(tx, [proposal.proposedByUserId], { kind: 'DECISION_APPROVED', title: trLater('academic:yourProposalWasApproved'), body: defOf(proposal.key)?.label ?? proposal.key, link: LINKS.academicDecisions });
         await tx.auditLog.create({ data: { action: 'ACADEMIC_SETTING_APPROVED', entity: 'AcademicSettingValue', entityId: created.id, userId: actor.id, details: JSON.stringify({ proposalId: id, key: proposal.key, scope: proposal.scope, scopeId: proposal.scopeId || null, term: proposal.term, from: checked.before, to: proposal.value, effectiveFrom: iso(proposal.effectiveFrom), reason: proposal.reason, proposedBy: proposal.proposedByUserId, selfApproved }) } });
         return created;
       });
       return { status: 'APPROVED' as const, valueId: value.id };
     } catch (error) {
-      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('توجد نسخة معتمدة لهذا الإعداد بالنطاق وتاريخ السريان نفسيهما.');
+      if ((error as { code?: string }).code === 'P2002') throw new ConflictException(tr('academic:thereIsAnApprovedVersionOfThis2'));
       throw error;
     }
   }
@@ -275,8 +276,8 @@ export class AcademicSettingsService {
   }
 
   async setRule(groupId: string, approverRole: string, userId: string) {
-    if (!ACADEMIC_GROUPS.some((g) => g.id === groupId)) throw new BadRequestException('فئة غير معروفة.');
-    if (!(APPROVER_ROLES as readonly string[]).includes(approverRole)) throw new BadRequestException('جهة اعتماد غير مسموحة.');
+    if (!ACADEMIC_GROUPS.some((g) => g.id === groupId)) throw new BadRequestException(tr('academic:unknownCategory'));
+    if (!(APPROVER_ROLES as readonly string[]).includes(approverRole)) throw new BadRequestException(tr('academic:thisApprovalPartyIsNotAllowed'));
     const before = (await this.rules())[groupId];
     await this.prisma.$transaction([
       this.prisma.academicApprovalRule.upsert({ where: { groupId }, create: { groupId, approverRole, updatedByUserId: userId }, update: { approverRole, updatedByUserId: userId } }),

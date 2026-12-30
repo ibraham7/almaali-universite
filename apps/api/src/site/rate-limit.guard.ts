@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
@@ -37,7 +38,7 @@ export class RateLimitGuard implements CanActivate {
     const limit = unknownClient ? rule.limit * 20 : rule.limit;
     const key = `${context.getHandler().name}:${ip}`;
     const recent = (this.hits.get(key) ?? []).filter((time) => now - time < rule.windowMs);
-    if (recent.length >= limit) throw new HttpException('طلبات كثيرة. حاول لاحقًا.', HttpStatus.TOO_MANY_REQUESTS);
+    if (recent.length >= limit) throw new HttpException(tr('site:tooManyRequestsTryAgainLater'), HttpStatus.TOO_MANY_REQUESTS);
     recent.push(now);
     this.hits.set(key, recent);
     if (this.hits.size > 5000) for (const [stored, times] of this.hits) if (!times.some((time) => now - time < rule.windowMs)) this.hits.delete(stored);

@@ -1,3 +1,5 @@
+import { tc, tTerm } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -20,7 +22,7 @@ export default function AffairsNewRequestDialog({ onClose, onCreated }: { onClos
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getAffairsServices().then((items) => setServices(items.filter((s) => s.isActive))).catch(() => setError('تعذر تحميل الخدمات.'));
+    getAffairsServices().then((items) => setServices(items.filter((s) => s.isActive))).catch(() => setError(tr('theServicesCouldNotBeLoaded')));
   }, []);
 
   async function search(text: string) {
@@ -42,7 +44,7 @@ export default function AffairsNewRequestDialog({ onClose, onCreated }: { onClos
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="affairs-new-title">
-      <DialogTitle id="affairs-new-title">طلب جديد بالنيابة عن طالب</DialogTitle>
+      <DialogTitle id="affairs-new-title">{tr('newRequestOnBehalfOfA')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
@@ -50,20 +52,20 @@ export default function AffairsNewRequestDialog({ onClose, onCreated }: { onClos
             options={options} value={student} onChange={(_, value) => setStudent(value)} filterOptions={(x) => x}
             getOptionLabel={(option) => `${option.universityId} — ${option.name}`} isOptionEqualToValue={(a, b) => a.id === b.id}
             onInputChange={(_, text, reason) => { if (reason === 'input') void search(text); }}
-            noOptionsText="اكتب الرقم الجامعي أو الاسم (حرفان على الأقل)"
-            renderInput={(params) => <TextField {...params} label="الطالب (الرقم الجامعي أو الاسم)" />}
+            noOptionsText={tr('enterTheUniversityIdOrThe')}
+            renderInput={(params) => <TextField {...params} label={tr('studentUniversityIdOrName')} />}
           />
-          <TextField select label="الخدمة" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setFields({}); }}>
-            {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
+          <TextField select label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setFields({}); }}>
+            {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
           </TextField>
           {form && <ServiceFormFields fields={form.fields} values={fields} onChange={setFields} />}
-          <TextField label="الموضوع" value={subject} onChange={(e) => setSubject(e.target.value)} />
-          <TextField label="التفاصيل" multiline minRows={3} value={details} onChange={(e) => setDetails(e.target.value)} />
+          <TextField label={tr('subject')} value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <TextField label={tr('details')} multiline minRows={3} value={details} onChange={(e) => setDetails(e.target.value)} />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={busy}>إلغاء</Button>
-        <Button variant="contained" onClick={submit} disabled={busy || !student || !serviceId || Boolean(form?.fields.some((f) => f.required && !fields[f.id]?.trim()))}>تقديم الطلب</Button>
+        <Button onClick={onClose} disabled={busy}>{tc('cancel')}</Button>
+        <Button variant="contained" onClick={submit} disabled={busy || !student || !serviceId || Boolean(form?.fields.some((f) => f.required && !fields[f.id]?.trim()))}>{tr('submitTheRequest')}</Button>
       </DialogActions>
     </Dialog>
   );

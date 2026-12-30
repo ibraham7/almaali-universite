@@ -1,3 +1,5 @@
+import { tc, tTerm } from '../../i18n';
+import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Tab, Tabs } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -8,7 +10,7 @@ import { Bar, Block, Busy, Export, FormDialog, Grid, Note, Search } from '../hr-
 import { useFeedback } from '../hr-admin/useFeedback';
 import type { Category } from './libraryApi';
 
-const LISTS: Array<[string, string, string]> = [['CATEGORY', 'التصنيفات', 'تصنيف'], ['AUTHOR', 'المؤلفون', 'مؤلف'], ['PUBLISHER', 'الناشرون', 'ناشر'], ['KEYWORD', 'الكلمات المفتاحية', 'كلمة مفتاحية'], ['SHELF', 'مواقع الرفوف', 'رف']];
+const LISTS: Array<[string, string, string]> = [['CATEGORY', tr('classifications'), tr('classification')], ['AUTHOR', tr('authors'), tr('author')], ['PUBLISHER', tr('publishers'), tr('publisher')], ['KEYWORD', tr('keywords'), tr('keyword')], ['SHELF', tr('shelfLocations'), tr('shelf')]];
 export default function ClassifyTab() {
   const [tab, setTab] = useState('CATEGORY'); const cur = LISTS.find(([k]) => k === tab)!;
   return <Box sx={{ display: 'grid', gap: 2 }}><Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable">{LISTS.map(([k, l]) => <Tab key={k} value={k} label={l} />)}</Tabs>{tab === 'CATEGORY' ? <Categories /> : <Terms key={tab} kind={tab} title={cur[1]} one={cur[2]} />}</Box>;
@@ -16,13 +18,13 @@ export default function ClassifyTab() {
 
 function Categories() {
   const fb = useFeedback(); const { sure, node } = useConfirm(); const { data, err, reload } = useApi<Category[]>('/library/categories'); const [form, setForm] = useState<Values | null>(null);
-  const del = async (c: Category) => { if (await sure({ title: `حذف تصنيف «${c.nameAr}»؟`, label: 'حذف', danger: true }) && (await fb.run(() => call('delete', `/library/categories/${c.id}`), 'حُذف التصنيف.'))) reload(); };
-  const row = (c: Category, sub: boolean) => <tr key={c.id}><td>{sub ? <Box sx={{ pr: 3 }}>↲ {c.nameAr}</Box> : <b>{c.nameAr}</b>}</td><td>{c.code ?? '—'}</td><td>{c.items}</td><td><Bar><Button size="small" onClick={() => setForm({ ...c })}>تعديل</Button>{!sub && <Button size="small" onClick={() => setForm({ parentId: c.id })}>إضافة فرعي</Button>}{!c.items && !c.children?.length && <Button size="small" color="error" onClick={() => void del(c)}>حذف</Button>}</Bar></td></tr>;
+  const del = async (c: Category) => { if (await sure({ title: tr('deleteClassification', { nameAr: tTerm(c.nameAr) }), label: tc('delete'), danger: true }) && (await fb.run(() => call('delete', `/library/categories/${c.id}`), tr('theClassificationWasDeleted')))) reload(); };
+  const row = (c: Category, sub: boolean) => <tr key={c.id}><td>{sub ? <Box sx={{ paddingInlineStart: 3 }}>↲ {tTerm(c.nameAr)}</Box> : <b>{tTerm(c.nameAr)}</b>}</td><td>{c.code ?? '—'}</td><td>{c.items}</td><td><Bar><Button size="small" onClick={() => setForm({ ...c })}>{tr('edit')}</Button>{!sub && <Button size="small" onClick={() => setForm({ parentId: c.id })}>{tr('addASubClassification')}</Button>}{!c.items && !c.children?.length && <Button size="small" color="error" onClick={() => void del(c)}>{tc('delete')}</Button>}</Bar></td></tr>;
   return (
-    <Block title="التصنيفات الرئيسية والفرعية" action={<><Button size="small" variant="contained" onClick={() => setForm({})}>تصنيف رئيسي</Button><Export title="تصنيفات المكتبة" heads={['التصنيف', 'الفرعي', 'الرمز', 'المواد']} rows={() => (data ?? []).flatMap((c) => [[c.nameAr, '', c.code ?? '', c.items], ...c.children.map((x) => [c.nameAr, x.nameAr, x.code ?? '', x.items])])} /></>}>
+    <Block title={tr('mainAndSubClassifications')} action={<><Button size="small" variant="contained" onClick={() => setForm({})}>{tr('mainClassification')}</Button><Export title={tr('libraryClassifications')} heads={[tr('classification2'), tr('subClassification'), tr('code'), tr('items')]} rows={() => (data ?? []).flatMap((c) => [[c.nameAr, '', c.code ?? '', c.items], ...c.children.map((x) => [c.nameAr, x.nameAr, x.code ?? '', x.items])])} /></>}>
       {fb.node}{node}{err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
-      {data && <Grid heads={['التصنيف', 'الرمز', 'المواد', '']} count={data.length} empty="لا توجد تصنيفات.">{data.flatMap((c) => [row(c, false), ...c.children.map((x) => row(x, true))])}</Grid>}
-      {form && <FormDialog title={form.id ? 'تعديل تصنيف' : form.parentId ? 'تصنيف فرعي' : 'تصنيف رئيسي'} initial={form} onClose={() => setForm(null)} onSave={async (v) => { await call(form.id ? 'put' : 'post', `/library/categories${form.id ? `/${String(form.id)}` : ''}`, v); fb.setOk('حُفظ التصنيف.'); reload(); }} fields={[{ key: 'nameAr', label: 'الاسم' }, { key: 'code', label: 'الرمز', help: 'مثل 370 للتربية' }, { key: 'parentId', label: 'يتبع لـ', type: 'select', none: 'تصنيف رئيسي', options: (data ?? []).filter((c) => c.id !== form.id).map((c) => [c.id, c.nameAr]) }]} />}
+      {data && <Grid heads={[tr('classification2'), tr('code'), tr('items'), '']} count={data.length} empty={tr('thereAreNoClassifications')}>{data.flatMap((c) => [row(c, false), ...c.children.map((x) => row(x, true))])}</Grid>}
+      {form && <FormDialog title={form.id ? tr('editAClassification') : form.parentId ? tr('subClassification2') : tr('mainClassification')} initial={form} onClose={() => setForm(null)} onSave={async (v) => { await call(form.id ? 'put' : 'post', `/library/categories${form.id ? `/${String(form.id)}` : ''}`, v); fb.setOk(tr('theClassificationWasSaved')); reload(); }} fields={[{ key: 'nameAr', label: tr('name') }, { key: 'code', label: tr('code'), help: tr('suchAs370ForEducation') }, { key: 'parentId', label: tr('under'), type: 'select', none: tr('mainClassification'), options: (data ?? []).filter((c) => c.id !== form.id).map((c) => [c.id, tTerm(c.nameAr)]) }]} />}
     </Block>
   );
 }
@@ -30,11 +32,11 @@ function Categories() {
 function Terms({ kind, title, one }: { kind: string; title: string; one: string }) {
   const fb = useFeedback(); const { sure, node } = useConfirm(); const { data, err, reload } = useApi<Array<{ nameAr: string; note: string | null; items: number }>>(`/library/terms/${kind}`); const [q, setQ] = useState(''); const [form, setForm] = useState<Values | null>(null); const all = (data ?? []).filter((t) => t.nameAr.includes(q)); const rows = all.slice(0, 300);
   return (
-    <Block title={title} action={<><Button size="small" variant="contained" onClick={() => setForm({})}>إضافة {one}</Button><Export title={title} heads={['الاسم', 'المواد', 'ملاحظة']} rows={() => all.map((t) => [t.nameAr, t.items, t.note ?? ''])} /></>}>
-      {fb.node}{node}{err && <Alert inline severity="error">{err}</Alert>}<Bar><Search label="بحث بالاسم" onChange={setQ} /><Note>تغيير الاسم يصحّحه في كل المواد، وكتابة اسم موجود تدمج الاثنين.</Note></Bar>{!data && !err && <Busy />}
-      {data && <Grid heads={['الاسم', 'المواد', 'ملاحظة', '']} count={rows.length}>{rows.map((t) => <tr key={t.nameAr}><td><b>{t.nameAr}</b></td><td>{t.items}</td><td>{t.note ?? '—'}</td><td><Bar><Button size="small" onClick={() => setForm({ ...t, old: t.nameAr })}>تعديل</Button>{!t.items && <Button size="small" color="error" onClick={() => void (async () => { if (await sure({ title: `حذف «${t.nameAr}»؟`, label: 'حذف', danger: true }) && (await fb.run(() => call('post', `/library/terms/${kind}/remove`, { nameAr: t.nameAr }), 'حُذف.'))) reload(); })()}>حذف</Button>}</Bar></td></tr>)}</Grid>}
-      {all.length > rows.length && <Note>يظهر أول {rows.length} من {all.length}. استعمل البحث لتضييق القائمة.</Note>}
-      {form && <FormDialog title={form.old ? `تعديل «${String(form.old)}»` : `إضافة ${one}`} initial={form} onClose={() => setForm(null)} onSave={async (v) => { const r = await call<{ changed: number }>('post', `/library/terms/${kind}`, { ...v, old: form.old }); fb.setOk(r.changed ? `حُفظ، وعُدّل في ${r.changed} مادة.` : 'حُفظ.'); reload(); }} fields={[{ key: 'nameAr', label: 'الاسم', full: true }, { key: 'note', label: 'ملاحظة', full: true }]} />}
+    <Block title={title} action={<><Button size="small" variant="contained" onClick={() => setForm({})}>{tr('add', { one })}</Button><Export title={title} heads={[tr('name'), tr('items'), tr('note')]} rows={() => all.map((t) => [t.nameAr, t.items, t.note ?? ''])} /></>}>
+      {fb.node}{node}{err && <Alert inline severity="error">{err}</Alert>}<Bar><Search label={tr('searchByName')} onChange={setQ} /><Note>{tr('changingANameCorrectsItIn')}</Note></Bar>{!data && !err && <Busy />}
+      {data && <Grid heads={[tr('name'), tr('items'), tr('note'), '']} count={rows.length}>{rows.map((t) => <tr key={t.nameAr}><td><b>{tTerm(t.nameAr)}</b></td><td>{t.items}</td><td>{t.note ?? '—'}</td><td><Bar><Button size="small" onClick={() => setForm({ ...t, old: t.nameAr })}>{tr('edit')}</Button>{!t.items && <Button size="small" color="error" onClick={() => void (async () => { if (await sure({ title: tr('delete', { nameAr: tTerm(t.nameAr) }), label: tc('delete'), danger: true }) && (await fb.run(() => call('post', `/library/terms/${kind}/remove`, { nameAr: t.nameAr }), tr('deleted')))) reload(); })()}>{tc('delete')}</Button>}</Bar></td></tr>)}</Grid>}
+      {all.length > rows.length && <Note>{tr('showingTheFirstOfUseSearch', { count: rows.length, count1: all.length })}</Note>}
+      {form && <FormDialog title={form.old ? tr('edit2', { old: String(form.old) }) : tr('add', { one })} initial={form} onClose={() => setForm(null)} onSave={async (v) => { const r = await call<{ changed: number }>('post', `/library/terms/${kind}`, { ...v, old: form.old }); fb.setOk(r.changed ? tr('savedAndUpdatedInItem', { count: r.changed }) : tr('saved')); reload(); }} fields={[{ key: 'nameAr', label: tr('name'), full: true }, { key: 'note', label: tr('note'), full: true }]} />}
     </Block>
   );
 }

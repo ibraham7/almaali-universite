@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -67,8 +68,8 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       if (!programId || plan?.programId !== programId) invalid();
       // الطالب يُربط بخطة معتمدة فقط. من بقي على إصدار قديم أو بقيت خطته كما هي لا يتأثر.
       if (plan && studyPlanId !== current.studyPlanId) {
-        if (plan.status === 'DRAFT') throw new BadRequestException('هذه الخطة ما زالت مسودة. اعتمدها أولاً من صفحة الخطط الدراسية.');
-        if (plan.status === 'SUPERSEDED') throw new BadRequestException('هذا إصدار قديم من الخطة. اختر الإصدار المعتمد الحالي.');
+        if (plan.status === 'DRAFT') throw new BadRequestException(tr('students:thisPlanIsStillADraftApprove'));
+        if (plan.status === 'SUPERSEDED') throw new BadRequestException(tr('students:thisIsAnOldVersionOfThe'));
       }
     }
     if (academicYearId) {
@@ -97,28 +98,28 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     ];
     for (const [label, value] of names) {
       if (value?.trim() && !isPersonName(value)) {
-        throw new BadRequestException(`${label}: استخدم الحروف والمسافات والشرطة أو الفاصلة العليا فقط.`);
+        throw new BadRequestException(tr('students:labelUseLettersSpacesHyphensOrApostrophes2', { label: trTerm(label) }));
       }
     }
     for (const [label, value] of [['الرقم الوطني', data.nationalId], ['رقم الاكتتاب', data.applicationNumber]] as const) {
       if (value?.trim() && !isDigitsOnly(value)) {
-        throw new BadRequestException(`${label}: أدخل الأرقام فقط.`);
+        throw new BadRequestException(tr('students:labelEnterDigitsOnly', { label: trTerm(label) }));
       }
     }
     if (data.nationalId?.trim() && !isSyrianNationalId(data.nationalId)) {
-      throw new BadRequestException('الرقم الوطني: أدخل 11 رقمًا.');
+      throw new BadRequestException(tr('students:nationalIdNumberEnter11Digits'));
     }
     if (data.gender?.trim() && !normalizeGender(data.gender)) {
-      throw new BadRequestException('الجنس: اختر ذكرًا أو أنثى.');
+      throw new BadRequestException(tr('students:genderChooseMaleOrFemale'));
     }
     if (data.nationality?.trim() && !isPersonName(data.nationality)) {
-      throw new BadRequestException('الجنسية: أدخل اسم الجنسية بالحروف فقط.');
+      throw new BadRequestException(tr('students:nationalityEnterTheNationalityInLettersOnly'));
     }
     if (data.birthPlace?.trim() && !isPlaceName(data.birthPlace)) {
-      throw new BadRequestException('مكان الولادة: أدخل اسم المكان بصيغة صحيحة.');
+      throw new BadRequestException(tr('students:placeOfBirthEnterAValidPlace2'));
     }
     if (data.phone?.trim() && !isSyrianMobile(data.phone)) {
-      throw new BadRequestException('رقم الهاتف: أدخل رقمًا سوريًا محليًا من 10 أرقام يبدأ بـ 09.');
+      throw new BadRequestException(tr('students:phoneNumberEnterALocalSyrianNumber2'));
     }
     const optional = (value?: string | null) => value?.trim() || null;
     const date = (value?: string | null) => value ? new Date(value) : null;
@@ -168,9 +169,9 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     const unpaid = await missingRequiredInstallments(this.prisma, students.map((x) => x.id), dto.semesterId);
     for (const id of dto.studentIds) {
       const student = found.get(id);
-      if (!student) skipped.push({ studentId: id, universityId: '', reason: 'الطالب غير موجود' });
-      else if (student.studyPlanId) skipped.push({ studentId: id, universityId: student.universityId, reason: 'مرتبط بخطة دراسية مسبقاً' });
-      else if (unpaid.has(id)) skipped.push({ studentId: id, universityId: student.universityId, reason: `لم يسدّد الدفعة رقم ${unpaid.get(id)!.join(' و')} المطلوبة للتثبيت` });
+      if (!student) skipped.push({ studentId: id, universityId: '', reason: tr('students:theStudentDoesNotExist') });
+      else if (student.studyPlanId) skipped.push({ studentId: id, universityId: student.universityId, reason: tr('students:alreadyLinkedToAStudyPlan') });
+      else if (unpaid.has(id)) skipped.push({ studentId: id, universityId: student.universityId, reason: tr('students:installmentV0WhichIsRequiredForConfirmation', { v0: unpaid.get(id)!.join(tr('common:and')) }) });
       else approvable.push(id);
     }
     if (approvable.length) {
@@ -204,27 +205,27 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
   // تغيير حالة الطالب الأكاديمية/الإدارية: انتقالات محددة، والسبب مطلوب، ويُسجَّل في سجل الطالب وسجل العمليات.
   async changeStatus(id: string, dto: ChangeStudentStatusDto, user: { id: string; role: string }) {
     const to = parseStudentStatus(dto.status);
-    if (!to) throw new BadRequestException('حالة الطالب غير معروفة.');
+    if (!to) throw new BadRequestException(tr('students:unknownStudentStatus'));
     const reason = dto.reason?.trim();
-    if (!reason) throw new BadRequestException('سبب تغيير الحالة مطلوب.');
+    if (!reason) throw new BadRequestException(tr('students:aReasonForChangingTheStatusIs'));
     const student = await this.prisma.student.findUnique({ where: { id }, select: { id: true, universityId: true, status: true, deferredUntil: true } });
-    if (!student) throw new NotFoundException('الطالب غير موجود.');
+    if (!student) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     // التأجيل يحتاج تاريخ عودة مستقبليًا. ومن هو مؤجل أصلاً يستطيع تعديل التاريخ بنفس الإجراء.
     let returnDate: Date | null = null;
     if (to === 'DEFERRED') {
       returnDate = dto.returnDate ? new Date(dto.returnDate) : null;
-      if (!returnDate || Number.isNaN(returnDate.getTime())) throw new BadRequestException('حدّد تاريخ عودة الطالب بعد التأجيل.');
-      if (returnDate.getTime() <= Date.now()) throw new BadRequestException('تاريخ العودة يجب أن يكون في المستقبل.');
+      if (!returnDate || Number.isNaN(returnDate.getTime())) throw new BadRequestException(tr('students:setTheDateTheStudentReturnsAfter'));
+      if (returnDate.getTime() <= Date.now()) throw new BadRequestException(tr('students:theReturnDateMustBeInThe'));
     }
     const editingDate = to === 'DEFERRED' && student.status === 'DEFERRED';
-    if (student.status === to && !editingDate) throw new BadRequestException('الطالب في هذه الحالة أصلاً.');
+    if (student.status === to && !editingDate) throw new BadRequestException(tr('students:theStudentAlreadyHasThisStatus'));
     const rule = transitionRule(student.status, to);
-    if (!rule) throw new BadRequestException(`لا يمكن نقل الطالب من «${STUDENT_STATUS_LABEL[student.status as StudentStatus] ?? student.status}» إلى «${STUDENT_STATUS_LABEL[to]}».`);
-    if (rule.adminOnly && user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException('هذا التغيير قرار استثنائي لا يقوم به إلا مدير النظام.');
+    if (!rule) throw new BadRequestException(tr('students:theStudentCannotBeMovedFromStatus', { status: trTerm(STUDENT_STATUS_LABEL[student.status as StudentStatus] ?? student.status), label: trTerm(STUDENT_STATUS_LABEL[to]) }));
+    if (rule.adminOnly && user.role !== 'SYSTEM_ADMIN') throw new ForbiddenException(tr('students:thisChangeIsAnExceptionalDecisionThat'));
     const dateText = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
     return this.prisma.$transaction(async (tx) => {
       const changed = await tx.student.updateMany({ where: { id, status: student.status }, data: { status: to, deferredUntil: returnDate } });
-      if (changed.count !== 1) throw new ConflictException('تغيّرت حالة الطالب أثناء العملية. حدّث الصفحة وأعد المحاولة.');
+      if (changed.count !== 1) throw new ConflictException(tr('students:theStudentsStatusChangedDuringTheOperation'));
       if (!editingDate) await tx.studentDataChange.create({ data: { studentId: id, field: 'status', oldValue: student.status, newValue: to, changedByUserId: user.id } });
       if (to === 'DEFERRED' || student.deferredUntil) {
         await tx.studentDataChange.create({ data: { studentId: id, field: 'deferredUntil', oldValue: dateText(student.deferredUntil), newValue: dateText(returnDate), changedByUserId: user.id } });
@@ -291,21 +292,21 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     const placements: Array<{ studentId: string; collegeId: string | null; departmentId: string | null; programId: string; studyPlanId: string; academicYearId: string; semesterId: string; status: string }> = [];
     for (const id of dto.studentIds) {
       const student = found.get(id);
-      if (!student) { rows.push({ studentId: id, universityId: '', name: '', admissionYear: null, plan: null, level: null, semester: null, reason: 'الطالب غير موجود' }); continue; }
+      if (!student) { rows.push({ studentId: id, universityId: '', name: '', admissionYear: null, plan: null, level: null, semester: null, reason: tr('students:theStudentDoesNotExist') }); continue; }
       const name = [student.firstName, student.middleName, student.familyName].filter(Boolean).join(' ');
       const admissionYear = admissionYearOf(student);
       const base = { studentId: id, universityId: student.universityId, name, admissionYear, plan: null, level: null, semester: null };
-      if (student.studyPlanId) { rows.push({ ...base, reason: 'مرتبط بخطة دراسية مسبقاً' }); continue; }
+      if (student.studyPlanId) { rows.push({ ...base, reason: tr('students:alreadyLinkedToAStudyPlan') }); continue; }
       const program = programs.find((item) => item.id === student.programId);
-      if (!program) { rows.push({ ...base, reason: 'البرنامج غير محدد للطالب (حدّده من تعديل البيانات أو اعتمد يدويًا)' }); continue; }
-      try { await assertSelectable(this.prisma, { programId: program.id }); } catch (error) { rows.push({ ...base, reason: error instanceof BadRequestException ? 'البرنامج أو قسمه أو كليته معطّل' : 'تعذر التحقق من البرنامج' }); continue; }
+      if (!program) { rows.push({ ...base, reason: tr('students:theStudentsProgramIsNotSetSet') }); continue; }
+      try { await assertSelectable(this.prisma, { programId: program.id }); } catch (error) { rows.push({ ...base, reason: error instanceof BadRequestException ? tr('students:theProgramItsDepartmentOrItsCollege') : tr('students:theProgramCouldNotBeChecked') }); continue; }
       const plan = pickPlanForAdmission(plans.filter((item) => item.programId === program.id), admissionYear);
-      if (!plan) { rows.push({ ...base, reason: `لا توجد خطة معتمدة مناسبة${admissionYear ? ` لدفعة ${admissionYear}` : ''} لهذا البرنامج` }); continue; }
+      if (!plan) { rows.push({ ...base, reason: tr('students:thereIsNoSuitableApprovedPlanV0', { v0: admissionYear ? tr('students:forCohortAdmissionyear', { admissionYear }) : '' }) }); continue; }
       const level = plan.academicYears[0];
       const semester = level?.semesters[0];
-      if (!level || !semester) { rows.push({ ...base, reason: 'الخطة المختارة بلا مستويات أو فصول' }); continue; }
+      if (!level || !semester) { rows.push({ ...base, reason: tr('students:theSelectedPlanHasNoLevelsOr') }); continue; }
       const missing = (await missingRequiredInstallments(this.prisma, [id], semester.id)).get(id);
-      if (missing) { rows.push({ ...base, reason: `لم يسدّد الدفعة رقم ${missing.join(' و')} المطلوبة للتثبيت` }); continue; }
+      if (missing) { rows.push({ ...base, reason: tr('students:installmentV0WhichIsRequiredForConfirmation', { v0: missing.join(tr('common:and')) }) }); continue; }
       rows.push({ ...base, plan: { id: plan.id, nameAr: plan.nameAr, versionNumber: plan.versionNumber, cohortYear: plan.cohortYear, cohortToYear: plan.cohortToYear }, level: level.nameAr, semester: semester.nameAr, reason: null });
       placements.push({
         studentId: id, collegeId: student.collegeId ?? program.collegeId ?? program.department?.collegeId ?? null, departmentId: student.departmentId ?? program.departmentId ?? null,
@@ -344,18 +345,18 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       where: { id },
       select: { id: true, universityId: true, collegeId: true, advisorId: true, userId: true, createdAt: true },
     });
-    if (!student) throw new NotFoundException('الطالب غير موجود.');
-    if (student.collegeId === dto.collegeId) throw new BadRequestException('الطالب مسجل في هذه الكلية أصلاً.');
+    if (!student) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
+    if (student.collegeId === dto.collegeId) throw new BadRequestException(tr('students:theStudentIsAlreadyRegisteredInThis'));
     const college = await this.prisma.college.findUnique({ where: { id: dto.collegeId }, select: { id: true, nameAr: true, code: true, isActive: true } });
-    if (!college) throw new NotFoundException('الكلية المحددة غير موجودة.');
-    if (college.isActive === false) throw new BadRequestException(`كلية «${college.nameAr}» معطّلة ولا يمكن النقل إليها.`);
-    if (!college.code) throw new BadRequestException(`كلية «${college.nameAr}» ليس لها رمز. أضف رمز الكلية من شاشة الهيكل الأكاديمي أولاً.`);
+    if (!college) throw new NotFoundException(tr('students:theSelectedCollegeDoesNotExist'));
+    if (college.isActive === false) throw new BadRequestException(tr('students:theCollegeNamearIsDeactivatedSoStudents', { nameAr: college.nameAr }));
+    if (!college.code) throw new BadRequestException(tr('students:theCollegeNamearHasNoCodeAdd', { nameAr: college.nameAr }));
     const open = await this.prisma.studentEnrollment.count({ where: { studentId: id, status: { in: ['DRAFT', 'PENDING', 'APPROVED'] } } });
-    if (open > 0) throw new ConflictException('لدى الطالب تسجيل غير منتهٍ (مسودة أو قيد الموافقة أو معتمد). أنهِه أو ألغِه قبل النقل.');
+    if (open > 0) throw new ConflictException(tr('students:theStudentHasAnUnfinishedRegistrationDraft'));
 
     const match = /^(\d{2})\d{2}\d{3}$/.exec(student.universityId);
     const year = match ? match[1] : dto.admissionYear ? String(dto.admissionYear).slice(-2) : null;
-    if (!year) throw new BadRequestException('رقم الطالب الحالي لا يتبع صيغة (سنة + كلية + تسلسل). أدخل سنة القبول لتوليد الرقم الجديد.');
+    if (!year) throw new BadRequestException(tr('students:theStudentsCurrentIdDoesNotFollow'));
     const prefix = `${year}${college.code}`;
     const [current, past] = await Promise.all([
       this.prisma.student.findMany({ where: { universityId: { startsWith: prefix } }, select: { universityId: true } }),
@@ -367,7 +368,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       const suffix = Number(item.universityId.slice(prefix.length));
       if (Number.isInteger(suffix) && suffix > last) last = suffix;
     }
-    if (last >= 999) throw new ConflictException('تجاوز التسلسل 999 لهذه الكلية والسنة.');
+    if (last >= 999) throw new ConflictException(tr('students:theSequenceHasPassed999ForThis2'));
     const newNumber = `${prefix}${String(last + 1).padStart(3, '0')}`;
 
     const previous = await this.prisma.studentNumberHistory.findFirst({ where: { studentId: id }, orderBy: { validTo: 'desc' }, select: { validTo: true } });
@@ -409,12 +410,12 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
   // الحذف النهائي ممنوع عادةً بقاعدة البيانات؛ هنا يُسمح به داخل هذه العملية فقط، وتُسجَّل بسجل العمليات.
   async bulkDelete(dto: BulkDeleteStudentsDto, actingUserId: string) {
     if (!StudentsService.bulkDeleteEnabled()) {
-      throw new ForbiddenException('الحذف الجماعي مغلق. يُفعَّل لمرحلة التجريب فقط من إعدادات السيرفر.');
+      throw new ForbiddenException(tr('students:bulkDeletionIsDisabledItCanBe'));
     }
-    if (dto.confirm.trim() !== 'حذف') throw new BadRequestException('اكتب كلمة «حذف» للتأكيد.');
+    if (dto.confirm.trim() !== 'حذف') throw new BadRequestException(tr('common:typeTheWordToConfirm'));
     const ids = [...new Set(dto.studentIds)];
     const students = await this.prisma.student.findMany({ where: { id: { in: ids } }, select: { id: true, universityId: true, userId: true } });
-    if (!students.length) throw new NotFoundException('لم يُعثر على أي من الطلاب المحددين.');
+    if (!students.length) throw new NotFoundException(tr('students:noneOfTheSelectedStudentsWereFound'));
     const foundIds = students.map((student) => student.id);
     const userIds = students.map((student) => student.userId).filter((value): value is string => Boolean(value));
 
@@ -446,9 +447,9 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       const target = 'meta' in error && error.meta && typeof error.meta === 'object' && 'target' in error.meta
         ? String(error.meta.target)
         : '';
-      if (target.toLowerCase().includes('nationalid')) throw new ConflictException('الرقم الوطني مسجل لطالب آخر.');
-      if (target.toLowerCase().includes('universityid')) throw new ConflictException('الرقم الجامعي مسجل لطالب آخر.');
-      throw new ConflictException('توجد بيانات مكررة لهذا الطالب.');
+      if (target.toLowerCase().includes('nationalid')) throw new ConflictException(tr('students:thisNationalIdNumberIsRegisteredTo'));
+      if (target.toLowerCase().includes('universityid')) throw new ConflictException(tr('students:thisUniversityIdIsRegisteredToAnother'));
+      throw new ConflictException(tr('students:thereAreDuplicateDetailsForThisStudent'));
     }
     throw error;
   }
@@ -459,7 +460,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       where: { nationalId: { in: digitVariants(nationalId) }, ...(excludeStudentId ? { id: { not: excludeStudentId } } : {}) },
       select: { id: true },
     });
-    if (existing) throw new ConflictException('الرقم الوطني مسجل لطالب آخر.');
+    if (existing) throw new ConflictException(tr('students:thisNationalIdNumberIsRegisteredTo'));
   }
 
   async create(data: StudentInputDto, actingUserId: string) {
@@ -548,8 +549,8 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (!student) throw new NotFoundException('No student profile is linked to this user account');
-    if (!student.studyPlanId) throw new BadRequestException('الطالب غير مرتبط بخطة دراسية. راجع الإدارة.');
-    if (!student.academicYearId) throw new BadRequestException('السنة الدراسية للطالب غير محددة. راجع الإدارة.');
+    if (!student.studyPlanId) throw new BadRequestException(tr('students:theStudentIsNotLinkedToA2'));
+    if (!student.academicYearId) throw new BadRequestException(tr('students:theStudentsStudyYearIsNotSet'));
 
     const [studyPlan, academicYear, results, enrollments] = await Promise.all([
       this.prisma.studyPlan.findUnique({
@@ -580,8 +581,8 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         select: { status: true, items: { where: { status: 'ACTIVE' }, select: { courseId: true } } },
       }),
     ]);
-    if (!studyPlan) throw new BadRequestException('الخطة الدراسية للطالب غير موجودة. راجع الإدارة.');
-    if (!academicYear || academicYear.studyPlanId !== student.studyPlanId) throw new BadRequestException('السنة الدراسية للطالب غير صحيحة. راجع الإدارة.');
+    if (!studyPlan) throw new BadRequestException(tr('students:theStudentsStudyPlanDoesNotExist'));
+    if (!academicYear || academicYear.studyPlanId !== student.studyPlanId) throw new BadRequestException(tr('students:theStudentsStudyYearIsNotValid'));
 
     const latestResultByCourse = new Map<string, typeof results[number]>();
     for (const result of results) {

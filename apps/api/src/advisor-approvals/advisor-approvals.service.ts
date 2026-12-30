@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import {
   BadRequestException,
@@ -140,12 +141,12 @@ export class AdvisorApprovalsService {
     });
 
     if (!approval) {
-      throw new NotFoundException('طلب الموافقة غير موجود');
+      throw new NotFoundException(tr('students:theApprovalRequestDoesNotExist'));
     }
 
     if (approval.advisorId !== advisorId) {
       throw new ForbiddenException(
-        'لا يمكنك تعديل طلب تابع لمرشد آخر',
+        tr('students:youCannotEditARequestThatBelongs'),
       );
     }
 
@@ -154,7 +155,7 @@ export class AdvisorApprovalsService {
       approval.enrollment.status !== 'PENDING'
     ) {
       throw new BadRequestException(
-        'يمكن تعديل الطلب فقط أثناء انتظاره لموافقة المرشد',
+        tr('students:theRequestCanBeEditedOnlyWhile'),
       );
     }
 
@@ -197,12 +198,12 @@ export class AdvisorApprovalsService {
     });
 
     if (!approval) {
-      throw new NotFoundException('طلب الموافقة غير موجود');
+      throw new NotFoundException(tr('students:theApprovalRequestDoesNotExist'));
     }
 
     if (approval.advisorId !== advisorId) {
       throw new ForbiddenException(
-        'لا يمكنك الوصول إلى طلب تابع لمرشد آخر',
+        tr('students:youCannotAccessARequestThatBelongs'),
       );
     }
 
@@ -216,7 +217,7 @@ export class AdvisorApprovalsService {
     });
 
     if (!approval) {
-      throw new NotFoundException('طلب الموافقة غير موجود');
+      throw new NotFoundException(tr('students:theApprovalRequestDoesNotExist'));
     }
 
     return this.enrichApproval(approval);
@@ -235,7 +236,7 @@ export class AdvisorApprovalsService {
 
     if (!student.studyPlanId || !student.academicYearId) {
       throw new BadRequestException(
-        'بيانات الطالب الأكاديمية غير مكتملة',
+        tr('students:theStudentsAcademicDetailsAreIncomplete'),
       );
     }
 
@@ -266,12 +267,12 @@ export class AdvisorApprovalsService {
 
     if (!studyPlan || !academicYear) {
       throw new BadRequestException(
-        'بيانات الطالب الأكاديمية غير مكتملة',
+        tr('students:theStudentsAcademicDetailsAreIncomplete'),
       );
     }
 
     const university = studyPlan.program.college?.university ?? studyPlan.program.department?.college.university;
-    if (!university) throw new BadRequestException('الكلية المرتبطة بالخطة غير موجودة.');
+    if (!university) throw new BadRequestException(tr('students:theCollegeLinkedToThePlanDoes'));
 
     const maxLevel =
       academicYear.levelNumber + university.allowedFutureYears;
@@ -409,7 +410,7 @@ export class AdvisorApprovalsService {
 
       await notifyAfter(this.prisma, [approval.enrollment.student.userId], async () => {
         const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { nameAr: true, code: true } });
-        return { kind: 'REGISTRATION_COURSE_ADDED', title: 'أضاف مرشدك مادة إلى تسجيلك', body: course ? nameWithCode(course) : null, link: LINKS.studentRegistration };
+        return { kind: 'REGISTRATION_COURSE_ADDED', title: trLater('academic:yourAdvisorAddedACourse'), body: course ? nameWithCode(course) : null, link: LINKS.studentRegistration };
       });
 
       return this.findOneForAdvisor(approvalId, advisorId);
@@ -444,7 +445,7 @@ export class AdvisorApprovalsService {
 
     if (!item) {
       throw new NotFoundException(
-        'المقرر غير موجود ضمن تسجيل هذا الطالب',
+        tr('students:theCourseIsNotPartOfThis'),
       );
     }
 
@@ -565,7 +566,7 @@ export class AdvisorApprovalsService {
 
       await notifyUsers(tx, [approval.enrollment.student.userId], {
         kind: 'REGISTRATION_CANCELLED',
-        title: 'ألغى مرشدك تسجيلك',
+        title: trLater('students:yourAdvisorCancelledYourRegistration'),
         body: note?.trim() || null,
         link: LINKS.studentRegistration,
       });
@@ -591,24 +592,24 @@ export class AdvisorApprovalsService {
     });
 
     if (!approval) {
-      throw new NotFoundException('طلب الموافقة غير موجود');
+      throw new NotFoundException(tr('students:theApprovalRequestDoesNotExist'));
     }
 
     if (approval.advisorId !== advisorId) {
       throw new ForbiddenException(
-        'لا يمكنك اتخاذ قرار على طلب تابع لمرشد آخر',
+        tr('students:youCannotDecideOnARequestThat'),
       );
     }
 
     if (approval.status !== 'PENDING') {
       throw new BadRequestException(
-        'تم اتخاذ قرار على هذا الطلب مسبقًا',
+        tr('students:aDecisionHasAlreadyBeenMadeOn'),
       );
     }
 
     if (approval.enrollment.status !== 'PENDING') {
       throw new BadRequestException(
-        'حالة تسجيل الطالب لم تعد بانتظار موافقة المرشد',
+        tr('students:theStudentsRegistrationIsNoLongerWaiting'),
       );
     }
 
@@ -617,7 +618,7 @@ export class AdvisorApprovalsService {
     const note = dto.note?.trim() || null;
 
     if (dto.status === 'REJECTED' && !note) {
-      throw new BadRequestException('سبب الرفض مطلوب');
+      throw new BadRequestException(tr('students:aRejectionReasonIsRequired'));
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -654,8 +655,8 @@ export class AdvisorApprovalsService {
       });
 
       await notifyUsers(tx, [approval.enrollment.student.userId], dto.status === 'APPROVED'
-        ? { kind: 'REGISTRATION_APPROVED', title: 'وافق مرشدك على تسجيلك', body: note, link: LINKS.studentRegistration }
-        : { kind: 'REGISTRATION_REJECTED', title: 'رفض مرشدك تسجيلك', body: note, link: LINKS.studentRegistration });
+        ? { kind: 'REGISTRATION_APPROVED', title: trLater('students:yourAdvisorApprovedYourRegistration'), body: note, link: LINKS.studentRegistration }
+        : { kind: 'REGISTRATION_REJECTED', title: trLater('students:yourAdvisorRejectedYourRegistration'), body: note, link: LINKS.studentRegistration });
     });
 
     return this.findOneForAdvisor(approvalId, advisorId);

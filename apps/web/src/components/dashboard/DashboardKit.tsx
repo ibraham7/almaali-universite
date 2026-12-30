@@ -1,8 +1,8 @@
+import { end, isRtl, start, tc } from '../../i18n';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, ButtonBase, Collapse, Paper, Skeleton, Typography, type SxProps, type Theme } from '@mui/material';
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import { NextArrowIcon, NextChevronIcon } from '../directionIcons';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 
 import { siteMediaUrl, useSiteContent } from '../../api/site';
@@ -25,7 +25,7 @@ export function WelcomeBanner({ title, description, icon, children }: { title: s
       sx={{
         position: 'relative', overflow: 'hidden', borderRadius: '16px', mb: { xs: 2, md: 2.5 },
         border: `1px solid ${universityColors.border}`, boxShadow: cardShadow,
-        background: 'linear-gradient(270deg, #FFFFFF 0%, #F3F6FA 55%, #EAF0F6 100%)',
+        background: `linear-gradient(${isRtl ? 270 : 90}deg, #FFFFFF 0%, #F3F6FA 55%, #EAF0F6 100%)`,
         minHeight: { xs: 0, md: 132 }, display: 'flex', alignItems: 'stretch',
       }}
     >
@@ -51,8 +51,8 @@ export function WelcomeBanner({ title, description, icon, children }: { title: s
             display: { xs: 'none', md: 'block' }, width: { md: '34%', lg: '38%' }, flexShrink: 0,
             backgroundImage: `url(${image})`, backgroundSize: 'cover', backgroundPosition: 'center',
             // تلاشي الصورة نحو النص
-            maskImage: 'linear-gradient(to left, transparent 0%, #000 45%)',
-            WebkitMaskImage: 'linear-gradient(to left, transparent 0%, #000 45%)',
+            maskImage: `linear-gradient(to ${end}, transparent 0%, #000 45%)`,
+            WebkitMaskImage: `linear-gradient(to ${end}, transparent 0%, #000 45%)`,
           }}
         />
       )}
@@ -74,7 +74,7 @@ export function PageHeader({ icon, tone = 'navy', children, sx }: { icon: ReactN
         gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', md: 'auto minmax(0, 1fr) auto' },
         p: { xs: 2, md: 2.5 }, mb: { xs: 2, md: 3 }, borderRadius: '16px',
         border: `1px solid ${universityColors.border}`, boxShadow: cardShadow,
-        background: 'linear-gradient(270deg, #FFFFFF 0%, #F6F8FB 60%, #EEF2F7 100%)',
+        background: `linear-gradient(${isRtl ? 270 : 90}deg, #FFFFFF 0%, #F6F8FB 60%, #EEF2F7 100%)`,
         '& > :nth-of-type(n+3)': { gridColumn: { xs: '1 / -1', md: 'auto' }, justifySelf: { xs: 'stretch', md: 'end' } },
         '& .MuiTypography-h4, & .MuiTypography-h5': { fontSize: { xs: 19, md: 23 }, fontWeight: 800, lineHeight: 1.45, color: universityColors.navyDark, mb: 0.4 },
       }, ...(Array.isArray(sx) ? sx : [sx])]}
@@ -97,7 +97,7 @@ export function StatTile({ label, value, icon, tone = 'blue', hint, loading, to,
   const t = TONES[tone];
   const body = (
     <>
-      <Box sx={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+      <Box sx={{ flex: 1, minWidth: 0, textAlign: start }}>
         <Typography component="div" sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 800, lineHeight: 1.2, color: universityColors.navyDark, fontVariantNumeric: 'tabular-nums' }}>
           {loading ? <Skeleton width={40} /> : (value ?? '—')}
         </Typography>
@@ -113,7 +113,7 @@ export function StatTile({ label, value, icon, tone = 'blue', hint, loading, to,
     width: '100%', height: '100%', display: 'flex', alignItems: 'center', gap: { xs: 1, md: 2 }, p: { xs: 1.5, md: 2.5 }, borderRadius: '16px',
     bgcolor: '#FFFFFF', border: `1px solid ${universityColors.border}`, boxShadow: cardShadow, fontFamily: 'inherit',
     // تدرّج خفيف بلون الوحدة عند طرف الأيقونة
-    backgroundImage: `linear-gradient(to left, #FFFFFF 55%, ${t.soft} 100%)`,
+    backgroundImage: `linear-gradient(to ${end}, #FFFFFF 55%, ${t.soft} 100%)`,
     transition: 'box-shadow .2s, transform .2s',
   } as const;
   if (!to && !onClick) return <Box sx={sx}>{body}</Box>;
@@ -136,7 +136,7 @@ export function StatRow({ children }: { children: ReactNode }) {
 
 export interface ModuleLink { label: string; to: string; icon: ReactNode }
 
-export function ModuleCard({ title, icon, tone, links, allTo, allLabel = 'عرض جميع الخدمات' }: {
+export function ModuleCard({ title, icon, tone, links, allTo, allLabel = tc('showAllServices') }: {
   title: string; icon: ReactNode; tone: Tone; links: ModuleLink[]; allTo?: string; allLabel?: string;
 }) {
   const navigate = useNavigate();
@@ -155,8 +155,8 @@ export function ModuleCard({ title, icon, tone, links, allTo, allLabel = 'عرض
               sx={{ width: '100%', minHeight: 46, px: 1.5, gap: 1.5, borderRadius: '8px', justifyContent: 'flex-start', fontFamily: 'inherit', '&:hover': { bgcolor: '#F6F8FB' } }}
             >
               <Box sx={{ color: universityColors.navy, display: 'grid', placeItems: 'center', '& svg': { fontSize: 21 } }}>{link.icon}</Box>
-              <Typography sx={{ flex: 1, textAlign: 'right', fontSize: 13.5, fontWeight: 600, color: universityColors.text }}>{link.label}</Typography>
-              <ChevronLeftRoundedIcon sx={{ fontSize: 20, color: '#8A9AAA' }} />
+              <Typography sx={{ flex: 1, textAlign: start, fontSize: 13.5, fontWeight: 600, color: universityColors.text }}>{link.label}</Typography>
+              <NextChevronIcon sx={{ fontSize: 20, color: '#8A9AAA' }} />
             </ButtonBase>
           </Box>
         ))}
@@ -168,7 +168,7 @@ export function ModuleCard({ title, icon, tone, links, allTo, allLabel = 'عرض
             sx={{ width: '100%', minHeight: 40, borderRadius: '10px', gap: 1, bgcolor: t.soft, color: universityColors.navyDark, fontFamily: 'inherit', fontSize: 12.5, fontWeight: 700, '&:hover': { filter: 'brightness(0.97)' } }}
           >
             {allLabel}
-            <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
+            <NextArrowIcon sx={{ fontSize: 16 }} />
           </ButtonBase>
         </Box>
       )}
@@ -201,8 +201,8 @@ export function Panel({ title, icon, action, variant = 'light', children }: {
             onClick={() => (action.external ? window.open(action.to, '_blank', 'noopener') : navigate(action.to))}
             sx={{ gap: 0.5, px: 1, py: 0.5, borderRadius: '6px', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 700, color: navy ? 'rgba(255,255,255,0.85)' : universityColors.blue, '&:hover': { bgcolor: navy ? 'rgba(255,255,255,0.08)' : universityColors.blueSoft } }}
           >
-            {action.label ?? 'عرض الكل'}
-            <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
+            {action.label ?? tc('viewAll')}
+            <NextArrowIcon sx={{ fontSize: 16 }} />
           </ButtonBase>
         )}
       </Box>
@@ -228,7 +228,7 @@ export function ActivityRow({ icon, tone = 'blue', title, time, onClick }: { ico
     <ButtonBase
       disabled={!onClick}
       onClick={onClick}
-      sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 1.1, borderRadius: '8px', fontFamily: 'inherit', textAlign: 'right', '&:not(:first-of-type)': { borderTop: `1px solid ${universityColors.border}` }, '&:hover': { bgcolor: onClick ? '#F6F8FB' : undefined } }}
+      sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 1.1, borderRadius: '8px', fontFamily: 'inherit', textAlign: start, '&:not(:first-of-type)': { borderTop: `1px solid ${universityColors.border}` }, '&:hover': { bgcolor: onClick ? '#F6F8FB' : undefined } }}
     >
       <Box sx={{ flexShrink: 0, width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: t.soft, color: t.main, '& svg': { fontSize: 18 } }}>{icon}</Box>
       <Typography sx={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: universityColors.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Typography>
@@ -243,7 +243,7 @@ export function AnnouncementRow({ title, date, tone = 'blue', onClick }: { title
     <ButtonBase
       disabled={!onClick}
       onClick={onClick}
-      sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 1.1, borderRadius: '8px', fontFamily: 'inherit', textAlign: 'right', '&:not(:first-of-type)': { borderTop: `1px solid ${universityColors.border}` }, '&:hover': { bgcolor: onClick ? '#F6F8FB' : undefined } }}
+      sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 1.1, borderRadius: '8px', fontFamily: 'inherit', textAlign: start, '&:not(:first-of-type)': { borderTop: `1px solid ${universityColors.border}` }, '&:hover': { bgcolor: onClick ? '#F6F8FB' : undefined } }}
     >
       <Box sx={{ flexShrink: 0, width: 8, height: 8, borderRadius: '50%', bgcolor: TONES[tone].main }} />
       <Typography sx={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: universityColors.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Typography>
@@ -277,7 +277,7 @@ export function SettingRow({ icon, title, description, summary, children, defaul
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, minWidth: 0 }}>{summary}</Box>
         {children && (
           <Button variant="outlined" size="small" onClick={() => setOpen((v) => !v)} aria-expanded={open} sx={{ justifySelf: { xs: 'stretch', md: 'end' }, borderRadius: '10px', px: 2, whiteSpace: 'nowrap', bgcolor: universityColors.softBlue, borderColor: 'transparent', color: universityColors.navy, '&:hover': { bgcolor: universityColors.blueSoft, borderColor: 'transparent' } }}>
-            {open ? 'إخفاء التفاصيل' : 'عرض التفاصيل'}
+            {open ? tc('hideDetails') : tc('showDetails')}
           </Button>
         )}
       </Box>

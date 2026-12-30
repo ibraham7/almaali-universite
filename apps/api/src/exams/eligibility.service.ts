@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { EligibilityOverride } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -11,9 +12,9 @@ export interface EligibilityInput { absencePercent: number | null; override: Eli
 // قاعدة الأهلية (دالة صرفة): المنع المالي يمنع دائماً؛ الغياب يحرم عند تجاوز الحدّ (إن حُدّد) إلا بإذن مسجّل؛ والمنع اليدوي يمنع.
 export function evaluateEligibility(i: EligibilityInput, threshold: number | null): { allowed: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  if (i.financialHold) reasons.push('منع مالي');
-  if (i.override === 'DENY') reasons.push('منع بقرار إداري');
-  if (i.override !== 'ALLOW' && threshold != null && i.absencePercent != null && i.absencePercent > threshold) reasons.push(`تجاوز نسبة الغياب (${i.absencePercent}% من ${threshold}%)`);
+  if (i.financialHold) reasons.push(tr('exams:financialHold'));
+  if (i.override === 'DENY') reasons.push(tr('exams:barredByAdministrativeDecision'));
+  if (i.override !== 'ALLOW' && threshold != null && i.absencePercent != null && i.absencePercent > threshold) reasons.push(tr('exams:absenceLimitExceededAbsencepercentOfThreshold', { absencePercent: i.absencePercent, threshold }));
   return { allowed: reasons.length === 0, reasons };
 }
 
@@ -33,7 +34,7 @@ export class EligibilityService {
       where: { id: semesterId },
       include: { academicYear: { include: { studyPlan: { include: { program: { include: { college: true, department: { include: { college: true } } } } } } } } },
     });
-    if (!sem) throw new NotFoundException('الفصل غير موجود.');
+    if (!sem) throw new NotFoundException(tr('common:theSemesterDoesNotExist'));
     const program = sem.academicYear.studyPlan.program;
     return { programId: program.id, collegeId: program.college?.id ?? program.department?.college.id ?? null, semesterName: sem.nameAr };
   }
@@ -67,7 +68,7 @@ export class EligibilityService {
       const e = em.get(it.id); const h = hm.get(it.enrollment.studentId);
       const input: EligibilityInput = { absencePercent: e?.absencePercent == null ? null : Number(e.absencePercent), override: e?.override ?? null, financialHold: Boolean(h) || unpaid.has(it.enrollment.studentId) };
       const unpaidNums = unpaid.get(it.enrollment.studentId);
-      out.set(it.id, { ...evaluateEligibility(input, threshold), absencePercent: input.absencePercent, override: input.override, overrideReason: e?.overrideReason ?? null, financialHold: input.financialHold, financialReason: h?.reason ?? (unpaidNums ? `لم يسدّد الدفعة رقم ${unpaidNums.join(' و')}` : null), studentId: it.enrollment.studentId });
+      out.set(it.id, { ...evaluateEligibility(input, threshold), absencePercent: input.absencePercent, override: input.override, overrideReason: e?.overrideReason ?? null, financialHold: input.financialHold, financialReason: h?.reason ?? (unpaidNums ? tr('exams:installmentNotPaid', { numbers: unpaidNums.join(tr('common:and')) }) : null), studentId: it.enrollment.studentId });
     }
     return { threshold, map: out };
   }
@@ -76,21 +77,21 @@ export class EligibilityService {
 
   // شعب الفصل لاختيارها في صفحة الأهلية (بلا بيانات كشوف العلامات).
   async sections(actor: Actor, semesterId: string | undefined) {
-    if (!semesterId) throw new BadRequestException('اختر الفصل.');
+    if (!semesterId) throw new BadRequestException(tr('common:chooseTheSemester'));
     const sc = await this.scopeOfSemester(semesterId);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
-    if (!(await Promise.all(['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'].map(has))).some(Boolean)) throw new ForbiddenException('لا تملك صلاحية على أهلية هذا الفصل.');
+    if (!(await Promise.all(['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'].map(has))).some(Boolean)) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThe'));
     const rows = await this.prisma.courseSection.findMany({ where: { semesterId }, select: { id: true, sectionNumber: true, course: { select: { nameAr: true } } }, orderBy: [{ course: { code: 'asc' } }, { sectionNumber: 'asc' }] });
     return rows.map((r) => ({ sectionId: r.id, courseName: r.course.nameAr, sectionNumber: r.sectionNumber }));
   }
 
   async section(actor: Actor, sectionId: string) {
     const sec = await this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: { id: true, sectionNumber: true, semesterId: true, course: { select: { code: true, nameAr: true } } } });
-    if (!sec) throw new NotFoundException('الشعبة غير موجودة.');
+    if (!sec) throw new NotFoundException(tr('common:theSectionDoesNotExist'));
     const sc = await this.scopeOfSemester(sec.semesterId);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
     const [view, update, override, hold] = await Promise.all(['results.eligibility.view', 'results.eligibility.update', 'results.eligibility.approve', 'results.financial_hold.manage'].map(has));
-    if (!view && !update && !override && !hold) throw new ForbiddenException('لا تملك صلاحية على أهلية هذه الشعبة.');
+    if (!view && !update && !override && !hold) throw new ForbiddenException(tr('exams:youDoNotHavePermissionForThe2'));
     const items = await this.prisma.enrollmentItem.findMany({
       where: { sectionId, status: 'ACTIVE', enrollment: { status: { in: ['APPROVED', 'CONFIRMED'] } } },
       select: { id: true, lectureMarks: { select: { status: true } }, enrollment: { select: { student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } } } } },
@@ -108,17 +109,17 @@ export class EligibilityService {
 
   private async loadItem(actor: Actor, itemId: string, key: string) {
     const item = await this.prisma.enrollmentItem.findUnique({ where: { id: itemId }, select: { id: true, section: { select: { semesterId: true } }, enrollment: { select: { studentId: true, student: { select: { universityId: true } } } } } });
-    if (!item) throw new NotFoundException('بند التسجيل غير موجود.');
+    if (!item) throw new NotFoundException(tr('exams:theRegistrationItemDoesNotExist'));
     const sc = await this.scopeOfSemester(item.section.semesterId);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
-    if (!(await has(key))) throw new ForbiddenException('لا تملك هذه الصلاحية على هذا الطالب.');
+    if (!(await has(key))) throw new ForbiddenException(tr('exams:youDoNotHaveThisPermissionFor'));
     return { item, semesterId: item.section.semesterId };
   }
 
   async setAbsence(actor: Actor, itemId: string, value: unknown) {
     const { item } = await this.loadItem(actor, itemId, 'results.eligibility.update');
     const n = value === null ? null : typeof value === 'number' ? value : Number.NaN;
-    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100 || Math.round(n * 100) / 100 !== n)) throw new BadRequestException('نسبة الغياب بين 0 و100 بحد أقصى منزلتين عشريتين.');
+    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100 || Math.round(n * 100) / 100 !== n)) throw new BadRequestException(tr('exams:theAbsenceRateMustBeBetween0'));
     const old = await this.prisma.examEligibility.findUnique({ where: { enrollmentItemId: itemId } });
     await this.prisma.examEligibility.upsert({ where: { enrollmentItemId: itemId }, create: { enrollmentItemId: itemId, absencePercent: n, updatedById: actor.id }, update: { absencePercent: n, updatedById: actor.id } });
     await this.audit(actor.id, 'EXAM_ABSENCE_SET', itemId, { student: item.enrollment.student.universityId, old: old?.absencePercent == null ? null : Number(old.absencePercent), new: n });
@@ -128,12 +129,12 @@ export class EligibilityService {
   // اعتماد نسب الغياب المحسوبة من سجل حضور المحاضرات لكل طلاب الشعبة (قرار موظف الامتحانات، لا حرمان تلقائي أثناء الفصل).
   async adoptAbsence(actor: Actor, sectionId: string) {
     const sec = await this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: { semesterId: true } });
-    if (!sec) throw new NotFoundException('الشعبة غير موجودة.');
+    if (!sec) throw new NotFoundException(tr('common:theSectionDoesNotExist'));
     const sc = await this.scopeOfSemester(sec.semesterId);
     const has = await this.access.scopeChecker(actor, { scopeType: 'PROGRAM', scopeId: sc.programId });
-    if (!(await has('results.eligibility.update'))) throw new ForbiddenException('لا تملك صلاحية تعديل أهلية هذه الشعبة.');
+    if (!(await has('results.eligibility.update'))) throw new ForbiddenException(tr('exams:youDoNotHavePermissionToEdit'));
     const items = await this.prisma.enrollmentItem.findMany({ where: { sectionId, status: 'ACTIVE', enrollment: { status: { in: ['APPROVED', 'CONFIRMED'] } }, lectureMarks: { some: {} } }, select: { id: true, lectureMarks: { select: { status: true } } } });
-    if (!items.length) throw new BadRequestException('لا يوجد حضور مسجَّل لمحاضرات هذه الشعبة بعد.');
+    if (!items.length) throw new BadRequestException(tr('exams:noAttendanceHasBeenRecordedForThis'));
     await this.prisma.$transaction(items.map((i) => { const absencePercent = tally(i.lectureMarks.map((m) => m.status as Mark)).percent; return this.prisma.examEligibility.upsert({ where: { enrollmentItemId: i.id }, create: { enrollmentItemId: i.id, absencePercent, updatedById: actor.id }, update: { absencePercent, updatedById: actor.id } }); }));
     await this.audit(actor.id, 'EXAM_ABSENCE_ADOPTED', sectionId, { students: items.length });
     return { updated: items.length };
@@ -142,9 +143,9 @@ export class EligibilityService {
   async setOverride(actor: Actor, itemId: string, body: { override?: string | null; reason?: string }) {
     const { item } = await this.loadItem(actor, itemId, 'results.eligibility.approve');
     const mode = body.override ?? null;
-    if (mode !== null && mode !== 'ALLOW' && mode !== 'DENY') throw new BadRequestException('قيمة الاستثناء غير صالحة.');
+    if (mode !== null && mode !== 'ALLOW' && mode !== 'DENY') throw new BadRequestException(tr('exams:theExceptionValueIsNotValid'));
     const reason = (body.reason ?? '').trim();
-    if (mode && reason.length < 5) throw new BadRequestException('اكتب سبب القرار (5 أحرف على الأقل).');
+    if (mode && reason.length < 5) throw new BadRequestException(tr('exams:enterTheReasonForTheDecisionAt'));
     await this.prisma.examEligibility.upsert({
       where: { enrollmentItemId: itemId },
       create: { enrollmentItemId: itemId, override: mode, overrideReason: mode ? reason : null, updatedById: actor.id },
@@ -163,7 +164,7 @@ export class EligibilityService {
       return { ok: true };
     }
     const reason = (body.reason ?? '').trim();
-    if (reason.length < 3) throw new BadRequestException('اكتب سبب المنع المالي.');
+    if (reason.length < 3) throw new BadRequestException(tr('exams:enterTheReasonForTheFinancialHold'));
     await this.prisma.studentFinancialHold.upsert({ where: { studentId_semesterId: { studentId, semesterId } }, create: { studentId, semesterId, reason, setById: actor.id }, update: { active: true, reason, setById: actor.id, liftedById: null } });
     await this.audit(actor.id, 'EXAM_FINANCIAL_HOLD_SET', itemId, { student: item.enrollment.student.universityId, semesterId, reason });
     return { ok: true };
@@ -173,7 +174,7 @@ export class EligibilityService {
 
   async myCard(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } });
-    if (!st) throw new ForbiddenException('لا يوجد ملف طالب مرتبط بحسابك.');
+    if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
     const items = await this.prisma.enrollmentItem.findMany({
       where: { status: 'ACTIVE', enrollment: { studentId: st.id, status: { in: ['APPROVED', 'CONFIRMED'] } }, result: null },
       select: { id: true, courseId: true, section: { select: { sectionNumber: true, semesterId: true, course: { select: { code: true, nameAr: true } } } } },

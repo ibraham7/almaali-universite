@@ -1,13 +1,14 @@
+import { tApi } from '../i18n';
 import { apiClient } from './client';
 
 export type SiteStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export const SITE_STATUS_LABEL: Record<SiteStatus, string> = { DRAFT: 'مسودة', PUBLISHED: 'منشور', ARCHIVED: 'مؤرشف' };
+export const SITE_STATUS_LABEL: Record<SiteStatus, string> = { DRAFT: tApi('draft'), PUBLISHED: tApi('published'), ARCHIVED: tApi('archived') };
 export type SiteItemKind = 'STAT' | 'VALUE' | 'GOAL' | 'MILESTONE' | 'ADMISSION_STEP' | 'FAQ' | 'NEWS_CATEGORY' | 'ORG_NODE' | 'QUICK_LINK';
 export const SITE_KIND_LABEL: Record<SiteItemKind, string> = {
-  STAT: 'أرقام الجامعة', VALUE: 'القيم', GOAL: 'الأهداف', MILESTONE: 'نشأة الجامعة وتطورها (مراحل)', ADMISSION_STEP: 'خطوات التقديم', FAQ: 'الأسئلة الشائعة', NEWS_CATEGORY: 'تصنيفات الأخبار', ORG_NODE: 'الهيكل التنظيمي', QUICK_LINK: 'روابط سريعة (الرئيسية)',
+  STAT: tApi('universityInNumbers'), VALUE: tApi('values'), GOAL: tApi('goals'), MILESTONE: tApi('universityHistoryAndDevelopmentStages'), ADMISSION_STEP: tApi('applicationSteps'), FAQ: tApi('frequentlyAskedQuestions'), NEWS_CATEGORY: tApi('newsCategories'), ORG_NODE: tApi('organizationalStructure'), QUICK_LINK: tApi('quickLinksHomePage'),
 };
 // ما يعنيه «الحقل الإضافي» لكل نوع
-export const SITE_KIND_EXTRA: Partial<Record<SiteItemKind, string>> = { STAT: 'القيمة (مثل 12)', MILESTONE: 'السنة', GOAL: 'أيقونة (إيموجي مثل 🎓)', QUICK_LINK: 'الرابط (/news أو https://...)', ORG_NODE: 'تتبع لوحدة' };
+export const SITE_KIND_EXTRA: Partial<Record<SiteItemKind, string>> = { STAT: tApi('valueSuchAs12'), MILESTONE: tApi('year'), GOAL: tApi('iconAnEmojiSuchAs'), QUICK_LINK: tApi('linkNewsOrHttps'), ORG_NODE: tApi('belongsToUnit') };
 
 export interface SettingDef { key: string; group: 'home' | 'about' | 'admission' | 'contact' | 'sections'; label: string; max: number; multiline?: boolean; kind?: 'text' | 'url' | 'media' | 'link' }
 export interface SiteItemRow { id: string; kind: SiteItemKind; title: string; text: string; extra: string | null; sortOrder: number; status: SiteStatus }
@@ -68,7 +69,7 @@ export async function shrinkImage(file: File): Promise<File> {
     side = Math.round(side * 0.75);
   }
   bitmap.close();
-  throw new Error('تعذّر تصغير الصورة بما يكفي. جرّب صورة أصغر.');
+  throw new Error(tApi('theImageCouldNotBeMade'));
 }
 
 export async function uploadSiteMedia(original: File, altText: string) {
@@ -87,10 +88,12 @@ export const replySiteMessage = (id: string, replyText: string) => post(`/site-a
 export const setSiteMessageStatus = (id: string, status: 'NEW' | 'READ' | 'ARCHIVED') => post(`/site-admin/messages/${id}/status`, { status });
 
 export type EntryKind = 'EVENT' | 'RESEARCH' | 'GRADUATE_STORY' | 'GRADUATE_NEWS' | 'CAMPUS';
-export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { EVENT: 'الفعاليات', RESEARCH: 'البحث العلمي', GRADUATE_STORY: 'الخريجون: قصص النجاح', GRADUATE_NEWS: 'الخريجون: أخبار وفعاليات', CAMPUS: 'الحياة الجامعية' };
+export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { EVENT: tApi('events'), RESEARCH: tApi('scientificResearch'), GRADUATE_STORY: tApi('graduatesSuccessStories'), GRADUATE_NEWS: tApi('graduatesNewsAndEvents'), CAMPUS: tApi('campusLife') };
 export const ENTRY_CATEGORIES: Record<EntryKind, string[]> = {
   EVENT: [], GRADUATE_STORY: [], GRADUATE_NEWS: [],
+  // i18n-data: تُحفظ في القاعدة كما هي، وتُعرض عبر tTerm.
   RESEARCH: ['أبحاث ودراسات', 'مؤتمرات وندوات علمية', 'مجلات ومنشورات', 'مبادرات ومشاريع بحثية', 'إنجازات الهيئة التدريسية والباحثين'],
+  // i18n-data
   CAMPUS: ['أنشطة وفعاليات طلابية', 'مؤتمرات وندوات', 'أنشطة ثقافية واجتماعية ورياضية', 'مرافق وخدمات جامعية', 'صور وتغطيات إعلامية'],
 };
 export interface SiteEntryRow {
@@ -103,3 +106,9 @@ export const createSiteEntry = (kind: EntryKind, body: SiteEntryInput) => post<S
 export const updateSiteEntry = (id: string, body: SiteEntryInput) => patch<SiteEntryRow>(`/site-admin/entries/${id}`, body);
 export const setSiteEntryStatus = (id: string, status: SiteStatus) => post<SiteEntryRow>(`/site-admin/entries/${id}/status`, { status });
 export const deleteSiteEntry = async (id: string) => (await apiClient.delete(`/site-admin/entries/${id}`)).data;
+
+// النص الإنجليزي لمحتوى الموقع: حقل لكل نص، والأصل العربي لا يتغيّر.
+export type SiteEnglishEntity = 'SETTING' | 'ITEM' | 'NEWS' | 'ENTRY' | 'TESTIMONIAL' | 'PROFILE';
+export const getSiteEnglishRefs = (entity: SiteEnglishEntity) => get<string[]>(`/site-admin/translations/${entity}`);
+export const getSiteEnglish = (entity: SiteEnglishEntity, refId: string) => get<Record<string, string>>(`/site-admin/translations/${entity}/${refId}`);
+export const saveSiteEnglish = (entity: SiteEnglishEntity, refId: string, values: Record<string, string>) => put<{ updated: number }>(`/site-admin/translations/${entity}/${refId}`, { values });

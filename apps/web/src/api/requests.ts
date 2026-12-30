@@ -1,3 +1,4 @@
+import { tApi } from '../i18n';
 import { apiClient } from './client';
 
 export interface ReqStep { dept: string; label: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; by: string | null; at: string | null; note: string | null }
@@ -6,7 +7,7 @@ export interface ReqType { type: string; label: string; help: string; kinds: Arr
 export interface CourseOpt { id: string; code: string; name: string; semester: string; score: number | null; passed: boolean | null }
 export interface CourseOptions { failed: CourseOpt[]; taken: CourseOpt[]; active: CourseOpt[] }
 
-export const STATUS_TEXT: Record<string, string> = { SUBMITTED: 'قيد الدراسة', APPROVED: 'موافَق عليه', REJECTED: 'مرفوض', CANCELLED: 'ملغى' };
+export const STATUS_TEXT: Record<string, string> = { SUBMITTED: tApi('underReview2'), APPROVED: tApi('approved3'), REJECTED: tApi('rejected'), CANCELLED: tApi('cancelled') };
 export const requestsApi = {
   types: async () => (await apiClient.get<ReqType[]>('/requests/types')).data,
   options: async () => (await apiClient.get<CourseOptions>('/requests/options')).data,

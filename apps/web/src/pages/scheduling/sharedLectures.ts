@@ -1,4 +1,9 @@
+import { tr } from './i18n';
+import { locale } from '../../i18n';
 import type { Placement, Problem, SchedEvent } from '../../api/scheduling';
+
+// i18n-data: نوع القاعة كما هو محفوظ.
+export const ONLINE_ROOM_TYPE = 'عن بعد';
 
 // جزء من المحاضرة: شعبة واحدة بمقررها ومحاضريها. المحاضرة المشتركة لها أكثر من جزء.
 export interface LecturePart { groupLabel: string; collegeId: string | null; departmentId: string | null; yearLevel: number; track: string | null; courseName: string; teacherNames: string[]; teacherKeys: string[]; teacherIds: string[]; sourceRow: number | null; roomName?: string | null }
@@ -12,7 +17,7 @@ type State = { problem: Problem; placements: Placement[] };
 export function groupsOf(problem: Problem): Array<{ token: string; label: string; part: LecturePart }> {
   const m = new Map<string, LecturePart>();
   for (const e of problem.events) for (const p of partsOf(e)) if (!m.has(tokenOf(p))) m.set(tokenOf(p), p);
-  return [...m].map(([token, part]) => ({ token, part, label: `${part.groupLabel} — السنة ${part.yearLevel}${part.track ? ` (${part.track})` : ''}` })).sort((a, b) => a.label.localeCompare(b.label, 'ar'));
+  return [...m].map(([token, part]) => ({ token, part, label: tr('year3', { groupLabel: part.groupLabel, yearLevel: part.yearLevel, v2: part.track ? ` (${part.track})` : '' }) })).sort((a, b) => a.label.localeCompare(b.label, locale('ar')));
 }
 
 // ربط محاضرات منفصلة لتصير محاضرة واحدة: الوقت والقاعة نفسهما لكل الشعب. الموعد من أول محاضرة موزّعة بينها.
@@ -50,6 +55,6 @@ export function splitLecture({ problem, placements }: State, id: string): State 
 export function addLecture({ problem, placements }: State, input: { courseName: string; teacher: { key: string; name: string } | null; tokens: string[]; size: number; online: boolean; category?: string }): State {
   const known = problem.events.flatMap(partsOf).find((p) => input.teacher && p.teacherKeys.length === 1 && p.teacherKeys[0] === input.teacher.key);
   const parts = groupsOf(problem).filter((g) => input.tokens.includes(g.token)).map(({ part }): LecturePart => ({ ...part, courseName: input.courseName, teacherNames: input.teacher ? [input.teacher.name] : [], teacherKeys: input.teacher ? [input.teacher.key] : [], teacherIds: known?.teacherIds ?? [], sourceRow: null, roomName: null }));
-  const event: SchedEvent = { id: newId(), title: input.courseName, audience: parts.map(tokenOf), teachers: input.teacher ? [input.teacher.key] : [], size: input.online ? 0 : input.size, allowSplitRooms: true, ...(input.online ? { roomType: 'عن بعد' } : {}), meta: { parts, shared: parts.length > 1, ...(input.category ? { category: input.category, categoryLabel: 'متطلب جامعة' } : {}) } };
+  const event: SchedEvent = { id: newId(), title: input.courseName, audience: parts.map(tokenOf), teachers: input.teacher ? [input.teacher.key] : [], size: input.online ? 0 : input.size, allowSplitRooms: true, ...(input.online ? { roomType: ONLINE_ROOM_TYPE } : {}), meta: { parts, shared: parts.length > 1, ...(input.category ? { category: input.category, categoryLabel: tr('universityRequirement') } : {}) } };
   return { problem: { ...problem, events: [event, ...problem.events] }, placements };
 }

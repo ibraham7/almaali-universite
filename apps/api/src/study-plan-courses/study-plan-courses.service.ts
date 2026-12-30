@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -18,9 +19,9 @@ export class StudyPlanCoursesService {
   private async assertPlanAccess(studyPlanId: string, actor: { id: string; role: string }) {
     if (actor.role !== 'ADVISOR') return;
     const plan = await this.prisma.studyPlan.findUnique({ where: { id: studyPlanId }, select: { programId: true } });
-    if (!plan) throw new NotFoundException('الخطة الدراسية غير موجودة');
+    if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
     if (!(await isProgramAllowedForAdvisor(this.prisma, actor.id, plan.programId))) {
-      throw new ForbiddenException('لا تملك صلاحية تعديل مقررات هذه الخطة.');
+      throw new ForbiddenException(tr('academic:youDoNotHavePermissionToEdit'));
     }
   }
 
@@ -236,9 +237,9 @@ export class StudyPlanCoursesService {
       where: { id: planCourseId },
       select: { id: true, studyPlanId: true, courseId: true, academicYear: { select: { levelNumber: true } }, semester: { select: { semesterNumber: true } } },
     });
-    if (!target) throw new NotFoundException('مقرر الخطة غير موجود');
+    if (!target) throw new NotFoundException(tr('academic:thePlanCourseDoesNotExist'));
     const unique = [...new Set(courseIds)];
-    if (unique.includes(target.courseId)) throw new BadRequestException('لا يمكن أن يكون المقرر متطلبًا سابقًا لنفسه.');
+    if (unique.includes(target.courseId)) throw new BadRequestException(tr('academic:aCourseCannotBeItsOwnPrerequisite'));
     const inPlan = unique.length
       ? await this.prisma.studyPlanCourse.findMany({
           where: { studyPlanId: target.studyPlanId, courseId: { in: unique }, status: 'ACTIVE' },
@@ -247,10 +248,10 @@ export class StudyPlanCoursesService {
       : [];
     for (const id of unique) {
       const found = inPlan.find((item) => item.courseId === id);
-      if (!found) throw new BadRequestException('المتطلب السابق يجب أن يكون مقررًا مضافًا إلى هذه الخطة.');
+      if (!found) throw new BadRequestException(tr('academic:thePrerequisiteMustBeACourseThat'));
       const earlier = found.academicYear.levelNumber < target.academicYear.levelNumber
         || (found.academicYear.levelNumber === target.academicYear.levelNumber && found.semester.semesterNumber < target.semester.semesterNumber);
-      if (!earlier) throw new BadRequestException(`المتطلب السابق «${found.course.nameAr}» يجب أن يكون في فصل أبكر من المقرر.`);
+      if (!earlier) throw new BadRequestException(tr('academic:thePrerequisiteNamearMustBeInAn', { nameAr: found.course.nameAr }));
     }
     await this.prisma.$transaction(async (tx) => {
       await tx.studyPlanCourse.update({ where: { id: planCourseId }, data: { ownPrerequisites: true } });
@@ -268,7 +269,7 @@ export class StudyPlanCoursesService {
   // تعديل خصائص المقرر داخل مسودة الخطة (نوع المتطلب، إجباري/اختياري، الساعات، المتطلبات السابقة).
   async update(id: string, dto: UpdateStudyPlanCourseDto, actor: { id: string; role: string }) {
     const planCourse = await this.prisma.studyPlanCourse.findUnique({ where: { id }, select: { id: true, studyPlanId: true, status: true } });
-    if (!planCourse || planCourse.status !== 'ACTIVE') throw new NotFoundException('مقرر الخطة غير موجود');
+    if (!planCourse || planCourse.status !== 'ACTIVE') throw new NotFoundException(tr('academic:thePlanCourseDoesNotExist'));
     await this.assertPlanAccess(planCourse.studyPlanId, actor);
     await assertPlanEditable(this.prisma, planCourse.studyPlanId);
     const data: Record<string, unknown> = {};
@@ -290,14 +291,14 @@ export class StudyPlanCoursesService {
       where: { id },
       select: { id: true, status: true, studyPlanId: true, academicYearId: true, semesterId: true, courseId: true, priority: true, course: { select: { code: true, nameAr: true } } },
     });
-    if (!planCourse) throw new NotFoundException('مقرر الخطة غير موجود');
+    if (!planCourse) throw new NotFoundException(tr('academic:thePlanCourseDoesNotExist'));
     await this.assertPlanAccess(planCourse.studyPlanId, actor);
     await assertPlanEditable(this.prisma, planCourse.studyPlanId);
     if (planCourse.status !== 'ACTIVE') {
-      throw new ConflictException('هذا المقرر أُزيل من الخطة سابقاً.');
+      throw new ConflictException(tr('academic:thisCourseWasRemovedFromThePlan'));
     }
     const reason = dto.reason.trim();
-    if (!reason) throw new BadRequestException('سبب الإزالة مطلوب.');
+    if (!reason) throw new BadRequestException(tr('academic:aRemovalReasonIsRequired'));
 
     await this.prisma.$transaction(async (tx) => {
       // الأولوية فريدة داخل الفصل: ننقل أولوية المُزال لقيمة سالبة بعيدة (الأصلية محفوظة بسجل التدقيق)
@@ -325,7 +326,7 @@ export class StudyPlanCoursesService {
       });
     });
 
-    return { success: true, message: `أُزيل المقرر «${planCourse.course.nameAr}» من الخطة.` };
+    return { success: true, message: tr('academic:theCourseNamearHasBeenRemovedFrom', { nameAr: planCourse.course.nameAr }) };
   }
 
   // ============================================================

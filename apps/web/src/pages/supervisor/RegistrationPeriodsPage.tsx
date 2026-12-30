@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { joinList, locale, tc, tTerm } from '../../i18n';
 import { Link as RouterLink } from 'react-router-dom';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
@@ -35,7 +37,7 @@ import {
 } from '../../api/studyPlan';
 
 
-const GROUP_LABEL: Record<'ALL' | 'NEW' | 'CONTINUING', string> = { ALL: 'جميع الطلاب', NEW: 'الطلاب المستجدون', CONTINUING: 'الطلاب القدامى' };
+const GROUP_LABEL: Record<'ALL' | 'NEW' | 'CONTINUING', string> = { ALL: tr('allStudents'), NEW: tr('newStudents'), CONTINUING: tr('existingStudents') };
 
 type PeriodForm = {
   startDateTime: string;
@@ -66,7 +68,7 @@ function getErrorMessage(error: unknown) {
     const message = error.response?.data?.message;
 
     if (Array.isArray(message)) {
-      return message.join('، ');
+      return joinList(message);
     }
 
     if (typeof message === 'string') {
@@ -78,7 +80,7 @@ function getErrorMessage(error: unknown) {
     return error.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 function toLocalInputValue(value?: string | null) {
@@ -101,7 +103,7 @@ function toLocalInputValue(value?: string | null) {
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return 'غير محدد';
+  if (!value) return tr('notSpecified');
 
   const date = new Date(value);
 
@@ -109,7 +111,7 @@ function formatDateTime(value?: string | null) {
     return value;
   }
 
-  return new Intl.DateTimeFormat('ar', {
+  return new Intl.DateTimeFormat(locale('ar'), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -311,13 +313,13 @@ export default function RegistrationPeriodsPage() {
 
   const handleSave = async () => {
     if (!semesterId) {
-      setError('اختر الفصل الدراسي أولًا.');
+      setError(tr('chooseTheSemesterFirst'));
       return;
     }
 
     if (!form.startDateTime || !form.endDateTime) {
       setError(
-        'بداية ونهاية فترة التسجيل مطلوبتان.',
+        tr('theStartAndEndOfThe'),
       );
       return;
     }
@@ -331,13 +333,13 @@ export default function RegistrationPeriodsPage() {
       !Number.isInteger(maxCredits) ||
       maxCredits < 1
     ) {
-      setError('تحقق من حدود الساعات.');
+      setError(tr('checkTheHourLimits'));
       return;
     }
 
     if (minCredits > maxCredits) {
       setError(
-        'الحد الأدنى للساعات لا يمكن أن يكون أكبر من الحد الأقصى.',
+        tr('theMinimumHoursCannotBeGreater'),
       );
       return;
     }
@@ -347,7 +349,7 @@ export default function RegistrationPeriodsPage() {
 
     if (end <= start) {
       setError(
-        'نهاية التسجيل يجب أن تكون بعد البداية.',
+        tr('theRegistrationEndMustBeAfter'),
       );
       return;
     }
@@ -381,12 +383,12 @@ export default function RegistrationPeriodsPage() {
           payload,
         );
         setSuccess(
-          'تم تحديث فترة التسجيل بنجاح.',
+          tr('theRegistrationPeriodWasUpdatedSuccessfully'),
         );
       } else {
         await createRegistrationPeriod(payload);
         setSuccess(
-          'تم إنشاء فترة التسجيل بنجاح.',
+          tr('theRegistrationPeriodWasCreatedSuccessfully'),
         );
       }
 
@@ -428,20 +430,19 @@ export default function RegistrationPeriodsPage() {
               mb: 0.8,
             }}
           >
-            فترات التسجيل
+            {tr('registrationPeriods')}
           </Typography>
 
           <Typography
             color="text.secondary"
             sx={{ fontSize: 14 }}
           >
-            تحديد مواعيد التسجيل وحدود الساعات
-            وسياسة موافقة المرشد والإضافة والحذف.
+            {tr('setTheRegistrationDatesHourLimits')}
           </Typography>
         </Box>
 
         <Button variant="outlined" component={RouterLink} to="/academic-calendar" sx={{ mx: 1 }}>
-          التقويم الجامعي
+          {tr('universityCalendar')}
         </Button>
         {!readOnly && <Button
           variant="contained"
@@ -449,7 +450,7 @@ export default function RegistrationPeriodsPage() {
           disabled={!semesterId || actionLoading}
           onClick={openCreateDialog}
         >
-          إضافة فترة تسجيل
+          {tr('addARegistrationPeriod')}
         </Button>}
       </PageHeader>
 
@@ -471,7 +472,7 @@ export default function RegistrationPeriodsPage() {
             variant="h6"
             sx={{ mb: 2.5 }}
           >
-            تحديد الفصل
+            {tr('chooseTheSemester')}
           </Typography>
 
           <Box
@@ -486,11 +487,11 @@ export default function RegistrationPeriodsPage() {
           >
             <FormControl fullWidth>
               <InputLabel>
-                الخطة الدراسية
+                {tr('studyPlan2')}
               </InputLabel>
               <Select
                 value={studyPlanId}
-                label="الخطة الدراسية"
+                label={tr('studyPlan2')}
                 onChange={(event) =>
                   setStudyPlanId(
                     event.target.value,
@@ -512,10 +513,10 @@ export default function RegistrationPeriodsPage() {
               fullWidth
               disabled={!studyPlanId}
             >
-              <InputLabel>المستوى</InputLabel>
+              <InputLabel>{tr('level3')}</InputLabel>
               <Select
                 value={academicYearId}
-                label="المستوى"
+                label={tr('level3')}
                 onChange={(event) =>
                   setAcademicYearId(
                     event.target.value,
@@ -527,7 +528,7 @@ export default function RegistrationPeriodsPage() {
                     key={level.id}
                     value={level.id}
                   >
-                    {level.nameAr}
+                    {tTerm(level.nameAr)}
                   </MenuItem>
                 ))}
               </Select>
@@ -537,10 +538,10 @@ export default function RegistrationPeriodsPage() {
               fullWidth
               disabled={!academicYearId}
             >
-              <InputLabel>الفصل</InputLabel>
+              <InputLabel>{tr('semester')}</InputLabel>
               <Select
                 value={semesterId}
-                label="الفصل"
+                label={tr('semester')}
                 onChange={(event) =>
                   setSemesterId(
                     event.target.value,
@@ -552,7 +553,7 @@ export default function RegistrationPeriodsPage() {
                     key={semester.id}
                     value={semester.id}
                   >
-                    {semester.nameAr}
+                    {tTerm(semester.nameAr)}
                   </MenuItem>
                 ))}
               </Select>
@@ -573,12 +574,12 @@ export default function RegistrationPeriodsPage() {
             }}
           >
             <Typography variant="h6">
-              الفترات
+              {tr('periods')}
             </Typography>
 
             <Chip
               variant="outlined"
-              label={`${periods.length} فترة`}
+              label={tr('period', { count: periods.length })}
             />
           </Box>
 
@@ -603,13 +604,13 @@ export default function RegistrationPeriodsPage() {
             >
               <Box>
                 <Typography variant="h6">
-                  لا توجد فترة تسجيل
+                  {tr('noRegistrationPeriod')}
                 </Typography>
                 <Typography
                   color="text.secondary"
                   sx={{ mt: 0.5, fontSize: 13 }}
                 >
-                  أضف فترة تسجيل لهذا الفصل.
+                  {tr('addARegistrationPeriodForThis')}
                 </Typography>
               </Box>
             </Box>
@@ -665,7 +666,7 @@ export default function RegistrationPeriodsPage() {
 
                         <Chip
                           size="small"
-                          label={`الساعات ${period.minCredits} - ${period.maxCredits}`}
+                          label={tr('hours2', { minCredits: period.minCredits, maxCredits: period.maxCredits })}
                         />
 
                         <Chip
@@ -673,8 +674,8 @@ export default function RegistrationPeriodsPage() {
                           variant="outlined"
                           label={
                             period.advisorApprovalRequired
-                              ? 'موافقة المرشد مطلوبة'
-                              : 'لا تتطلب موافقة المرشد'
+                              ? tr('advisorApprovalRequired')
+                              : tr('noAdvisorApprovalNeeded')
                           }
                         />
 
@@ -683,8 +684,8 @@ export default function RegistrationPeriodsPage() {
                           variant="outlined"
                           label={
                             period.dropAllowed
-                              ? 'الحذف مسموح'
-                              : 'الحذف غير مسموح'
+                              ? tr('droppingAllowed')
+                              : tr('droppingNotAllowed')
                           }
                         />
 
@@ -692,9 +693,9 @@ export default function RegistrationPeriodsPage() {
                           <Chip
                             size="small"
                             variant="outlined"
-                            label={`نهاية الإضافة والحذف: ${formatDateTime(
+                            label={tr('addDropEnd', { addDropDeadline: formatDateTime(
                               period.addDropDeadline,
-                            )}`}
+                            ) })}
                           />
                         )}
                       </Stack>
@@ -705,7 +706,7 @@ export default function RegistrationPeriodsPage() {
                           color="text.secondary"
                           sx={{ mt: 1 }}
                         >
-                          سبب التعديل: {period.reason}
+                          {tr('editReason', { reason: period.reason })}
                         </Typography>
                       )}
                     </Box>
@@ -750,15 +751,15 @@ export default function RegistrationPeriodsPage() {
       >
         <DialogTitle>
           {editingPeriod
-            ? 'تعديل فترة التسجيل'
-            : 'إضافة فترة تسجيل'}
+            ? tr('editTheRegistrationPeriod')
+            : tr('addARegistrationPeriod')}
         </DialogTitle>
 
         <DialogContent>
           <Stack spacing={2.2} sx={{ pt: 1 }}>
             <TextField
               type="datetime-local"
-              label="بداية التسجيل"
+              label={tr('registrationStart')}
               value={form.startDateTime}
               slotProps={{
                 inputLabel: { shrink: true },
@@ -774,7 +775,7 @@ export default function RegistrationPeriodsPage() {
 
             <TextField
               type="datetime-local"
-              label="نهاية التسجيل"
+              label={tr('registrationEnd')}
               value={form.endDateTime}
               slotProps={{
                 inputLabel: { shrink: true },
@@ -800,7 +801,7 @@ export default function RegistrationPeriodsPage() {
             >
               <TextField
                 type="number"
-                label="الحد الأدنى للساعات"
+                label={tr('minimumHours')}
                 value={form.minCredits}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -813,7 +814,7 @@ export default function RegistrationPeriodsPage() {
 
               <TextField
                 type="number"
-                label="الحد الأقصى للساعات"
+                label={tr('maximumHours')}
                 value={form.maxCredits}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -827,9 +828,9 @@ export default function RegistrationPeriodsPage() {
 
             <TextField
               select
-              label="الطلاب المعنيون بهذه الفترة"
+              label={tr('studentsThisPeriodAppliesTo')}
               value={form.studentGroup}
-              helperText="المستجد: طالب ليس له تسجيل في فصل سابق ولا نتائج سابقة."
+              helperText={tr('newStudentAStudentWithNo')}
               onChange={(event) =>
                 setForm((current) => ({
                   ...current,
@@ -842,7 +843,7 @@ export default function RegistrationPeriodsPage() {
 
             <TextField
               type="datetime-local"
-              label="موعد انتهاء الإضافة والحذف"
+              label={tr('addDropDeadline')}
               value={form.addDropDeadline}
               slotProps={{
                 inputLabel: { shrink: true },
@@ -859,7 +860,7 @@ export default function RegistrationPeriodsPage() {
             <TextField
               multiline
               minRows={2}
-              label="سبب التعديل (اختياري)"
+              label={tr('editReasonOptional')}
               value={form.reason}
               onChange={(event) =>
                 setForm((current) => ({
@@ -884,7 +885,7 @@ export default function RegistrationPeriodsPage() {
                   }
                 />
               }
-              label="تتطلب موافقة المرشد الأكاديمي"
+              label={tr('requiresTheAcademicAdvisorsApproval')}
             />
 
             <FormControlLabel
@@ -900,7 +901,7 @@ export default function RegistrationPeriodsPage() {
                   }
                 />
               }
-              label="السماح بحذف المقررات"
+              label={tr('allowDroppingCourses')}
             />
           </Stack>
         </DialogContent>
@@ -914,7 +915,7 @@ export default function RegistrationPeriodsPage() {
               setDialogOpen(false)
             }
           >
-            إلغاء
+            {tc('cancel')}
           </Button>
 
           <Button
@@ -925,10 +926,10 @@ export default function RegistrationPeriodsPage() {
             }
           >
             {actionLoading
-              ? 'جارٍ الحفظ...'
+              ? tr('saving2')
               : editingPeriod
-                ? 'حفظ التعديلات'
-                : 'إضافة الفترة'}
+                ? tr('saveTheChanges')
+                : tr('addThePeriod')}
           </Button>
         </DialogActions>
       </Dialog>

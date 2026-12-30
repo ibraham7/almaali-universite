@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { apiClient } from '../../api/client';
 import type { Hit, Tint } from '../hr-admin/hrApi';
 
@@ -29,30 +30,30 @@ export interface Mine { units: Array<{ id: string; name: string; side: string }>
 export interface PagedRows<T> { total: number; page: number; pages: number; rows: T[] }
 
 type Map = Record<string, [string, Tint]>;
-export const RATING: Map = { MET: ['مستوفٍ', 'success'], PARTIAL: ['مستوفٍ جزئياً', 'warning'], NOT_MET: ['غير مستوفٍ', 'error'], NA: ['لا ينطبق', 'default'] };
+export const RATING: Map = { MET: [tr('met'), 'success'], PARTIAL: [tr('partlyMet'), 'warning'], NOT_MET: [tr('notMet'), 'error'], NA: [tr('notApplicable'), 'default'] };
 export const RATINGS = Object.entries(RATING).map(([k, [l]]) => [k, l] as [string, string]);
-export const CYCLE_STATUS: Map = { DRAFT: ['مسودة', 'default'], LAUNCHED: ['جارية', 'info'], CLOSED: ['مغلقة', 'success'] };
-export const KIND: Record<string, string> = { PERIODIC: 'دوري', EXCEPTIONAL: 'استثنائي' };
-export const COVERAGE: Record<string, string> = { FULL: 'شامل', CUSTOM: 'مخصّص' };
-export const STATE: Map = { OPEN: ['قيد الاستكمال', 'default'], UNIT_REVIEW: ['لدى مدير الوحدة', 'info'], SUBMITTED: ['قيد مراجعة المكتب', 'warning'], RETURNED: ['معاد لاستكمال النواقص', 'error'], REVIEWED: ['بانتظار الاعتماد', 'warning'], APPROVED: ['معتمد', 'success'] };
-export const DOC_STATE: Map = { PENDING: ['بانتظار المراجعة', 'warning'], REVIEWED: ['رُوجعت', 'info'], APPROVED: ['معتمدة', 'success'], REJECTED: ['مرفوضة', 'error'], SUPERSEDED: ['حلّ محله إصدار أحدث', 'default'] };
+export const CYCLE_STATUS: Map = { DRAFT: [tr('draft'), 'default'], LAUNCHED: [tr('current'), 'info'], CLOSED: [tr('closed4'), 'success'] };
+export const KIND: Record<string, string> = { PERIODIC: tr('periodic'), EXCEPTIONAL: tr('exceptional') };
+export const COVERAGE: Record<string, string> = { FULL: tr('full'), CUSTOM: tr('custom') };
+export const STATE: Map = { OPEN: [tr('beingCompleted'), 'default'], UNIT_REVIEW: [tr('withTheUnitManager'), 'info'], SUBMITTED: [tr('underReviewByTheOffice'), 'warning'], RETURNED: [tr('returnedToCompleteWhatIsMissing'), 'error'], REVIEWED: [tr('waitingForApproval'), 'warning'], APPROVED: [tr('approved2'), 'success'] };
+export const DOC_STATE: Map = { PENDING: [tr('waitingForReview'), 'warning'], REVIEWED: [tr('reviewed2'), 'info'], APPROVED: [tr('approved3'), 'success'], REJECTED: [tr('rejected'), 'error'], SUPERSEDED: [tr('replacedByANewerVersion'), 'default'] };
 // 2026-11 ← 11/2026
 export const showMonth = (m: string) => m.split('-').reverse().map(Number).join('/');
-export const DOC_CATEGORY: Record<string, string> = { POLICY: 'سياسات ولوائح', PLAN: 'خطط', REPORT: 'تقارير', MINUTES: 'محاضر وقرارات', STATS: 'إحصاءات وبيانات', EVIDENCE: 'أدلة تنفيذ', OTHER: 'أخرى' };
-export const SEVERITY: Map = { HIGH: ['عالية', 'error'], MEDIUM: ['متوسطة', 'warning'], LOW: ['منخفضة', 'default'] };
-export const FINDING_KIND: Record<string, string> = { GAP: 'فجوة', OBSERVATION: 'ملاحظة' };
-export const ACTION_STATE: Map = { PLANNED: ['لم يبدأ', 'default'], IN_PROGRESS: ['قيد التنفيذ', 'info'], DONE: ['بانتظار التحقق', 'warning'], EFFECTIVE: ['فعّال', 'success'], INEFFECTIVE: ['غير فعّال', 'error'] };
-export const KPI_STATE: Map = { ACHIEVED: ['تحقّق', 'success'], NEAR: ['قريب من المستهدف', 'warning'], BEHIND: ['دون المستهدف', 'error'], NONE: ['بلا قياس', 'default'] };
-export const GOAL_STATE: Map = { ACTIVE: ['جارٍ', 'info'], DONE: ['منجز', 'success'], STOPPED: ['متوقف', 'default'] };
-export const COMPLAINT_KIND: Record<string, string> = { COMPLAINT: 'شكوى', SUGGESTION: 'مقترح' };
-export const COMPLAINT_CATEGORY: Record<string, string> = { ACADEMIC: 'تدريس ومقررات', EXAMS: 'امتحانات ونتائج', ADMIN: 'خدمات إدارية', FINANCE: 'أمور مالية', FACILITIES: 'مبانٍ ومرافق', CONDUCT: 'سلوك ومعاملة', OTHER: 'أخرى' };
-export const COMPLAINT_STATE: Map = { NEW: ['جديدة', 'warning'], IN_REVIEW: ['قيد المعالجة', 'info'], REFERRED: ['محالة إلى الوحدة', 'info'], ANSWERED: ['تم الرد', 'success'], CLOSED: ['مغلقة', 'default'] };
-export const PRIORITY: Map = { HIGH: ['عاجلة', 'error'], NORMAL: ['عادية', 'default'], LOW: ['منخفضة', 'default'] };
+export const DOC_CATEGORY: Record<string, string> = { POLICY: tr('policiesAndRegulations'), PLAN: tr('plans'), REPORT: tr('reports2'), MINUTES: tr('minutesAndDecisions'), STATS: tr('statisticsAndData'), EVIDENCE: tr('implementationEvidence'), OTHER: tr('other') };
+export const SEVERITY: Map = { HIGH: [tr('high2'), 'error'], MEDIUM: [tr('medium'), 'warning'], LOW: [tr('low'), 'default'] };
+export const FINDING_KIND: Record<string, string> = { GAP: tr('gap'), OBSERVATION: tr('note2') };
+export const ACTION_STATE: Map = { PLANNED: [tr('notStarted'), 'default'], IN_PROGRESS: [tr('inProgress'), 'info'], DONE: [tr('waitingForVerification'), 'warning'], EFFECTIVE: [tr('active'), 'success'], INEFFECTIVE: [tr('notEffective'), 'error'] };
+export const KPI_STATE: Map = { ACHIEVED: [tr('achieved3'), 'success'], NEAR: [tr('closeToTheTarget'), 'warning'], BEHIND: [tr('belowTheTarget'), 'error'], NONE: [tr('notMeasured'), 'default'] };
+export const GOAL_STATE: Map = { ACTIVE: [tr('inProgress2'), 'info'], DONE: [tr('completed4'), 'success'], STOPPED: [tr('stopped2'), 'default'] };
+export const COMPLAINT_KIND: Record<string, string> = { COMPLAINT: tr('complaint'), SUGGESTION: tr('suggestion') };
+export const COMPLAINT_CATEGORY: Record<string, string> = { ACADEMIC: tr('teachingAndCourses'), EXAMS: tr('examsAndResults'), ADMIN: tr('administrativeServices'), FINANCE: tr('financialMatters'), FACILITIES: tr('buildingsAndFacilities'), CONDUCT: tr('conductAndTreatment'), OTHER: tr('other') };
+export const COMPLAINT_STATE: Map = { NEW: [tr('new2'), 'warning'], IN_REVIEW: [tr('inProgress3'), 'info'], REFERRED: [tr('referredToTheUnit'), 'info'], ANSWERED: [tr('answered'), 'success'], CLOSED: [tr('closed4'), 'default'] };
+export const PRIORITY: Map = { HIGH: [tr('urgent'), 'error'], NORMAL: [tr('normal'), 'default'], LOW: [tr('low'), 'default'] };
 
 export const pairs = (m: Record<string, string> | Map) => Object.entries(m).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v] as [string, string]);
 export const unitPairs = (o: Options, all = false) => o.units.filter((u) => all || u.isActive).map((u) => [u.id, u.name] as [string, string]);
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-export const val = (v: number | null | undefined, suffix?: string | null) => (v === null || v === undefined ? 'لا بيانات كافية' : `${nf.format(v)}${suffix ? (suffix === '%' ? '%' : ` ${suffix}`) : ''}`);
+export const val = (v: number | null | undefined, suffix?: string | null) => (v === null || v === undefined ? tr('notEnoughData') : `${nf.format(v)}${suffix ? (suffix === '%' ? '%' : ` ${suffix}`) : ''}`);
 export const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${nf.format(v)}%`);
 export const findPeople = async (q: string): Promise<Hit[]> => (await apiClient.get<Hit[]>('/quality/people', { params: { q } })).data;
 export const uploadDoc = async (url: string, file: File, fields: Record<string, string | null | undefined>) => { const form = new FormData(); Object.entries(fields).forEach(([k, v]) => { if (v) form.append(k, v); }); form.append('file', file); return (await apiClient.post<{ id: string }>(url, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data; };

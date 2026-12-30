@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -25,35 +27,35 @@ function ExamTypesDialog({ open, onClose }: { open: boolean; onClose: () => void
   const run = (p: Promise<unknown>) => { setErr(''); p.then(() => setTick((n) => n + 1)).catch((e) => setErr(accessError(e))); };
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>أنواع الامتحانات (التوزيع الافتراضي)</DialogTitle>
+      <DialogTitle>{tr('examTypesDefaultDistribution')}</DialogTitle>
       <DialogContent>
         <Alert severity={total === 100 ? 'success' : 'info'} sx={{ mb: 2 }}>
-          مجموع الدرجات الافتراضية للأنواع الفعّالة: {total} من 100. يُستعمل هذا التوزيع عند إنشاء كشف جديد (ويمكن تعديله لكل كشف).
+          {tr('totalOfTheDefaultMarksFor', { total })}
         </Alert>
         {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
         <Table size="small">
-          <TableHead><TableRow><TableCell>النوع</TableCell><TableCell>الدرجة</TableCell><TableCell>فعّال</TableCell></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>{tr('type')}</TableCell><TableCell>{tr('marks')}</TableCell><TableCell>{tr('active')}</TableCell></TableRow></TableHead>
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.id}>
-                <TableCell>{r.nameAr}</TableCell>
+                <TableCell>{tTerm(r.nameAr)}</TableCell>
                 <TableCell>
                   <TextField size="small" type="number" sx={{ width: 90 }} defaultValue={r.defaultMax ?? ''} onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== r.defaultMax) run(examsApi.updateType(r.id, { defaultMax: v })); }} />
                 </TableCell>
                 <TableCell><Switch size="small" checked={r.isActive} onChange={(_, v) => run(examsApi.updateType(r.id, { isActive: v }))} /></TableCell>
               </TableRow>
             ))}
-            {!rows.length && <TableRow><TableCell colSpan={3} sx={{ color: universityColors.textSecondary }}>لا توجد أنواع بعد.</TableCell></TableRow>}
+            {!rows.length && <TableRow><TableCell colSpan={3} sx={{ color: universityColors.textSecondary }}>{tr('thereAreNoTypesYet')}</TableCell></TableRow>}
           </TableBody>
         </Table>
         <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-          <TextField size="small" label="الرمز (EN)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} sx={{ width: 120 }} />
-          <TextField size="small" label="الاسم" value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} sx={{ flex: 1 }} />
-          <TextField size="small" label="الدرجة" type="number" value={form.defaultMax} onChange={(e) => setForm({ ...form, defaultMax: e.target.value })} sx={{ width: 90 }} />
-          <Button variant="outlined" disabled={!form.code || !form.nameAr} onClick={() => { run(examsApi.createType({ code: form.code, nameAr: form.nameAr, defaultMax: form.defaultMax === '' ? null : Number(form.defaultMax) })); setForm({ code: '', nameAr: '', defaultMax: '' }); }}>إضافة</Button>
+          <TextField size="small" label={tr('codeEn')} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} sx={{ width: 120 }} />
+          <TextField size="small" label={tr('name')} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} sx={{ flex: 1 }} />
+          <TextField size="small" label={tr('marks')} type="number" value={form.defaultMax} onChange={(e) => setForm({ ...form, defaultMax: e.target.value })} sx={{ width: 90 }} />
+          <Button variant="outlined" disabled={!form.code || !form.nameAr} onClick={() => { run(examsApi.createType({ code: form.code, nameAr: form.nameAr, defaultMax: form.defaultMax === '' ? null : Number(form.defaultMax) })); setForm({ code: '', nameAr: '', defaultMax: '' }); }}>{tr('add')}</Button>
         </Stack>
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>إغلاق</Button></DialogActions>
+      <DialogActions><Button onClick={onClose}>{tc('close')}</Button></DialogActions>
     </Dialog>
   );
 }
@@ -70,31 +72,31 @@ function TeachersDialog({ open, onClose }: { open: boolean; onClose: () => void 
   const run = (p: Promise<unknown>) => { setErr(''); p.then(() => setTick((n) => n + 1)).catch((e) => setErr(accessError(e))); };
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>ربط الأساتذة بحسابات الدخول</DialogTitle>
+      <DialogTitle>{tr('linkInstructorsToLoginAccounts')}</DialogTitle>
       <DialogContent>
-        <Alert severity="info" sx={{ mb: 2 }}>الأستاذ المرتبط بحساب يستطيع إدخال علامات شُعَبه فقط (بشرط إسناد الدور الوظيفي «مدرّس مقررات (إدخال العلامات)» له).</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>{tr('anInstructorLinkedToAnAccount')}</Alert>
         {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
         <Table size="small">
-          <TableHead><TableRow><TableCell>الأستاذ</TableCell><TableCell>الحساب المرتبط</TableCell><TableCell /></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>{tr('instructor')}</TableCell><TableCell>{tr('linkedAccount')}</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
             {rows.map((t) => (
               <TableRow key={t.id}>
                 <TableCell>{t.name}</TableCell>
                 <TableCell sx={{ minWidth: 260 }}>
-                  {t.user ? t.user.name : <UserPicker search={examsApi.teacherAccounts} label="اختر الحساب" value={picked[t.id] ?? null} onChange={(u) => setPicked((p) => ({ ...p, [t.id]: u }))} />}
+                  {t.user ? t.user.name : <UserPicker search={examsApi.teacherAccounts} label={tr('chooseTheAccount')} value={picked[t.id] ?? null} onChange={(u) => setPicked((p) => ({ ...p, [t.id]: u }))} />}
                 </TableCell>
                 <TableCell>
                   {t.user
-                    ? <Button size="small" color="error" onClick={() => run(examsApi.linkTeacher(t.id, null))}>فك الربط</Button>
-                    : <Button size="small" variant="outlined" disabled={!picked[t.id]} onClick={() => run(examsApi.linkTeacher(t.id, picked[t.id]?.id ?? null))}>ربط</Button>}
+                    ? <Button size="small" color="error" onClick={() => run(examsApi.linkTeacher(t.id, null))}>{tr('unlink')}</Button>
+                    : <Button size="small" variant="outlined" disabled={!picked[t.id]} onClick={() => run(examsApi.linkTeacher(t.id, picked[t.id]?.id ?? null))}>{tr('link')}</Button>}
                 </TableCell>
               </TableRow>
             ))}
-            {!rows.length && <TableRow><TableCell colSpan={3} sx={{ color: universityColors.textSecondary }}>لا يوجد أساتذة مسجّلون.</TableCell></TableRow>}
+            {!rows.length && <TableRow><TableCell colSpan={3} sx={{ color: universityColors.textSecondary }}>{tr('thereAreNoRegisteredInstructors')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>إغلاق</Button></DialogActions>
+      <DialogActions><Button onClick={onClose}>{tc('close')}</Button></DialogActions>
     </Dialog>
   );
 }
@@ -131,13 +133,13 @@ export default function ExamGradesPage() {
     <Box>
       <PageHeader icon={<FactCheckRoundedIcon />} tone="navy">
         <Box>
-          <Typography variant="h5">كشوف العلامات والنتائج</Typography>
-          <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>إدخال العلامات ← رئيس القسم ← العميد ← قسم الامتحانات ← النشر</Typography>
+          <Typography variant="h5">{tr('gradeSheetsAndResults')}</Typography>
+          <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>{tr('gradeEntryHeadOfDepartmentDean')}</Typography>
         </Box>
         {data?.canManage && (
           <Stack direction="row" spacing={1}>
-            <Button variant="outlined" onClick={() => setTypesOpen(true)}>أنواع الامتحانات</Button>
-            <Button variant="outlined" onClick={() => setTeachersOpen(true)}>ربط الأساتذة</Button>
+            <Button variant="outlined" onClick={() => setTypesOpen(true)}>{tr('examTypes')}</Button>
+            <Button variant="outlined" onClick={() => setTeachersOpen(true)}>{tr('linkInstructors')}</Button>
           </Stack>
         )}
       </PageHeader>
@@ -145,30 +147,30 @@ export default function ExamGradesPage() {
       {err && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErr('')}>{err}</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMsg('')}>{msg}</Alert>}
 
-      <Panel title="الشعب الدراسية" action={undefined}>
+      <Panel title={tr('courseSections')} action={undefined}>
         <Box sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: 'center' } }}>
-            <TextField select size="small" label="الفصل الدراسي" value={semesterId} onChange={(e) => { setLoading(true); setData(null); setSemesterId(e.target.value); }} sx={{ minWidth: { sm: 360 } }}>
-              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+            <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => { setLoading(true); setData(null); setSemesterId(e.target.value); }} sx={{ minWidth: { sm: 360 } }}>
+              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
             </TextField>
             {data?.canManage && missing > 0 && (
-              <Button variant="contained" onClick={() => { setErr(''); examsApi.bulk(semesterId).then((r) => { setMsg(`أُنشئ ${r.created} كشف${r.skipped ? ` (تعذّر ${r.skipped})` : ''}.`); reload(); }).catch((e) => setErr(accessError(e))); }}>إنشاء كشوف لكل الشعب ({missing})</Button>
+              <Button variant="contained" onClick={() => { setErr(''); examsApi.bulk(semesterId).then((r) => { setMsg(tr('i0SheetCreated', { count: r.created, v1: r.skipped ? ` ${tr('couldNotBeCreated', { skipped: r.skipped })}` : '' })); reload(); }).catch((e) => setErr(accessError(e))); }}>{tr('createSheetsForAllSections', { missing })}</Button>
             )}
           </Stack>
           {loading ? <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box> : !semesters.length ? (
-            <Alert severity="info">لا توجد فصول فيها شعب دراسية بعد.</Alert>
+            <Alert severity="info">{tr('thereAreNoSemestersWithCourse')}</Alert>
           ) : (
             <Box sx={{ overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow><TableCell>المقرر</TableCell><TableCell>الشعبة</TableCell><TableCell>الأستاذ</TableCell><TableCell>الإدخال</TableCell><TableCell>الموعد النهائي</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow>
+                  <TableRow><TableCell>{tr('course')}</TableCell><TableCell>{tr('section')}</TableCell><TableCell>{tr('instructor')}</TableCell><TableCell>{tr('entry')}</TableCell><TableCell>{tr('deadline')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell /></TableRow>
                 </TableHead>
                 <TableBody>
                   {data?.rows.map((r) => (
                     <TableRow key={r.sectionId} hover>
                       <TableCell>{r.courseName} {shownCode(r.courseCode) && <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 12 }}>({r.courseCode})</Typography>}</TableCell>
                       <TableCell>{r.sectionNumber}</TableCell>
-                      <TableCell>{r.teacherName ?? '—'}{r.isMine && <Chip size="small" label="شعبتي" sx={{ ms: 1, mr: 1 }} />}</TableCell>
+                      <TableCell>{r.teacherName ?? '—'}{r.isMine && <Chip size="small" label={tr('mySection')} sx={{ ms: 1, marginInlineStart: 1 }} />}</TableCell>
                       <TableCell sx={{ minWidth: 120 }}>
                         {r.sheetId ? (
                           <Box>
@@ -179,14 +181,14 @@ export default function ExamGradesPage() {
                       </TableCell>
                       <TableCell>{fmtDate(r.entryDeadline)}</TableCell>
                       <TableCell><StatusChip status={r.status} /></TableCell>
-                      <TableCell align="left">
+                      <TableCell align={end}>
                         {r.sheetId
-                          ? <Button size="small" component={RouterLink} to={`/exams/grades/${r.sheetId}`}>فتح</Button>
-                          : data.canManage && <Button size="small" onClick={() => act(examsApi.create(r.sectionId), 'أُنشئ الكشف.')}>إنشاء كشف</Button>}
+                          ? <Button size="small" component={RouterLink} to={`/exams/grades/${r.sheetId}`}>{tr('open')}</Button>
+                          : data.canManage && <Button size="small" onClick={() => act(examsApi.create(r.sectionId), tr('theSheetWasCreated'))}>{tr('createASheet')}</Button>}
                       </TableCell>
                     </TableRow>
                   ))}
-                  {!data?.rows.length && <TableRow><TableCell colSpan={7} sx={{ color: universityColors.textSecondary, py: 3, textAlign: 'center' }}>لا توجد شعب ضمن صلاحياتك في هذا الفصل.</TableCell></TableRow>}
+                  {!data?.rows.length && <TableRow><TableCell colSpan={7} sx={{ color: universityColors.textSecondary, py: 3, textAlign: 'center' }}>{tr('thereAreNoSectionsWithinYour')}</TableCell></TableRow>}
                 </TableBody>
               </Table>
             </Box>

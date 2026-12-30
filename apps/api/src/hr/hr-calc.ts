@@ -1,4 +1,5 @@
 // قواعد حساب نقية للموارد البشرية: أيام الإجازة، الدوام، العبء التدريسي، والراتب. كل التواريخ «YYYY-MM-DD» والأوقات «HH:MM».
+import { tr } from '../i18n/index.js';
 import type { PayRules } from './hr-defs.js';
 
 const DAY = 86_400_000;
@@ -39,17 +40,17 @@ export const leaveDaysCount = (from: string, to: string, schedule: Schedule | nu
 
 export interface LeaveRule { unit: string; annualBalance: number | null; maxPerRequest: number | null; maxTimesPerYear: number | null; minServiceMonths: number; category: string | null; gender: string | null }
 export function leaveError(rule: LeaveRule, r: { amount: number; from: string; serviceFrom: string | null; category: string; gender: string | null; remaining: number | null; timesThisYear: number }): string | null {
-  const unit = rule.unit === 'HOUR' ? 'ساعة' : 'يوم';
-  if (rule.category && rule.category !== r.category) return 'هذا النوع غير متاح لفئتك الوظيفية.';
-  if (rule.gender && rule.gender !== r.gender) return rule.gender === 'FEMALE' ? 'هذا النوع متاح للموظفات فقط.' : 'هذا النوع متاح للموظفين الذكور فقط.';
-  if (r.amount <= 0) return rule.unit === 'HOUR' ? 'مدة الإذن غير صالحة.' : 'لا توجد أيام عمل ضمن هذه الفترة.';
-  if (rule.maxPerRequest != null && r.amount > rule.maxPerRequest) return `الحد الأقصى للطلب الواحد ${rule.maxPerRequest} ${unit}.`;
+  const unit = rule.unit === 'HOUR' ? tr('hr:hours') : tr('hr:days');
+  if (rule.category && rule.category !== r.category) return tr('hr:thisTypeIsNotAvailableForYour');
+  if (rule.gender && rule.gender !== r.gender) return rule.gender === 'FEMALE' ? tr('hr:thisTypeIsAvailableToFemaleEmployees') : tr('hr:thisTypeIsAvailableToMaleEmployees');
+  if (r.amount <= 0) return rule.unit === 'HOUR' ? tr('hr:thePermitDurationIsNotValid') : tr('hr:thereAreNoWorkingDaysInThis');
+  if (rule.maxPerRequest != null && r.amount > rule.maxPerRequest) return tr('hr:theMaximumForOneRequestIsMaxperrequest', { maxPerRequest: rule.maxPerRequest, unit });
   if (rule.minServiceMonths > 0) {
-    if (!r.serviceFrom) return 'تاريخ المباشرة غير مسجّل في الملف الوظيفي، وهو شرط لهذا النوع.';
-    if (monthsBetween(r.serviceFrom, r.from) < rule.minServiceMonths) return `يُستحق هذا النوع بعد ${rule.minServiceMonths} أشهر من المباشرة.`;
+    if (!r.serviceFrom) return tr('hr:theStartOfWorkDateIsNot');
+    if (monthsBetween(r.serviceFrom, r.from) < rule.minServiceMonths) return tr('hr:thisTypeBecomesAvailableMinservicemonthsMonthsAfter', { minServiceMonths: rule.minServiceMonths });
   }
-  if (rule.maxTimesPerYear != null && r.timesThisYear >= rule.maxTimesPerYear) return `بلغت الحد الأقصى لعدد مرات هذا النوع في السنة (${rule.maxTimesPerYear}).`;
-  if (r.remaining != null && r.amount > r.remaining) return `الرصيد المتبقي لا يكفي: المتبقي ${r.remaining} ${unit} والمطلوب ${r.amount}.`;
+  if (rule.maxTimesPerYear != null && r.timesThisYear >= rule.maxTimesPerYear) return tr('hr:youHaveReachedTheMaximumNumberOf', { maxTimesPerYear: rule.maxTimesPerYear });
+  if (r.remaining != null && r.amount > r.remaining) return tr('hr:theRemainingBalanceIsNotEnoughRemaining', { remaining: r.remaining, unit, amount: r.amount });
   return null;
 }
 

@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -22,7 +24,7 @@ export default function AffairsStaffTab({ role }: { role: string }) {
 
   const load = useCallback(() => Promise.all([getAffairsStaff(), getAffairsServices()])
     .then(([s, sv]) => { setStaff(s); setServices(sv); setError(''); })
-    .catch((cause) => setError(errorText(cause, 'تعذر تحميل الموظفين.'))), []);
+    .catch((cause) => setError(errorText(cause, tr('theEmployeesCouldNotBeLoaded')))), []);
   useEffect(() => { void load(); }, [load]);
 
   async function openAdd() {
@@ -51,52 +53,52 @@ export default function AffairsStaffTab({ role }: { role: string }) {
   return (
     <Stack spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Alert severity="info" sx={{ flex: 1, me: 2 }}>الموظف هو مستخدم بدور «مسجل». إضافة الموظف وتعيين مدير الوحدة لمدير النظام. إعادة توزيع الطلبات لمدير الوحدة أو مدير النظام من داخل الطلب.</Alert>
-        {role === 'SYSTEM_ADMIN' && <Button variant="contained" onClick={() => void openAdd()}>إضافة موظف</Button>}
+        <Alert severity="info" sx={{ flex: 1, me: 2 }}>{tr('anEmployeeIsAUserWith')}</Alert>
+        {role === 'SYSTEM_ADMIN' && <Button variant="contained" onClick={() => void openAdd()}>{tr('addAnEmployee')}</Button>}
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label="الموظفون">
-          <TableHead><TableRow><TableCell>الاسم</TableCell><TableCell>الدور في الدائرة</TableCell><TableCell>الاختصاص</TableCell><TableCell>الخدمات</TableCell><TableCell>مفتوح</TableCell><TableCell>منجز</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
+        <Table size="small" aria-label={tr('employees')}>
+          <TableHead><TableRow><TableCell>{tr('name')}</TableCell><TableCell>{tr('roleInTheOffice')}</TableCell><TableCell>{tr('responsibility')}</TableCell><TableCell>{tr('services')}</TableCell><TableCell>{tr('open')}</TableCell><TableCell>{tr('completed')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
             {staff.map((member) => (
               <TableRow key={member.id}>
                 <TableCell sx={{ fontWeight: 700 }}>{member.name}</TableCell>
-                <TableCell>{member.isManager ? <Chip size="small" color="primary" label="مدير الوحدة" /> : 'موظف'}</TableCell>
+                <TableCell>{member.isManager ? <Chip size="small" color="primary" label={tr('unitManager')} /> : tr('employee2')}</TableCell>
                 <TableCell>{member.specialization ?? '—'}</TableCell>
                 <TableCell>{member.serviceIds.length ? member.serviceIds.map((id) => <Chip key={id} size="small" label={serviceName(id)} sx={{ m: 0.25 }} />) : '—'}</TableCell>
                 <TableCell>{member.open}</TableCell>
                 <TableCell>{member.done}</TableCell>
-                <TableCell><Switch checked={member.isActive} disabled={!canManage} onChange={() => void toggle(member)} slotProps={{ input: { 'aria-label': `تفعيل ${member.name}` } }} /></TableCell>
-                <TableCell>{canManage && <Button size="small" onClick={() => { setDialogError(''); setForm({ id: member.id, userId: member.userId, specialization: member.specialization ?? '', serviceIds: member.serviceIds, isManager: member.isManager }); }}>تعديل</Button>}</TableCell>
+                <TableCell><Switch checked={member.isActive} disabled={!canManage} onChange={() => void toggle(member)} slotProps={{ input: { 'aria-label': tr('activate2', { name: member.name }) } }} /></TableCell>
+                <TableCell>{canManage && <Button size="small" onClick={() => { setDialogError(''); setForm({ id: member.id, userId: member.userId, specialization: member.specialization ?? '', serviceIds: member.serviceIds, isManager: member.isManager }); }}>{tr('edit')}</Button>}</TableCell>
               </TableRow>
             ))}
-            {staff.length === 0 && <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا يوجد موظفون بعد.</TableCell></TableRow>}
+            {staff.length === 0 && <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoEmployeesYet')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
-      {!canManage && <Typography variant="caption" color="text.secondary">إعادة التوزيع وتعديل الموظفين لمدير الوحدة أو مدير النظام فقط.</Typography>}
+      {!canManage && <Typography variant="caption" color="text.secondary">{tr('onlyTheUnitManagerOrThe')}</Typography>}
 
       <Dialog open={Boolean(form)} onClose={busy ? undefined : () => setForm(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{form?.id ? 'تعديل موظف' : 'إضافة موظف'}</DialogTitle>
+        <DialogTitle>{form?.id ? tr('editAnEmployee') : tr('addAnEmployee')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {dialogError && <Alert severity="error">{dialogError}</Alert>}
             {form && (<>
               {!form.id && (
-                <TextField select label="المستخدم (دوره مسجل)" value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}
-                  helperText={candidates.length === 0 ? 'لا يوجد مستخدمون بدور مسجل غير مضافين بعد.' : undefined}>
+                <TextField select label={tr('userWithTheRegistrarRole')} value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}
+                  helperText={candidates.length === 0 ? tr('thereAreNoMoreUsersWith') : undefined}>
                   {candidates.map((c) => <MenuItem key={c.id} value={c.id}>{c.displayName || c.username || c.email}</MenuItem>)}
                 </TextField>
               )}
-              <TextField label="الاختصاص" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
+              <TextField label={tr('responsibility')} value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
               {role === 'SYSTEM_ADMIN' && (
-                <FormControlLabel label="مدير وحدة شؤون الطلاب (يسند الطلبات ويتابع حجم عمل الجميع)" control={<Checkbox checked={form.isManager} onChange={(e) => setForm({ ...form, isManager: e.target.checked })} />} />
+                <FormControlLabel label={tr('studentAffairsUnitManagerAssignsRequests')} control={<Checkbox checked={form.isManager} onChange={(e) => setForm({ ...form, isManager: e.target.checked })} />} />
               )}
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>الخدمات المسندة</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>{tr('assignedServices')}</Typography>
               <Stack>
                 {services.map((s) => (
-                  <FormControlLabel key={s.id} label={s.nameAr + (s.isActive ? '' : ' (متوقفة)')}
+                  <FormControlLabel key={s.id} label={s.nameAr + (s.isActive ? '' : ` ${tr('stopped2')}`)}
                     control={<Checkbox checked={form.serviceIds.includes(s.id)} onChange={(e) => setForm({ ...form, serviceIds: e.target.checked ? [...form.serviceIds, s.id] : form.serviceIds.filter((x) => x !== s.id) })} />} />
                 ))}
               </Stack>
@@ -104,8 +106,8 @@ export default function AffairsStaffTab({ role }: { role: string }) {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)} disabled={busy}>إلغاء</Button>
-          <Button variant="contained" onClick={save} disabled={busy || !form || (!form.id && !form.userId)}>حفظ</Button>
+          <Button onClick={() => setForm(null)} disabled={busy}>{tc('cancel')}</Button>
+          <Button variant="contained" onClick={save} disabled={busy || !form || (!form.id && !form.userId)}>{tc('save')}</Button>
         </DialogActions>
       </Dialog>
     </Stack>

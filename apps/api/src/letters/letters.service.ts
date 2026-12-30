@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Letter, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -24,9 +25,9 @@ export class LettersService {
 
   // من يفتح الكتاب: صاحب صلاحية العرض (والسرّي بصلاحيته)، أو من أُحيل إليه هذا الكتاب تحديداً.
   async open(a: Actor, id: string, write = false) {
-    const l = await this.prisma.letter.findUnique({ where: { id }, include: FULL }); if (!l) throw new NotFoundException('الكتاب غير موجود.');
+    const l = await this.prisma.letter.findUnique({ where: { id }, include: FULL }); if (!l) throw new NotFoundException(tr('stores:theLetterDoesNotExist'));
     const r = await this.rights(a); const staff = (write ? r.create : r.view) && (!l.confidential || r.secret);
-    if (!staff && (write || !l.referrals.some((x) => x.toUserId === a.id))) throw new ForbiddenException('لا تملك صلاحية على هذا الكتاب.');
+    if (!staff && (write || !l.referrals.some((x) => x.toUserId === a.id))) throw new ForbiddenException(tr('stores:youDoNotHavePermissionForThis'));
     return { l, staff, rights: r };
   }
 
@@ -58,13 +59,13 @@ export class LettersService {
   }
 
   private async data(a: Actor, b: Body) {
-    const priority = String(b.priority ?? 'NORMAL'); if (!PRIORITIES.includes(priority)) throw new BadRequestException('الأهمية غير صالحة.');
-    const confidential = Boolean(b.confidential); if (confidential && !(await this.rights(a)).secret) throw new ForbiddenException('تصنيف الكتاب سرّياً يحتاج صلاحية المراسلات السرّية.');
+    const priority = String(b.priority ?? 'NORMAL'); if (!PRIORITIES.includes(priority)) throw new BadRequestException(tr('stores:theImportanceIsNotValid'));
+    const confidential = Boolean(b.confidential); if (confidential && !(await this.rights(a)).secret) throw new ForbiddenException(tr('stores:markingALetterAsConfidentialNeedsThe'));
     return { externalNo: text(b.externalNo, 60), externalDate: dateOrNull(b.externalDate, 'تاريخ كتاب الجهة'), party: need(b.party, 'الجهة'), subject: need(b.subject, 'الموضوع', 300), summary: text(b.summary, 4000), category: text(b.category, 100), priority, confidential, dueOn: dateOrNull(b.dueOn, 'موعد الإنجاز') };
   }
   async create(a: Actor, b: Body) {
-    const direction = String(b.direction ?? ''); if (!DIRECTIONS.includes(direction)) throw new BadRequestException('حدّد نوع الكتاب.'); const data = await this.data(a, b);
-    const date = dateNeed(b.date || localToday(), 'التاريخ'); if (day(date)! > localToday()) throw new BadRequestException('تاريخ القيد لا يكون في المستقبل.'); const year = date.getUTCFullYear(); const replyToId = text(b.replyToId, 60); if (replyToId) await this.open(a, replyToId);
+    const direction = String(b.direction ?? ''); if (!DIRECTIONS.includes(direction)) throw new BadRequestException(tr('stores:setTheLetterType')); const data = await this.data(a, b);
+    const date = dateNeed(b.date || localToday(), 'التاريخ'); if (day(date)! > localToday()) throw new BadRequestException(tr('stores:theRegistrationDateCannotBeInThe')); const year = date.getUTCFullYear(); const replyToId = text(b.replyToId, 60); if (replyToId) await this.open(a, replyToId);
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`letter-${direction}-${year}`}))`;
       const max = await tx.letter.aggregate({ where: { direction, year }, _max: { seq: true } });
@@ -73,32 +74,32 @@ export class LettersService {
     });
   }
   async update(a: Actor, id: string, b: Body) {
-    const { l } = await this.open(a, id, true); if (l.status !== 'OPEN') throw new ConflictException('الكتاب مؤرشف. أعد فتحه للتعديل.'); const data = await this.data(a, b);
+    const { l } = await this.open(a, id, true); if (l.status !== 'OPEN') throw new ConflictException(tr('stores:theLetterIsArchivedReopenItTo')); const data = await this.data(a, b);
     await this.prisma.$transaction(async (tx) => { await tx.letter.update({ where: { id }, data }); await this.log(tx, a, 'LETTER_UPDATED', id, { number: numberOf(l) }); }); return { ok: true };
   }
   async setStatus(a: Actor, id: string, b: Body) {
-    const { l } = await this.open(a, id, true); const close = Boolean(b.archive); if (close === (l.status !== 'OPEN')) throw new ConflictException(close ? 'الكتاب مؤرشف.' : 'الكتاب مفتوح.');
-    const wait = l.referrals.filter((r) => r.status === 'PENDING'); if (close && wait.length && !b.force) throw new ConflictException(`بانتظار ردّ: ${wait.map((r) => r.toName).join('، ')}.`);
+    const { l } = await this.open(a, id, true); const close = Boolean(b.archive); if (close === (l.status !== 'OPEN')) throw new ConflictException(close ? tr('stores:theLetterIsArchived') : tr('stores:theLetterIsOpen'));
+    const wait = l.referrals.filter((r) => r.status === 'PENDING'); if (close && wait.length && !b.force) throw new ConflictException(tr('stores:waitingForAReplyFromV0', { v0: wait.map((r) => r.toName).join(tr('common:listSeparator')) }));
     await this.prisma.$transaction(async (tx) => { await tx.letter.update({ where: { id }, data: { status: close ? 'ARCHIVED' : 'OPEN', closedAt: close ? new Date() : null, ...(close ? { archiveRef: text(b.archiveRef, 100) } : {}) } }); await this.log(tx, a, close ? 'LETTER_ARCHIVED' : 'LETTER_REOPENED', id, { number: numberOf(l) }); }); return { ok: true };
   }
 
   async people(q?: string) { const s = q?.trim() ?? ''; const has = { contains: s, mode: 'insensitive' as const }; return (await this.prisma.user.findMany({ where: { status: 'ACTIVE', student: null, ...(s ? { OR: [{ displayName: has }, { username: has }] } : {}) }, select: { id: true, displayName: true, username: true }, orderBy: { displayName: 'asc' }, take: 20 })).map((u) => ({ id: u.id, name: u.displayName ?? u.username ?? '' })); }
   async refer(a: Actor, id: string, b: Body) {
-    const { l } = await this.open(a, id, true); if (l.status !== 'OPEN') throw new ConflictException('الكتاب مؤرشف.');
-    const toUserId = need(b.toUserId, 'المُحال إليه'); const to = await this.prisma.user.findFirst({ where: { id: toUserId, status: 'ACTIVE', student: null }, select: { id: true } }); if (!to) throw new BadRequestException('الموظف غير موجود أو حسابه موقوف.');
-    if (l.referrals.some((r) => r.toUserId === toUserId && r.status === 'PENDING')) throw new ConflictException('الكتاب محال إلى هذا الموظف وبانتظار ردّه.');
+    const { l } = await this.open(a, id, true); if (l.status !== 'OPEN') throw new ConflictException(tr('stores:theLetterIsArchived'));
+    const toUserId = need(b.toUserId, 'المُحال إليه'); const to = await this.prisma.user.findFirst({ where: { id: toUserId, status: 'ACTIVE', student: null }, select: { id: true } }); if (!to) throw new BadRequestException(tr('stores:theEmployeeDoesNotExistOrTheir'));
+    if (l.referrals.some((r) => r.toUserId === toUserId && r.status === 'PENDING')) throw new ConflictException(tr('stores:theLetterHasBeenReferredToThis'));
     const instruction = need(b.instruction, 'المطلوب', 1000); const dueOn = dateOrNull(b.dueOn, 'الموعد');
     await this.prisma.$transaction(async (tx) => {
       await tx.letterReferral.create({ data: { letterId: id, toUserId, toName: await this.nameOf(tx, toUserId), fromName: await this.nameOf(tx, a.id), instruction, dueOn } });
-      await notifyUsers(tx, [toUserId], { kind: 'LETTER', title: `أُحيل إليك كتاب رقم ${numberOf(l)}`, body: l.confidential ? 'كتاب سرّي' : l.subject, link: `/correspondence?letter=${id}` }); await this.log(tx, a, 'LETTER_REFERRED', id, { number: numberOf(l), to: toUserId });
+      await notifyUsers(tx, [toUserId], { kind: 'LETTER', title: trLater('stores:letterNumberLHasBeenReferredTo', { l: numberOf(l) }), body: l.confidential ? trLater('stores:confidentialLetter') : l.subject, link: `/correspondence?letter=${id}` }); await this.log(tx, a, 'LETTER_REFERRED', id, { number: numberOf(l), to: toUserId });
     }); return { ok: true };
   }
   async respond(a: Actor, referralId: string, b: Body) {
     const response = need(b.response, 'الردّ', 2000);
     return this.prisma.$transaction(async (tx) => {
-      const n = await tx.letterReferral.updateMany({ where: { id: referralId, toUserId: a.id, status: 'PENDING' }, data: { status: 'DONE', response, respondedAt: new Date() } }); if (!n.count) throw new ConflictException('هذه الإحالة ليست بانتظار ردّك.');
+      const n = await tx.letterReferral.updateMany({ where: { id: referralId, toUserId: a.id, status: 'PENDING' }, data: { status: 'DONE', response, respondedAt: new Date() } }); if (!n.count) throw new ConflictException(tr('stores:thisReferralIsNotWaitingForYour'));
       const r = await tx.letterReferral.findUnique({ where: { id: referralId }, include: { letter: true } });
-      await notifyUsers(tx, [r!.letter.createdById], { kind: 'LETTER', title: `ردّ على إحالة الكتاب ${numberOf(r!.letter)}`, body: r!.toName, link: `/correspondence?letter=${r!.letterId}` }); await this.log(tx, a, 'LETTER_REFERRAL_ANSWERED', r!.letterId, { number: numberOf(r!.letter) }); return { ok: true };
+      await notifyUsers(tx, [r!.letter.createdById], { kind: 'LETTER', title: trLater('stores:replyToTheReferralOfLetterLetter', { letter: numberOf(r!.letter) }), body: r!.toName, link: `/correspondence?letter=${r!.letterId}` }); await this.log(tx, a, 'LETTER_REFERRAL_ANSWERED', r!.letterId, { number: numberOf(r!.letter) }); return { ok: true };
     });
   }
 }

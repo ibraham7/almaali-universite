@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -26,16 +27,16 @@ export class CoursesService {
 
   private async assertPlanScope(studyPlanId: string, actor: { id: string; role: string }) {
     const allowed = await this.advisorProgramIds(actor);
-    if (allowed && !allowed.length) throw new ForbiddenException('لم يعيّن المدير أي اختصاص لهذا الحساب.');
+    if (allowed && !allowed.length) throw new ForbiddenException(tr('academic:theAdministratorHasNotAssignedAnySpecialization'));
     if (allowed && !(await this.prisma.studyPlan.findFirst({ where: { id: studyPlanId, programId: { in: allowed } }, select: { id: true } }))) {
-      throw new ForbiddenException('لا تملك صلاحية إدارة مقررات هذا الاختصاص.');
+      throw new ForbiddenException(tr('academic:youDoNotHavePermissionToManage2'));
     }
   }
 
   private async assertCourseScope(courseId: string, actor: { id: string; role: string }) {
     const allowed = await this.advisorProgramIds(actor);
     if (!allowed) return;
-    if (!allowed.length) throw new ForbiddenException('لم يعيّن المدير أي اختصاص لهذا الحساب.');
+    if (!allowed.length) throw new ForbiddenException(tr('academic:theAdministratorHasNotAssignedAnySpecialization'));
     const links = await this.prisma.studyPlanCourse.findMany({
       where: { courseId, status: 'ACTIVE', studyPlan: { programId: { in: allowed } } },
       select: { studyPlan: { select: { programId: true } } },
@@ -46,17 +47,17 @@ export class CoursesService {
     });
     const allProgramIds = new Set(allPrograms.map((link) => link.studyPlan.programId));
     if (!links.length || [...allProgramIds].some((programId) => !allowed.includes(programId))) {
-      throw new ForbiddenException('لا تملك صلاحية إدارة هذا المقرر في جميع الاختصاصات المرتبطة به.');
+      throw new ForbiddenException(tr('academic:youDoNotHavePermissionToManage3'));
     }
   }
 
   async addPrerequisitesBulk(courseId: string, prerequisiteIds: string[], actor: { id: string; role: string }) {
     await this.assertCourseScope(courseId, actor);
     if (!prerequisiteIds.length) {
-      throw new BadRequestException('اختر متطلبًا سابقًا واحدًا على الأقل');
+      throw new BadRequestException(tr('academic:chooseAtLeastOnePrerequisite'));
     }
     if (prerequisiteIds.includes(courseId)) {
-      throw new BadRequestException('لا يمكن أن يكون المقرر متطلبًا سابقًا لنفسه');
+      throw new BadRequestException(tr('academic:aCourseCannotBeItsOwnPrerequisite2'));
     }
 
     const [course, prerequisites, existing] = await Promise.all([
@@ -68,12 +69,12 @@ export class CoursesService {
       }),
     ]);
 
-    if (!course) throw new NotFoundException('المقرر المطلوب غير موجود');
+    if (!course) throw new NotFoundException(tr('academic:theRequestedCourseDoesNotExist'));
     if (prerequisites.length !== prerequisiteIds.length) {
-      throw new BadRequestException('تأكد من أن جميع المقررات المختارة موجودة');
+      throw new BadRequestException(tr('academic:makeSureThatAllTheSelectedCourses'));
     }
     if (existing.length) {
-      throw new ConflictException('بعض المتطلبات المختارة مضافة مسبقًا؛ حدّث القائمة ثم حاول مجددًا');
+      throw new ConflictException(tr('academic:someOfTheSelectedPrerequisitesHaveAlready'));
     }
 
     try {
@@ -89,7 +90,7 @@ export class CoursesService {
       });
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
-        throw new ConflictException('تغيّرت المتطلبات بالتزامن؛ حدّث القائمة وحاول مجددًا');
+        throw new ConflictException(tr('academic:thePrerequisitesWereChangedAtTheSame'));
       }
       throw error;
     }
@@ -160,7 +161,7 @@ export class CoursesService {
     });
 
     if (existing) {
-      throw new BadRequestException('رمز المقرر مستخدم مسبقًا لمقرر آخر في الجامعة. اختر رمزًا مختلفًا.');
+      throw new BadRequestException(tr('academic:thisCourseCodeIsAlreadyUsedBy'));
     }
 
     const studyPlan = await this.prisma.studyPlan.findUnique({
@@ -179,7 +180,7 @@ export class CoursesService {
     });
 
     if (!studyPlan) {
-      throw new BadRequestException('الخطة الدراسية غير موجودة');
+      throw new BadRequestException(tr('academic:theStudyPlanDoesNotExist'));
     }
     await this.assertPlanScope(studyPlan.id, actor);
 
@@ -189,7 +190,7 @@ export class CoursesService {
 
     if (!academicYear || academicYear.studyPlanId !== studyPlan.id) {
       throw new BadRequestException(
-        'السنة/المستوى المحدد لا يتبع الخطة الدراسية المختارة',
+        tr('academic:theSelectedYearLevelDoesNotBelong'),
       );
     }
 
@@ -199,7 +200,7 @@ export class CoursesService {
 
     if (!semester || semester.academicYearId !== academicYear.id) {
       throw new BadRequestException(
-        'الفصل المحدد لا يتبع السنة/المستوى المختار',
+        tr('academic:theSelectedSemesterDoesNotBelongTo'),
       );
     }
 
@@ -298,7 +299,7 @@ export class CoursesService {
       });
 
       if (existing) {
-        throw new BadRequestException('رمز المقرر مستخدم مسبقًا لمقرر آخر في الجامعة. اختر رمزًا مختلفًا.');
+        throw new BadRequestException(tr('academic:thisCourseCodeIsAlreadyUsedBy'));
       }
     }
 

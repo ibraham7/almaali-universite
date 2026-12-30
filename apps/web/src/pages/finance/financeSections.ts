@@ -1,3 +1,5 @@
+import { tNav } from '../../i18n';
+
 // هيكل وحدة الشؤون المالية: أقسام رئيسية لكل منها صفحات فرعية. يظهر بالقائمة الجانبية (تحت «الشؤون المالية»)
 // ويُعرض بصفحة /finance?tab=<صفحة>. بلا tab تظهر لوحة التحكم المالية.
 // perms: صلاحيات العرض (يكفي واحدة) — الصفحة تُخفى من القائمة لمن لا يملك أياً منها.
@@ -6,48 +8,48 @@ export interface FinanceSection { id: string; label: string; subs: FinanceSub[] 
 
 export const FINANCE_SECTIONS: FinanceSection[] = [
   {
-    id: 'students', label: 'مالية الطلاب',
+    id: 'students', label: tNav('studentFinance'),
     subs: [
-      { id: 'payments', label: 'سداد الطلاب', perms: ['finance.payments.view'] },
-      { id: 'plan', label: 'خطة الدفعات', perms: ['finance.payments.view', 'finance.installments.manage'] },
-      { id: 'prices', label: 'أسعار الساعات', perms: ['finance.prices.view'] },
-      { id: 'account', label: 'حساب طالب', perms: ['finance.accounts.view'] },
-      { id: 'receivables', label: 'الذمم المستحقة', perms: ['finance.reports.view', 'finance.accounts.view'] },
-      { id: 'adjustments', label: 'الإعفاءات والحسومات', perms: ['finance.accounts.view', 'finance.adjustments.approve'] },
+      { id: 'payments', label: tNav('studentPayments'), perms: ['finance.payments.view'] },
+      { id: 'plan', label: tNav('installmentPlan'), perms: ['finance.payments.view', 'finance.installments.manage'] },
+      { id: 'prices', label: tNav('creditHourPrices'), perms: ['finance.prices.view'] },
+      { id: 'account', label: tNav('studentAccount'), perms: ['finance.accounts.view'] },
+      { id: 'receivables', label: tNav('outstandingDues'), perms: ['finance.reports.view', 'finance.accounts.view'] },
+      { id: 'adjustments', label: tNav('exemptionsAndDiscounts'), perms: ['finance.accounts.view', 'finance.adjustments.approve'] },
     ],
   },
   {
-    id: 'treasury', label: 'الصندوق والسندات',
+    id: 'treasury', label: tNav('cashBoxAndVouchers'),
     subs: [
-      { id: 'vouchers', label: 'السندات (قبض، دفع، سلف)', perms: ['finance.vouchers.view'] },
-      { id: 'supply', label: 'قائمة التوريد', perms: ['finance.reports.view', 'finance.payments.view'] },
-      { id: 'statement', label: 'كشف حساب طرف', perms: ['finance.vouchers.view'] },
-      { id: 'orders', label: 'أوامر الصرف (منح ومكافآت)', perms: ['finance.orders.view'] },
+      { id: 'vouchers', label: tNav('vouchersReceiptPaymentAdvances'), perms: ['finance.vouchers.view'] },
+      { id: 'supply', label: tNav('supplyList'), perms: ['finance.reports.view', 'finance.payments.view'] },
+      { id: 'statement', label: tNav('partyAccountStatement'), perms: ['finance.vouchers.view'] },
+      { id: 'orders', label: tNav('disbursementOrdersGrantsAndBonuses'), perms: ['finance.orders.view'] },
     ],
   },
   {
-    id: 'staff', label: 'الموظفون',
+    id: 'staff', label: tNav('employees'),
     subs: [
-      { id: 'payroll', label: 'الرواتب والضرائب والسلف', perms: ['finance.payroll.view'] },
-      { id: 'custody', label: 'العهد المالية', perms: ['finance.custody.view'] },
+      { id: 'payroll', label: tNav('salariesTaxesAndAdvances'), perms: ['finance.payroll.view'] },
+      { id: 'custody', label: tNav('financialCustody'), perms: ['finance.custody.view'] },
     ],
   },
-  { id: 'assets', label: 'الأصول والموجودات', subs: [{ id: 'assets', label: 'سجل الموجودات (الأصول)', perms: ['finance.assets.view'] }] },
+  { id: 'assets', label: tNav('assetsAndHoldings'), subs: [{ id: 'assets', label: tNav('assetRegister'), perms: ['finance.assets.view'] }] },
   {
-    id: 'purchasing', label: 'الموردون والعقود',
+    id: 'purchasing', label: tNav('suppliersAndContracts'),
     subs: [
-      { id: 'suppliers', label: 'الموردون', perms: ['finance.suppliers.view'] },
-      { id: 'contracts', label: 'العقود والاتفاقيات', perms: ['finance.contracts.view'] },
+      { id: 'suppliers', label: tNav('suppliers'), perms: ['finance.suppliers.view'] },
+      { id: 'contracts', label: tNav('contractsAndAgreements'), perms: ['finance.contracts.view'] },
     ],
   },
   {
-    id: 'spending', label: 'المصروفات والموازنة',
+    id: 'spending', label: tNav('expensesAndBudget'),
     subs: [
-      { id: 'expenses', label: 'المصروفات', perms: ['finance.expenses.view'] },
-      { id: 'budget', label: 'الموازنة والتدفق', perms: ['finance.budget.view'] },
+      { id: 'expenses', label: tNav('expenses'), perms: ['finance.expenses.view'] },
+      { id: 'budget', label: tNav('budgetAndCashFlow'), perms: ['finance.budget.view'] },
     ],
   },
-  { id: 'reports', label: 'التقارير', subs: [{ id: 'reports', label: 'الإحصاءات والتقارير', perms: ['finance.reports.view'] }] },
+  { id: 'reports', label: tNav('reports'), subs: [{ id: 'reports', label: tNav('statisticsAndReports'), perms: ['finance.reports.view'] }] },
 ];
 
 // ترتيب التبويبات القديم (/finance?tab=0..16) — لتبقى الروابط القديمة وروابط لوحة التحكم تعمل.

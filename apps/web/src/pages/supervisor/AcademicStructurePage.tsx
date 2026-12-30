@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { joinList, tTerm, tc } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { cohortRangeLabel } from '../../api/studyPlan';
 import { Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
@@ -113,11 +115,13 @@ const emptyForm: DialogForm = {
 };
 
 // أسماء الفصول المعتمدة: النوع (إلزامي/اختياري) يُحدَّد تلقائياً من الاسم (الأول والثاني إلزاميان، الصيفي اختياري).
+// i18n-data-start: تُحفظ في القاعدة كما هي، وتُعرض عبر tTerm.
 const SEMESTER_OPTIONS = [
     { number: '1', ar: 'الفصل الأول', en: 'First Semester' },
     { number: '2', ar: 'الفصل الثاني', en: 'Second Semester' },
     { number: '3', ar: 'الفصل الصيفي', en: 'Summer Semester' },
 ];
+// i18n-data-end
 
 function getErrorMessage(
     error: unknown,
@@ -137,9 +141,7 @@ function getErrorMessage(
                 data?.message,
             )
         ) {
-            return data.message.join(
-                '، ',
-            );
+            return joinList(data.message);
         }
 
         if (
@@ -154,7 +156,7 @@ function getErrorMessage(
         return error.message;
     }
 
-    return 'حدث خطأ غير متوقع.';
+    return tc('anUnexpectedErrorOccurred');
 }
 
 export default function AcademicStructurePage() {
@@ -486,14 +488,14 @@ export default function AcademicStructurePage() {
     // اعتماد مسودة الخطة، أو إنشاء إصدار جديد (مسودة) من المعتمدة. الإصدار الحالي لا يتأثر وطلابه يبقون عليه.
     async function planAction(kind: 'approve' | 'version', id: string, name: string) {
         const ask = kind === 'approve'
-            ? `اعتماد الخطة «${name}»؟\nتصبح مقفلة (لا تُعدَّل)، ويحل هذا الإصدار محل الإصدار المعتمد السابق للطلاب الجدد. الطلاب الحاليون يبقون على إصدارهم.`
-            : `إنشاء إصدار جديد من «${name}»؟\nتُنسخ الخطة كاملة كمسودة تعدّلها بحرية، والإصدار الحالي وطلابه لا يتأثرون.`;
+            ? tr('approveThePlanItBecomesLocked', { name })
+            : tr('createANewVersionOfThe', { name });
         if (!window.confirm(ask)) return;
         try {
             setError('');
             if (kind === 'approve') await approveStudyPlan(id);
             else await createStudyPlanVersion(id);
-            setSuccess(kind === 'approve' ? `تم اعتماد الخطة «${name}».` : `تم إنشاء إصدار جديد من «${name}» كمسودة.`);
+            setSuccess(kind === 'approve' ? tr('thePlanWasApproved', { name }) : tr('aNewVersionOfWasCreated', { name }));
             await loadData();
         } catch (cause) {
             setError(getErrorMessage(cause));
@@ -502,17 +504,17 @@ export default function AcademicStructurePage() {
 
     // تعطيل/تفعيل كلية أو قسم أو برنامج (لا حذف). المعطّل لا يُختار لطلاب جدد ولا لخطط جديدة، وبياناته تبقى.
     async function toggleActive(kind: 'college' | 'department' | 'program', id: string, name: string, enable: boolean) {
-        const label = kind === 'college' ? 'الكلية' : kind === 'department' ? 'القسم' : 'البرنامج';
-        if (!enable && !window.confirm(`تعطيل ${label} «${name}»؟\nيبقى طلابها وخططها كما هم، لكن لا تُختار لطلاب جدد أو خطط جديدة${kind !== 'program' ? '، ويشمل ذلك ما تحتها' : ''}. يمكنك تفعيلها لاحقًا.`)) return;
+        const label = kind === 'college' ? tr('college') : kind === 'department' ? tr('department') : tr('program');
+        if (!enable && !window.confirm(tr('deactivateItsStudentsAndPlansStay', { label, name, v2: kind !== 'program' ? tr('includingEverythingUnderIt') : '' }))) return;
         try {
             setError('');
             if (kind === 'college') await updateCollege(id, { isActive: enable });
             else if (kind === 'department') await updateDepartment(id, { isActive: enable });
             else await updateProgram(id, { isActive: enable });
-            setSuccess(`${enable ? 'تم تفعيل' : 'تم تعطيل'} ${label} «${name}».`);
+            setSuccess(`${enable ? tr('activated') : tr('deactivated')} ${label} «${name}».`);
             await loadData();
         } catch (cause) {
-            setError(axios.isAxiosError(cause) && typeof cause.response?.data?.message === 'string' ? cause.response.data.message : 'تعذر تنفيذ العملية.');
+            setError(axios.isAxiosError(cause) && typeof cause.response?.data?.message === 'string' ? cause.response.data.message : tr('theOperationCouldNotBeCompleted'));
         }
     }
 
@@ -601,34 +603,34 @@ export default function AcademicStructurePage() {
     function dialogTitle() {
         const action =
             editingId
-                ? 'تعديل'
-                : 'إضافة';
+                ? tr('edit')
+                : tr('add');
 
         switch (dialogType) {
             case 'college':
-                return `${action} كلية`;
+                return tr('college2', { action });
 
             case 'department':
-                return `${action} قسم`;
+                return tr('department2', { action });
 
             case 'program':
-                return `${action} برنامج`;
+                return tr('program2', { action });
 
             case 'studyPlan':
-                return `${action} خطة دراسية`;
+                return tr('studyPlan', { action });
 
             case 'level':
-                return `${action} مستوى`;
+                return tr('level', { action });
 
             case 'semester':
-                return `${action} فصل`;
+                return tr('semester2', { action });
         }
     }
 
     async function saveEntity() {
         if (dialogType !== 'program' && !form.nameAr.trim()) {
             setError(
-                'الاسم العربي مطلوب.',
+                tr('theArabicNameIsRequired'),
             );
 
             return;
@@ -646,7 +648,7 @@ export default function AcademicStructurePage() {
                 number < 1)
         ) {
             setError(
-                'الرقم يجب أن يكون عددًا صحيحًا أكبر من صفر.',
+                tr('theNumberMustBeAWhole'),
             );
 
             return;
@@ -664,7 +666,7 @@ export default function AcademicStructurePage() {
                 'college'
             ) {
                 if (!/^\d{2}$/.test(form.code.trim())) {
-                    setError('رمز الكلية: أدخل رقمين بالضبط (مثل 01). يدخل في الرقم الجامعي.');
+                    setError(tr('collegeCodeEnterExactlyTwoDigits'));
 
                     return;
                 }
@@ -694,7 +696,7 @@ export default function AcademicStructurePage() {
 
                     if (!universityId) {
                         setError(
-                            'لا يمكن تحديد الجامعة الحالية لإنشاء أول كلية.',
+                            tr('theCurrentUniversityCouldNotBe'),
                         );
 
                         return;
@@ -737,7 +739,7 @@ export default function AcademicStructurePage() {
                 } else {
                     if (!selectedCollegeId) {
                         setError(
-                            'اختر الكلية أولًا.',
+                            tr('chooseTheCollegeFirst'),
                         );
 
                         return;
@@ -765,7 +767,7 @@ export default function AcademicStructurePage() {
                     await updateProgram(editingId, { level: form.level });
                 } else {
                     if (!selectedDepartmentId) {
-                        setError('اختر القسم/الاختصاص أولًا.');
+                        setError(tr('chooseTheDepartmentSpecialtyFirst'));
 
                         return;
                     }
@@ -800,7 +802,7 @@ export default function AcademicStructurePage() {
                 } else {
                     if (!selectedProgramId) {
                         setError(
-                            'اختر البرنامج أولًا.',
+                            tr('chooseTheProgramFirst'),
                         );
 
                         return;
@@ -847,7 +849,7 @@ export default function AcademicStructurePage() {
                         !selectedStudyPlanId
                     ) {
                         setError(
-                            'اختر الخطة الدراسية أولًا.',
+                            tr('chooseTheStudyPlanFirst'),
                         );
 
                         return;
@@ -895,7 +897,7 @@ export default function AcademicStructurePage() {
                 } else {
                     if (!selectedLevelId) {
                         setError(
-                            'اختر المستوى أولًا.',
+                            tr('chooseTheLevelFirst'),
                         );
 
                         return;
@@ -926,8 +928,8 @@ export default function AcademicStructurePage() {
 
             setSuccess(
                 editingId
-                    ? 'تم حفظ التعديلات بنجاح.'
-                    : 'تمت الإضافة بنجاح.',
+                    ? tr('theChangesWereSavedSuccessfully')
+                    : tr('addedSuccessfully'),
             );
 
             await loadData();
@@ -965,8 +967,7 @@ export default function AcademicStructurePage() {
                     <Typography
                         color="text.secondary"
                     >
-                        جاري تحميل الهيكل
-                        الأكاديمي...
+                        {tr('loadingTheAcademicStructure')}
                     </Typography>
                 </Stack>
             </Box>
@@ -987,18 +988,16 @@ export default function AcademicStructurePage() {
                         mb: 0.7,
                     }}
                 >
-                    الهيكل الأكاديمي
+                    {tr('academicStructure')}
                 </Typography>
 
                 <Typography
                     color="text.secondary"
                 >
-                    الكليات والأقسام
-                    والبرامج والخطط
-                    والمستويات والفصول.
+                    {tr('collegesDepartmentsProgramsPlansLevelsAnd')}
                 </Typography>
                 {isAdvisor && <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 }}>
-                    يمكنك إدارة الخطط والمستويات والفصول ضمن البرامج التي عيّنها المدير لحسابك. إنشاء الكليات والأقسام والبرامج متاح للمدير فقط.
+                    {tr('youCanManageThePlansLevels')}
                 </Typography>}
             </Box></PageHeader>
 
@@ -1027,11 +1026,11 @@ export default function AcademicStructurePage() {
             )}
 
             <StructureSection
-                title="الكليات"
+                title={tr('colleges')}
                 icon={
                     <AccountBalanceRoundedIcon />
                 }
-                addLabel="إضافة كلية"
+                addLabel={tr('addACollege')}
                 showAdd={!isAdvisor && !academicReadOnly}
                 onAdd={() =>
                     openCreate('college')
@@ -1042,10 +1041,10 @@ export default function AcademicStructurePage() {
                         <StructureCard
                             key={college.id}
                             title={
-                                college.nameAr
+                                tTerm(college.nameAr)
                             }
                             subtitle={
-                                [college.nameEn, college.code ? `رمز الكلية: ${college.code}` : 'بلا رمز', college.type === 'THEORETICAL' ? 'نظرية' : college.type === 'APPLIED' ? 'تطبيقية' : 'غير مصنّفة'].filter(Boolean).join(' • ')
+                                [college.nameEn, college.code ? tr('collegeCode', { code: college.code }) : tr('noCode'), college.type === 'THEORETICAL' ? tr('theoretical') : college.type === 'APPLIED' ? tr('applied') : tr('notClassified')].filter(Boolean).join(' • ')
                             }
                             selected={
                                 college.id ===
@@ -1069,12 +1068,12 @@ export default function AcademicStructurePage() {
             </StructureSection>
 
             <StructureSection
-                title="الأقسام"
+                title={tr('departments')}
                 icon={
                     <ApartmentRoundedIcon />
                 }
-                addLabel="إضافة قسم"
-                disabledHint="اختر كلية أولاً: اضغط على بطاقة الكلية من قسم «الكليات»."
+                addLabel={tr('addADepartment')}
+                disabledHint={tr('chooseACollegeFirstUseThe')}
                 showAdd={!isAdvisor && !academicReadOnly}
                 disabled={
                     !selectedCollegeId
@@ -1092,7 +1091,7 @@ export default function AcademicStructurePage() {
                                 department.id
                             }
                             title={
-                                department.nameAr
+                                tTerm(department.nameAr)
                             }
                             subtitle={
                                 department.nameEn
@@ -1119,12 +1118,12 @@ export default function AcademicStructurePage() {
             </StructureSection>
 
             <StructureSection
-                title="البرامج"
+                title={tr('programs')}
                 icon={
                     <SchoolRoundedIcon />
                 }
-                addLabel="إضافة برنامج"
-                disabledHint="اختر القسم / التخصص أولاً: اضغط على بطاقة القسم من قسم «الأقسام» فوق (وإن لم يكن موجوداً أضفه بزر «إضافة قسم»). البرنامج (بكالوريوس، دبلوم...) يُضاف تحت قسم."
+                addLabel={tr('addAProgram')}
+                disabledHint={tr('chooseTheDepartmentMajorFirstUse')}
                 showAdd={!isAdvisor && !academicReadOnly}
                 disabled={
                     !selectedDepartmentId
@@ -1138,7 +1137,7 @@ export default function AcademicStructurePage() {
                         <StructureCard
                             key={program.id}
                             title={
-                                program.nameAr
+                                tTerm(program.nameAr)
                             }
                             subtitle={
                                 program.nameEn
@@ -1165,13 +1164,13 @@ export default function AcademicStructurePage() {
             </StructureSection>
 
             <StructureSection
-                title="الخطط الدراسية"
+                title={tr('studyPlans')}
                 icon={
                     <MenuBookRoundedIcon />
                 }
-                addLabel="إضافة خطة"
+                addLabel={tr('addAPlan')}
                 showAdd={!academicReadOnly}
-                disabledHint="اختر البرنامج أولاً: اضغط على بطاقة البرنامج من قسم «البرامج»."
+                disabledHint={tr('chooseTheProgramFirstUseThe')}
                 disabled={
                     !selectedProgramId
                 }
@@ -1185,18 +1184,18 @@ export default function AcademicStructurePage() {
                     (plan) => (
                         <StructureCard
                             key={plan.id}
-                            title={plan.nameAr}
+                            title={tTerm(plan.nameAr)}
                             subtitle={
                                 [
-                                    plan.versionNumber ? `إصدار ${plan.versionNumber}` : null,
+                                    plan.versionNumber ? tr('version', { versionNumber: plan.versionNumber }) : null,
                                     plan.status ? STUDY_PLAN_STATUS_LABEL[plan.status] : null,
                                     cohortRangeLabel(plan.cohortYear, plan.cohortToYear),
-                                    plan.effectiveFrom ? `تبدأ ${plan.effectiveFrom.slice(0, 10)}` : null,
-                                    plan.studentsCount ? `${plan.studentsCount} طالب` : null,
+                                    plan.effectiveFrom ? tr('starts', { v0: plan.effectiveFrom.slice(0, 10) }) : null,
+                                    plan.studentsCount ? tr('student', { count: plan.studentsCount }) : null,
                                 ].filter(Boolean).join(' • ')
                             }
                             inactive={plan.status === 'SUPERSEDED'}
-                            inactiveLabel="إصدار قديم"
+                            inactiveLabel={tr('oldVersion')}
                             selected={
                                 plan.id ===
                                 selectedStudyPlanId
@@ -1212,9 +1211,9 @@ export default function AcademicStructurePage() {
                                     plan,
                                 ) : undefined}
                             extraActions={!isAdvisor && !academicReadOnly ? (<>
-                                {plan.status === 'DRAFT' && <Button size="small" onClick={(event) => { event.stopPropagation(); navigate(`/supervisor/study-plan/${plan.id}/edit`); }}>متابعة الإنشاء</Button>}
-                                {plan.status === 'DRAFT' && <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); void planAction('approve', plan.id, plan.nameAr); }}>اعتماد</Button>}
-                                {plan.status === 'APPROVED' && <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); void planAction('version', plan.id, plan.nameAr); }}>إصدار جديد</Button>}
+                                {plan.status === 'DRAFT' && <Button size="small" onClick={(event) => { event.stopPropagation(); navigate(`/supervisor/study-plan/${plan.id}/edit`); }}>{tr('continueCreating')}</Button>}
+                                {plan.status === 'DRAFT' && <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); void planAction('approve', plan.id, plan.nameAr); }}>{tr('approve')}</Button>}
+                                {plan.status === 'APPROVED' && <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); void planAction('version', plan.id, plan.nameAr); }}>{tr('newVersion')}</Button>}
                             </>) : undefined}
                         />
                     ),
@@ -1222,10 +1221,10 @@ export default function AcademicStructurePage() {
             </StructureSection>
 
             <StructureSection
-                title="المستويات"
-                addLabel="إضافة مستوى"
+                title={tr('levels')}
+                addLabel={tr('addALevel')}
                 showAdd={!academicReadOnly}
-                disabledHint="اختر الخطة الدراسية أولاً: اضغط على بطاقة الخطة من قسم «الخطط الدراسية»."
+                disabledHint={tr('chooseTheStudyPlanFirstUse')}
                 disabled={
                     !selectedStudyPlanId
                 }
@@ -1238,9 +1237,9 @@ export default function AcademicStructurePage() {
                         <StructureCard
                             key={level.id}
                             title={
-                                level.nameAr
+                                tTerm(level.nameAr)
                             }
-                            subtitle={`المستوى ${level.levelNumber}`}
+                            subtitle={tr('level2', { levelNumber: level.levelNumber })}
                             selected={
                                 level.id ===
                                 selectedLevelId
@@ -1262,10 +1261,10 @@ export default function AcademicStructurePage() {
             </StructureSection>
 
             <StructureSection
-                title="الفصول"
-                addLabel="إضافة فصل"
+                title={tr('semesters')}
+                addLabel={tr('addASemester')}
                 showAdd={!academicReadOnly}
-                disabledHint="اختر المستوى أولاً: اضغط على بطاقة المستوى من قسم «المستويات»."
+                disabledHint={tr('chooseTheLevelFirstUseThe')}
                 disabled={
                     !selectedLevelId
                 }
@@ -1282,15 +1281,13 @@ export default function AcademicStructurePage() {
                                 semester.id
                             }
                             title={
-                                semester.nameAr
+                                tTerm(semester.nameAr)
                             }
-                            subtitle={`الفصل ${semester.semesterNumber}${semester.requireMandatoryCourses
-                                    ? ' • المقررات الإجبارية مطلوبة'
-                                    : ''
-                                }${semester.isActive
+                            subtitle={tr('semester3', { semesterNumber: semester.semesterNumber, v1: semester.requireMandatoryCourses
+                                    ? ` ${tr('mandatoryCoursesAreRequired')}`
+                                    : '', v2: semester.isActive
                                     ? ''
-                                    : ' • غير نشط'
-                                }`}
+                                    : ` ${tr('notActive')}` })}
                             onEdit={academicReadOnly ? undefined : () =>
                                 openEdit(
                                     'semester',
@@ -1320,7 +1317,7 @@ export default function AcademicStructurePage() {
                         {dialogType === 'program' && (
                             <TextField
                                 select
-                                label="نوع البرنامج"
+                                label={tr('programType')}
                                 value={form.level}
                                 onChange={(event) =>
                                     setForm((current) => ({
@@ -1341,7 +1338,7 @@ export default function AcademicStructurePage() {
 
                         {dialogType !== 'program' && dialogType !== 'semester' && (<>
                         <TextField
-                            label="الاسم بالعربية"
+                            label={tr('nameInArabic')}
                             value={form.nameAr}
                             onChange={(event) =>
                                 setForm(
@@ -1359,7 +1356,7 @@ export default function AcademicStructurePage() {
                         />
 
                         <TextField
-                            label="الاسم بالإنجليزية"
+                            label={tr('nameInEnglish')}
                             value={form.nameEn}
                             onChange={(event) =>
                                 setForm(
@@ -1379,13 +1376,13 @@ export default function AcademicStructurePage() {
                         {dialogType === 'college' && (
                             <TextField
                                 select
-                                label="تصنيف الكلية"
+                                label={tr('collegeClassification')}
                                 value={form.collegeType}
                                 onChange={(event) => setForm((current) => ({ ...current, collegeType: event.target.value as CollegeType | '' }))}
                                 fullWidth
-                                helperText="نظرية (النجاح 50%) أو تطبيقية (النجاح 60%). تعتمد عليه إعدادات نسبة النجاح والعبء الدراسي."
+                                helperText={tr('theoreticalPassAt50OrApplied')}
                             >
-                                <MenuItem value="">غير مصنّفة</MenuItem>
+                                <MenuItem value="">{tr('notClassified')}</MenuItem>
                                 {COLLEGE_TYPE_OPTIONS.map((option) => (
                                     <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
                                 ))}
@@ -1394,7 +1391,7 @@ export default function AcademicStructurePage() {
 
                         {dialogType === 'college' && (
                             <TextField
-                                label="رمز الكلية (رقمان)"
+                                label={tr('collegeCodeTwoDigits')}
                                 value={form.code}
                                 onChange={(event) =>
                                     setForm((current) => ({
@@ -1404,43 +1401,43 @@ export default function AcademicStructurePage() {
                                 }
                                 required
                                 fullWidth
-                                helperText="يدخل في الرقم الجامعي: السنة + رمز الكلية + التسلسل (مثل 27 و01 و001 ← 2701001)."
+                                helperText={tr('partOfTheUniversityIdYear')}
                                 slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 2 } }}
                             />
                         )}
 
                         {dialogType === 'studyPlan' && (<>
                             <TextField
-                                label="من دفعة (سنة القبول، اختياري)"
+                                label={tr('fromCohortAdmissionYearOptional')}
                                 value={form.cohortYear}
                                 onChange={(event) => setForm((current) => ({ ...current, cohortYear: event.target.value.replace(/\D/g, '').slice(0, 4) }))}
                                 fullWidth
-                                helperText="مثال 2023. أول دفعة تسري عليها الخطة. اتركها فارغة لخطة عامة لكل الدفعات."
+                                helperText={tr('example2023TheFirstCohortThe')}
                                 slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
                             />
                             <TextField
-                                label="إلى دفعة (اختياري)"
+                                label={tr('toCohortOptional')}
                                 value={form.cohortToYear}
                                 onChange={(event) => setForm((current) => ({ ...current, cohortToYear: event.target.value.replace(/\D/g, '').slice(0, 4) }))}
                                 fullWidth
                                 disabled={!form.cohortYear}
-                                helperText="اتركها فارغة إذا كانت الخطة ما زالت سارية على الدفعات الجديدة."
+                                helperText={tr('leaveItEmptyIfThePlan')}
                                 slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
                             />
                             <TextField
                                 type="date"
-                                label="تاريخ بدء التطبيق (اختياري)"
+                                label={tr('startDateOptional')}
                                 value={form.effectiveFrom}
                                 onChange={(event) => setForm((current) => ({ ...current, effectiveFrom: event.target.value }))}
                                 fullWidth
                                 slotProps={{ inputLabel: { shrink: true } }}
-                                helperText="الخطة الجديدة تُحفظ كمسودة، وتُعتمد بعد مراجعتها."
+                                helperText={tr('theNewPlanIsSavedAs')}
                             />
                         </>)}
 
                         {dialogType === 'level' && (
                                 <TextField
-                                    label="رقم المستوى"
+                                    label={tr('levelNumber')}
                                     type="number"
                                     value={
                                         form.number
@@ -1473,20 +1470,20 @@ export default function AcademicStructurePage() {
                                 <TextField
                                     select
                                     required
-                                    label="اسم الفصل"
+                                    label={tr('semesterName')}
                                     value={known || form.nameAr.trim() ? form.nameAr.trim() : ''}
                                     onChange={(event) => {
                                         const option = options.find((item) => item.ar === event.target.value);
                                         if (option) setForm((current) => ({ ...current, nameAr: option.ar, nameEn: option.en, number: option.number }));
                                     }}
-                                    helperText="يتم تحديد نوع الفصل تلقائيًا وفقًا للاسم المختار"
+                                    helperText={tr('theSemesterTypeIsSetAutomatically')}
                                     fullWidth
                                 >
-                                    {options.map((option) => <MenuItem key={option.ar} value={option.ar}>{option.ar}</MenuItem>)}
+                                    {options.map((option) => <MenuItem key={option.ar} value={option.ar}>{tTerm(option.ar)}</MenuItem>)}
                                 </TextField>
                                 <TextField
-                                    label="نوع الفصل"
-                                    value={form.nameAr.trim() ? (mandatory ? 'إلزامي' : 'اختياري') : ''}
+                                    label={tr('semesterType')}
+                                    value={form.nameAr.trim() ? (mandatory ? tr('required') : tr('elective')) : ''}
                                     disabled
                                     fullWidth
                                     slotProps={{ input: { readOnly: true } }}
@@ -1521,7 +1518,7 @@ export default function AcademicStructurePage() {
                                             }
                                         />
                                     }
-                                    label="الفصل نشط (متاح للتسجيل)"
+                                    label={tr('theSemesterIsActiveOpenFor')}
                                 />
                             )}
                     </Stack>
@@ -1534,7 +1531,7 @@ export default function AcademicStructurePage() {
                             setDialogOpen(false)
                         }
                     >
-                        إلغاء
+                        {tc('cancel')}
                     </Button>
 
                     <Button
@@ -1545,8 +1542,8 @@ export default function AcademicStructurePage() {
                         }
                     >
                         {saving
-                            ? 'جاري الحفظ...'
-                            : 'حفظ'}
+                            ? tr('saving')
+                            : tc('save')}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -1743,7 +1740,7 @@ function StructureCard({
                         }}
                     >
                         {title}
-                        {inactive && <Chip size="small" label={inactiveLabel ?? "معطّلة"} sx={{ ms: 1 }} />}
+                        {inactive && <Chip size="small" label={inactiveLabel ?? tr('inactive')} sx={{ ms: 1 }} />}
                     </Typography>
 
                     {subtitle && (
@@ -1762,10 +1759,10 @@ function StructureCard({
                 <Stack direction="row" spacing={1}>
                     {extraActions}
                     {onEdit && <Button size="small" startIcon={<EditOutlinedIcon />} onClick={(event) => { event.stopPropagation(); onEdit(); }}>
-                        تعديل
+                        {tr('edit')}
                     </Button>}
                     {onToggleActive && <Button size="small" color={inactive ? 'success' : 'warning'} onClick={(event) => { event.stopPropagation(); onToggleActive(); }}>
-                        {inactive ? 'تفعيل' : 'تعطيل'}
+                        {inactive ? tr('activate') : tr('deactivate')}
                     </Button>}
                 </Stack>
             </Stack>

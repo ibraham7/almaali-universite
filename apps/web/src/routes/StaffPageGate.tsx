@@ -1,3 +1,4 @@
+import { tc } from '../i18n';
 import { useEffect, useState } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Outlet, useLocation } from 'react-router-dom';
@@ -20,5 +21,5 @@ export default function StaffPageGate() {
   }, []);
   if (!page || canOpenStaffPage(user, page, perms, isTeacher)) return <Outlet context={{ perms, admin: (user?.roles?.length ? user.roles : [user?.role]).includes('SYSTEM_ADMIN') }} />;
   if (!perms) return <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress size={28} /></Box>;
-  return <Alert inline severity="info">لا تملك صلاحية على هذه الصفحة. تُمنح من «الأدوار والصلاحيات».</Alert>;
+  return <Alert inline severity="info">{tc('youDoNotHavePermissionFor')}</Alert>;
 }

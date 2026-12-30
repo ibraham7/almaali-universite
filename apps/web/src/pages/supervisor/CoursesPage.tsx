@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputAdornment, InputLabel, MenuItem, Select, Stack, TablePagination, TextField, Typography } from '@mui/material';
@@ -91,25 +93,25 @@ function getErrorMessage(error: unknown) {
       | { message?: string | string[]; errors?: string[] }
       | undefined;
 
-    if (data?.errors?.length) return data.errors.join('، ');
-    if (Array.isArray(data?.message)) return data.message.join('، ');
+    if (data?.errors?.length) return joinList(data.errors);
+    if (Array.isArray(data?.message)) return joinList(data.message);
     if (typeof data?.message === 'string') return data.message;
   }
 
   if (error instanceof Error) return error.message;
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 function typeLabel(type: CourseType) {
-  return type === 'THEORY' ? 'نظري' : 'عملي';
+  return type === 'THEORY' ? tr('theory') : tr('practical');
 }
 
 function requirementLabel(requirement: CourseRequirement) {
-  return requirement === 'MANDATORY' ? 'إجباري' : 'اختياري';
+  return requirement === 'MANDATORY' ? tr('mandatory') : tr('elective');
 }
 
 function statusLabel(status: CourseStatus) {
-  return status === 'ACTIVE' ? 'فعال' : 'غير فعال';
+  return status === 'ACTIVE' ? tr('active') : tr('notActive2');
 }
 
 export default function CoursesPage() {
@@ -313,17 +315,17 @@ export default function CoursesPage() {
 
     const keepsCode = Boolean(editingCourse && !shownCode(editingCourse.code));
     if ((!form.code.trim() && !keepsCode) || !form.nameAr.trim()) {
-      setError('رمز المقرر والاسم العربي مطلوبان.');
+      setError(tr('theCourseCodeAndArabicName'));
       return;
     }
 
     if (!Number.isInteger(credits) || credits < 1) {
-      setError('الساعات يجب أن تكون عددًا صحيحًا أكبر من صفر.');
+      setError(tr('theHoursMustBeAWhole'));
       return;
     }
 
     if (!Number.isInteger(ects) || ects < 0) {
-      setError('ECTS يجب أن يكون عددًا صحيحًا غير سالب.');
+      setError(tr('ectsMustBeAWholeNumber'));
       return;
     }
 
@@ -335,7 +337,7 @@ export default function CoursesPage() {
         !form.academicYearId ||
         !form.semesterId)
     ) {
-      setError('حدد الكلية والقسم والبرنامج والخطة والسنة والفصل قبل إنشاء المقرر.');
+      setError(tr('chooseTheCollegeDepartmentProgramPlan'));
       return;
     }
 
@@ -365,10 +367,10 @@ export default function CoursesPage() {
 
       if (editingCourse) {
         await updateCourse(editingCourse.id, payload);
-        setSuccess('تم تحديث المقرر بنجاح.');
+        setSuccess(tr('theCourseWasUpdatedSuccessfully'));
       } else {
         await createCourse(payload);
-        setSuccess('تم إنشاء المقرر وربطه بالمسار الأكاديمي بنجاح.');
+        setSuccess(tr('theCourseWasCreatedAndLinked'));
       }
 
       setDialogOpen(false);
@@ -389,7 +391,7 @@ export default function CoursesPage() {
         status: course.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE',
       });
 
-      setSuccess(course.status === 'ACTIVE' ? 'تم تعطيل المقرر.' : 'تم تفعيل المقرر.');
+      setSuccess(course.status === 'ACTIVE' ? tr('theCourseWasDeactivated') : tr('theCourseWasActivated'));
       await loadData();
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -410,11 +412,11 @@ export default function CoursesPage() {
       );
 
       if (response.success === false) {
-        setError(response.errors?.join('، ') ?? 'تعذر إضافة المتطلب السابق.');
+        setError(response.errors?.join(LIST_SEPARATOR) ?? tr('thePrerequisiteCouldNotBeAdded'));
         return;
       }
 
-      setSuccess(`تمت إضافة ${selectedPrerequisiteIds.length} من المتطلبات السابقة.`);
+      setSuccess(tr('prerequisiteWasAdded', { count: selectedPrerequisiteIds.length }));
       setSelectedPrerequisiteIds([]);
 
       const responseCourses = await getCourses();
@@ -438,7 +440,7 @@ export default function CoursesPage() {
       <Box sx={{ minHeight: 420, display: 'grid', placeItems: 'center' }}>
         <Stack spacing={2} sx={{ alignItems: 'center' }}>
           <CircularProgress />
-          <Typography color="text.secondary">جاري تحميل المقررات...</Typography>
+          <Typography color="text.secondary">{tr('loadingTheCourses')}</Typography>
         </Stack>
       </Box>
     );
@@ -449,17 +451,17 @@ export default function CoursesPage() {
       <PageHeader icon={<MenuBookRoundedIcon />} tone="blue">
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>
-            المقررات الدراسية
+            {tr('courses')}
           </Typography>
           <Typography color="text.secondary" sx={{ fontSize: 14 }}>
-            إدارة المقررات وربطها بالكلية والقسم والبرنامج والسنة والفصل والمتطلبات السابقة.
+            {tr('manageTheCoursesAndLinkThem')}
           </Typography>
         </Box>
 
         <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
-          {canImport && <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => setImportOpen(true)}>استيراد من Excel</Button>}
+          {canImport && <Button variant="outlined" startIcon={<UploadFileRoundedIcon />} onClick={() => setImportOpen(true)}>{tr('importFromExcel')}</Button>}
           {!readOnly && <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
-            إضافة مقرر
+            {tr('addACourse')}
           </Button>}
         </Stack>
       </PageHeader>
@@ -491,7 +493,7 @@ export default function CoursesPage() {
             <TextField
               value={search}
               onChange={(event) => { setSearch(event.target.value); setPage(0); }}
-              placeholder="ابحث بالرمز أو اسم المقرر..."
+              placeholder={tr('searchByCodeOrCourseName')}
               slotProps={{
                 input: {
                   startAdornment: (
@@ -509,8 +511,8 @@ export default function CoursesPage() {
                 displayEmpty
                 onChange={(event) => { setCollegeFilter(event.target.value); setPage(0); }}
               >
-                <MenuItem value="">كل الكليات</MenuItem>
-                {colleges.map((college) => <MenuItem key={college.id} value={college.id}>{college.nameAr}</MenuItem>)}
+                <MenuItem value="">{tr('allColleges')}</MenuItem>
+                {colleges.map((college) => <MenuItem key={college.id} value={college.id}>{tTerm(college.nameAr)}</MenuItem>)}
               </Select>
             </FormControl>
 
@@ -520,9 +522,9 @@ export default function CoursesPage() {
                 displayEmpty
                 onChange={(event) => { setRequirementFilter(event.target.value); setPage(0); }}
               >
-                <MenuItem value="">كل أنواع المتطلب</MenuItem>
-                <MenuItem value="MANDATORY">إجباري</MenuItem>
-                <MenuItem value="ELECTIVE">اختياري</MenuItem>
+                <MenuItem value="">{tr('allRequirementTypes')}</MenuItem>
+                <MenuItem value="MANDATORY">{tr('mandatory')}</MenuItem>
+                <MenuItem value="ELECTIVE">{tr('elective')}</MenuItem>
               </Select>
             </FormControl>
 
@@ -532,9 +534,9 @@ export default function CoursesPage() {
                 displayEmpty
                 onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}
               >
-                <MenuItem value="">جميع الحالات</MenuItem>
-                <MenuItem value="ACTIVE">فعال</MenuItem>
-                <MenuItem value="INACTIVE">غير فعال</MenuItem>
+                <MenuItem value="">{tr('allStatuses')}</MenuItem>
+                <MenuItem value="ACTIVE">{tr('active')}</MenuItem>
+                <MenuItem value="INACTIVE">{tr('notActive2')}</MenuItem>
               </Select>
             </FormControl>
           </Box>
@@ -543,9 +545,9 @@ export default function CoursesPage() {
 
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1, mb: 2 }}>
         <Typography variant="h6" sx={{ fontWeight: 700 }}>
-          قائمة المقررات
+          {tr('courseList')}
         </Typography>
-        <Chip label={`${filteredCourses.length} مقرر`} />
+        <Chip label={tr('course', { count: filteredCourses.length })} />
       </Stack>
 
       {filteredCourses.length === 0 ? (
@@ -553,7 +555,7 @@ export default function CoursesPage() {
           <CardContent sx={{ minHeight: 220, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
             <Box>
               <MenuBookOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
-              <Typography variant="h6">لا توجد مقررات</Typography>
+              <Typography variant="h6">{tr('noCourses')}</Typography>
             </Box>
           </CardContent>
         </Card>
@@ -571,19 +573,19 @@ export default function CoursesPage() {
                         {shownCode(course.code) && <Chip label={course.code} size="small" />}
                         <Chip label={statusLabel(course.status)} size="small" color={course.status === 'ACTIVE' ? 'success' : 'default'} />
                       </Stack>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{course.nameAr}</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{tTerm(course.nameAr)}</Typography>
                       {course.nameEn && <Typography color="text.secondary" sx={{ fontSize: 12 }}>{course.nameEn}</Typography>}
                     </Box>
 
                     {!readOnly && <Stack direction="row" spacing={0.5}>
                       <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => openEdit(course)}>
-                        تعديل
+                        {tr('edit')}
                       </Button>
                     </Stack>}
                   </Stack>
 
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
-                    <Chip variant="outlined" size="small" label={`${course.credits} ساعات`} />
+                    <Chip variant="outlined" size="small" label={tr('hour', { count: course.credits })} />
                     <Chip variant="outlined" size="small" label={`ECTS ${course.ects ?? 0}`} />
                     <Chip variant="outlined" size="small" label={typeLabel(course.type)} />
                     <Chip variant="outlined" size="small" label={requirementLabel(course.requirement)} />
@@ -591,18 +593,18 @@ export default function CoursesPage() {
 
                   {placements.length > 0 && (
                     <Box sx={{ mb: 2 }}>
-                      <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 1 }}>المسار الأكاديمي</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 1 }}>{tr('academicPath')}</Typography>
                       <Stack spacing={0.75}>
                         {placements.map((placement) => (
                           <Typography key={placement.id} color="text.secondary" sx={{ fontSize: 12.5 }}>
-                            {placement.studyPlan.program.college?.nameAr ?? placement.studyPlan.program.department?.college.nameAr ?? 'كلية غير محددة'}
-                            {placement.studyPlan.program.department?.nameAr ? ` • ${placement.studyPlan.program.department.nameAr}` : ''}
+                            {tTerm(placement.studyPlan.program.college?.nameAr) ?? tTerm(placement.studyPlan.program.department?.college.nameAr) ?? tr('collegeNotSpecified')}
+                            {placement.studyPlan.program.department?.nameAr ? ` • ${tTerm(placement.studyPlan.program.department.nameAr)}` : ''}
                             {' • '}
-                            {placement.studyPlan.program.nameAr}
+                            {tTerm(placement.studyPlan.program.nameAr)}
                             {' • '}
-                            {placement.academicYear.nameAr}
+                            {tTerm(placement.academicYear.nameAr)}
                             {' • '}
-                            {placement.semester.nameAr}
+                            {tTerm(placement.semester.nameAr)}
                           </Typography>
                         ))}
                       </Stack>
@@ -616,11 +618,11 @@ export default function CoursesPage() {
                   )}
 
                   <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2 }}>
-                    <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 1 }}>المتطلبات السابقة</Typography>
+                    <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 1 }}>{tr('prerequisites2')}</Typography>
 
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
                       {course.prerequisites.length === 0 ? (
-                        <Typography color="text.secondary" sx={{ fontSize: 12 }}>لا يوجد</Typography>
+                        <Typography color="text.secondary" sx={{ fontSize: 12 }}>{tr('none')}</Typography>
                       ) : (
                         course.prerequisites.map((relation) => (
                           <Chip key={relation.id} size="small" label={courseLabel(relation.prerequisite.code, relation.prerequisite.nameAr)} />
@@ -630,10 +632,10 @@ export default function CoursesPage() {
 
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
                       <Button size="small" variant="outlined" onClick={() => openPrerequisites(course)}>
-                        {readOnly ? 'عرض المتطلبات' : 'إدارة المتطلبات'}
+                        {readOnly ? tr('viewThePrerequisites') : tr('manageThePrerequisites')}
                       </Button>
                       {!readOnly && <Button size="small" onClick={() => void toggleStatus(course)}>
-                        {course.status === 'ACTIVE' ? 'تعطيل' : 'تفعيل'}
+                        {course.status === 'ACTIVE' ? tr('deactivate') : tr('activate')}
                       </Button>}
                     </Stack>
                   </Box>
@@ -656,9 +658,9 @@ export default function CoursesPage() {
             setPage(0);
           }}
           rowsPerPageOptions={[10, 25, 50]}
-          labelRowsPerPage="مقررًا في الصفحة:"
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} من ${count}`}
-          getItemAriaLabel={(type) => type === 'first' ? 'الصفحة الأولى' : type === 'last' ? 'الصفحة الأخيرة' : type === 'next' ? 'الصفحة التالية' : 'الصفحة السابقة'}
+          labelRowsPerPage={tr('coursesPerPage')}
+          labelDisplayedRows={({ from, to, count }) => tr('of', { from, to, count })}
+          getItemAriaLabel={(type) => type === 'first' ? tr('firstPage') : type === 'last' ? tr('lastPage') : type === 'next' ? tr('nextPage') : tr('previousPage')}
           sx={{ borderTop: 1, borderColor: 'divider', mt: 1 }}
         />
       )}
@@ -669,20 +671,20 @@ export default function CoursesPage() {
         fullWidth
         maxWidth="md"
       >
-        <DialogTitle>{editingCourse ? 'تعديل المقرر' : 'إضافة مقرر جديد'}</DialogTitle>
+        <DialogTitle>{editingCourse ? tr('editTheCourse') : tr('addANewCourse')}</DialogTitle>
 
         <DialogContent dividers>
           <Stack spacing={2}>
             {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
             {!editingCourse && (
               <Box>
-                <Typography sx={{ fontWeight: 700, mb: 1.5 }}>المسار الأكاديمي</Typography>
+                <Typography sx={{ fontWeight: 700, mb: 1.5 }}>{tr('academicPath')}</Typography>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
                   <FormControl fullWidth required>
-                    <InputLabel>الكلية</InputLabel>
+                    <InputLabel>{tr('college')}</InputLabel>
                     <Select
-                      label="الكلية"
+                      label={tr('college')}
                       value={form.collegeId}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -697,15 +699,15 @@ export default function CoursesPage() {
                       }
                     >
                       {selectableColleges.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
 
                   <FormControl fullWidth disabled={!form.collegeId}>
-                    <InputLabel>القسم / التخصص</InputLabel>
+                    <InputLabel>{tr('departmentMajor')}</InputLabel>
                     <Select
-                      label="القسم / التخصص"
+                      label={tr('departmentMajor')}
                       value={form.departmentId}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -718,17 +720,17 @@ export default function CoursesPage() {
                         }))
                       }
                     >
-                      <MenuItem value="">بدون قسم</MenuItem>
+                      <MenuItem value="">{tr('noDepartment')}</MenuItem>
                       {visibleDepartments.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
 
                   <FormControl fullWidth required disabled={!form.collegeId}>
-                    <InputLabel>البرنامج (بكالوريوس، دبلوم...)</InputLabel>
+                    <InputLabel>{tr('programBachelorsDiploma')}</InputLabel>
                     <Select
-                      label="البرنامج (بكالوريوس، دبلوم...)"
+                      label={tr('programBachelorsDiploma')}
                       value={form.programId}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -741,15 +743,15 @@ export default function CoursesPage() {
                       }
                     >
                       {visiblePrograms.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
 
                   <FormControl fullWidth required disabled={!form.programId}>
-                    <InputLabel>العام الدراسي</InputLabel>
+                    <InputLabel>{tr('academicYear')}</InputLabel>
                     <Select
-                      label="العام الدراسي"
+                      label={tr('academicYear')}
                       value={form.studyPlanId}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -761,15 +763,15 @@ export default function CoursesPage() {
                       }
                     >
                       {visiblePlans.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
 
                   <FormControl fullWidth required disabled={!form.studyPlanId}>
-                    <InputLabel>السنة / المستوى</InputLabel>
+                    <InputLabel>{tr('yearLevel')}</InputLabel>
                     <Select
-                      label="السنة / المستوى"
+                      label={tr('yearLevel')}
                       value={form.academicYearId}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -780,22 +782,22 @@ export default function CoursesPage() {
                       }
                     >
                       {visibleLevels.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
 
                   <FormControl fullWidth required disabled={!form.academicYearId}>
-                    <InputLabel>الفصل</InputLabel>
+                    <InputLabel>{tr('semester')}</InputLabel>
                     <Select
-                      label="الفصل"
+                      label={tr('semester')}
                       value={form.semesterId}
                       onChange={(event) =>
                         setForm((current) => ({ ...current, semesterId: event.target.value }))
                       }
                     >
                       {visibleSemesters.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -804,16 +806,16 @@ export default function CoursesPage() {
             )}
 
             <TextField
-              label="رمز المقرر"
+              label={tr('courseCode')}
               value={form.code}
               onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))}
               fullWidth
               required={!editingCourse || Boolean(shownCode(editingCourse.code))}
-              helperText={editingCourse && !shownCode(editingCourse.code) ? 'لا رمز معتمد لهذا المقرر بعد. اكتبه هنا متى توفر.' : undefined}
+              helperText={editingCourse && !shownCode(editingCourse.code) ? tr('thisCourseHasNoApprovedCode') : undefined}
             />
 
             <TextField
-              label="اسم المقرر بالعربية"
+              label={tr('courseNameInArabic')}
               value={form.nameAr}
               onChange={(event) => setForm((current) => ({ ...current, nameAr: event.target.value }))}
               fullWidth
@@ -821,7 +823,7 @@ export default function CoursesPage() {
             />
 
             <TextField
-              label="اسم المقرر بالإنجليزية"
+              label={tr('courseNameInEnglish')}
               value={form.nameEn}
               onChange={(event) => setForm((current) => ({ ...current, nameEn: event.target.value }))}
               fullWidth
@@ -829,7 +831,7 @@ export default function CoursesPage() {
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <TextField
-                label="الساعات المعتمدة"
+                label={tr('creditHours')}
                 type="number"
                 value={form.credits}
                 onChange={(event) => setForm((current) => ({ ...current, credits: event.target.value }))}
@@ -844,44 +846,44 @@ export default function CoursesPage() {
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <FormControl fullWidth>
-                <InputLabel>نوع المقرر</InputLabel>
+                <InputLabel>{tr('courseType')}</InputLabel>
                 <Select
                   value={form.type}
-                  label="نوع المقرر"
+                  label={tr('courseType')}
                   onChange={(event) => setForm((current) => ({ ...current, type: event.target.value as CourseType }))}
                 >
-                  <MenuItem value="THEORY">نظري</MenuItem>
-                  <MenuItem value="PRACTICAL">عملي</MenuItem>
+                  <MenuItem value="THEORY">{tr('theory')}</MenuItem>
+                  <MenuItem value="PRACTICAL">{tr('practical')}</MenuItem>
                 </Select>
               </FormControl>
 
               <FormControl fullWidth>
-                <InputLabel>التصنيف</InputLabel>
+                <InputLabel>{tr('classification')}</InputLabel>
                 <Select
                   value={form.requirement}
-                  label="التصنيف"
+                  label={tr('classification')}
                   onChange={(event) => setForm((current) => ({ ...current, requirement: event.target.value as CourseRequirement }))}
                 >
-                  <MenuItem value="MANDATORY">إجباري</MenuItem>
-                  <MenuItem value="ELECTIVE">اختياري</MenuItem>
+                  <MenuItem value="MANDATORY">{tr('mandatory')}</MenuItem>
+                  <MenuItem value="ELECTIVE">{tr('elective')}</MenuItem>
                 </Select>
               </FormControl>
             </Box>
 
             <FormControl fullWidth>
-              <InputLabel>الحالة</InputLabel>
+              <InputLabel>{tr('status')}</InputLabel>
               <Select
                 value={form.status}
-                label="الحالة"
+                label={tr('status')}
                 onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as CourseStatus }))}
               >
-                <MenuItem value="ACTIVE">فعال</MenuItem>
-                <MenuItem value="INACTIVE">غير فعال</MenuItem>
+                <MenuItem value="ACTIVE">{tr('active')}</MenuItem>
+                <MenuItem value="INACTIVE">{tr('notActive2')}</MenuItem>
               </Select>
             </FormControl>
 
             <TextField
-              label="الوصف"
+              label={tr('description')}
               multiline
               minRows={3}
               value={form.description}
@@ -892,9 +894,9 @@ export default function CoursesPage() {
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => setDialogOpen(false)} disabled={actionLoading}>إلغاء</Button>
+          <Button onClick={() => setDialogOpen(false)} disabled={actionLoading}>{tc('cancel')}</Button>
           <Button variant="contained" onClick={() => void handleSave()} disabled={actionLoading}>
-            {actionLoading ? 'جاري الحفظ...' : 'حفظ'}
+            {actionLoading ? tr('saving') : tc('save')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -910,7 +912,7 @@ export default function CoursesPage() {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>إدارة المتطلبات السابقة</DialogTitle>
+        <DialogTitle>{tr('managePrerequisites')}</DialogTitle>
 
         <DialogContent dividers>
           {error && <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>{error}</Alert>}
@@ -922,9 +924,9 @@ export default function CoursesPage() {
 
               {!readOnly && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                 <FormControl fullWidth>
-                  <InputLabel>المقرر</InputLabel>
+                  <InputLabel>{tr('course2')}</InputLabel>
                   <Select
-                    label="المقرر"
+                    label={tr('course2')}
                     multiple
                     value={selectedPrerequisiteIds}
                     renderValue={(selected) => (
@@ -951,15 +953,15 @@ export default function CoursesPage() {
                   disabled={!selectedPrerequisiteIds.length || actionLoading}
                   sx={{ minWidth: 110 }}
                 >
-                  إضافة المحدد
+                  {tr('addTheSelected')}
                 </Button>
               </Stack>}
 
               <Box>
-                <Typography sx={{ fontWeight: 600, mb: 1.5 }}>المتطلبات الحالية</Typography>
+                <Typography sx={{ fontWeight: 600, mb: 1.5 }}>{tr('currentPrerequisites')}</Typography>
 
                 {prerequisiteCourse.prerequisites.length === 0 ? (
-                  <Alert severity="info">لا توجد متطلبات سابقة لهذا المقرر.</Alert>
+                  <Alert severity="info">{tr('thisCourseHasNoPrerequisites')}</Alert>
                 ) : (
                   <Stack spacing={1}>
                     {prerequisiteCourse.prerequisites.map((relation) => (
@@ -979,7 +981,7 @@ export default function CoursesPage() {
                         <Box>
                           {shownCode(relation.prerequisite.code) && <Typography sx={{ fontWeight: 700 }}>{relation.prerequisite.code}</Typography>}
                           <Typography color="text.secondary" sx={{ fontSize: 12 }}>
-                            {relation.prerequisite.nameAr}
+                            {tTerm(relation.prerequisite.nameAr)}
                           </Typography>
                         </Box>
 
@@ -993,7 +995,7 @@ export default function CoursesPage() {
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => { setPrerequisiteDialogOpen(false); setSelectedPrerequisiteIds([]); }}>إغلاق</Button>
+          <Button onClick={() => { setPrerequisiteDialogOpen(false); setSelectedPrerequisiteIds([]); }}>{tc('close')}</Button>
         </DialogActions>
       </Dialog>
     </Box>

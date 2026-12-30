@@ -26,6 +26,10 @@ export class SiteAdminController {
   @Get('settings') settings() { return this.admin.getSettings(); }
   @Put('settings') updateSettings(@Body() body: UpdateSettingsDto, @Req() req: AdminRequest) { return this.admin.updateSettings(body.values, req.user.id); }
 
+  @Get('translations/:entity') translated(@Param('entity') entity: string) { return this.admin.translatedRefs(entity); }
+  @Get('translations/:entity/:refId') translation(@Param('entity') entity: string, @Param('refId') refId: string) { return this.admin.translation(entity, refId); }
+  @Put('translations/:entity/:refId') saveTranslation(@Param('entity') entity: string, @Param('refId') refId: string, @Body() body: UpdateSettingsDto, @Req() req: AdminRequest) { return this.admin.saveTranslation(entity, refId, body.values, req.user.id); }
+
   @Get('items') items(@Query('kind') kind?: string) { return this.admin.listItems(kind); }
   @Post('items') createItem(@Body() body: CreateItemDto, @Req() req: AdminRequest) { return this.admin.createItem(body, req.user.id); }
   @Patch('items/:id') updateItem(@Param('id') id: string, @Body() body: UpdateItemDto, @Req() req: AdminRequest) { return this.admin.updateItem(id, body, req.user.id); }

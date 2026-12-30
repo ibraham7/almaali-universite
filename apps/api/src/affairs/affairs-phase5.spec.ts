@@ -1,10 +1,11 @@
+import { storeTexts } from '../i18n/index.js';
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AffairsService } from './affairs.service.js';
 import { AffairsSettingsService } from './affairs-settings.service.js';
 import { AffairsReportsService } from './affairs-reports.service.js';
 import { AffairsNotificationsService } from './affairs-notifications.service.js';
-import { managerRecipients, notifyUsers, studentStatusMessage } from './affairs-notifications.js';
+import { managerRecipients, notifyUsers, studentStatusMessage as statusMessage } from './affairs-notifications.js';
 import { canManage, isUnitManager } from './affairs-access.js';
 import { fakeSettings } from './affairs-test-utils.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -105,6 +106,7 @@ describe('what the unit manager may do', () => {
 
 describe('notifications are written with the action', () => {
   it('message text: status titles, reason shown only where the student needs it', () => {
+    const studentStatusMessage = (...args: Parameters<typeof statusMessage>) => storeTexts(statusMessage(...args).title, statusMessage(...args).body);
     expect(studentStatusMessage('SR-26-0001', 'COMPLETED').title).toBe('اكتمل طلبك');
     expect(studentStatusMessage('SR-26-0001', 'WAITING_COMPLETION', 'ينقص صورة الهوية').body).toContain('ينقص صورة الهوية');
     expect(studentStatusMessage('SR-26-0001', 'IN_PROGRESS', 'ملاحظة داخلية').body).not.toContain('ملاحظة داخلية');

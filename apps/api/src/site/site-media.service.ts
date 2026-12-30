@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MAX_MEDIA_BYTES } from './site.constants.js';
@@ -23,10 +24,10 @@ export class SiteMediaService {
   constructor(private readonly prisma: PrismaService) {}
 
   async upload(file: UploadedBinary | undefined, altText: string | undefined, userId: string) {
-    if (!file || !file.buffer?.length) throw new BadRequestException('اختر ملفاً.');
-    if (file.buffer.length > MAX_MEDIA_BYTES) throw new BadRequestException(`حجم الملف أكبر من ${MAX_MEDIA_BYTES / 1024 / 1024} ميغابايت.`);
+    if (!file || !file.buffer?.length) throw new BadRequestException(tr('common:chooseAFile'));
+    if (file.buffer.length > MAX_MEDIA_BYTES) throw new BadRequestException(tr('common:theFileIsLargerThanV0Mb', { v0: MAX_MEDIA_BYTES / 1024 / 1024 }));
     const type = detectMedia(file.buffer);
-    if (!type) throw new BadRequestException('النوع غير مسموح: PDF أو JPG أو PNG أو WebP فقط.');
+    if (!type) throw new BadRequestException(tr('site:fileTypeNotAllowedPdfJpgPng'));
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.siteMedia.create({
         data: { fileName: safeName(file.originalname, type.ext), mimeType: type.mime, sizeBytes: file.buffer.length, data: new Uint8Array(file.buffer), altText: altText?.trim().slice(0, 250) || null, uploadedById: userId },
@@ -46,7 +47,7 @@ export class SiteMediaService {
 
   async updateAlt(id: string, altText: string | undefined, userId: string) {
     const found = await this.prisma.siteMedia.findUnique({ where: { id }, select: { id: true } });
-    if (!found) throw new NotFoundException('الملف غير موجود.');
+    if (!found) throw new NotFoundException(tr('common:theFileDoesNotExist'));
     return this.prisma.siteMedia.update({ where: { id }, data: { altText: altText?.trim().slice(0, 250) || null }, select: { id: true, altText: true } })
       .then(async (row) => { await this.prisma.auditLog.create({ data: { action: 'SITE_MEDIA_UPDATED', entity: 'SiteMedia', entityId: id, userId } }); return row; });
   }
@@ -55,7 +56,7 @@ export class SiteMediaService {
   async setArchived(id: string, archived: boolean, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.siteMedia.findUnique({ where: { id }, select: { id: true, fileName: true } });
-      if (!found) throw new NotFoundException('الملف غير موجود.');
+      if (!found) throw new NotFoundException(tr('common:theFileDoesNotExist'));
       await tx.siteMedia.update({ where: { id }, data: { isArchived: archived } });
       await tx.auditLog.create({ data: { action: archived ? 'SITE_MEDIA_ARCHIVED' : 'SITE_MEDIA_RESTORED', entity: 'SiteMedia', entityId: id, userId, details: JSON.stringify({ fileName: found.fileName }) } });
       return { id, isArchived: archived };
@@ -65,7 +66,7 @@ export class SiteMediaService {
   // خدمة الملف للعامة: غير المؤرشف فقط.
   async serve(id: string) {
     const row = await this.prisma.siteMedia.findFirst({ where: { id, isArchived: false }, select: { fileName: true, mimeType: true, data: true } });
-    if (!row) throw new NotFoundException('الملف غير موجود.');
+    if (!row) throw new NotFoundException(tr('common:theFileDoesNotExist'));
     return { fileName: row.fileName, mimeType: row.mimeType, data: Buffer.from(row.data) };
   }
 
@@ -73,7 +74,7 @@ export class SiteMediaService {
   async assertImage(id: string | null | undefined) {
     if (!id) return null;
     const row = await this.prisma.siteMedia.findFirst({ where: { id, isArchived: false }, select: { id: true, mimeType: true } });
-    if (!row || !row.mimeType.startsWith('image/')) throw new BadRequestException('الصورة المختارة غير موجودة أو ليست صورة.');
+    if (!row || !row.mimeType.startsWith('image/')) throw new BadRequestException(tr('site:theSelectedImageDoesNotExistOr'));
     return row.id;
   }
 }

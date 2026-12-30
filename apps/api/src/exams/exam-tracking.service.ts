@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
@@ -29,7 +30,7 @@ export class ExamTrackingService {
   }
   async term(id: unknown, write = false) {
     const t = id ? await this.prisma.universityTerm.findUnique({ where: { id: String(id) }, select: { id: true, nameAr: true, yearLabel: true, status: true } }) : null;
-    if (!t) throw new NotFoundException('اختر الفصل الدراسي.'); if (write && t.status === 'ARCHIVED') throw new ConflictException('الفصل مؤرشف، فلا يُعدَّل.'); return t;
+    if (!t) throw new NotFoundException(tr('exams:chooseTheSemester')); if (write && t.status === 'ARCHIVED') throw new ConflictException(tr('exams:theSemesterIsArchivedSoItCannot')); return t;
   }
 
   /* ---------- إضافة المواد ---------- */
@@ -85,8 +86,8 @@ export class ExamTrackingService {
   async list(actor: Actor, q: Record<string, string>) { return { steps: this.defs(), canImport: await this.access.has(actor, [TRACK.update]), today: localToday(), rows: await this.load(actor, q) }; }
 
   private async open(actor: Actor, ids: string[], key = TRACK.update) {
-    const rows = await this.prisma.examTrack.findMany({ where: { id: { in: ids } }, include: { steps: true } }); if (!rows.length || rows.length !== new Set(ids).size) throw new NotFoundException('سجل المادة غير موجود.');
-    const gate = scopeGate(this.access, actor, key === TRACK.view ? VIEW : [key]); for (const r of rows) if (!(await gate(r.departmentId, r.collegeId))) throw new ForbiddenException('المادة خارج نطاق صلاحيتك.');
+    const rows = await this.prisma.examTrack.findMany({ where: { id: { in: ids } }, include: { steps: true } }); if (!rows.length || rows.length !== new Set(ids).size) throw new NotFoundException(tr('exams:theCourseRecordDoesNotExist'));
+    const gate = scopeGate(this.access, actor, key === TRACK.view ? VIEW : [key]); for (const r of rows) if (!(await gate(r.departmentId, r.collegeId))) throw new ForbiddenException(tr('exams:theCourseIsOutsideYourPermissionScope'));
     return rows;
   }
 
@@ -120,23 +121,23 @@ export class ExamTrackingService {
 
   /* ---------- وثائق المادة ---------- */
   async addFile(actor: Actor, id: string, kind: unknown, f: UploadedBinary | undefined) {
-    const [t] = await this.open(actor, [id], FILES); await this.term(t.termId, true); const k = String(kind ?? ''); if (k !== 'OTHER' && !stepOf(k)) throw new BadRequestException('اختر المرحلة التي تخصها الوثيقة.');
-    if (!f?.buffer?.length) throw new BadRequestException('اختر ملفاً.'); if (f.buffer.length > MAX_BYTES) throw new BadRequestException('حجم الملف أكبر من 8 ميغابايت.');
-    const type = detect(f); if (!type) throw new BadRequestException('النوع غير مسموح: PDF أو صورة أو Word (docx) أو Excel (xlsx).'); const name = await this.nameOf(actor.id); const fileName = safe(f.originalname, type.ext);
+    const [t] = await this.open(actor, [id], FILES); await this.term(t.termId, true); const k = String(kind ?? ''); if (k !== 'OTHER' && !stepOf(k)) throw new BadRequestException(tr('exams:chooseTheStageTheDocumentBelongsTo'));
+    if (!f?.buffer?.length) throw new BadRequestException(tr('common:chooseAFile')); if (f.buffer.length > MAX_BYTES) throw new BadRequestException(tr('common:theFileIsLargerThan8Mb'));
+    const type = detect(f); if (!type) throw new BadRequestException(tr('common:fileTypeNotAllowedPdfImageWord')); const name = await this.nameOf(actor.id); const fileName = safe(f.originalname, type.ext);
     return this.prisma.$transaction(async (tx) => {
-      if ((await tx.examTrackFile.count({ where: { trackId: id } })) >= 40) throw new BadRequestException('بلغ الحد الأقصى لوثائق المادة (40).');
+      if ((await tx.examTrackFile.count({ where: { trackId: id } })) >= 40) throw new BadRequestException(tr('exams:theCourseHasReachedTheMaximumNumber'));
       const row = await tx.examTrackFile.create({ data: { trackId: id, kind: k, fileName, mimeType: type.mime, sizeBytes: f.buffer.length, data: new Uint8Array(f.buffer), uploadedById: actor.id, uploadedByName: name }, select: { id: true, fileName: true } });
       await tx.examTrackLog.create({ data: { trackId: id, kind: k, field: 'file', newValue: fileName, byId: actor.id, byName: name } }); await this.fileAudit(tx, 'EXAM_FILE_ADDED', actor, t, k); return row;
     });
   }
   async readFile(actor: Actor, fid: string) {
-    const f = await this.prisma.examTrackFile.findUnique({ where: { id: fid } }); if (!f) throw new NotFoundException('الملف غير موجود.'); const [t] = await this.open(actor, [f.trackId], FILES);
+    const f = await this.prisma.examTrackFile.findUnique({ where: { id: fid } }); if (!f) throw new NotFoundException(tr('common:theFileDoesNotExist')); const [t] = await this.open(actor, [f.trackId], FILES);
     await this.fileAudit(this.prisma, 'EXAM_FILE_DOWNLOADED', actor, t, f.kind); return f;
   }
   async removeFile(actor: Actor, fid: string, b: Record<string, unknown>) {
-    const f = await this.prisma.examTrackFile.findUnique({ where: { id: fid }, select: { id: true, trackId: true, kind: true, fileName: true } }); if (!f) throw new NotFoundException('الملف غير موجود.'); const [t] = await this.open(actor, [f.trackId], FILES); await this.term(t.termId, true);
-    const reason = String(b.reason ?? '').trim().slice(0, 500); if (reason.length < 3) throw new BadRequestException('اكتب سبب الحذف.'); const name = await this.nameOf(actor.id);
-    await this.prisma.$transaction(async (tx) => { const r = await tx.examTrackFile.deleteMany({ where: { id: fid } }); if (!r.count) throw new NotFoundException('الملف غير موجود.'); await tx.examTrackLog.create({ data: { trackId: f.trackId, kind: f.kind, field: 'file', oldValue: f.fileName, reason, byId: actor.id, byName: name } }); await this.fileAudit(tx, 'EXAM_FILE_REMOVED', actor, t, f.kind); }); return { ok: true };
+    const f = await this.prisma.examTrackFile.findUnique({ where: { id: fid }, select: { id: true, trackId: true, kind: true, fileName: true } }); if (!f) throw new NotFoundException(tr('common:theFileDoesNotExist')); const [t] = await this.open(actor, [f.trackId], FILES); await this.term(t.termId, true);
+    const reason = String(b.reason ?? '').trim().slice(0, 500); if (reason.length < 3) throw new BadRequestException(tr('exams:enterTheDeletionReason')); const name = await this.nameOf(actor.id);
+    await this.prisma.$transaction(async (tx) => { const r = await tx.examTrackFile.deleteMany({ where: { id: fid } }); if (!r.count) throw new NotFoundException(tr('common:theFileDoesNotExist')); await tx.examTrackLog.create({ data: { trackId: f.trackId, kind: f.kind, field: 'file', oldValue: f.fileName, reason, byId: actor.id, byName: name } }); await this.fileAudit(tx, 'EXAM_FILE_REMOVED', actor, t, f.kind); }); return { ok: true };
   }
   private fileAudit(db: Tx, action: string, actor: Actor, t: { id: string; courseName: string; teacherName: string }, kind: string) { return db.auditLog.create({ data: { action, entity: 'ExamTrack', entityId: t.id, userId: actor.id, details: JSON.stringify({ course: t.courseName, teacher: t.teacherName, step: stepOf(kind)?.label ?? 'وثائق أخرى' }) } }); }
 
@@ -148,29 +149,29 @@ export class ExamTrackingService {
     if (!logs.length) return false;
     // المقارنة بالقيمة القديمة: إن سبقنا تعديل آخر يُرفض هذا بدل أن يطمسه.
     const r = await tx.examTrackStep.updateMany({ where: { id: s.id, dueDate: s.dueDate, doneDate: s.doneDate, skipped: s.skipped }, data: { ...(c.dueDate !== undefined ? { dueDate: c.dueDate ? day(c.dueDate) : null } : {}), ...(c.doneDate !== undefined ? { doneDate: c.doneDate ? day(c.doneDate) : null } : {}), ...(c.skipped !== undefined ? { skipped: c.skipped } : {}), ...(c.note !== undefined ? { note: c.note } : {}) } });
-    if (!r.count) throw new ConflictException('عدّل شخص آخر هذه المرحلة الآن. حدّث الصفحة وأعد المحاولة.');
+    if (!r.count) throw new ConflictException(tr('exams:someoneElseHasJustEditedThisStage'));
     await tx.examTrackLog.createMany({ data: logs.map((l) => ({ ...l, trackId: s.trackId, kind: s.kind, reason, byId: by.id, byName: by.name })) }); return true;
   }
 
   async save(actor: Actor, b: Record<string, unknown>) {
     const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String))].slice(0, 1000); const changes = Array.isArray(b.changes) ? (b.changes as Array<Record<string, unknown>>) : []; const reason = String(b.reason ?? '').trim().slice(0, 500) || null;
-    if (!ids.length) throw new BadRequestException('اختر مادة واحدة على الأقل.'); if (!changes.length) throw new BadRequestException('لا توجد تعديلات للحفظ.');
+    if (!ids.length) throw new BadRequestException(tr('exams:chooseAtLeastOneCourse')); if (!changes.length) throw new BadRequestException(tr('exams:thereAreNoChangesToSave'));
     const today = localToday(); const parsed = changes.map((c) => {
-      const step = stepOf(c.kind); if (!step) throw new BadRequestException('المرحلة غير معروفة.');
-      for (const f of ['dueDate', 'doneDate'] as const) if (c[f] !== undefined && c[f] !== null && !isDate(c[f])) throw new BadRequestException(`تاريخ غير صحيح في «${step.label}».`);
-      if (c.doneDate && String(c.doneDate) > today) throw new BadRequestException(`تاريخ تنفيذ «${step.label}» لا يكون في المستقبل.`);
+      const step = stepOf(c.kind); if (!step) throw new BadRequestException(tr('exams:unknownStage'));
+      for (const f of ['dueDate', 'doneDate'] as const) if (c[f] !== undefined && c[f] !== null && !isDate(c[f])) throw new BadRequestException(tr('exams:theDateInLabelIsNotValid', { label: trTerm(step.label) }));
+      if (c.doneDate && String(c.doneDate) > today) throw new BadRequestException(tr('exams:theCompletionDateOfLabelCannotBe', { label: trTerm(step.label) }));
       return { step, dueDate: c.dueDate as string | null | undefined, doneDate: c.doneDate as string | null | undefined, skipped: typeof c.skipped === 'boolean' ? c.skipped : undefined, note: c.note === undefined ? undefined : String(c.note ?? '').trim().slice(0, 500) || null };
     });
     const tracks = await this.open(actor, ids); for (const id of new Set(tracks.map((t) => t.termId))) await this.term(id, true);
     const by = { id: actor.id, name: await this.nameOf(actor.id) }; let changed = 0;
     await this.prisma.$transaction(async (tx) => {
       for (const t of tracks) for (const { step, ...c } of parsed) {
-        const s = t.steps.find((x) => x.kind === (step.key as StepKey)); if (!s) throw new NotFoundException('المرحلة غير موجودة.');
-        const where = `«${step.label}» لمادة ${t.courseName} (${t.teacherName})`; const due = c.dueDate !== undefined ? c.dueDate : s.dueDate ? iso(s.dueDate) : null; const done = c.doneDate !== undefined ? c.doneDate : s.doneDate ? iso(s.doneDate) : null; const skipped = c.skipped ?? s.skipped;
-        if (done && !due) throw new BadRequestException(`حدّد موعد ${where} قبل تسجيل التنفيذ.`);
-        if (done && skipped) throw new BadRequestException(`${where} مسجّلة «غير مطلوبة»، فلا يُسجَّل لها تنفيذ.`);
+        const s = t.steps.find((x) => x.kind === (step.key as StepKey)); if (!s) throw new NotFoundException(tr('exams:theStageDoesNotExist'));
+        const where = tr('exams:labelForTheCourseCoursenameTeachername', { label: trTerm(step.label), courseName: t.courseName, teacherName: t.teacherName }); const due = c.dueDate !== undefined ? c.dueDate : s.dueDate ? iso(s.dueDate) : null; const done = c.doneDate !== undefined ? c.doneDate : s.doneDate ? iso(s.doneDate) : null; const skipped = c.skipped ?? s.skipped;
+        if (done && !due) throw new BadRequestException(tr('exams:setTheDateOfWhereBeforeRecording', { where }));
+        if (done && skipped) throw new BadRequestException(tr('exams:whereIsRecordedAsNotRequiredSo', { where }));
         const moved = s.dueDate && due !== iso(s.dueDate); const undone = s.doneDate && done !== iso(s.doneDate);
-        if ((moved || undone) && !reason) throw new BadRequestException(`اكتب سبب تعديل ${moved ? 'موعد' : 'تنفيذ'} ${where}.`);
+        if ((moved || undone) && !reason) throw new BadRequestException(tr('exams:enterTheReasonForChangingTheV0', { v0: moved ? tr('exams:date') : tr('exams:completion'), where }));
         if (await this.write(tx, s, c, reason, by)) changed++;
       }
     }, { timeout: 60_000 });
@@ -181,8 +182,8 @@ export class ExamTrackingService {
   // حذف سجل أضيف بالخطأ فقط: بلا خطاب وبلا أي تنفيذ.
   async remove(actor: Actor, id: string) {
     const [t] = await this.open(actor, [id]); await this.term(t.termId, true);
-    if (t.letterId || t.steps.some((s) => s.doneDate)) throw new ConflictException('لا يُحذف سجل صدر له خطاب أو سُجّل فيه تنفيذ.');
-    if (await this.prisma.examTrackFile.count({ where: { trackId: id } })) throw new ConflictException('لهذه المادة وثائق محفوظة. احذفها أولاً.');
+    if (t.letterId || t.steps.some((s) => s.doneDate)) throw new ConflictException(tr('exams:aRecordThatHasAnIssuedLetter'));
+    if (await this.prisma.examTrackFile.count({ where: { trackId: id } })) throw new ConflictException(tr('exams:thisCourseHasSavedDocumentsDeleteThem'));
     await this.prisma.$transaction([this.prisma.examTrack.delete({ where: { id } }), this.prisma.auditLog.create({ data: { action: 'EXAM_TRACK_REMOVED', entity: 'ExamTrack', entityId: id, userId: actor.id, details: JSON.stringify({ course: t.courseName, teacher: t.teacherName }) } })]); return { ok: true };
   }
 

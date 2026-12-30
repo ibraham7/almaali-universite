@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -35,7 +37,7 @@ export default function AdvisorStudentRegistrationPage() {
   const fetchCatalog = (id: string) => apiClient.get<Catalog>(`/student-enrollments/advisor/${encodeURIComponent(id.trim())}/catalog`);
   const describeError = (requestError: unknown) => {
     const data = (requestError as { response?: { data?: { message?: string | string[] } } }).response?.data;
-    return Array.isArray(data?.message) ? data.message.join('، ') : data?.message ?? 'تعذر العثور على الطالب أو أن الطالب غير مسند إلى حسابك.';
+    return Array.isArray(data?.message) ? joinList(data.message) : data?.message ?? tr('theStudentWasNotFoundOr');
   };
 
   function searchStudent(event: FormEvent) {
@@ -60,13 +62,13 @@ export default function AdvisorStudentRegistrationPage() {
   function checkSelection(placement: Catalog['courses'][number]) {
     if (!catalog) return '';
     const missing = placement.missingPrerequisites ?? [];
-    if (missing.length) return `لا يمكن تسجيل هذا المقرر قبل اجتياز المتطلبات السابقة: ${missing.join('، ')}`;
+    if (missing.length) return tr('thisCourseCannotBeRegisteredBefore', { missing: joinList(missing) });
     const limit = catalog.semesterLimits?.[placement.semester.id];
     if (limit?.maxCredits) {
       const selectedCredits = catalog.courses.filter((item) => selected[item.course.id]).reduce((sum, item) => sum + item.course.credits, 0);
       const current = limit.registeredCredits + selectedCredits;
       if (current + placement.course.credits > limit.maxCredits) {
-        return `لا يمكن إضافة هذا المقرر لأن الطالب سيتجاوز الحد الأقصى المسموح من الساعات (${limit.maxCredits} ساعة). مجموع ساعاته الحالي ${current} ساعة، وهذا المقرر ${placement.course.credits} ساعات.`;
+        return tr('thisCourseCannotBeAddedBecause', { maxCredits: limit.maxCredits, current, credits: placement.course.credits });
       }
     }
     return '';
@@ -75,28 +77,28 @@ export default function AdvisorStudentRegistrationPage() {
   async function register() {
     if (!catalog) return;
     const items = Object.entries(selected).map(([courseId, sectionId]) => ({ courseId, sectionId }));
-    if (!items.length) { setError('اختر مادة واحدة على الأقل.'); return; }
+    if (!items.length) { setError(tr('chooseAtLeastOneCourse')); return; }
     setSaving(true); setError(''); setSuccess('');
     try {
       const response = await apiClient.post('/student-enrollments/advisor/direct-register', { universityId: catalog.student.universityId, items });
       const result = response.data as { success?: boolean; errors?: string[]; status?: string };
-      if (result.success === false) { setPopup(result.errors?.join('، ') ?? 'تعذر تسجيل المواد.'); return; }
-      setSuccess('تم تسجيل المواد مباشرةً للطالب.'); setSelected({});
+      if (result.success === false) { setPopup(result.errors?.join(LIST_SEPARATOR) ?? tr('theCoursesCouldNotBeRegistered')); return; }
+      setSuccess(tr('theCoursesWereRegisteredDirectlyFor')); setSelected({});
     } catch (requestError) {
       const data = (requestError as { response?: { data?: { message?: string | string[] } } }).response?.data;
-      setPopup(Array.isArray(data?.message) ? data.message.join('، ') : data?.message ?? 'تعذر تسجيل المواد. راجع المقاعد والمتطلبات وفترة التسجيل.');
+      setPopup(Array.isArray(data?.message) ? joinList(data.message) : data?.message ?? tr('theCoursesCouldNotBeRegistered2'));
     } finally { setSaving(false); }
   }
 
   return <Box>
     <PageHeader icon={<HowToRegRoundedIcon />} tone="blue"><Box>
-      <Typography variant="h4">تسجيل مواد لطالب</Typography>
-      <Typography color="text.secondary">ابحث بالرقم الجامعي، ثم اختر مواد فصل واحد. عند الحفظ تُضاف مباشرةً ويُؤكد التسجيل بعد اجتياز قيود النظام.</Typography>
+      <Typography variant="h4">{tr('registerCoursesForAStudent')}</Typography>
+      <Typography color="text.secondary">{tr('searchByUniversityIdThenChoose')}</Typography>
     </Box></PageHeader>
     <Card sx={{ mb: 3 }}><CardContent component="form" onSubmit={searchStudent}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-        <TextField fullWidth label="الرقم الجامعي" value={universityId} onChange={(event) => setUniversityId(event.target.value)} required />
-        <Button type="submit" variant="contained" disabled={loading || !universityId.trim()}>{loading ? <CircularProgress size={20} color="inherit" /> : 'بحث عن الطالب'}</Button>
+        <TextField fullWidth label={tr('universityId')} value={universityId} onChange={(event) => setUniversityId(event.target.value)} required />
+        <Button type="submit" variant="contained" disabled={loading || !universityId.trim()}>{loading ? <CircularProgress size={20} color="inherit" /> : tr('findTheStudent')}</Button>
       </Stack>
     </CardContent></Card>
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -104,7 +106,7 @@ export default function AdvisorStudentRegistrationPage() {
     {catalog && <>
       <Card sx={{ mb: 2 }}><CardContent>
         <Typography variant="h6">{catalog.student.name}</Typography>
-        <Typography color="text.secondary">{catalog.student.universityId} · {catalog.plan.collegeName} · {catalog.plan.departmentName} · {catalog.plan.programName} · {catalog.plan.nameAr}</Typography>
+        <Typography color="text.secondary">{catalog.student.universityId} · {catalog.plan.collegeName} · {catalog.plan.departmentName} · {tTerm(catalog.plan.programName)} · {tTerm(catalog.plan.nameAr)}</Typography>
       </CardContent></Card>
       {catalog.courses.map((placement) => {
         const availableSections = placement.course.sections.filter((section) => section.status === 'OPEN' && section.enrolledCount < section.maxCapacity);
@@ -125,24 +127,24 @@ export default function AdvisorStudentRegistrationPage() {
             }} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ fontWeight: 700 }}>{courseLabel(placement.course.code, placement.course.nameAr, ' · ')}</Typography>
-              <Typography variant="caption" color="text.secondary">{placement.academicYear.nameAr} · {placement.semester.nameAr} · {placement.course.credits} ساعات</Typography>
+              <Typography variant="caption" color="text.secondary">{tr('hour3', { nameAr: tTerm(placement.academicYear.nameAr), nameAr1: tTerm(placement.semester.nameAr), count: placement.course.credits })}</Typography>
             </Box>
             <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 220 } }} disabled={!checked}>
-              <InputLabel>الشعبة</InputLabel>
-              <Select label="الشعبة" value={selected[placement.course.id] ?? ''} onChange={(event) => setSelected((current) => ({ ...current, [placement.course.id]: event.target.value }))}>
-                {availableSections.map((section) => <MenuItem key={section.id} value={section.id}>{section.sectionNumber} · متاح {section.maxCapacity - section.enrolledCount}{section.teacher?.name ? ` · ${section.teacher.name}` : ''}</MenuItem>)}
+              <InputLabel>{tr('section')}</InputLabel>
+              <Select label={tr('section')} value={selected[placement.course.id] ?? ''} onChange={(event) => setSelected((current) => ({ ...current, [placement.course.id]: event.target.value }))}>
+                {availableSections.map((section) => <MenuItem key={section.id} value={section.id}>{tr('available', { sectionNumber: section.sectionNumber, v1: section.maxCapacity - section.enrolledCount, v2: section.teacher?.name ? ` · ${section.teacher.name}` : '' })}</MenuItem>)}
               </Select>
             </FormControl>
-            {!availableSections.length && <Typography variant="caption" color="error">لا توجد شعبة مفتوحة</Typography>}
+            {!availableSections.length && <Typography variant="caption" color="error">{tr('thereIsNoOpenSection')}</Typography>}
           </Stack>
         </CardContent></Card>;
       })}
-      <Button variant="contained" onClick={() => void register()} disabled={saving || Object.keys(selected).length === 0}>{saving ? <CircularProgress size={20} color="inherit" /> : `تسجيل ${Object.keys(selected).length} مادة مباشرةً`}</Button>
+      <Button variant="contained" onClick={() => void register()} disabled={saving || Object.keys(selected).length === 0}>{saving ? <CircularProgress size={20} color="inherit" /> : tr('registerCourseDirectly', { count: Object.keys(selected).length })}</Button>
     </>}
     <Dialog open={Boolean(popup)} onClose={() => setPopup('')} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningAmberRoundedIcon color="warning" />تنبيه</DialogTitle>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningAmberRoundedIcon color="warning" />{tc('notice')}</DialogTitle>
       <DialogContent><Typography>{popup}</Typography></DialogContent>
-      <DialogActions><Button variant="contained" onClick={() => setPopup('')}>حسناً</Button></DialogActions>
+      <DialogActions><Button variant="contained" onClick={() => setPopup('')}>{tr('ok')}</Button></DialogActions>
     </Dialog>
   </Box>;
 }

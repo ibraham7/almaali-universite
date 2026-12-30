@@ -1,3 +1,4 @@
+import { joinAnd, tc } from '../i18n';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import { Box, Paper, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
@@ -6,7 +7,7 @@ import { getMyRegistration } from '../api/studentRegistration';
 
 function formatRemaining(milliseconds: number) {
   if (milliseconds <= 0) {
-    return 'انتهت فترة التسجيل';
+    return tc('theRegistrationPeriodHasEnded');
   }
 
   const totalMinutes = Math.floor(milliseconds / 60000);
@@ -16,11 +17,11 @@ function formatRemaining(milliseconds: number) {
 
   const parts: string[] = [];
 
-  if (days > 0) parts.push(`${days} يوم`);
-  if (hours > 0 || days > 0) parts.push(`${hours} ساعة`);
-  parts.push(`${minutes} دقيقة`);
+  if (days > 0) parts.push(tc('day', { count: days }));
+  if (hours > 0 || days > 0) parts.push(tc('hour', { count: hours }));
+  parts.push(tc('minute', { count: minutes }));
 
-  return parts.join(' و ');
+  return joinAnd(parts);
 }
 
 export default function RegistrationCountdown() {
@@ -83,7 +84,7 @@ export default function RegistrationCountdown() {
       elevation={6}
       sx={{
         position: 'fixed',
-        left: { xs: 16, md: 28 },
+        insetInlineEnd: { xs: 16, md: 28 },
         bottom: 'calc(16px + env(safe-area-inset-bottom))',
         zIndex: 1200,
         width: { xs: 'calc(100vw - 100px)', sm: 'auto' },
@@ -110,7 +111,7 @@ export default function RegistrationCountdown() {
             color="text.secondary"
             sx={{ fontSize: 11.5 }}
           >
-            الوقت المتبقي لنهاية التسجيل
+            {tc('timeLeftUntilRegistrationCloses')}
           </Typography>
 
           <Typography

@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { joinList } from '../../../i18n';
 import { useMemo, useState } from 'react';
 import { Box, Button, Checkbox, Chip, Typography } from '@mui/material';
 import Alert from '../../../components/FeedbackAlert';
@@ -27,38 +29,38 @@ export default function IssueTab({ term, onIssued }: { term: Term; onIssued: () 
   const toggle = (keys: string[], on: boolean) => setPicked((o) => { const n = new Set(o); keys.forEach((k) => (on ? n.add(k) : n.delete(k))); return n; });
   const issue = async (send: boolean) => {
     setBusy(true); setFailed([]); let r: Result | null = null;
-    if (await fb.run(async () => { r = await call<Result>('post', `${BASE}/letters`, { termId: term.id, keys: chosen, dueDate: due, send }); })) { const x = r as unknown as Result; fb.setOk(`الخطابات الصادرة: ${x.issued}${send ? `، والمرسلة للعمادة: ${x.done ?? 0}` : ''}. تجدها في «أرشيف الخطابات».`); setFailed(x.failed ?? []); setPicked(new Set()); reload(); onIssued(); }
+    if (await fb.run(async () => { r = await call<Result>('post', `${BASE}/letters`, { termId: term.id, keys: chosen, dueDate: due, send }); })) { const x = r as unknown as Result; fb.setOk(tr('lettersIssuedYouWillFindThem', { issued: x.issued, v1: send ? tr('sentToTheDeansOffice2', { v0: x.done ?? 0 }) : '' })); setFailed(x.failed ?? []); setPicked(new Set()); reload(); onIssued(); }
     setBusy(false);
   };
   if (err) return <Alert inline severity="error">{err}</Alert>; if (!d) return <Busy />;
   return (
-    <Block title="اختيار المدرّسين والمواد">
+    <Block title={tr('chooseTheInstructorsAndCourses')}>
       {fb.node}{failed.length > 0 && <Alert inline severity="warning">{failed.map((f) => <div key={f}>{f}</div>)}</Alert>}
-      <Note>الأسماء والمواد من {d.timetable ? `البرنامج الأسبوعي «${d.timetable}» و` : ''}الشعب الدراسية في هذا الفصل.{d.withoutTeacher > 0 && ` مواد بلا مدرّس لا يصدر لها خطاب: ${d.withoutTeacher}.`}</Note>
+      <Note>{tr('namesAndCoursesComeFromThe', { v0: d.timetable ? tr('theWeeklyScheduleAnd', { timetable: d.timetable }) : '' })}{d.withoutTeacher > 0 && ` ${tr('coursesWithoutAnInstructorGetNo', { withoutTeacher: d.withoutTeacher })}`}</Note>
       <Bar>
-        <Pick label="الكلية" value={college} onChange={setCollege} options={[...new Set(d.rows.map((r) => r.college).filter((c): c is string => Boolean(c)))].map((c) => [c, c])} />
-        <Search label="بحث بالمدرّس أو المادة" onChange={setQ} />
-        <Pick label="العرض" all="كل المواد" value={show} onChange={setShow} options={[['NEW', 'لم يصدر لها خطاب'], ['ISSUED', 'صدر لها خطاب']]} />
+        <Pick label={tr('college')} value={college} onChange={setCollege} options={[...new Set(d.rows.map((r) => r.college).filter((c): c is string => Boolean(c)))].map((c) => [c, c])} />
+        <Search label={tr('searchByInstructorOrCourse2')} onChange={setQ} />
+        <Pick label={tr('view')} all={tr('allCourses')} value={show} onChange={setShow} options={[['NEW', tr('noLetterIssued')], ['ISSUED', tr('letterIssued')]]} />
       </Bar>
-      <Grid heads={[<Checkbox key="all" size="small" slotProps={{ input: { 'aria-label': 'اختيار الكل' } }} disabled={!free.length} checked={free.length > 0 && chosen.length === free.length} indeterminate={chosen.length > 0 && chosen.length < free.length} onChange={(e) => toggle(free, e.target.checked)} />, 'المدرّس', '', 'المادة', 'الاختصاص', 'السنة', 'الخطاب', '']} count={groups.length} empty={d.rows.length ? 'لا توجد مواد مطابقة.' : 'لا توجد مواد مسندة لمدرّسين في هذا الفصل.'}>
+      <Grid heads={[<Checkbox key="all" size="small" slotProps={{ input: { 'aria-label': tr('selectAll') } }} disabled={!free.length} checked={free.length > 0 && chosen.length === free.length} indeterminate={chosen.length > 0 && chosen.length < free.length} onChange={(e) => toggle(free, e.target.checked)} />, tr('instructor2'), '', tr('course2'), tr('specialty'), tr('year'), tr('letter'), '']} count={groups.length} empty={d.rows.length ? tr('thereAreNoMatchingCourses') : tr('thereAreNoCoursesAssignedTo')}>
         {groups.map((g) => g.rows.map((r, i) => { const open = g.rows.filter((x) => !x.letter).map((x) => x.key); const n = open.filter((k) => picked.has(k)).length; return (
           <tr key={r.key}>
-            {i === 0 && <><td rowSpan={g.rows.length} style={{ width: 44 }}><Checkbox size="small" slotProps={{ input: { 'aria-label': `اختيار ${g.teacher}` } }} disabled={!open.length} checked={open.length > 0 && n === open.length} indeterminate={n > 0 && n < open.length} onChange={(e) => toggle(open, e.target.checked)} /></td><td rowSpan={g.rows.length}><b>{g.teacher}</b><Note>{g.college ?? 'بلا كلية محددة'}</Note></td></>}
+            {i === 0 && <><td rowSpan={g.rows.length} style={{ width: 44 }}><Checkbox size="small" slotProps={{ input: { 'aria-label': tr('select2', { teacher: g.teacher }) } }} disabled={!open.length} checked={open.length > 0 && n === open.length} indeterminate={n > 0 && n < open.length} onChange={(e) => toggle(open, e.target.checked)} /></td><td rowSpan={g.rows.length}><b>{g.teacher}</b><Note>{g.college ?? tr('noSpecificCollege')}</Note></td></>}
             <td style={{ width: 44 }}><Checkbox size="small" slotProps={{ input: { 'aria-label': `${r.course} ${g.teacher}` } }} disabled={Boolean(r.letter)} checked={picked.has(r.key)} onChange={(e) => toggle([r.key], e.target.checked)} /></td>
-            <td>{r.course}{r.code && <Typography component="span" color="text.secondary" sx={{ fontSize: 12 }}> ({r.code})</Typography>}</td><td>{[r.specialty, r.track].filter(Boolean).join('، ') || '—'}</td><td>{yearName(r.year)}</td>
-            <td>{r.letter ? <Chip size="small" color="success" label={`رقم ${r.letter}`} /> : '—'}</td>
-            {i === 0 && <td rowSpan={g.rows.length}><Button size="small" disabled={!due || !n} onClick={() => setPreview(g)}>معاينة</Button></td>}
+            <td>{r.course}{r.code && <Typography component="span" color="text.secondary" sx={{ fontSize: 12 }}> ({r.code})</Typography>}</td><td>{joinList([r.specialty, r.track].filter(Boolean)) || '—'}</td><td>{yearName(r.year)}</td>
+            <td>{r.letter ? <Chip size="small" color="success" label={tr('number2', { letter: r.letter })} /> : '—'}</td>
+            {i === 0 && <td rowSpan={g.rows.length}><Button size="small" disabled={!due || !n} onClick={() => setPreview(g)}>{tr('preview')}</Button></td>}
           </tr>); }))}
       </Grid>
       <Box sx={{ position: 'sticky', bottom: 0, zIndex: 2, bgcolor: 'background.paper', borderTop: '1px solid', borderColor: 'divider', pt: 1.5, pb: 0.5 }}>
         <Bar>
-          <DateInput label="آخر موعد لتسليم الأسئلة" width={200} value={due} onChange={setDue} />
-          <Box sx={{ flex: 1 }}><Note>{chosen.length ? `المواد المختارة: ${chosen.length}، والخطابات التي ستصدر: ${letters}.${due ? '' : ' حدّد آخر موعد للمتابعة.'}` : 'اختر المدرّسين أو المواد من الجدول.'}</Note></Box>
-          <Button variant="outlined" disabled={busy || !due || !chosen.length || term.locked} onClick={() => void issue(false)}>إصدار فقط</Button>
-          <Button variant="contained" disabled={busy || !due || !chosen.length || term.locked} onClick={() => void issue(true)}>إصدار وإرسال للعمادة</Button>
+          <DateInput label={tr('deadlineForSubmittingTheQuestions')} width={200} value={due} onChange={setDue} />
+          <Box sx={{ flex: 1 }}><Note>{chosen.length ? tr('selectedCoursesLettersToBeIssued', { count: chosen.length, letters, v2: due ? '' : ` ${tr('setTheDeadlineToContinue')}` }) : tr('chooseTheInstructorsOrCoursesFrom')}</Note></Box>
+          <Button variant="outlined" disabled={busy || !due || !chosen.length || term.locked} onClick={() => void issue(false)}>{tr('issueOnly')}</Button>
+          <Button variant="contained" disabled={busy || !due || !chosen.length || term.locked} onClick={() => void issue(true)}>{tr('issueAndSendToTheDeans')}</Button>
         </Bar>
       </Box>
-      {preview && <DocxPreview title={`معاينة خطاب ${preview.teacher}`} name={`معاينة - ${preview.teacher}.docx`} onClose={() => setPreview(null)} load={() => fetchFile('post', '/letters/preview', { termId: term.id, dueDate: due, keys: preview.rows.filter((r) => !r.letter && picked.has(r.key)).map((r) => r.key) })} />}
+      {preview && <DocxPreview title={tr('previewTheLetterOf', { teacher: preview.teacher })} name={tr('previewDocx', { teacher: preview.teacher })} onClose={() => setPreview(null)} load={() => fetchFile('post', '/letters/preview', { termId: term.id, dueDate: due, keys: preview.rows.filter((r) => !r.letter && picked.has(r.key)).map((r) => r.key) })} />}
     </Block>
   );
 }

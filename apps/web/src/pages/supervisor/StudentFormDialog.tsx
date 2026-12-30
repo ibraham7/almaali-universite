@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { joinList, tTerm, tc } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -30,31 +32,36 @@ function validateStudentField(key: keyof StudentInput, value: string): string {
   const namePattern = /^[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)*$/u;
   if (nameFields.includes(key) && !namePattern.test(normalized)) {
     const labels: Partial<Record<keyof StudentInput, string>> = {
-      firstName: 'الاسم الأول', middleName: 'اسم الأب', familyName: 'اسم العائلة',
-      motherName: 'اسم الأم', englishName: 'الاسم بالإنجليزية',
+      firstName: tr('firstName'), middleName: tr('fathersName'), familyName: tr('familyName'),
+      motherName: tr('mothersName'), englishName: tr('nameInEnglish'),
     };
-    return `${labels[key]} يجب أن يحتوي على أحرف فقط.`;
+    return tr('mustContainLettersOnly', { v0: labels[key] });
   }
   if (key === 'nationalId' || key === 'applicationNumber') {
     if (!/^[0-9٠-٩۰-۹]+$/.test(normalized)) return key === 'nationalId'
-      ? 'الرقم الوطني يجب أن يحتوي على أرقام فقط.'
-      : 'رقم الاكتتاب يجب أن يحتوي على أرقام فقط.';
+      ? tr('theNationalIdNumberMustContain')
+      : tr('theSubscriptionNumberMustContainDigits');
     if (key === 'nationalId' && normalizeStudentDigits(normalized).length !== 11)
-      return 'الرقم الوطني يجب أن يتكون من 11 رقمًا.';
+      return tr('theNationalIdNumberMustBe');
   }
   if (key === 'phone' && !/^09\d{8}$/.test(normalizeStudentDigits(normalized)))
-    return 'أدخل رقمًا سوريًا محليًا من 10 أرقام يبدأ بـ 09.';
+    return tr('enterALocalSyrianNumberOf');
   if (key === 'nationality' && !namePattern.test(normalized))
-    return 'الجنسية يجب أن تحتوي على أحرف فقط.';
+    return tr('theNationalityMustContainLettersOnly');
   if (key === 'birthPlace' && !/^[\p{L}\p{M}\d]+(?:[\s,.'\u2019()/-]+[\p{L}\p{M}\d]+)*$/u.test(normalized))
-    return 'أدخل مكان الولادة بصيغة صحيحة.';
+    return tr('enterThePlaceOfBirthIn');
   return '';
 }
+// i18n-data: قيم محفوظة تُعرض عبر tTerm.
+const GENDERS = ['ذكر', 'أنثى'];
+
 function initialValues(student: StudentListItem | null): StudentInput {
   if (!student) return { ...empty };
   const rawGender = student.gender?.trim().toLocaleLowerCase();
+  // i18n-data-start: قيم محفوظة.
   const gender = ['ذكر', 'male', 'm'].includes(rawGender ?? '') ? 'ذكر'
     : ['أنثى', 'انثى', 'female', 'f'].includes(rawGender ?? '') ? 'أنثى' : '';
+  // i18n-data-end
   return {
     universityId: student.universityId, firstName: student.firstName, familyName: student.familyName, meritNumber: student.meritNumber,
     middleName: student.middleName, motherName: student.motherName, nationalId: student.nationalId,
@@ -98,19 +105,19 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
       // المعطّلة لا تُعرض للاختيار، ما عدا القيم الحالية للطالب المعدَّل حتى لا تختفي من نموذجه.
       const open = selectableStructure(colleges, departments, programs, [student?.collegeId, student?.departmentId, student?.programId]);
       if (active) setCatalog({ colleges: open.colleges, departments: open.departments, programs: open.programs, plans: assignablePlans(plans, student?.studyPlanId), years, semesters, advisors });
-    }).catch(() => { if (active) setError('تعذر تحميل الخيارات الأكاديمية.'); });
+    }).catch(() => { if (active) setError(tr('theAcademicOptionsCouldNotBe')); });
     return () => { active = false; };
   }, [open, student]);
 
   function field(key: keyof StudentInput, label: string, required = false, type = 'text') {
     const numericField = key === 'nationalId' || key === 'applicationNumber' || key === 'phone';
     const helperText = ['firstName', 'middleName', 'familyName', 'motherName', 'englishName'].includes(key)
-      ? 'حروف ومسافات فقط.'
-      : key === 'nationalId' ? '11 رقمًا؛ تُقبل الأرقام العربية أو الإنجليزية.'
-        : key === 'phone' ? 'اختياري: رقم سوري محلي من 10 أرقام يبدأ بـ 09.'
-          : numericField ? 'أرقام فقط. تُقبل الأرقام العربية أو الإنجليزية.' : undefined;
+      ? tr('lettersAndSpacesOnly')
+      : key === 'nationalId' ? tr('n11DigitsArabicOrEnglishDigits')
+        : key === 'phone' ? tr('optionalALocalSyrianNumberOf')
+          : numericField ? tr('digitsOnlyArabicOrEnglishDigits') : undefined;
     const value = String(form[key] ?? '');
-    const validationError = fieldErrors[key] || (submitted && required && !value.trim() ? `${label} مطلوب.` : '');
+    const validationError = fieldErrors[key] || (submitted && required && !value.trim() ? tr('isRequired', { label }) : '');
     return <TextField key={key} label={label} required={required} type={key === 'phone' ? 'tel' : type} fullWidth
       error={Boolean(validationError)}
       helperText={validationError ? <>{helperText && <span>{helperText}</span>}<Typography component="span" color="error" sx={{ display: 'block' }}>{validationError}</Typography></> : helperText}
@@ -143,14 +150,14 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
           }
           setFieldErrors((current) => ({ ...current, [key]: '' }));
         }}>
-        {key === 'birthPlace' && <MenuItem value="">غير محدد (يُستكمل لاحقاً)</MenuItem>}
-        {options.slice(0, -1).map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-        <MenuItem value={STUDENT_OTHER_OPTION}>{options.at(-1)}</MenuItem>
+        {key === 'birthPlace' && <MenuItem value="">{tr('notSpecifiedToBeCompletedLater')}</MenuItem>}
+        {options.slice(0, -1).map((option) => <MenuItem key={option} value={option}>{tTerm(option)}</MenuItem>)}
+        <MenuItem value={STUDENT_OTHER_OPTION}>{tTerm(options.at(-1)!)}</MenuItem>
       </TextField>
-      {otherSelected && <TextField key={`${key}-other`} label={key === 'nationality' ? 'الجنسية الأخرى' : 'مكان الولادة الآخر'}
+      {otherSelected && <TextField key={`${key}-other`} label={key === 'nationality' ? tr('otherNationality') : tr('otherPlaceOfBirth')}
         fullWidth value={value}
         error={Boolean(validationError)}
-        helperText={validationError || 'اختر من القائمة إن كان الخيار متاحًا، وإلا أدخل القيمة كما في السجل الرسمي.'}
+        helperText={validationError || tr('chooseFromTheListIfThe')}
         onChange={(event) => {
           const nextValue = event.target.value;
           setForm((current) => ({ ...current, [key]: nextValue }));
@@ -162,14 +169,14 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
   function select(key: keyof StudentInput, label: string, options: Array<{ id: string; nameAr?: string; email?: string }>, clear: Array<keyof StudentInput> = [], required = false) {
     const missing = required && submitted && !String(form[key] ?? '').trim();
     return <TextField select key={key} label={label} required={required} fullWidth value={form[key] ?? ''}
-      error={Boolean(missing)} helperText={missing ? `${label} مطلوب.` : undefined}
+      error={Boolean(missing)} helperText={missing ? tr('isRequired', { label }) : undefined}
       onChange={(event) => setForm((current) => {
         const next: StudentInput = { ...current, [key]: event.target.value || null };
         clear.forEach((dependent) => { next[dependent] = ''; });
         return next;
       })}>
-      {!required && <MenuItem value="">غير محدد</MenuItem>}
-      {options.map((option) => <MenuItem key={option.id} value={option.id}>{option.nameAr ?? option.email}</MenuItem>)}
+      {!required && <MenuItem value="">{tr('notSpecified')}</MenuItem>}
+      {options.map((option) => <MenuItem key={option.id} value={option.id}>{tTerm(option.nameAr) ?? option.email}</MenuItem>)}
     </TextField>;
   }
 
@@ -186,12 +193,12 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
     for (const key of validationKeys) {
       const value = String(form[key] ?? '');
       const label: Partial<Record<keyof StudentInput, string>> = {
-        universityId: 'الرقم الجامعي', firstName: 'الاسم الأول', middleName: 'اسم الأب',
-        familyName: 'اسم العائلة', motherName: 'اسم الأم', nationalId: 'الرقم الوطني',
-        applicationNumber: 'رقم الاكتتاب', birthPlace: birthPlaceOtherSelected ? 'مكان الولادة الآخر' : 'مكان الولادة',
-        englishName: 'الاسم بالإنجليزية', phone: 'رقم الهاتف', nationality: 'الجنسية',
+        universityId: tr('universityId'), firstName: tr('firstName'), middleName: tr('fathersName'),
+        familyName: tr('familyName'), motherName: tr('mothersName'), nationalId: tr('nationalIdNumber'),
+        applicationNumber: tr('subscriptionNumber'), birthPlace: birthPlaceOtherSelected ? tr('otherPlaceOfBirth') : tr('placeOfBirth'),
+        englishName: tr('nameInEnglish'), phone: tr('phoneNumber'), nationality: tr('nationality'),
       };
-      if (requiredKeys.includes(key) && !value.trim()) nextErrors[key] = `${label[key]} مطلوب.`;
+      if (requiredKeys.includes(key) && !value.trim()) nextErrors[key] = tr('isRequired2', { v0: label[key] });
       else {
         const message = validateStudentField(key, value);
         if (message) nextErrors[key] = message;
@@ -213,57 +220,57 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
     } catch (cause) {
       const message = axios.isAxiosError(cause) ? cause.response?.data?.message : null;
       setError(cause && axios.isAxiosError(cause) && cause.response?.status === 409
-        ? 'الرقم الجامعي مسجل مسبقًا.'
-        : Array.isArray(message) ? message.join('، ') : typeof message === 'string' ? message : 'تعذر حفظ بيانات الطالب.');
+        ? tr('theUniversityIdIsAlreadyRegistered')
+        : Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : tr('theStudentsDataCouldNotBe'));
     } finally { setBusy(false); }
   }
 
   const fields = [
-    field('universityId', 'الرقم الجامعي', true), field('firstName', 'الاسم الأول', true),
-    field('middleName', 'اسم الأب', true), field('familyName', 'اسم العائلة'),
-    field('motherName', 'اسم الأم', true), field('nationalId', 'الرقم الوطني'),
-    field('applicationNumber', 'رقم الاكتتاب', true),
-    field('meritNumber', 'رقم المفاضلة (الرقم الوزاري)'),
-    field('englishName', 'الاسم بالإنجليزية'),
-    <TextField select key="gender" label="الجنس" fullWidth value={form.gender ?? ''}
+    field('universityId', tr('universityId'), true), field('firstName', tr('firstName'), true),
+    field('middleName', tr('fathersName'), true), field('familyName', tr('familyName')),
+    field('motherName', tr('mothersName'), true), field('nationalId', tr('nationalIdNumber')),
+    field('applicationNumber', tr('subscriptionNumber'), true),
+    field('meritNumber', tr('meritNumberMinistryNumber')),
+    field('englishName', tr('nameInEnglish')),
+    <TextField select key="gender" label={tr('gender')} fullWidth value={form.gender ?? ''}
       onChange={(event) => setForm((current) => ({ ...current, gender: event.target.value || null }))}>
-      <MenuItem value="">غير محدد</MenuItem><MenuItem value="ذكر">ذكر</MenuItem><MenuItem value="أنثى">أنثى</MenuItem>
+      <MenuItem value="">{tr('notSpecified')}</MenuItem>{GENDERS.map((g) => <MenuItem key={g} value={g}>{tTerm(g)}</MenuItem>)}
     </TextField>,
-    field('dateOfBirth', 'تاريخ الميلاد', false, 'date'), controlledList('nationality', 'الجنسية', STUDENT_NATIONALITIES),
-    field('idOrPassport', 'رقم الهوية أو جواز السفر'), field('universityEmail', 'البريد الجامعي', false, 'email'),
-    field('phone', 'رقم الهاتف'),
-    field('admissionDate', 'تاريخ القبول', false, 'date'),
+    field('dateOfBirth', tr('dateOfBirth'), false, 'date'), controlledList('nationality', tr('nationality'), STUDENT_NATIONALITIES),
+    field('idOrPassport', tr('idOrPassportNumber')), field('universityEmail', tr('universityEmail'), false, 'email'),
+    field('phone', tr('phoneNumber')),
+    field('admissionDate', tr('admissionDate'), false, 'date'),
   ];
   const academic = catalog ? [
-    select('collegeId', 'الكلية', catalog.colleges, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId']),
-    select('departmentId', 'القسم / التخصص', catalog.departments.filter((item) => item.collegeId === form.collegeId), ['programId', 'studyPlanId', 'academicYearId', 'semesterId']),
-    select('programId', 'البرنامج (بكالوريوس، دبلوم...)', catalog.programs.filter((item) => form.departmentId
+    select('collegeId', tr('college'), catalog.colleges, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId']),
+    select('departmentId', tr('departmentMajor'), catalog.departments.filter((item) => item.collegeId === form.collegeId), ['programId', 'studyPlanId', 'academicYearId', 'semesterId']),
+    select('programId', tr('programBachelorsDiploma'), catalog.programs.filter((item) => form.departmentId
       ? item.departmentId === form.departmentId
       : !item.departmentId && item.collegeId === form.collegeId), ['studyPlanId', 'academicYearId', 'semesterId'], true),
-    select('studyPlanId', 'الخطة الدراسية', catalog.plans.filter((item) => item.programId === form.programId), ['academicYearId', 'semesterId']),
-    select('academicYearId', 'المستوى الأكاديمي', catalog.years.filter((item) => item.studyPlanId === form.studyPlanId), ['semesterId']),
-    select('semesterId', 'الفصل الدراسي', catalog.semesters.filter((item) => item.academicYearId === form.academicYearId), []),
-    select('advisorId', 'المرشد الأكاديمي', catalog.advisors),
+    select('studyPlanId', tr('studyPlan2'), catalog.plans.filter((item) => item.programId === form.programId), ['academicYearId', 'semesterId']),
+    select('academicYearId', tr('academicLevel'), catalog.years.filter((item) => item.studyPlanId === form.studyPlanId), ['semesterId']),
+    select('semesterId', tr('semester4'), catalog.semesters.filter((item) => item.academicYearId === form.academicYearId), []),
+    select('advisorId', tc('academicAdvisor'), catalog.advisors),
   ] : [];
 
   const studentFields = fields.map((item, index) => index === 7
-    ? controlledList('birthPlace', 'مكان الولادة', STUDENT_BIRTH_PLACES)
+    ? controlledList('birthPlace', tr('placeOfBirth'), STUDENT_BIRTH_PLACES)
     : item);
 
   return <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="md">
-    <DialogTitle>{student ? 'تعديل بيانات الطالب' : 'إضافة طالب'}</DialogTitle>
+    <DialogTitle>{student ? tr('editTheStudentsData') : tr('addAStudent')}</DialogTitle>
     <DialogContent dividers>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      <Typography color="text.secondary" sx={{ mb: 2 }}>أدخل البيانات المعتمدة في سجل الطالب. الخطة الدراسية غير مطلوبة هنا: يُربط الطالب بخطته عند اعتماد التسجيل من صفحة الطلاب (زر «اعتماد التسجيل»)، وبعدها يستطيع تسجيل المقررات. إنشاء حساب الدخول للطالب خطوة منفصلة.</Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>{tr('enterTheApprovedDataInThe')}</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
         {studentFields}
         {catalog ? academic : <CircularProgress size={24} />}
       </Box>
     </DialogContent>
     <DialogActions sx={{ p: 2 }}>
-      <Button onClick={onClose} disabled={busy}>إلغاء</Button>
+      <Button onClick={onClose} disabled={busy}>{tc('cancel')}</Button>
       <Button variant="contained" onClick={() => void save()} disabled={busy || !catalog}>
-        {busy ? 'جارٍ الحفظ...' : 'حفظ'}
+        {busy ? tr('saving2') : tc('save')}
       </Button>
     </DialogActions>
   </Dialog>;

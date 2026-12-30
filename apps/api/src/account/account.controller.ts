@@ -13,7 +13,7 @@ export class AccountController {
   constructor(private readonly account: AccountService) {}
 
   @Get('me') me(@Req() req: AuthRequest) { return this.account.me(req.user.id); }
-  @Patch('me') update(@Body() body: { phone?: string | null; recoveryEmail?: string | null }, @Req() req: AuthRequest) { return this.account.update(req.user.id, body ?? {}); }
+  @Patch('me') update(@Body() body: { phone?: string | null; recoveryEmail?: string | null; language?: string }, @Req() req: AuthRequest) { return this.account.update(req.user.id, body ?? {}); }
 
   @Put('me/avatar')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_AVATAR_BYTES + 1, files: 1 } }))

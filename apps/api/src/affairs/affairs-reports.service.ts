@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AffairsUser } from './affairs.service.js';
@@ -5,7 +6,7 @@ import { OPEN_STATUSES } from './affairs.rules.js';
 import { canManage } from './affairs-access.js';
 import { ReportFiltersDto, RunReportDto } from './dto/affairs.dto.js';
 import {
-  CATALOG, CHANNEL_AR, MODE_AR, OUTCOME_AR, STATUS_AR, TARGET_AR, checkSelection, dayOf, dayRange, daysBetween, monthOf, sourceOf, toCsv,
+  CATALOG, CHANNEL_AR, MODE_AR, OUTCOME_AR, STATUS_AR, TARGET_AR, checkSelection, needsAdmin, dayOf, dayRange, daysBetween, monthOf, sourceOf, toCsv,
 } from './affairs-reports.catalog.js';
 
 const MAX_ROWS = 10000;
@@ -179,7 +180,7 @@ export class AffairsReportsService {
     const f = body.filters ?? {};
     const range = dayRange(f.from, f.to);
     const status = f.status && sourceOf(body.source)?.statuses.includes(f.status) ? f.status : undefined;
-    if (f.status && !status) throw new BadRequestException('الحالة المختارة لا تناسب هذا المصدر.');
+    if (f.status && !status) throw new BadRequestException(tr('students:theSelectedStatusDoesNotSuitThis'));
     type Row = { cells: Record<string, string | number>; keys: Record<string, string>; days?: number };
     const rows: Row[] = [];
     const date = (d: Date | null | undefined) => (d ? dayOf(d) : '');
@@ -248,7 +249,7 @@ export class AffairsReportsService {
     const isAdmin = await canManage(this.prisma, user);
     const problem = checkSelection(body.source, body.columns ?? [], body.groupBy, isAdmin);
     if (problem) {
-      if (problem.includes('لمدير النظام فقط')) throw new ForbiddenException(problem);
+      if (!isAdmin && needsAdmin(body.source, body.columns ?? [], body.groupBy)) throw new ForbiddenException(problem);
       throw new BadRequestException(problem);
     }
     const source = sourceOf(body.source)!;

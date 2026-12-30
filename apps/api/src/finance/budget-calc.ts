@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { round2 } from './voucher-calc.js';
 
 export interface PayrollInput { basic: number; allowances: number; taxRate: number; advanceRecovery?: number; otherDeductions?: number }
@@ -9,7 +10,7 @@ export function payrollLine(i: PayrollInput) {
   const advanceRecovery = round2(i.advanceRecovery ?? 0);
   const otherDeductions = round2(i.otherDeductions ?? 0);
   const net = round2(gross - tax - advanceRecovery - otherDeductions);
-  return { gross, tax, advanceRecovery, otherDeductions, net, error: net < 0 ? 'الاستقطاعات أكبر من الراتب.' : undefined };
+  return { gross, tax, advanceRecovery, otherDeductions, net, error: net < 0 ? tr('finance:theDeductionsAreLargerThanTheSalary') : undefined };
 }
 
 export function budgetRow(planned: number, actual: number) {

@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { ARROW, joinList, tTerm } from '../../i18n';
 import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { PLAN_CATEGORY_LABEL, type PlanStructure } from '../../api/studyPlan';
 import { shownCode } from '../../api/courseCode';
@@ -8,21 +10,21 @@ export default function PlanStructureTables({ structure }: { structure: PlanStru
     <>
       {structure.levels.map((level) => level.semesters.map((semester) => (
         <Box key={semester.id} sx={{ mb: 2 }}>
-          <Typography sx={{ fontWeight: 700, mb: 0.5 }}>{level.nameAr} ← {semester.nameAr} <Typography component="span" color="text.secondary">({semester.credits} ساعة)</Typography></Typography>
+          <Typography sx={{ fontWeight: 700, mb: 0.5 }}>{tTerm(level.nameAr)} {ARROW} {tTerm(semester.nameAr)} <Typography component="span" color="text.secondary">{tr('hour2', { count: semester.credits })}</Typography></Typography>
           <TableContainer component={Paper} variant="outlined">
             <Table size="small">
-              <TableHead><TableRow><TableCell>الرمز</TableCell><TableCell>المقرر</TableCell><TableCell>نوع المتطلب</TableCell><TableCell>إجباري/اختياري</TableCell><TableCell>الساعات</TableCell><TableCell>المتطلبات السابقة</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>{tr('code')}</TableCell><TableCell>{tr('course2')}</TableCell><TableCell>{tr('requirementType')}</TableCell><TableCell>{tr('mandatoryElective')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('prerequisites2')}</TableCell></TableRow></TableHead>
               <TableBody>
                 {semester.courses.map((course) => (
                   <TableRow key={course.id}>
-                    <TableCell>{shownCode(course.code) || '—'}</TableCell><TableCell>{course.nameAr}</TableCell>
+                    <TableCell>{shownCode(course.code) || '—'}</TableCell><TableCell>{tTerm(course.nameAr)}</TableCell>
                     <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : '—'}</TableCell>
-                    <TableCell>{course.requirement === 'MANDATORY' ? 'إجباري' : 'اختياري'}</TableCell>
+                    <TableCell>{course.requirement === 'MANDATORY' ? tr('mandatory') : tr('elective')}</TableCell>
                     <TableCell>{course.credits}</TableCell>
-                    <TableCell>{course.prerequisites.length ? course.prerequisites.map((item) => item.nameAr).join('، ') : '—'}</TableCell>
+                    <TableCell>{course.prerequisites.length ? joinList(course.prerequisites.map((item) => item.nameAr)) : '—'}</TableCell>
                   </TableRow>
                 ))}
-                {semester.courses.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ color: 'text.secondary' }}>بلا مقررات</TableCell></TableRow>}
+                {semester.courses.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ color: 'text.secondary' }}>{tr('noCourses2')}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>

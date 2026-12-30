@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -63,7 +64,7 @@ export class CentralQualityService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.prisma.systemDay.findMany({ where: { day: { gte: new Date(Date.now() - days * 86_400_000) } }, orderBy: { day: 'asc' }, select: { day: true, quality: true } });
     return rows.filter((r) => r.quality).map((r) => { const v = r.quality as Record<string, [number, number]>; const all = Object.values(v); const total = all.reduce((a, x) => a + x[1], 0); return { day: r.day.toISOString().slice(0, 10), percent: percent(total - all.reduce((a, x) => a + x[0], 0), total), missing: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x[0]])) }; });
   }
-  private check(key: string) { const all = this.checks(); if (!Object.hasOwn(all, key)) throw new NotFoundException('الفحص غير موجود.'); return all[key]; }
+  private check(key: string) { const all = this.checks(); if (!Object.hasOwn(all, key)) throw new NotFoundException(tr('system:theCheckDoesNotExist')); return all[key]; }
   async list(actor: Actor, key: string, q: Q) {
     await this.gate.need(actor, 'central.quality.view'); await this.gate.need(actor, 'central.records.view');
     const c = this.check(key); const page = Math.max(1, Math.trunc(Number(q.page)) || 1); const [total, items] = await Promise.all([c.missing(), c.list((page - 1) * PAGE, PAGE)]);

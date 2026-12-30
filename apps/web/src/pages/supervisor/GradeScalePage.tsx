@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { dir, joinList, tc, tTerm } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Checkbox, CircularProgress, Divider, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -71,9 +73,7 @@ function getErrorMessage(
         data?.message,
       )
     ) {
-      return data.message.join(
-        '، ',
-      );
+      return joinList(data.message);
     }
 
     if (
@@ -90,7 +90,7 @@ function getErrorMessage(
     return error.message;
   }
 
-  return 'حدث خطأ غير متوقع.';
+  return tc('anUnexpectedErrorOccurred');
 }
 
 export default function GradeScalePage() {
@@ -220,7 +220,7 @@ export default function GradeScalePage() {
   async function handleSave() {
     if (!universityId) {
       setError(
-        'اختر الجامعة أولًا.',
+        tr('chooseTheUniversityFirst'),
       );
       return;
     }
@@ -238,7 +238,7 @@ export default function GradeScalePage() {
       !form.label.trim()
     ) {
       setError(
-        'رمز أو اسم التقدير مطلوب.',
+        tr('theRatingCodeOrNameIs'),
       );
       return;
     }
@@ -255,7 +255,7 @@ export default function GradeScalePage() {
       )
     ) {
       setError(
-        'تحقق من القيم الرقمية.',
+        tr('checkTheNumberValues'),
       );
       return;
     }
@@ -282,7 +282,7 @@ export default function GradeScalePage() {
         );
 
         setSuccess(
-          'تم تحديث التقدير بنجاح.',
+          tr('theRatingWasUpdatedSuccessfully'),
         );
       } else {
         await createGradeScale({
@@ -299,7 +299,7 @@ export default function GradeScalePage() {
         });
 
         setSuccess(
-          'تمت إضافة التقدير بنجاح.',
+          tr('theRatingWasAddedSuccessfully'),
         );
       }
 
@@ -375,7 +375,7 @@ export default function GradeScalePage() {
 
   return (
     <Box
-      dir="rtl"
+      dir={dir}
       sx={{
         width: '100%',
       }}
@@ -394,7 +394,7 @@ export default function GradeScalePage() {
               universityColors.navyDark,
           }}
         >
-          سلم الدرجات
+          {tr('gradingScale')}
         </Typography>
 
         <Typography
@@ -405,9 +405,7 @@ export default function GradeScalePage() {
               universityColors.textSecondary,
           }}
         >
-          حدد نطاقات الدرجات ونقاط
-          المعدل وحالة النجاح. لا يفترض
-          النظام مقياس 4 أو 5 من تلقاء نفسه.
+          {tr('setTheGradeRangesGpaPoints')}
         </Typography>
         </Box>
       </PageHeader>
@@ -446,7 +444,7 @@ export default function GradeScalePage() {
           <TextField
             select
             fullWidth
-            label="الجامعة"
+            label={tc('university')}
             value={universityId}
             onChange={async (
               event,
@@ -476,7 +474,7 @@ export default function GradeScalePage() {
                   }
                 >
                   {
-                    university.nameAr
+                    tTerm(university.nameAr)
                   }
                 </MenuItem>
               ),
@@ -500,8 +498,8 @@ export default function GradeScalePage() {
             }}
           >
             {editingId
-              ? 'تعديل التقدير'
-              : 'إضافة تقدير'}
+              ? tr('editTheRating')
+              : tr('addARating')}
           </Typography>
 
           <Box
@@ -515,7 +513,7 @@ export default function GradeScalePage() {
             }}
           >
             <TextField
-              label="التقدير"
+              label={tr('rating')}
               value={
                 form.label
               }
@@ -535,7 +533,7 @@ export default function GradeScalePage() {
 
             <TextField
               type="number"
-              label="من درجة"
+              label={tr('fromGrade')}
               value={
                 form.minScore
               }
@@ -555,7 +553,7 @@ export default function GradeScalePage() {
 
             <TextField
               type="number"
-              label="إلى درجة"
+              label={tr('toGrade')}
               value={
                 form.maxScore
               }
@@ -575,7 +573,7 @@ export default function GradeScalePage() {
 
             <TextField
               type="number"
-              label="نقاط المعدل"
+              label={tr('gpaPoints')}
               value={
                 form.gradePoint
               }
@@ -630,7 +628,7 @@ export default function GradeScalePage() {
                   }
                 />
               }
-              label="ناجح"
+              label={tr('passed')}
             />
 
             <FormControlLabel
@@ -656,7 +654,7 @@ export default function GradeScalePage() {
                   }
                 />
               }
-              label="مفعل"
+              label={tr('active2')}
             />
 
             <Box
@@ -672,7 +670,7 @@ export default function GradeScalePage() {
                   resetForm
                 }
               >
-                إلغاء التعديل
+                {tr('cancelEditing')}
               </Button>
             )}
 
@@ -696,8 +694,8 @@ export default function GradeScalePage() {
               }
             >
               {editingId
-                ? 'حفظ التعديل'
-                : 'إضافة'}
+                ? tr('saveTheChange')
+                : tr('add')}
             </Button>
           </Stack>
         </CardContent>
@@ -706,9 +704,7 @@ export default function GradeScalePage() {
       <Stack spacing={1.5}>
         {scales.length === 0 && (
           <Alert severity="info">
-            لا يوجد سلم درجات حتى الآن.
-            أضف النطاقات المعتمدة من
-            الجامعة قبل استيراد النتائج.
+            {tr('thereIsNoGradingScaleYet')}
           </Alert>
         )}
 
@@ -750,7 +746,7 @@ export default function GradeScalePage() {
                       }}
                     >
                       {
-                        scale.label
+                        tTerm(scale.label)
                       }
                     </Typography>
 
@@ -762,26 +758,11 @@ export default function GradeScalePage() {
                           12,
                       }}
                     >
-                      من{' '}
-                      {
-                        scale.minScore
-                      }{' '}
-                      إلى{' '}
-                      {
-                        scale.maxScore
-                      }{' '}
-                      • نقاط:{' '}
-                      {
-                        scale.gradePoint
-                      }{' '}
-                      •{' '}
-                      {scale.passed
-                        ? 'ناجح'
-                        : 'راسب'}
-                      {' • '}
-                      {scale.isActive
-                        ? 'مفعل'
-                        : 'غير مفعل'}
+                      {tr('fromToPoints', { minScore: scale.minScore, maxScore: scale.maxScore, gradePoint: scale.gradePoint, v3: scale.passed
+                        ? tr('passed')
+                        : tr('failed'), v4: scale.isActive
+                        ? tr('active2')
+                        : tr('notActive3') })}
                     </Typography>
                   </Box>
 
@@ -801,7 +782,7 @@ export default function GradeScalePage() {
                         )
                       }
                     >
-                      تعديل
+                      {tr('edit')}
                     </Button>
 
                   </Stack>
@@ -825,9 +806,7 @@ export default function GradeScalePage() {
             universityColors.textSecondary,
         }}
       >
-        النتائج القديمة تحتفظ بنقاطها
-        وحالة النجاح وقت الاستيراد حتى
-        لو تم تعديل السلم لاحقًا.
+        {tr('oldResultsKeepTheirPointsAnd')}
       </Typography>
     </Box>
   );

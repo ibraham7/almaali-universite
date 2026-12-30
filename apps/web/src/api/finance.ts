@@ -1,10 +1,11 @@
+import { tApi, tTerm } from '../i18n';
 import { apiClient } from './client';
 
 export interface Installment { number: number; minAmount: number; maxAmount: number; dueDate: string; requiredForRegistration: boolean }
 export interface InstallmentStatus extends Installment { paid: boolean; paidAmount: number | null; paidAt: string | null; late: boolean; paymentId: string | null; receiptNo: string | null; state: 'PAID' | 'DUE' | 'OVERDUE' }
 export interface Clearance { hasPlan: boolean; installments: InstallmentStatus[]; registrationCleared: boolean; message: string | null; semester?: string | null }
 export interface FinSemester { id: string; nameAr: string; yearName: string; planName: string | null; programId: string | null; programName: string | null; collegeName: string | null; departmentName: string | null; hasPlan: boolean }
-export const semLabel = (s: FinSemester) => [s.collegeName, s.departmentName, s.programName, s.yearName, s.nameAr].filter(Boolean).join(' — ');
+export const semLabel = (s: FinSemester) => [s.collegeName, s.departmentName, tTerm(s.programName), tTerm(s.yearName), tTerm(s.nameAr)].filter(Boolean).join(' — ');
 export interface Receipt { id: string; receiptNo: string | null; status: string; studentName: string; universityId: string; program: string; semester: string; installmentNo: number; amount: number; paidAt: string; late: boolean; note: string | null; recordedBy: string }
 export interface PayRow { id: string; universityId: string; name: string; status: string; cleared: boolean; installments: Array<{ number: number; paid: boolean; amount: number | null; late: boolean; paymentId: string | null }> }
 export interface PayList { plan: Installment[]; total: number; rows: PayRow[]; summary: Array<{ number: number; paid: number; total: number }> }
@@ -36,9 +37,9 @@ export interface Summary { totals: { due: number; collected: number; adjusted: n
 export interface CollectionReport { count: number; total: number; voided: number; byMethod: Array<{ method: string; total: number }>; rows: Array<{ id: string; receiptNo: string | null; paidAt: string; universityId: string; studentName: string; semester: string; installmentNo: number; amount: number; method: string; cashbox: string; status: string; late: boolean }> }
 export interface CashboxReport { rows: Array<{ cashbox: string; day: string; received: number; paid: number; voided: number; count: number }>; totals: Array<{ cashbox: string; received: number; paid: number; balance: number }> }
 
-export const PAY_METHODS: Record<string, string> = { CASH: 'نقداً', BANK_TRANSFER: 'حوالة مصرفية', CHEQUE: 'شيك', CARD: 'بطاقة' };
-export const ADJ_TYPES: Record<string, string> = { EXEMPTION_FULL: 'إعفاء كلي', EXEMPTION_PARTIAL: 'إعفاء جزئي', DISCOUNT: 'تخفيض', SETTLEMENT: 'تسوية' };
-export const ADJ_STATUS: Record<string, string> = { PENDING: 'بانتظار الاعتماد', APPLIED: 'معتمد ومطبّق', REJECTED: 'مرفوض', VOIDED: 'ملغى' };
+export const PAY_METHODS: Record<string, string> = { CASH: tApi('cash'), BANK_TRANSFER: tApi('bankTransfer'), CHEQUE: tApi('cheque'), CARD: tApi('card') };
+export const ADJ_TYPES: Record<string, string> = { EXEMPTION_FULL: tApi('fullWaiver'), EXEMPTION_PARTIAL: tApi('partialWaiver'), DISCOUNT: tApi('discount'), SETTLEMENT: tApi('settlement') };
+export const ADJ_STATUS: Record<string, string> = { PENDING: tApi('waitingForApproval'), APPLIED: tApi('approvedAndApplied'), REJECTED: tApi('rejected'), VOIDED: tApi('cancelled') };
 
 export const financeFileApi = {
   priceOptions: async () => (await apiClient.get<PriceOptions>('/finance/prices/options')).data,
@@ -65,8 +66,8 @@ export const financeFileApi = {
 };
 
 export type VoucherKind = 'RECEIPT' | 'PAYMENT' | 'DUE' | 'ADVANCE';
-export const VOUCHER_KIND: Record<VoucherKind, string> = { RECEIPT: 'سند قبض', PAYMENT: 'سند دفع', DUE: 'مستحق', ADVANCE: 'سلفة' };
-export const PARTY_KIND: Record<string, string> = { STUDENT: 'طالب', EMPLOYEE: 'موظف', TEACHER: 'مدرس', CLIENT: 'عميل', FUNDER: 'ممول', SUPPLIER: 'مورّد' };
+export const VOUCHER_KIND: Record<VoucherKind, string> = { RECEIPT: tApi('receiptVoucher'), PAYMENT: tApi('paymentVoucher'), DUE: tApi('amountDue'), ADVANCE: tApi('advance') };
+export const PARTY_KIND: Record<string, string> = { STUDENT: tApi('student'), EMPLOYEE: tApi('employee'), TEACHER: tApi('instructor'), CLIENT: tApi('client'), FUNDER: tApi('sponsor'), SUPPLIER: tApi('supplier') };
 export interface Party { id: string; kind: string; name: string; phone: string | null; refId: string | null; note: string | null; isActive: boolean }
 export interface Voucher { id: string; number: string; kind: VoucherKind; partyId: string | null; partyName: string; category: string; owedBy: string | null; amount: number; method: string; cashboxId: string | null; cashbox?: string | null; date: string; description: string; status: 'ACTIVE' | 'VOIDED'; voidReason: string | null; createdByName: string | null }
 export interface PartyStatement { party: Party; opening: number; closing: number; generatedAt: string; note: string | null; totals: { receipts: number; payments: number; advances: number; duesOnParty: number; duesOnUniversity: number }; lines: Array<{ id: string; number: string; date: string; kind: VoucherKind; owedBy: string | null; amount: number; category: string; description: string; effect: number; balance: number }> }
@@ -83,7 +84,7 @@ export const voucherApi = {
 };
 
 export interface PayOrder { id: string; number: string; kind: string; kindLabel: string; partyId: string; partyName: string; amount: number; reason: string; status: 'PENDING' | 'ACTIVATED' | 'PAID' | 'REJECTED' | 'VOIDED'; createdByName: string | null; activatedByName: string | null; activatedAt: string | null; decisionNote: string | null; voucherNumber: string | null; createdAt: string; paidAt: string | null }
-export const ORDER_STATUS: Record<string, [string, 'default' | 'warning' | 'info' | 'success' | 'error']> = { PENDING: ['بانتظار تفعيل الإدارة', 'warning'], ACTIVATED: ['مفعّل — جاهز للصرف', 'info'], PAID: ['مصروف', 'success'], REJECTED: ['مرفوض', 'error'], VOIDED: ['ملغى', 'default'] };
+export const ORDER_STATUS: Record<string, [string, 'default' | 'warning' | 'info' | 'success' | 'error']> = { PENDING: [tApi('waitingForActivationByTheAdministration'), 'warning'], ACTIVATED: [tApi('activatedReadyForPayment'), 'info'], PAID: [tApi('paidOut'), 'success'], REJECTED: [tApi('rejected'), 'error'], VOIDED: [tApi('cancelled'), 'default'] };
 export const orderApi = {
   kinds: async () => (await apiClient.get<Array<{ value: string; label: string }>>('/finance/orders/kinds')).data,
   list: async (params: object) => (await apiClient.get<{ total: number; rows: PayOrder[] }>('/finance/orders', { params })).data,

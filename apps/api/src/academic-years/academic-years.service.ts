@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -21,9 +22,9 @@ export class AcademicYearsService {
   private async assertPlanAccess(studyPlanId: string, actor: { id: string; role: string }) {
     if (actor.role !== 'ADVISOR') return;
     const plan = await this.prisma.studyPlan.findUnique({ where: { id: studyPlanId }, select: { programId: true } });
-    if (!plan) throw new NotFoundException('الخطة الدراسية غير موجودة');
+    if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
     if (!(await isProgramAllowedForAdvisor(this.prisma, actor.id, plan.programId))) {
-      throw new ForbiddenException('لا تملك صلاحية إدارة هذه الخطة الدراسية.');
+      throw new ForbiddenException(tr('academic:youDoNotHavePermissionToManage'));
     }
   }
 
@@ -34,7 +35,7 @@ export class AcademicYearsService {
   ) {
     if (!Number.isInteger(requestedLevelNumber) || requestedLevelNumber < 1) {
       throw new BadRequestException(
-        'رقم المستوى يجب أن يكون عددًا صحيحًا أكبر من صفر',
+        tr('academic:theLevelNumberMustBeAWhole'),
       );
     }
 
@@ -61,7 +62,7 @@ export class AcademicYearsService {
 
     if (excludeId) {
       throw new BadRequestException(
-        'رقم المستوى مستخدم مسبقًا ضمن هذه الخطة الدراسية',
+        tr('academic:thisLevelNumberIsAlreadyUsedIn'),
       );
     }
 
@@ -99,7 +100,7 @@ export class AcademicYearsService {
 
     if (!studyPlan) {
       throw new NotFoundException(
-        'الخطة الدراسية غير موجودة',
+        tr('academic:theStudyPlanDoesNotExist'),
       );
     }
 

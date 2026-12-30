@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { MenuItem, Stack, TextField } from '@mui/material';
 import type { ServiceFormField } from '../../api/affairs';
 
@@ -11,7 +12,7 @@ export default function ServiceFormFields({ fields, values, onChange, disabled }
           select={f.type === 'choice'} multiline={f.type === 'long'} minRows={f.type === 'long' ? 3 : undefined} type={f.type === 'date' ? 'date' : 'text'}
           slotProps={{ inputLabel: f.type === 'date' ? { shrink: true } : undefined, htmlInput: { maxLength: 1000, ...(f.type === 'number' ? { inputMode: 'decimal' } : {}) } }}
         >
-          {f.type === 'choice' ? [...(f.required ? [] : [<MenuItem key="" value="">بلا اختيار</MenuItem>]), ...f.options.map((o) => <MenuItem key={o} value={o}>{o}</MenuItem>)] : undefined}
+          {f.type === 'choice' ? [...(f.required ? [] : [<MenuItem key="" value="">{tr('noSelection')}</MenuItem>]), ...f.options.map((o) => <MenuItem key={o} value={o}>{o}</MenuItem>)] : undefined}
         </TextField>
       ))}
     </Stack>

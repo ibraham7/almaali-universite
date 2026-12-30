@@ -1,3 +1,4 @@
+import { storeTexts, type Text } from '../i18n/index.js';
 import { Logger } from '@nestjs/common';
 import { publishLive } from './live-notifications.js';
 import { withRoles } from '../access-control/account-types.js';
@@ -7,8 +8,8 @@ import { withRoles } from '../access-control/account-types.js';
 
 export interface NotificationInput {
   kind: string;
-  title: string;
-  body?: string | null;
+  title: Text;
+  body?: Text | null;
   // طلب شؤون الطلاب (يفتحه الجرس حسب الدور)
   requestId?: string | null;
   // صفحة الإشعار لباقي الوحدات، مسار داخلي يبدأ بـ «/»
@@ -19,10 +20,11 @@ export async function notifyUsers(tx: any, userIds: (string | null | undefined)[
   const unique = [...new Set(userIds.filter((x): x is string => !!x))];
   if (unique.length === 0) return;
   const link = input.link && input.link.startsWith('/') ? input.link : null;
+  const texts = storeTexts(input.title, input.body);
   await tx.affairsNotification.createMany({
-    data: unique.map((userId) => ({ userId, kind: input.kind, title: input.title, body: input.body ?? null, requestId: input.requestId ?? null, link })),
+    data: unique.map((userId) => ({ userId, kind: input.kind, ...texts, requestId: input.requestId ?? null, link })),
   });
-  await publishLive(tx, unique, { ...input, link });
+  await publishLive(tx, unique, { ...input, ...texts, link });
 }
 
 // المستخدمون النشطون بأدوار معيّنة (مثلًا: المسجّل ومدير النظام لتذاكر الدعم).

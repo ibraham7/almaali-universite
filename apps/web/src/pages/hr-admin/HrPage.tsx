@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
@@ -38,10 +39,10 @@ export default function HrPage() {
       default: return <HrDashboard o={o} can={can} />;
     }
   };
-  if (!allowed) return <Alert inline severity="info">لا تملك صلاحية على هذه الصفحة من الموارد البشرية. تُمنح من «الأدوار والصلاحيات».</Alert>;
+  if (!allowed) return <Alert inline severity="info">{tr('youDoNotHavePermissionFor')}</Alert>;
   return (
     <Box>
-      <PageHeader icon={id === 'audit' ? <HistoryRoundedIcon /> : <BadgeRoundedIcon />}><Box><Typography variant="h4" component="h1">{current?.sub.label ?? 'لوحة الموارد البشرية'}</Typography><Typography color="text.secondary" sx={{ fontSize: 14 }}>{id === 'audit' ? 'متابعة جميع العمليات والتغييرات على بيانات الموارد البشرية' : current ? `الموارد البشرية › ${current.section.label}` : 'إحصائيات وتقارير العاملين'}</Typography></Box></PageHeader>
+      <PageHeader icon={id === 'audit' ? <HistoryRoundedIcon /> : <BadgeRoundedIcon />}><Box><Typography variant="h4" component="h1">{current?.sub.label ?? tr('humanResourcesDashboard')}</Typography><Typography color="text.secondary" sx={{ fontSize: 14 }}>{id === 'audit' ? tr('followAllOperationsAndChangesOn') : current ? tr('humanResources', { label: current.section.label }) : tr('employeeStatisticsAndReports')}</Typography></Box></PageHeader>
       <Box key={id}>{view()}</Box>
     </Box>
   );

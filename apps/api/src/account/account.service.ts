@@ -1,8 +1,11 @@
+import { tr } from '../i18n/index.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export const MAX_AVATAR_BYTES = 512 * 1024;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// لغات الواجهة المتاحة.
+const LANGUAGES = ['ar', 'en'];
 const PHONE_RE = /^\+?[0-9]{7,15}$/;
 
 // الصورة تُعرَّف من محتوى الملف لا من اسمه: JPG/PNG/WebP فقط.
@@ -19,29 +22,33 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async me(userId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, recoveryEmail: true, avatarMime: true, displayName: true, student: { select: { fullName: true, firstName: true, familyName: true } } } });
-    if (!u) throw new NotFoundException('الحساب غير موجود.');
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, recoveryEmail: true, avatarMime: true, language: true, displayName: true, student: { select: { fullName: true, firstName: true, familyName: true } } } });
+    if (!u) throw new NotFoundException(tr('common:theAccountDoesNotExist'));
     // اسم الشخص كما يظهر برأس الصفحة؛ للطالب من سجله، ولغيره اسمه المعروض في الحساب.
     const name = (u.student ? u.student.fullName || `${u.student.firstName} ${u.student.familyName}` : u.displayName)?.trim() || null;
-    return { name, phone: u.phone, recoveryEmail: u.recoveryEmail, hasAvatar: Boolean(u.avatarMime) };
+    return { name, phone: u.phone, recoveryEmail: u.recoveryEmail, hasAvatar: Boolean(u.avatarMime), language: u.language };
   }
 
-  async update(userId: string, body: { phone?: string | null; recoveryEmail?: string | null }) {
+  async update(userId: string, body: { phone?: string | null; recoveryEmail?: string | null; language?: string }) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    if (!user) throw new NotFoundException('الحساب غير موجود.');
-    const data: { phone?: string | null; recoveryEmail?: string | null } = {};
+    if (!user) throw new NotFoundException(tr('common:theAccountDoesNotExist'));
+    const data: { phone?: string | null; recoveryEmail?: string | null; language?: string } = {};
     if (body.phone !== undefined) {
       const phone = (body.phone ?? '').replace(/[\s\-()]/g, '');
-      if (phone && !PHONE_RE.test(phone)) throw new BadRequestException('رقم الهاتف غير صالح (أرقام فقط، يبدأ بـ + اختيارياً).');
+      if (phone && !PHONE_RE.test(phone)) throw new BadRequestException(tr('system:thePhoneNumberIsNotValidDigits'));
       data.phone = phone || null;
     }
     if (body.recoveryEmail !== undefined) {
       const mail = (body.recoveryEmail ?? '').trim().toLowerCase();
-      if (mail && !EMAIL_RE.test(mail)) throw new BadRequestException('البريد البديل غير صالح.');
-      if (mail && mail === user.email.toLowerCase()) throw new BadRequestException('البريد البديل لازم يختلف عن بريد الحساب.');
+      if (mail && !EMAIL_RE.test(mail)) throw new BadRequestException(tr('system:theAlternativeEmailIsNotValid'));
+      if (mail && mail === user.email.toLowerCase()) throw new BadRequestException(tr('system:theAlternativeEmailMustDifferFromThe'));
       data.recoveryEmail = mail || null;
     }
-    if (!Object.keys(data).length) throw new BadRequestException('لا توجد بيانات للتعديل.');
+    if (body.language !== undefined) {
+      if (!LANGUAGES.includes(body.language)) throw new BadRequestException(tr('system:theLanguageIsNotAvailable'));
+      data.language = body.language;
+    }
+    if (!Object.keys(data).length) throw new BadRequestException(tr('system:thereIsNothingToEdit'));
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: userId }, data }),
       this.prisma.auditLog.create({ data: { action: 'ACCOUNT_PROFILE_UPDATED', entity: 'User', entityId: userId, userId, details: JSON.stringify({ fields: Object.keys(data) }) } }),
@@ -50,10 +57,10 @@ export class AccountService {
   }
 
   async setAvatar(userId: string, file: { buffer: Buffer } | undefined) {
-    if (!file?.buffer?.length) throw new BadRequestException('اختر صورة.');
-    if (file.buffer.length > MAX_AVATAR_BYTES) throw new BadRequestException('الصورة أكبر من 512 كيلوبايت.');
+    if (!file?.buffer?.length) throw new BadRequestException(tr('system:chooseAPhoto'));
+    if (file.buffer.length > MAX_AVATAR_BYTES) throw new BadRequestException(tr('system:thePhotoIsLargerThan512Kb'));
     const mime = detectImage(file.buffer);
-    if (!mime) throw new BadRequestException('النوع غير مسموح: JPG أو PNG أو WebP فقط.');
+    if (!mime) throw new BadRequestException(tr('system:fileTypeNotAllowedJpgPngOr'));
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: userId }, data: { avatarMime: mime, avatarData: new Uint8Array(file.buffer) } }),
       this.prisma.auditLog.create({ data: { action: 'ACCOUNT_AVATAR_CHANGED', entity: 'User', entityId: userId, userId } }),
@@ -71,7 +78,7 @@ export class AccountService {
 
   async avatar(userId: string) {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { avatarMime: true, avatarData: true } });
-    if (!u?.avatarMime || !u.avatarData) throw new NotFoundException('لا توجد صورة.');
+    if (!u?.avatarMime || !u.avatarData) throw new NotFoundException(tr('system:thereIsNoPhoto'));
     return { mime: u.avatarMime, data: Buffer.from(u.avatarData) };
   }
 }

@@ -1,3 +1,4 @@
+import { tAccount, tc } from '../i18n';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { PageHeader } from '../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -42,53 +43,53 @@ export default function SecurityPage({ embedded = false }: { embedded?: boolean 
   return (
     <Box sx={{ maxWidth: 560 }}>
       {!embedded && <PageHeader icon={<LockOutlinedIcon />} tone="gold"><Box>
-        <Typography variant="h5">الأمان</Typography>
-        <Typography color="text.secondary" sx={{ fontSize: 14 }}>حماية حسابك بخطوة تحقق ثانية من هاتفك.</Typography>
+        <Typography variant="h5">{tAccount('security')}</Typography>
+        <Typography color="text.secondary" sx={{ fontSize: 14 }}>{tAccount('protectYourAccountWithASecond')}</Typography>
       </Box></PageHeader>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-          <Typography sx={{ fontWeight: 700 }}>التحقق بخطوتين (TOTP)</Typography>
-          {status && <Chip size="small" color={status.enabled ? 'success' : 'default'} label={status.enabled ? 'مفعّل' : 'غير مفعّل'} />}
+          <Typography sx={{ fontWeight: 700 }}>{tAccount('twoStepVerificationTotp')}</Typography>
+          {status && <Chip size="small" color={status.enabled ? 'success' : 'default'} label={status.enabled ? tAccount('on') : tAccount('off')} />}
         </Stack>
-        {status?.required && <Alert severity="info" sx={{ mb: 2 }}>هذه الخطوة إلزامية لدورك ولا يمكن إيقافها.</Alert>}
+        {status?.required && <Alert severity="info" sx={{ mb: 2 }}>{tAccount('thisStepIsMandatoryForYour')}</Alert>}
         {codes && <Box sx={{ mb: 2 }}><RecoveryCodes codes={codes} /></Box>}
 
-        {status && !status.enabled && !enrollment && <Button variant="contained" onClick={() => void begin()} disabled={busy}>تفعيل التحقق بخطوتين</Button>}
+        {status && !status.enabled && !enrollment && <Button variant="contained" onClick={() => void begin()} disabled={busy}>{tAccount('turnOnTwoStepVerification')}</Button>}
 
         {enrollment && (
           <Box component="form" onSubmit={confirm}>
-            <Typography sx={{ mb: 1.5, fontSize: 14 }}>امسح الرمز بتطبيق Google Authenticator أو Microsoft Authenticator ثم أدخل الرمز الظاهر.</Typography>
+            <Typography sx={{ mb: 1.5, fontSize: 14 }}>{tAccount('scanTheCodeWithGoogleAuthenticator')}</Typography>
             <Stack spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
               <QrImage value={enrollment.otpauthUrl} />
               <Box dir="ltr" sx={{ fontFamily: 'monospace', fontSize: 14, wordBreak: 'break-all', textAlign: 'center' }}>{enrollment.secret}</Box>
             </Stack>
             <TextField fullWidth value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" required slotProps={codeProps} sx={{ mb: 2 }} />
             <Stack direction="row" spacing={1}>
-              <Button type="submit" variant="contained" disabled={busy || code.trim().length < 6}>تأكيد وتفعيل</Button>
-              <Button onClick={() => setEnrollment(null)} disabled={busy}>إلغاء</Button>
+              <Button type="submit" variant="contained" disabled={busy || code.trim().length < 6}>{tAccount('confirmAndTurnOn')}</Button>
+              <Button onClick={() => setEnrollment(null)} disabled={busy}>{tc('cancel')}</Button>
             </Stack>
           </Box>
         )}
 
         {status?.enabled && mode === 'none' && (
           <Stack spacing={1.5}>
-            <Typography color="text.secondary" sx={{ fontSize: 14 }}>رموز الطوارئ المتبقية: {status.recoveryLeft}</Typography>
+            <Typography color="text.secondary" sx={{ fontSize: 14 }}>{tAccount('recoveryCodesLeft')} {status.recoveryLeft}</Typography>
             <Stack direction="row" spacing={1}>
-              <Button variant="outlined" onClick={() => { setMode('regen'); setError(''); }}>رموز طوارئ جديدة</Button>
-              {!status.required && <Button color="error" variant="outlined" onClick={() => { setMode('disable'); setError(''); }}>إيقاف</Button>}
+              <Button variant="outlined" onClick={() => { setMode('regen'); setError(''); }}>{tAccount('newRecoveryCodes')}</Button>
+              {!status.required && <Button color="error" variant="outlined" onClick={() => { setMode('disable'); setError(''); }}>{tAccount('turnOff')}</Button>}
             </Stack>
           </Stack>
         )}
 
         {status?.enabled && mode !== 'none' && (
           <Box component="form" onSubmit={submitMode}>
-            <Typography sx={{ mb: 1.5, fontSize: 14 }}>{mode === 'disable' ? 'لإيقاف التحقق بخطوتين أكّد كلمة المرور والرمز.' : 'لإنشاء رموز طوارئ جديدة (تُلغى القديمة) أكّد كلمة المرور والرمز.'}</Typography>
-            <TextField fullWidth type="password" label="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} required sx={{ mb: 1.5 }} autoComplete="current-password" />
-            <TextField fullWidth label="رمز التطبيق" value={code} onChange={(e) => setCode(e.target.value)} required slotProps={codeProps} sx={{ mb: 2 }} />
+            <Typography sx={{ mb: 1.5, fontSize: 14 }}>{mode === 'disable' ? tAccount('toTurnOffTwoStepVerification') : tAccount('toCreateNewRecoveryCodesThe')}</Typography>
+            <TextField fullWidth type="password" label={tAccount('password')} value={password} onChange={(e) => setPassword(e.target.value)} required sx={{ mb: 1.5 }} autoComplete="current-password" />
+            <TextField fullWidth label={tAccount('appCode')} value={code} onChange={(e) => setCode(e.target.value)} required slotProps={codeProps} sx={{ mb: 2 }} />
             <Stack direction="row" spacing={1}>
-              <Button type="submit" variant="contained" color={mode === 'disable' ? 'error' : 'primary'} disabled={busy || !password || code.trim().length < 6}>تأكيد</Button>
-              <Button onClick={() => { setMode('none'); setPassword(''); setCode(''); }} disabled={busy}>إلغاء</Button>
+              <Button type="submit" variant="contained" color={mode === 'disable' ? 'error' : 'primary'} disabled={busy || !password || code.trim().length < 6}>{tc('confirm')}</Button>
+              <Button onClick={() => { setMode('none'); setPassword(''); setCode(''); }} disabled={busy}>{tc('cancel')}</Button>
             </Stack>
           </Box>
         )}

@@ -1,3 +1,4 @@
+import { tApi } from '../i18n';
 import {
     apiClient,
 } from './client';
@@ -5,8 +6,8 @@ import {
 export type CollegeType = 'THEORETICAL' | 'APPLIED';
 
 export const COLLEGE_TYPE_OPTIONS: Array<{ value: CollegeType; label: string }> = [
-    { value: 'THEORETICAL', label: 'نظرية' },
-    { value: 'APPLIED', label: 'تطبيقية' },
+    { value: 'THEORETICAL', label: tApi('theoretical') },
+    { value: 'APPLIED', label: tApi('practical') },
 ];
 
 export interface College {
@@ -39,10 +40,10 @@ export interface Department {
 export type ProgramLevel = 'BACHELOR' | 'DIPLOMA' | 'MASTER' | 'DOCTORATE';
 
 export const PROGRAM_LEVEL_OPTIONS: Array<{ value: ProgramLevel; label: string }> = [
-    { value: 'BACHELOR', label: 'بكالوريوس' },
-    { value: 'DIPLOMA', label: 'دبلوم' },
-    { value: 'MASTER', label: 'ماجستير' },
-    { value: 'DOCTORATE', label: 'دكتوراه' },
+    { value: 'BACHELOR', label: tApi('bachelors') },
+    { value: 'DIPLOMA', label: tApi('diploma') },
+    { value: 'MASTER', label: tApi('masters') },
+    { value: 'DOCTORATE', label: tApi('doctorate') },
 ];
 
 export interface Program {
@@ -66,9 +67,9 @@ export interface Program {
 export type StudyPlanStatus = 'DRAFT' | 'APPROVED' | 'SUPERSEDED';
 
 export const STUDY_PLAN_STATUS_LABEL: Record<StudyPlanStatus, string> = {
-    DRAFT: 'مسودة',
-    APPROVED: 'معتمدة',
-    SUPERSEDED: 'إصدار قديم',
+    DRAFT: tApi('draft'),
+    APPROVED: tApi('approved'),
+    SUPERSEDED: tApi('oldVersion'),
 };
 
 export interface StudyPlan {

@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -8,9 +10,9 @@ import { transferStudentCollege } from '../../api/students';
 function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    return Array.isArray(message) ? message.join('، ') : typeof message === 'string' ? message : 'تعذر تنفيذ النقل.';
+    return Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : tr('theTransferCouldNotBeCompleted');
   }
-  return 'تعذر تنفيذ النقل.';
+  return tr('theTransferCouldNotBeCompleted');
 }
 
 export default function TransferCollegeDialog({ open, student, onClose, onDone }: {
@@ -30,7 +32,7 @@ export default function TransferCollegeDialog({ open, student, onClose, onDone }
   useEffect(() => {
     if (!open) return;
     let active = true;
-    getColleges().then((items) => { if (active) setColleges(items.filter((item) => item.isActive !== false)); }).catch(() => { if (active) setError('تعذر تحميل الكليات.'); });
+    getColleges().then((items) => { if (active) setColleges(items.filter((item) => item.isActive !== false)); }).catch(() => { if (active) setError(tr('theCollegesCouldNotBeLoaded')); });
     return () => { active = false; };
   }, [open]);
 
@@ -43,41 +45,41 @@ export default function TransferCollegeDialog({ open, student, onClose, onDone }
       const result = await transferStudentCollege(student.id, {
         collegeId, reason: reason.trim() || undefined, ...(year ? { admissionYear: Number(year) } : {}),
       });
-      onDone(`تم نقل الطالب إلى ${result.college}. الرقم الجامعي الجديد ${result.universityId} (السابق ${result.previousUniversityId} محفوظ بسجل الطالب).`);
+      onDone(tr('theStudentWasTransferredToThe', { college: result.college, universityId: result.universityId, previousUniversityId: result.previousUniversityId }));
       setCollegeId(''); setReason(''); setYear(''); setNeedsYear(false);
       onClose();
     } catch (cause) {
       const text = errorText(cause);
-      if (text.includes('أدخل سنة القبول')) setNeedsYear(true);
+      // i18n-data: رسالة الخادم باللغتين.
+      if (/أدخل سنة القبول|Enter the admission year/.test(text)) setNeedsYear(true);
       setError(text);
     } finally { setBusy(false); }
   }
 
   const target = colleges.find((college) => college.id === collegeId);
   return <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-    <DialogTitle>نقل الطالب إلى كلية أخرى</DialogTitle>
+    <DialogTitle>{tr('transferTheStudentToAnotherCollege')}</DialogTitle>
     <DialogContent dividers>
       <Stack spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
         <Alert severity="info">
-          {student ? `${student.name} — ${student.universityId}. ` : ''}
-          سيأخذ الطالب رقماً جامعياً جديداً برمز الكلية الجديدة (وسنة القبول الأصلية نفسها)، ويُحفظ رقمه القديم بسجله، وتبقى كل سجلاته مرتبطة به. تسجيل الدخول يصير بالرقم الجديد. تُفكّ خطته الحالية ويعود «بانتظار اعتماد التسجيل» ليُربط بخطة الكلية الجديدة، ويُلغى ارتباطه بالمرشد.
+          {tr('theStudentWillGetANew', { v0: student ? `${student.name} — ${student.universityId}. ` : '' })}
         </Alert>
-        <TextField select required label="الكلية الجديدة" value={collegeId} onChange={(event) => setCollegeId(event.target.value)}>
+        <TextField select required label={tr('newCollege')} value={collegeId} onChange={(event) => setCollegeId(event.target.value)}>
           {colleges.filter((college) => college.id !== student?.collegeId).map((college) => (
-            <MenuItem key={college.id} value={college.id}>{college.nameAr}{college.code ? ` (رمز ${college.code})` : ' (بلا رمز)'}</MenuItem>
+            <MenuItem key={college.id} value={college.id}>{tTerm(college.nameAr)}{college.code ? ` ${tr('code2', { code: college.code })}` : ` ${tr('noCode2')}`}</MenuItem>
           ))}
         </TextField>
-        {target && !target.code && <Alert severity="warning">هذه الكلية ليس لها رمز. أضف رمزها من «الهيكل الأكاديمي» أولاً.</Alert>}
-        {needsYear && <TextField label="سنة القبول (4 خانات)" value={year} placeholder="2027" onChange={(event) => setYear(event.target.value.replace(/\D/g, '').slice(0, 4))}
-          helperText="رقم الطالب الحالي لا يتبع صيغة (سنة + كلية + تسلسل)، فأدخل سنة قبوله لتوليد الرقم الجديد." />}
-        <TextField label="سبب النقل (اختياري)" value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} />
+        {target && !target.code && <Alert severity="warning">{tr('thisCollegeHasNoCodeAdd')}</Alert>}
+        {needsYear && <TextField label={tr('admissionYear4Digits')} value={year} placeholder="2027" onChange={(event) => setYear(event.target.value.replace(/\D/g, '').slice(0, 4))}
+          helperText={tr('theStudentsCurrentIdDoesNot')} />}
+        <TextField label={tr('transferReasonOptional')} value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} />
       </Stack>
     </DialogContent>
     <DialogActions>
-      <Button disabled={busy} onClick={close}>إلغاء</Button>
+      <Button disabled={busy} onClick={close}>{tc('cancel')}</Button>
       <Button variant="contained" color="warning" disabled={busy || !collegeId || Boolean(target && !target.code)} onClick={() => void transfer()}>
-        {busy ? <CircularProgress size={20} color="inherit" /> : 'تنفيذ النقل'}
+        {busy ? <CircularProgress size={20} color="inherit" /> : tr('transfer')}
       </Button>
     </DialogActions>
   </Dialog>;

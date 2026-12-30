@@ -1,3 +1,4 @@
+import { tr, type Text } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma, QaUnit } from '../generated/prisma/client.js';
@@ -29,7 +30,7 @@ export class QualityCoreService {
     return new Set(eff.items.filter((i) => i.key.startsWith('quality.') && !i.denied && i.sources.some((s) => !(admin && s.type === 'BASE' && i.key === K.complaints))).map((i) => i.key));
   }
   async can(a: Actor, ...keys: string[]) { const own = await this.keys(a); return keys.some((k) => own.has(k)); }
-  async need(a: Actor, ...keys: string[]) { if (!(await this.can(a, ...keys))) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.'); }
+  async need(a: Actor, ...keys: string[]) { if (!(await this.can(a, ...keys))) throw new ForbiddenException(tr('common:youDoNotHaveThePermissionRequired')); }
 
   sideOf(a: Actor, u: Pick<QaUnit, 'officerId' | 'managerId'>): Side | null { return u.officerId === a.id ? 'OFFICER' : u.managerId === a.id ? 'MANAGER' : null; }
   myUnits(a: Actor) { return this.prisma.qaUnit.findMany({ where: { isActive: true, OR: [{ officerId: a.id }, { managerId: a.id }] }, orderBy: [{ position: 'asc' }, { nameAr: 'asc' }] }); }
@@ -42,7 +43,7 @@ export class QualityCoreService {
   }
   async nameOf(id: string) { return (await this.names([id])).get(id) ?? 'موظف'; }
   async unitNames() { return new Map((await this.prisma.qaUnit.findMany({ select: { id: true, nameAr: true } })).map((u) => [u.id, u.nameAr])); }
-  async unit(id: string) { const u = await this.prisma.qaUnit.findUnique({ where: { id } }); if (!u) throw new BadRequestException('الوحدة غير موجودة.'); return u; }
+  async unit(id: string) { const u = await this.prisma.qaUnit.findUnique({ where: { id } }); if (!u) throw new BadRequestException(tr('common:theUnitDoesNotExist')); return u; }
 
   // من يملكون الصلاحية عبر دور مُسند ساري (لإشعارهم فقط).
   async holders(...keys: string[]) {
@@ -51,7 +52,7 @@ export class QualityCoreService {
     const direct = await this.prisma.userPermissionOverride.findMany({ where: { isActive: true, effect: 'GRANT', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }], user: { status: 'ACTIVE' }, permission: { key: { in: keys } } }, select: { userId: true }, take: 100 });
     return [...new Set([...rows, ...direct].map((r) => r.userId))];
   }
-  notify(tx: Tx, users: Array<string | null | undefined>, title: string, body: string | null, link: string) { return notifyUsers(tx, users, { kind: 'QUALITY', title, body, link }); }
+  notify(tx: Tx, users: Array<string | null | undefined>, title: Text, body: Text | null, link: string) { return notifyUsers(tx, users, { kind: 'QUALITY', title, body, link }); }
 
   log(tx: Tx, a: Actor | null, action: string, entity: string, entityId: string | null, details: Record<string, unknown> = {}) {
     return tx.auditLog.create({ data: { action, entity, entityId, userId: a?.id ?? null, details: JSON.stringify(details) } });

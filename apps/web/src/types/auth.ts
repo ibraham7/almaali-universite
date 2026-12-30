@@ -8,6 +8,8 @@ export interface AuthUser {
   accountType?: string;
   // هل تظهر له وحدة شؤون الطلاب (للمشرف: إذا أضافه المدير كموظف فعّال). للواجهة فقط؛ الخادم يفرض الصلاحية.
   affairsAccess?: boolean;
+  // لغة الواجهة المحفوظة بالحساب.
+  language?: string;
 }
 
 export interface LoginRequest {

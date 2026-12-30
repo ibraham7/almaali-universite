@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { locale } from '../../i18n';
 import { useState } from 'react';
 import { Box, ButtonBase, Skeleton, Typography } from '@mui/material';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
@@ -7,16 +9,16 @@ import { universityColors as C } from '../../theme/theme';
 import { nf, PALETTE, type UsageData } from './centralLabels';
 import { Card } from './CentralCard';
 
-const RANGES = [['months', '12 شهراً'], ['year', 'هذه السنة'], ['term', 'الفصل الدراسي']] as const;
-const month = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { month: 'long', timeZone: 'UTC' });
+const RANGES = [['months', tr('n12Months')], ['year', tr('thisYear')], ['term', tr('semester')]] as const;
+const month = new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' });
 // اسم الشهر على سطرين حين يكون من كلمتين (كانون الأول / كانون الثاني).
 const short = (key: string) => (key.length === 7 ? month.format(new Date(`${key}-01T00:00:00Z`)).split(' ') : [`${Number(key.slice(8))}/${Number(key.slice(5, 7))}`]);
-const full = (key: string) => (key.length === 7 ? `${month.format(new Date(`${key}-01T00:00:00Z`))} ${key.slice(0, 4)}` : `أسبوع ${key.replaceAll('-', '/')}`);
+const full = (key: string) => (key.length === 7 ? `${month.format(new Date(`${key}-01T00:00:00Z`))} ${key.slice(0, 4)}` : tr('weekOf', { v0: key.replaceAll('-', '/') }));
 // أعلى قيمة مدوّرة للمحور.
 const niceMax = (n: number) => { const s = Math.max(1, n / 2); const p = 10 ** Math.floor(Math.log10(s)); return [1, 2, 2.5, 5, 10].map((m) => m * p).filter(Number.isInteger).find((x) => x >= s)! * 2; };
 
 const W = 720; const L = 44; const R = 44; const PLOT = 92; const TOP = [30, 162]; const H = 306;
-const SERIES = [{ key: 'operations', label: 'العمليات', color: PALETTE.blue }, { key: 'users', label: 'المستخدمون النشطون', color: PALETTE.gold }] as const;
+const SERIES = [{ key: 'operations', label: tr('operations'), color: PALETTE.blue }, { key: 'users', label: tr('activeUsers2'), color: PALETTE.gold }] as const;
 
 // العمليات بالمئات والمستخدمون بالعشرات، فلكل منهما مقياسه الخاص على المحور الزمني نفسه.
 export default function UsageChart() {
@@ -25,15 +27,15 @@ export default function UsageChart() {
   const x = (i: number) => (pts.length > 1 ? L + 14 + (i * (W - L - R - 28)) / (pts.length - 1) : W / 2);
   const every = Math.ceil(pts.length / 13); const at = hot !== null && pts[hot] ? hot : null;
   return (
-    <Card title="تطور استخدام المنظومة" icon={<TrendingUpRoundedIcon />} action={
-      <Box role="group" aria-label="الفترة" sx={{ display: 'flex', p: 0.4, gap: 0.4, borderRadius: '12px', bgcolor: '#EEF2F8' }}>
+    <Card title={tr('systemUsageOverTime')} icon={<TrendingUpRoundedIcon />} action={
+      <Box role="group" aria-label={tr('period')} sx={{ display: 'flex', p: 0.4, gap: 0.4, borderRadius: '12px', bgcolor: '#EEF2F8' }}>
         {RANGES.map(([id, label]) => <ButtonBase key={id} aria-pressed={range === id} onClick={() => { setRange(id); setHot(null); }} sx={{ px: { xs: 1.1, md: 1.75 }, py: 0.7, borderRadius: '9px', fontFamily: 'inherit', fontSize: { xs: 11.5, md: 12.5 }, fontWeight: 700, color: range === id ? '#fff' : C.navyDark, bgcolor: range === id ? C.navy : 'transparent' }}>{label}</ButtonBase>)}
       </Box>
     }>
-      {err ? <Alert inline severity="error">{err}</Alert> : !data ? <Skeleton variant="rounded" height={260} /> : !pts.length ? <Typography color="text.secondary" sx={{ py: 9, textAlign: 'center', fontSize: 14 }}>لا يوجد فصل جامعي جارٍ في التقويم الأكاديمي.</Typography> : (
+      {err ? <Alert inline severity="error">{err}</Alert> : !data ? <Skeleton variant="rounded" height={260} /> : !pts.length ? <Typography color="text.secondary" sx={{ py: 9, textAlign: 'center', fontSize: 14 }}>{tr('thereIsNoCurrentUniversitySemester')}</Typography> : (
         <>
           <Box sx={{ overflowX: 'auto' }} onMouseLeave={() => setHot(null)}>
-            <Box component="svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`تطور الاستخدام: ${pts.map((p) => `${full(p.key)}: ${p.operations} عملية و${p.users} مستخدم`).join('؛ ')}`} sx={{ width: '100%', minWidth: 520, display: 'block', direction: 'ltr' }}>
+            <Box component="svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr('usageOverTime', { v0: pts.map((p) => tr('operationsAndUsers', { key: full(p.key), operations: p.operations, users: p.users })).join(`${tr('text')} `) })} sx={{ width: '100%', minWidth: 520, display: 'block', direction: 'ltr' }}>
               {SERIES.map((s, k) => {
                 const top = TOP[k]; const base = top + PLOT; const max = niceMax(Math.max(1, ...pts.map((p) => p[s.key]))); const y = (v: number) => base - (v / max) * PLOT; const last = pts.length - 1;
                 const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p[s.key])}`).join(' ');
@@ -54,7 +56,7 @@ export default function UsageChart() {
             </Box>
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', minHeight: 20 }}>
-            {at !== null ? <b>{full(pts[at].key)}: {nf.format(pts[at].operations)} عملية، {nf.format(pts[at].users)} مستخدم</b> : `${data.label ? `${data.label}، ` : ''}${range === 'term' ? 'كل نقطة أسبوع' : 'كل نقطة شهر'}، والأخيرة حتى اليوم.`}
+            {at !== null ? <b>{tr('operationsUsers', { key: full(pts[at].key), operations: nf.format(pts[at].operations), users: nf.format(pts[at].users) })}</b> : tr('andTheLastOneRunsTo', { v0: data.label ? `${tr('text2', { label: data.label })} ` : '', v1: range === 'term' ? tr('eachPointIsAWeek') : tr('eachPointIsAMonth') })}
           </Typography>
         </>
       )}

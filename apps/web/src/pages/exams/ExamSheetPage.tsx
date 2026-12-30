@@ -1,8 +1,10 @@
+import { tr } from './i18n';
+import { ARROW, joinList, tc, tTerm } from '../../i18n';
+import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import { PageHeader, Panel } from '../../components/dashboard/DashboardKit';
@@ -27,8 +29,8 @@ function NoteDialog({ open, title, label, onClose, onConfirm }: { open: boolean;
       <DialogTitle>{title}</DialogTitle>
       <DialogContent><TextField autoFocus fullWidth multiline minRows={3} sx={{ mt: 1 }} label={label} value={note} onChange={(e) => setNote(e.target.value)} /></DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>إلغاء</Button>
-        <Button variant="contained" disabled={note.trim().length < 3} onClick={() => { onConfirm(note.trim()); setNote(''); }}>تأكيد</Button>
+        <Button onClick={onClose}>{tc('cancel')}</Button>
+        <Button variant="contained" disabled={note.trim().length < 3} onClick={() => { onConfirm(note.trim()); setNote(''); }}>{tc('confirm')}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -39,23 +41,23 @@ function ComponentsDialog({ open, components, onClose, onSave }: { open: boolean
   const sum = rows.reduce((a, r) => a + (Number(r.maxScore) || 0), 0);
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>توزيع الدرجات</DialogTitle>
+      <DialogTitle>{tr('markDistribution')}</DialogTitle>
       <DialogContent>
-        <Alert severity={sum === 100 ? 'success' : 'warning'} sx={{ my: 1 }}>المجموع الحالي {sum} — يجب أن يكون 100.</Alert>
+        <Alert severity={sum === 100 ? 'success' : 'warning'} sx={{ my: 1 }}>{tr('theCurrentTotalIsItMust', { sum })}</Alert>
         <Stack spacing={1.25} sx={{ mt: 1 }}>
           {rows.map((r, i) => (
             <Stack key={r.id ?? i} direction="row" spacing={1}>
-              <TextField size="small" label="المكوّن" value={r.nameAr} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, nameAr: e.target.value } : x)))} sx={{ flex: 1 }} />
-              <TextField size="small" label="الدرجة" type="number" value={r.maxScore} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, maxScore: e.target.value } : x)))} sx={{ width: 100 }} />
-              <IconButton aria-label="حذف" disabled={rows.length <= 1} onClick={() => setRows(rows.filter((_, j) => j !== i))}><DeleteOutlineRoundedIcon /></IconButton>
+              <TextField size="small" label={tr('component')} value={r.nameAr} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, nameAr: e.target.value } : x)))} sx={{ flex: 1 }} />
+              <TextField size="small" label={tr('marks')} type="number" value={r.maxScore} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, maxScore: e.target.value } : x)))} sx={{ width: 100 }} />
+              <IconButton aria-label={tc('delete')} disabled={rows.length <= 1} onClick={() => setRows(rows.filter((_, j) => j !== i))}><DeleteOutlineRoundedIcon /></IconButton>
             </Stack>
           ))}
-          <Box><Button size="small" disabled={rows.length >= 8} onClick={() => setRows([...rows, { nameAr: '', maxScore: '' }])}>+ إضافة مكوّن</Button></Box>
+          <Box><Button size="small" disabled={rows.length >= 8} onClick={() => setRows([...rows, { nameAr: '', maxScore: '' }])}>{tr('addAComponent')}</Button></Box>
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>إلغاء</Button>
-        <Button variant="contained" disabled={sum !== 100 || rows.some((r) => r.nameAr.trim().length < 2)} onClick={() => onSave(rows.map((r) => ({ id: r.id, nameAr: r.nameAr.trim(), maxScore: Number(r.maxScore) })))}>حفظ</Button>
+        <Button onClick={onClose}>{tc('cancel')}</Button>
+        <Button variant="contained" disabled={sum !== 100 || rows.some((r) => r.nameAr.trim().length < 2)} onClick={() => onSave(rows.map((r) => ({ id: r.id, nameAr: r.nameAr.trim(), maxScore: Number(r.maxScore) })))}>{tc('save')}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -108,65 +110,65 @@ export default function ExamSheetPage() {
   const progress = useMemo(() => (data ? data.entries.filter((e) => e.complete).length : 0), [data]);
 
   if (loading) return <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box>;
-  if (!data || !caps) return <Alert severity="error">{err || 'تعذّر تحميل الكشف.'}</Alert>;
+  if (!data || !caps) return <Alert severity="error">{err || tr('theSheetCouldNotBeLoaded')}</Alert>;
 
   return (
     <Box>
       <PageHeader icon={<FactCheckRoundedIcon />} tone="navy">
         <Box>
-          <Typography variant="h5">{data.course.name} — شعبة {data.course.sectionNumber}</Typography>
+          <Typography variant="h5">{tr('section3', { name: data.course.name, sectionNumber: data.course.sectionNumber })}</Typography>
           <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>
-            {shownCode(data.course.code) && `${data.course.code} · `}{data.programName ?? ''} · {data.semesterLabel} · الأستاذ: {data.teacherName ?? '—'}
+            {tr('instructor3', { v0: shownCode(data.course.code) && `${data.course.code} · `, v1: tTerm(data.programName) ?? '', semesterLabel: tTerm(data.semesterLabel), v3: data.teacherName ?? '—' })}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <StatusChip status={data.status} />
-          <Button component={RouterLink} to="/exams/grades" startIcon={<ArrowForwardRoundedIcon />}>الكشوف</Button>
+          <Button component={RouterLink} to="/exams/grades" startIcon={<PreviousArrowIcon />}>{tr('sheets')}</Button>
         </Stack>
       </PageHeader>
 
       {err && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErr('')}>{err}</Alert>}
-      {caps.lockedTerm && <Alert severity="info" sx={{ mb: 2 }}>«{caps.lockedTerm}» مغلق أكاديميًا، وهذا الكشف للعرض فقط.</Alert>}
+      {caps.lockedTerm && <Alert severity="info" sx={{ mb: 2 }}>{tr('isAcademicallyClosedAndThisSheet', { lockedTerm: caps.lockedTerm })}</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMsg('')}>{msg}</Alert>}
-      {data.status === 'RETURNED' && data.returnNote && <Alert severity="warning" sx={{ mb: 2 }}><b>أُعيد الكشف للتعديل:</b> {data.returnNote}</Alert>}
+      {data.status === 'RETURNED' && data.returnNote && <Alert severity="warning" sx={{ mb: 2 }}><b>{tr('theSheetWasReturnedForEditing')}</b> {data.returnNote}</Alert>}
       {(data.entryDeadline || caps.calendarDeadline) && (
         <Alert severity={caps.deadlinePassed ? 'warning' : 'info'} sx={{ mb: 2 }}>
-          آخر موعد لإدخال العلامات: {fmtDate((data.entryDeadline || caps.calendarDeadline)!)}{!data.entryDeadline ? ' (حسب موعد «رصد العلامات» في التقويم الجامعي)' : ''}{caps.deadlinePassed && !caps.canManage ? ' — انتهى الموعد، تواصل مع قسم الامتحانات.' : ''}
+          {tr('gradeEntryDeadline', { v0: fmtDate((data.entryDeadline || caps.calendarDeadline)!), v1: !data.entryDeadline ? ` ${tr('fromTheGradeEntryDateIn')}` : '', v2: caps.deadlinePassed && !caps.canManage ? ` ${tr('theDeadlineHasPassedContactThe')}` : '' })}
         </Alert>
       )}
 
-      <Panel title="الإجراءات">
+      <Panel title={tr('actions')}>
         <Stack direction="row" spacing={1} useFlexGap sx={{ p: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-          {editable && <Button variant="outlined" disabled={busy || !dirty.size} onClick={() => run(() => Promise.resolve(), `حُفظت العلامات.`, { withSave: true })}>حفظ{dirty.size ? ` (${dirty.size})` : ''}</Button>}
-          {editable && data.entries.some((e) => !e.eligible && e.status === 'NORMAL') && <Button color="warning" variant="outlined" disabled={busy} onClick={() => run(() => examsApi.applyEligibility(sheetId), 'طُبّق الحرمان على غير المؤهلين.', { withSave: true })}>تطبيق الحرمان ({data.entries.filter((e) => !e.eligible && e.status === 'NORMAL').length})</Button>}
-          {caps.canSubmit && <Button variant="contained" disabled={busy} onClick={() => run(() => examsApi.submit(sheetId), 'رُفع الكشف للاعتماد.', { withSave: true })}>رفع للاعتماد</Button>}
-          {caps.canApprove && <Button variant="contained" color="success" disabled={busy || dirty.size > 0} onClick={() => run(() => examsApi.approve(sheetId), 'تم الاعتماد.')}>{caps.approveLabel ?? 'اعتماد'}</Button>}
-          {caps.canReturn && <Button color="warning" variant="outlined" disabled={busy} onClick={() => setDialog('return')}>إعادة للتعديل</Button>}
-          {caps.canPublish && <Button variant="contained" disabled={busy} onClick={() => run(() => examsApi.publish(sheetId), 'نُشرت النتائج وأصبحت ظاهرة في السجل الأكاديمي.')}>نشر النتائج</Button>}
-          {caps.canUnpublish && <Button color="error" variant="outlined" disabled={busy} onClick={() => setDialog('unpublish')}>سحب النشر</Button>}
-          {caps.canEditStructure && <Button disabled={busy} onClick={() => setDialog('components')}>توزيع الدرجات</Button>}
+          {editable && <Button variant="outlined" disabled={busy || !dirty.size} onClick={() => run(() => Promise.resolve(), tr('theGradesWereSaved'), { withSave: true })}>{tr('save', { v0: dirty.size ? ` (${dirty.size})` : '' })}</Button>}
+          {editable && data.entries.some((e) => !e.eligible && e.status === 'NORMAL') && <Button color="warning" variant="outlined" disabled={busy} onClick={() => run(() => examsApi.applyEligibility(sheetId), tr('theExclusionWasAppliedToIneligible'), { withSave: true })}>{tr('applyTheExclusion', { count: data.entries.filter((e) => !e.eligible && e.status === 'NORMAL').length })}</Button>}
+          {caps.canSubmit && <Button variant="contained" disabled={busy} onClick={() => run(() => examsApi.submit(sheetId), tr('theSheetWasSubmittedForApproval'), { withSave: true })}>{tr('submitForApproval')}</Button>}
+          {caps.canApprove && <Button variant="contained" color="success" disabled={busy || dirty.size > 0} onClick={() => run(() => examsApi.approve(sheetId), tr('approved'))}>{caps.approveLabel ?? tr('approve')}</Button>}
+          {caps.canReturn && <Button color="warning" variant="outlined" disabled={busy} onClick={() => setDialog('return')}>{tr('returnForEditing')}</Button>}
+          {caps.canPublish && <Button variant="contained" disabled={busy} onClick={() => run(() => examsApi.publish(sheetId), tr('theResultsWerePublishedAndNow'))}>{tr('publishTheResults')}</Button>}
+          {caps.canUnpublish && <Button color="error" variant="outlined" disabled={busy} onClick={() => setDialog('unpublish')}>{tr('withdrawPublication')}</Button>}
+          {caps.canEditStructure && <Button disabled={busy} onClick={() => setDialog('components')}>{tr('markDistribution')}</Button>}
           {caps.canManage && (
             <Stack direction="row" spacing={1} sx={{ ms: 'auto', alignItems: 'center' }}>
-              <TextField size="small" type="date" label="آخر موعد للإدخال" value={deadline} onChange={(e) => setDeadline(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-              <Button size="small" disabled={busy} onClick={() => run(() => examsApi.setDeadline(sheetId, deadline || null), 'حُدّث الموعد.')}>حفظ الموعد</Button>
+              <TextField size="small" type="date" label={tr('entryDeadline')} value={deadline} onChange={(e) => setDeadline(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+              <Button size="small" disabled={busy} onClick={() => run(() => examsApi.setDeadline(sheetId, deadline || null), tr('theDeadlineWasUpdated'))}>{tr('saveTheDeadline')}</Button>
             </Stack>
           )}
         </Stack>
         <Typography sx={{ px: 2, pb: 1.5, fontSize: 12, color: universityColors.textSecondary }}>
-          مكتمل: {progress} من {data.entries.length} طالب. الحالات الخاصة (غائب/محروم/مؤجّل/منسحب) لا تحتاج علامات ولا تنتج نتيجة منشورة.
+          {tr('completedOfStudentsSpecialCasesAbsent', { progress, entries: data.entries.length })}
         </Typography>
       </Panel>
 
       <Box sx={{ height: 16 }} />
-      <Panel title={`العلامات (${data.entries.length} طالب)`}>
+      <Panel title={tr('gradesStudents', { entries: data.entries.length })}>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>الرقم الجامعي</TableCell><TableCell>الطالب</TableCell>
-                <TableCell>الحالة</TableCell>
-                {data.components.map((c) => <TableCell key={c.id}>{c.nameAr} <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 11 }}>/{c.maxScore}</Typography></TableCell>)}
-                <TableCell>المجموع</TableCell>
+                <TableCell>{tr('universityId')}</TableCell><TableCell>{tc('student')}</TableCell>
+                <TableCell>{tr('status')}</TableCell>
+                {data.components.map((c) => <TableCell key={c.id}>{tTerm(c.nameAr)} <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 11 }}>/{c.maxScore}</Typography></TableCell>)}
+                <TableCell>{tr('total')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -177,7 +179,7 @@ export default function ExamSheetPage() {
                 return (
                   <TableRow key={e.id} hover>
                     <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{e.universityId}</TableCell>
-                    <TableCell>{e.name}{!e.eligible && <Typography component="div" sx={{ fontSize: 11, color: universityColors.textSecondary }}>غير مؤهل: {e.eligibilityReasons.join('، ')}</Typography>}</TableCell>
+                    <TableCell>{e.name}{!e.eligible && <Typography component="div" sx={{ fontSize: 11, color: universityColors.textSecondary }}>{tr('notEligible2', { eligibilityReasons: joinList(e.eligibilityReasons) })}</Typography>}</TableCell>
                     <TableCell>
                       {editable ? (
                         <TextField select size="small" value={d.status} onChange={(ev) => mark(e.id, { ...d, status: ev.target.value as EntryStatus })} sx={{ minWidth: 100 }}>
@@ -199,7 +201,7 @@ export default function ExamSheetPage() {
                     ))}
                     <TableCell sx={{ fontWeight: 800 }}>
                       {special ? '—' : (e.total ?? '—')}
-                      {caps.canResolveSpecial && e.status !== 'NORMAL' && <Button size="small" sx={{ mr: 1 }} onClick={() => { setResolving({ id: e.id, name: e.name }); setRScores({}); setRNote(''); }}>استكمال</Button>}
+                      {caps.canResolveSpecial && e.status !== 'NORMAL' && <Button size="small" sx={{ marginInlineStart: 1 }} onClick={() => { setResolving({ id: e.id, name: e.name }); setRScores({}); setRNote(''); }}>{tr('complete')}</Button>}
                     </TableCell>
                   </TableRow>
                 );
@@ -210,38 +212,38 @@ export default function ExamSheetPage() {
       </Panel>
 
       <Box sx={{ height: 16 }} />
-      <Panel title="سجل الكشف">
+      <Panel title={tr('sheetLog')}>
         <Stack spacing={0.75} sx={{ p: 2 }}>
           {data.events.map((ev) => (
             <Typography key={ev.id} sx={{ fontSize: 13 }}>
               <b>{EVENT_LABELS[ev.action] ?? safeLabel(ev.action)}</b>
-              {ev.to ? ` ← ${SHEET_STATUS_LABELS[ev.to]}` : ''} · {ev.by} · <span style={{ color: universityColors.textSecondary }}>{fmtDateTime(ev.at)}</span>
+              {ev.to ? ` ${ARROW} ${SHEET_STATUS_LABELS[ev.to]}` : ''} · {ev.by} · <span style={{ color: universityColors.textSecondary }}>{fmtDateTime(ev.at)}</span>
               {ev.note ? ` — «${ev.note}»` : ''}
             </Typography>
           ))}
-          {!data.events.length && <Typography sx={{ color: universityColors.textSecondary }}>لا توجد أحداث.</Typography>}
+          {!data.events.length && <Typography sx={{ color: universityColors.textSecondary }}>{tr('thereAreNoEvents')}</Typography>}
         </Stack>
       </Panel>
 
-      <NoteDialog open={dialog === 'return'} title="إعادة الكشف للتعديل" label="سبب الإعادة (يراه الأستاذ)" onClose={() => setDialog(null)} onConfirm={(n) => { setDialog(null); run(() => examsApi.returnSheet(sheetId, n), 'أُعيد الكشف للتعديل.'); }} />
-      <NoteDialog open={dialog === 'unpublish'} title="سحب نشر النتائج" label="سبب سحب النشر (يُسجَّل في التدقيق)" onClose={() => setDialog(null)} onConfirm={(n) => { setDialog(null); run(() => examsApi.unpublish(sheetId, n), 'سُحب النشر وحُذفت النتائج المنشورة من السجل.'); }} />
-      {dialog === 'components' && <ComponentsDialog open components={data.components} onClose={() => setDialog(null)} onSave={(rows) => { setDialog(null); run(() => examsApi.setComponents(sheetId, rows), 'حُدّث توزيع الدرجات.'); }} />}
+      <NoteDialog open={dialog === 'return'} title={tr('returnTheSheetForEditing')} label={tr('returnReasonTheInstructorSeesIt')} onClose={() => setDialog(null)} onConfirm={(n) => { setDialog(null); run(() => examsApi.returnSheet(sheetId, n), tr('theSheetWasReturnedForEditing2')); }} />
+      <NoteDialog open={dialog === 'unpublish'} title={tr('withdrawThePublicationOfResults')} label={tr('reasonForWithdrawingThePublicationRecorded')} onClose={() => setDialog(null)} onConfirm={(n) => { setDialog(null); run(() => examsApi.unpublish(sheetId, n), tr('thePublicationWasWithdrawnAndThe')); }} />
+      {dialog === 'components' && <ComponentsDialog open components={data.components} onClose={() => setDialog(null)} onSave={(rows) => { setDialog(null); run(() => examsApi.setComponents(sheetId, rows), tr('theMarkDistributionWasUpdated')); }} />}
 
       <Dialog open={Boolean(resolving)} onClose={() => setResolving(null)} fullWidth maxWidth="sm">
-        <DialogTitle>استكمال علامة {resolving?.name}</DialogTitle>
+        <DialogTitle>{tr('completeTheGradeOf', { name: resolving?.name })}</DialogTitle>
         <DialogContent>
-          <Alert severity="info" sx={{ my: 1 }}>تُصدر لهذا الطالب نتيجة رسمية بالعلامات التي تدخلها، ويُسجَّل الإجراء مع السبب في التدقيق.</Alert>
+          <Alert severity="info" sx={{ my: 1 }}>{tr('anOfficialResultIsIssuedFor')}</Alert>
           <Stack spacing={1.5} sx={{ mt: 1 }}>
-            {data.components.map((c) => <TextField key={c.id} size="small" type="number" label={`${c.nameAr} (من ${c.maxScore})`} value={rScores[c.id] ?? ''} onChange={(ev) => setRScores({ ...rScores, [c.id]: ev.target.value })} slotProps={{ htmlInput: { min: 0, max: c.maxScore, step: 0.25 } }} />)}
-            <TextField multiline minRows={2} label="السبب (مثلاً: امتحان تكميلي بتاريخ ...)" value={rNote} onChange={(ev) => setRNote(ev.target.value)} />
+            {data.components.map((c) => <TextField key={c.id} size="small" type="number" label={tr('outOf', { nameAr: tTerm(c.nameAr), maxScore: c.maxScore })} value={rScores[c.id] ?? ''} onChange={(ev) => setRScores({ ...rScores, [c.id]: ev.target.value })} slotProps={{ htmlInput: { min: 0, max: c.maxScore, step: 0.25 } }} />)}
+            <TextField multiline minRows={2} label={tr('reasonForExampleMakeUpExam')} value={rNote} onChange={(ev) => setRNote(ev.target.value)} />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setResolving(null)}>إلغاء</Button>
+          <Button onClick={() => setResolving(null)}>{tc('cancel')}</Button>
           <Button variant="contained" disabled={busy || rNote.trim().length < 3 || data.components.some((c) => (rScores[c.id] ?? '') === '')} onClick={() => {
             const r = resolving; if (!r) return; setResolving(null);
-            run(() => examsApi.resolveEntry(sheetId, r.id, Object.fromEntries(data.components.map((c) => [c.id, Number(rScores[c.id])])), rNote.trim()), 'استُكملت العلامة وصدرت النتيجة.');
-          }}>إصدار النتيجة</Button>
+            run(() => examsApi.resolveEntry(sheetId, r.id, Object.fromEntries(data.components.map((c) => [c.id, Number(rScores[c.id])])), rNote.trim()), tr('theGradeWasCompletedAndThe'));
+          }}>{tr('issueTheResult')}</Button>
         </DialogActions>
       </Dialog>
     </Box>

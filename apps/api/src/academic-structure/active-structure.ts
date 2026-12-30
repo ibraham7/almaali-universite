@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException } from '@nestjs/common';
 
 // الكلية/القسم/البرنامج المعطّلة تبقى ببياناتها، لكنها لا تُختار لطلاب جدد ولا لخطط جديدة.
@@ -12,7 +13,7 @@ type Ids = { collegeId?: string | null; departmentId?: string | null; programId?
 
 // current: القيم الحالية للسجل المعدَّل. ما لم يتغير لا يُفحص، فيبقى تعديل طالب في كلية معطّلة ممكنًا.
 export async function assertSelectable(db: Db, ids: Ids, current: Ids = {}) {
-  const off = (kind: string, name: string) => { throw new BadRequestException(`${kind} «${name}» معطّلة ولا يمكن اختيارها. فعّلها من الهيكل الأكاديمي أو اختر غيرها.`); };
+  const off = (kind: string, name: string) => { throw new BadRequestException(tr('academic:kindNameIsDeactivatedAndCannotBe', { kind: trTerm(kind), name })); };
   if (ids.collegeId && ids.collegeId !== current.collegeId) {
     const college = await db.college.findUnique({ where: { id: ids.collegeId }, select: { nameAr: true, isActive: true } });
     if (college && college.isActive === false) off('الكلية', college.nameAr);

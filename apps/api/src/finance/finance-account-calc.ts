@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 // حسابات الملف المالي (دوال صرفة قابلة للاختبار).
 export type PriceScopeType = 'UNIVERSITY' | 'COLLEGE' | 'DEPARTMENT' | 'PROGRAM';
 export interface PriceRow { id: string; scopeType: PriceScopeType; scopeId: string | null; levelNumber: number | null; pricePerHour: number; effectiveFrom: string; cancelled: boolean }
@@ -34,11 +35,11 @@ export function balanceOf(i: AccountInput) {
 
 // مبلغ الإعفاء/التخفيض: الكامل = كل الرصيد، والجزئي/التخفيض بنسبة (من إجمالي رسوم الفصل) أو مبلغ، ولا يتجاوز المتاح.
 export function adjustmentAmount(type: string, available: number, amount?: number | null, percent?: number | null, base: number = available): { ok: true; amount: number } | { ok: false; error: string } {
-  if (type === 'EXEMPTION_FULL') return available > 0 ? { ok: true, amount: round2(available) } : { ok: false, error: 'لا يوجد رصيد مستحق للإعفاء منه.' };
+  if (type === 'EXEMPTION_FULL') return available > 0 ? { ok: true, amount: round2(available) } : { ok: false, error: tr('finance:thereIsNoBalanceDueToExempt') };
   let v = amount ?? 0;
-  if (percent != null && percent > 0) { if (percent > 100) return { ok: false, error: 'النسبة لا تتجاوز 100%.' }; v = round2((base * percent) / 100); }
-  if (!(v > 0)) return { ok: false, error: 'حدّد مبلغاً أو نسبة موجبة.' };
-  if (type !== 'SETTLEMENT' && v > available + 0.001) return { ok: false, error: 'مبلغ الإعفاء/التخفيض أكبر من الرصيد المستحق.' };
+  if (percent != null && percent > 0) { if (percent > 100) return { ok: false, error: tr('finance:thePercentageCannotExceed100') }; v = round2((base * percent) / 100); }
+  if (!(v > 0)) return { ok: false, error: tr('finance:setAPositiveAmountOrPercentage') };
+  if (type !== 'SETTLEMENT' && v > available + 0.001) return { ok: false, error: tr('finance:theExemptionDiscountIsLargerThanThe') };
   return { ok: true, amount: round2(v) };
 }
 

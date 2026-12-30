@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { ARROW, joinList, tTerm, tc } from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Step, StepLabel, Stepper, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -12,22 +14,25 @@ import {
 } from '../../api/academicStructure';
 import { studyPlanLabel } from '../../api/studyPlan';
 
+// i18n-data: كما يصل من الخادم.
+const UNCHANGED = 'مطابق';
+
 const NONE = '';
-const STEPS = ['اختيار الملف', 'مطابقة الأعمدة', 'المعاينة والاستيراد'];
-const GROUP_LABELS = { identity: 'بيانات الطالب', contact: 'التواصل', academic: 'الربط الأكاديمي' } as const;
+const STEPS = [tr('chooseTheFile'), tr('matchTheColumns'), tr('previewAndImport')];
+const GROUP_LABELS = { identity: tr('studentData'), contact: tr('contact'), academic: tr('academicLink') } as const;
 
 function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
-    if (!error.response) return 'تعذر الاتصال بالخادم أثناء رفع الملف. تحقق من الاتصال وحجم الملف ثم أعد المحاولة.';
-    if (status === 413) return 'حجم الملف أكبر من الحد المسموح على الخادم. قسّم الملف إلى أجزاء أصغر أو اطلب رفع الحد.';
-    if (status === 502 || status === 504) return 'الخادم تأخر أو توقف أثناء قراءة الملف (خطأ ' + status + '). أعد المحاولة بملف أصغر.';
-    return `تعذر قراءة الملف (خطأ ${status ?? 'غير معروف'} من الخادم).`;
+    if (!error.response) return tr('theServerCouldNotBeReached');
+    if (status === 413) return tr('theFileIsLargerThanThe');
+    if (status === 502 || status === 504) return tr('theServerWasSlowOrStopped', { status });
+    return tr('theFileCouldNotBeRead', { v0: status ?? tr('unknown') });
   }
-  return 'تعذر قراءة الملف.';
+  return tr('theFileCouldNotBeRead2');
 }
 
 function downloadErrors(errors: ImportError[]) {
@@ -35,7 +40,7 @@ function downloadErrors(errors: ImportError[]) {
     const safe = /^[\s]*[=+\-@]/.test(value) ? `'${value}` : value;
     return `"${safe.replaceAll('"', '""')}"`;
   };
-  const lines = [['رقم الصف', 'الرقم الجامعي', 'العمود', 'سبب الخطأ'], ...errors.map((item) => [item.rowNumber ? String(item.rowNumber) : 'الملف كله', item.universityId, item.column ?? '', item.message])];
+  const lines = [[tr('rowNumber'), tr('universityId'), tr('column'), tr('errorReason')], ...errors.map((item) => [item.rowNumber ? String(item.rowNumber) : tr('theWholeFile'), item.universityId, item.column ?? '', item.message])];
   const blob = new Blob(['﻿', lines.map((line) => line.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -145,12 +150,12 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
     try {
       const result = await confirmStudentImport(file, { sheet: info.sheet, headerRow: info.headerRow, mapping, defaults, universityIdSource: idSource, ignoreInvalidNationalId: ignoreBadNationalId });
       // بعد النجاح: نغلق النافذة ونرجع لصفحة الطلاب، والرسالة تظهر هناك.
-      const message = `تمت العملية بنجاح: إضافة ${result.imported} وتحديث ${result.updated} طالب${result.unchanged ? `، وتخطّي ${result.unchanged} مطابق` : ''}.`;
+      const message = tr('completedSuccessfullyAddedAndStudentsUpdated', { imported: result.imported, updated: result.updated, v2: result.unchanged ? tr('andWithNoChangeSkipped', { unchanged: result.unchanged }) : '' });
       reset();
       onClose();
       onImported(message);
     } catch (cause) {
-      setError(`${errorText(cause)} أعد معاينة الملف قبل المحاولة التالية.`);
+      setError(tr('previewTheFileAgainBeforeThe', { cause: errorText(cause) }));
       setPreview(null); setStep(1);
     } finally { setBusy(false); }
   }
@@ -171,7 +176,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
 
   const selectField = (label: string, key: keyof ImportDefaults, items: Array<{ id: string; label: string }>, disabled: boolean, reset: Array<keyof ImportDefaults>) => (
     <TextField select size="small" fullWidth label={label} value={defaults[key] ?? NONE} disabled={disabled} onChange={(event) => setDefault(key, event.target.value, reset)}>
-      <MenuItem value={NONE}>— بدون —</MenuItem>
+      <MenuItem value={NONE}>{tr('none2')}</MenuItem>
       {items.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
     </TextField>
   );
@@ -179,7 +184,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
   const close = () => { if (!busy) { reset(); onClose(); } };
 
   return <Dialog open={open} onClose={close} fullWidth maxWidth="lg">
-    <DialogTitle>استيراد الطلاب من Excel</DialogTitle>
+    <DialogTitle>{tr('importStudentsFromExcel')}</DialogTitle>
     <DialogContent dividers>
       <Stack spacing={2}>
         <Stepper activeStep={step} alternativeLabel>{STEPS.map((label) => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}</Stepper>
@@ -188,43 +193,43 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
 
         {step === 0 && <>
           <Alert severity="info">
-            <Typography sx={{ fontWeight: 700, mb: 0.5 }}>شروط الاستيراد</Typography>
-            <Box component="ul" sx={{ m: 0, pr: 2.5 }}>
+            <Typography sx={{ fontWeight: 700, mb: 0.5 }}>{tr('importConditions')}</Typography>
+            <Box component="ul" sx={{ m: 0, paddingInlineStart: 2.5 }}>
               {(info?.rules ?? [
-                'صيغة الملف: مصنف Excel (.xlsx)، وحجمه حتى 10 ميغابايت، وحتى 5000 طالب في المرة الواحدة. لا يهم اسم الملف.',
-                'لا يشترط تعديل أسماء الأعمدة أو ترتيبها ولا اسم ورقة العمل: تربط الأعمدة بحقول المنظومة في الخطوة التالية.',
-                'الحقول المطلوبة لإنشاء طالب جديد: الرقم الجامعي، الاسم الأول، اسم الأب، اسم العائلة، اسم الأم، الرقم الوطني، رقم الاكتتاب، مكان الولادة.',
-                'الرقم الوطني 11 رقماً، والهاتف السوري 10 أرقام يبدأ بـ 09، والجنس ذكر أو أنثى، والتواريخ بصيغة YYYY-MM-DD أو DD/MM/YYYY.',
-                'لربط الطالب بخطته يلزم الكلية والبرنامج والخطة والمستوى والفصل، بأعمدة بالملف أو بقيم افتراضية تختارها في الخطوة التالية.',
-                'الرقم الجامعي الموجود مسبقاً يحدّث بيانات الطالب، والحقول الفارغة لا تمسح البيانات الحالية.',
-                'تظهر كل الأخطاء دفعة واحدة مع الصف والعمود والسبب، ولا يتم الاستيراد إلا بعد المعاينة.',
+                tr('fileFormatAnExcelWorkbookXlsx'),
+                tr('thereIsNoNeedToChange'),
+                tr('fieldsRequiredToCreateANew'),
+                tr('theNationalIdNumberIs11'),
+                tr('toLinkAStudentToTheir'),
+                tr('aUniversityIdThatAlreadyExists'),
+                tr('allErrorsAppearAtOnceWith'),
               ]).map((rule) => <li key={rule}><Typography variant="body2">{rule}</Typography></li>)}
             </Box>
           </Alert>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>الدفعة (اختياري، قبل رفع الملف)</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{tr('cohortOptionalBeforeUploadingTheFile')}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              اختر سنة القبول والكلية، فيُولَّد الرقم الجامعي لكل طلاب الملف: السنة (خانتان) + رمز الكلية + تسلسل، ويُربط الطلاب بالكلية.
+              {tr('chooseTheAdmissionYearAndCollege')}
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField size="small" label="سنة القبول" placeholder="2027" value={batchYear} sx={{ width: 160 }}
+              <TextField size="small" label={tr('admissionYear')} placeholder="2027" value={batchYear} sx={{ width: 160 }}
                 slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
                 onChange={(event) => setBatchYear(event.target.value.replace(/\D/g, '').slice(0, 4))} />
-              <TextField select size="small" label="الكلية" value={batchCollegeId} sx={{ minWidth: 260 }}
+              <TextField select size="small" label={tr('college')} value={batchCollegeId} sx={{ minWidth: 260 }}
                 onChange={(event) => setBatchCollegeId(event.target.value)}>
-                <MenuItem value="">— بدون —</MenuItem>
-                {catalog?.colleges.map((college) => <MenuItem key={college.id} value={college.id}>{college.nameAr}{college.code ? ` (رمز ${college.code})` : ' (بلا رمز)'}</MenuItem>)}
+                <MenuItem value="">{tr('none2')}</MenuItem>
+                {catalog?.colleges.map((college) => <MenuItem key={college.id} value={college.id}>{tTerm(college.nameAr)}{college.code ? ` ${tr('code2', { code: college.code })}` : ` ${tr('noCode2')}`}</MenuItem>)}
               </TextField>
               {/^\d{4}$/.test(batchYear) && catalog?.colleges.find((college) => college.id === batchCollegeId)?.code && (
                 <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center' }}>
-                  مثال أول رقم: {batchYear.slice(-2)}{catalog.colleges.find((college) => college.id === batchCollegeId)?.code}001
+                  {tr('exampleOfTheFirstId001', { v0: batchYear.slice(-2), code: catalog.colleges.find((college) => college.id === batchCollegeId)?.code })}
                 </Typography>
               )}
             </Stack>
           </Box>
-          <Button component="a" href="/templates/students-temp.xlsx" download="قالب-استيراد-الطلاب-مؤقت.xlsx" variant="outlined">تنزيل قالب جاهز (اختياري)</Button>
+          <Button component="a" href="/templates/students-temp.xlsx" download={tr('temporaryStudentImportTemplateXlsx')} variant="outlined">{tr('downloadAReadyTemplateOptional')}</Button>
           <Button component="label" variant="contained" disabled={busy}>
-            {busy ? <CircularProgress size={20} color="inherit" /> : 'اختيار ملف Excel'}
+            {busy ? <CircularProgress size={20} color="inherit" /> : tr('chooseAnExcelFile')}
             <input type="file" hidden onChange={(event) => {
               const chosen = event.target.files?.[0] ?? null;
               event.target.value = '';
@@ -235,46 +240,46 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
         </>}
 
         {step === 1 && info && <>
-          <Typography variant="body2" color="text.secondary">الملف: {file?.name} — {info.dataRowCount} صف بيانات</Typography>
+          <Typography variant="body2" color="text.secondary">{tr('fileDataRows', { name: file?.name, dataRowCount: info.dataRowCount })}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField select size="small" label="ورقة العمل" value={info.sheet} sx={{ minWidth: 220 }}
+            <TextField select size="small" label={tr('worksheet')} value={info.sheet} sx={{ minWidth: 220 }}
               onChange={(event) => file && void inspect(file, { sheet: event.target.value })}>
-              {info.sheets.map((sheet) => <MenuItem key={sheet.name} value={sheet.name}>{sheet.name} ({sheet.rowCount} صف)</MenuItem>)}
+              {info.sheets.map((sheet) => <MenuItem key={sheet.name} value={sheet.name}>{tr('rows2', { name: sheet.name, rowCount: sheet.rowCount })}</MenuItem>)}
             </TextField>
-            <TextField size="small" type="number" label="رقم صف العناوين" value={info.headerRow} sx={{ width: 180 }}
+            <TextField size="small" type="number" label={tr('headerRowNumber')} value={info.headerRow} sx={{ width: 180 }}
               slotProps={{ htmlInput: { min: 1 } }}
               onChange={(event) => { const row = Number(event.target.value); if (file && row >= 1) void inspect(file, { sheet: info.sheet, headerRow: row }); }} />
           </Stack>
           {missingRequired.length > 0 && <Alert severity="warning">
-            حقول مطلوبة غير مربوطة بعد: {missingRequired.map((field) => field.label).join('، ')}. اربطها بالأعمدة المناسبة (أو ستظهر كخطأ في المعاينة).
+            {tr('requiredFieldsNotLinkedYetLink', { v0: joinList(missingRequired.map((field) => field.label)) })}
           </Alert>}
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>مصدر الرقم الجامعي</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{tr('universityIdSource')}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              إذا كان ملف الطلاب لا يحتوي على الرقم الجامعي (يعطيه الجامعة عادةً)، اختر من أين يؤخذ. الطالب الموجود بنفس الرقم الوطني يحتفظ برقمه.
+              {tr('ifTheStudentFileDoesNot')}
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField select size="small" label="مصدر الرقم الجامعي" value={idSource.mode} sx={{ minWidth: 300 }}
+              <TextField select size="small" label={tr('universityIdSource')} value={idSource.mode} sx={{ minWidth: 300 }}
                 onChange={(event) => setIdSource((current) => ({ ...current, mode: event.target.value as UniversityIdSource['mode'] }))}>
-                <MenuItem value="column">عمود في الملف (يُربط بالأسفل)</MenuItem>
-                <MenuItem value="applicationNumber">استخدام رقم الاكتتاب كرقم جامعي</MenuItem>
-                <MenuItem value="byCollege">توليد: السنة + رمز الكلية + تسلسل (مثل 2701001)</MenuItem>
-                <MenuItem value="generate">توليد تلقائي: بادئة + رقم تسلسلي</MenuItem>
+                <MenuItem value="column">{tr('aColumnInTheFileLinked')}</MenuItem>
+                <MenuItem value="applicationNumber">{tr('useTheSubscriptionNumberAsThe')}</MenuItem>
+                <MenuItem value="byCollege">{tr('generateYearCollegeCodeSequenceSuch')}</MenuItem>
+                <MenuItem value="generate">{tr('generateAutomaticallyPrefixSequenceNumber')}</MenuItem>
               </TextField>
               {idSource.mode === 'byCollege' && <>
-                <TextField size="small" label="سنة القبول" value={idSource.year ?? ''} sx={{ width: 150 }}
+                <TextField size="small" label={tr('admissionYear')} value={idSource.year ?? ''} sx={{ width: 150 }}
                   slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
                   onChange={(event) => setIdSource((current) => ({ ...current, year: Number(event.target.value.replace(/\D/g, '').slice(0, 4)) || undefined }))} />
-                {selectField('الكلية', 'collegeId', (catalog?.colleges ?? []).map((item) => ({ id: item.id, label: item.nameAr })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+                {selectField(tr('college'), 'collegeId', (catalog?.colleges ?? []).map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
               </>}
               {idSource.mode === 'generate' && <>
-                <TextField size="small" label="بادئة الرقم الجامعي" value={idSource.prefix ?? ''} sx={{ width: 200 }}
+                <TextField size="small" label={tr('universityIdPrefix')} value={idSource.prefix ?? ''} sx={{ width: 200 }}
                   onChange={(event) => setIdSource((current) => ({ ...current, prefix: event.target.value }))} />
-                <TextField size="small" type="number" label="عدد خانات التسلسل" value={idSource.digits ?? 4} sx={{ width: 170 }}
+                <TextField size="small" type="number" label={tr('numberOfSequenceDigits')} value={idSource.digits ?? 4} sx={{ width: 170 }}
                   slotProps={{ htmlInput: { min: 1, max: 10 } }}
                   onChange={(event) => setIdSource((current) => ({ ...current, digits: Number(event.target.value) || 4 }))} />
                 <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center' }}>
-                  مثال: {(idSource.prefix ?? '')}{String(1).padStart(Math.min(Math.max(idSource.digits ?? 4, 1), 10), '0')}
+                  {tr('example', { v0: idSource.prefix ?? '', v1: String(1).padStart(Math.min(Math.max(idSource.digits ?? 4, 1), 10), '0') })}
                 </Typography>
               </>}
             </Stack>
@@ -282,18 +287,18 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
           {groups.map(({ group, fields }) => <Box key={group}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>{GROUP_LABELS[group]}</Typography>
             <Table size="small">
-              <TableHead><TableRow><TableCell sx={{ width: '28%' }}>حقل المنظومة</TableCell><TableCell sx={{ width: '32%' }}>عمود الملف</TableCell><TableCell>أمثلة من الملف</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell sx={{ width: '28%' }}>{tr('systemField')}</TableCell><TableCell sx={{ width: '32%' }}>{tr('fileColumn')}</TableCell><TableCell>{tr('examplesFromTheFile')}</TableCell></TableRow></TableHead>
               <TableBody>{fields.map((field) => {
                 const column = mapping[field.key];
                 const selected = info.columns.find((item) => item.index === column);
                 return <TableRow key={field.key}>
-                  <TableCell>{field.label} {field.required && <Chip size="small" color="warning" label="مطلوب" sx={{ ml: 0.5 }} />}</TableCell>
+                  <TableCell>{field.label} {field.required && <Chip size="small" color="warning" label={tr('required2')} sx={{ marginInlineEnd: 0.5 }} />}</TableCell>
                   <TableCell>
                     <TextField select size="small" fullWidth value={column === null || column === undefined ? NONE : String(column)}
                       onChange={(event) => setMapping((current) => ({ ...current, [field.key]: event.target.value === NONE ? null : Number(event.target.value) }))}>
-                      <MenuItem value={NONE}>— غير مربوط —</MenuItem>
+                      <MenuItem value={NONE}>{tr('notLinked')}</MenuItem>
                       {info.columns.map((item) => <MenuItem key={item.index} value={String(item.index)} disabled={usedColumns.has(item.index) && item.index !== column}>
-                        {item.header || `العمود ${item.letter}`} ({item.letter})
+                        {item.header || tr('column2', { letter: item.letter })} ({item.letter})
                       </MenuItem>)}
                     </TextField>
                   </TableCell>
@@ -303,68 +308,68 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
             </Table>
           </Box>)}
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>القيم الافتراضية للربط الأكاديمي (اختياري)</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{tr('defaultValuesForTheAcademicLink')}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              تُطبَّق على الطلاب الجدد الذين لا يحمل ملفهم هذه القيم، ولا تغيّر خطة طالب موجود.
+              {tr('appliedToNewStudentsWhoseFile')}
             </Typography>
             {catalog && placement ? <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
-              {selectField('الكلية', 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: item.nameAr })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
-              {selectField('القسم / الاختصاص', 'departmentId', placement.departments.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.collegeId, ['programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
-              {selectField('البرنامج', 'programId', placement.programs.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.departmentId, ['studyPlanId', 'academicYearId', 'semesterId'])}
-              {selectField('الخطة الدراسية', 'studyPlanId', placement.plans.map((item) => ({ id: item.id, label: studyPlanLabel(item) })), !defaults.programId, ['academicYearId', 'semesterId'])}
-              {selectField('المستوى الأكاديمي', 'academicYearId', placement.years.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.studyPlanId, ['semesterId'])}
-              {selectField('الفصل الدراسي', 'semesterId', placement.semesters.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.academicYearId, [])}
+              {selectField(tr('college'), 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+              {selectField(tr('departmentSpecialty'), 'departmentId', placement.departments.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.collegeId, ['programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+              {selectField(tr('program'), 'programId', placement.programs.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.departmentId, ['studyPlanId', 'academicYearId', 'semesterId'])}
+              {selectField(tr('studyPlan2'), 'studyPlanId', placement.plans.map((item) => ({ id: item.id, label: studyPlanLabel(item) })), !defaults.programId, ['academicYearId', 'semesterId'])}
+              {selectField(tr('academicLevel'), 'academicYearId', placement.years.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.studyPlanId, ['semesterId'])}
+              {selectField(tr('semester4'), 'semesterId', placement.semesters.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.academicYearId, [])}
             </Box> : <CircularProgress size={22} />}
           </Box>
         </>}
 
         {step === 2 && preview && <>
           <Alert severity={preview.errorCount ? 'warning' : 'success'}>
-            إجمالي الصفوف: {preview.total} | الصالحة: {preview.validCount} (إضافة {preview.newCount}، تحديث {preview.updateCount}، مطابق {preview.unchangedCount}) | الصفوف التي فيها أخطاء: {preview.errorCount} | عدد الأخطاء: {preview.problemCount} | المكررة داخل الملف: {preview.duplicateCount}
+            {tr('totalRowsValidToAddTo', { total: preview.total, validCount: preview.validCount, newCount: preview.newCount, updateCount: preview.updateCount, unchangedCount: preview.unchangedCount, errorCount: preview.errorCount, problemCount: preview.problemCount, duplicateCount: preview.duplicateCount })}
           </Alert>
-          {preview.errorCount === 0 && preview.validCount > 0 && preview.newCount + preview.updateCount === 0 && <Alert severity="info">كل الطلاب مطابقون لما هو موجود بالمنظومة، فلا يوجد ما يُضاف أو يُحدَّث.</Alert>}
+          {preview.errorCount === 0 && preview.validCount > 0 && preview.newCount + preview.updateCount === 0 && <Alert severity="info">{tr('allStudentsMatchWhatIsIn')}</Alert>}
           {preview.invalidNationalIdCount > 0 && <Alert severity="warning">
             <FormControlLabel
               control={<Checkbox checked={ignoreBadNationalId} disabled={busy}
                 onChange={(event) => { setIgnoreBadNationalId(event.target.checked); void runPreview(event.target.checked); }} />}
-              label={`في ${preview.invalidNationalIdCount} صف الرقم الوطني ليس 11 رقماً. استورد الطلاب وتجاهل الرقم الوطني غير الصالح (يُستكمل لاحقاً)`} />
+              label={tr('inRowsTheNationalIdNumber', { invalidNationalIdCount: preview.invalidNationalIdCount })} />
           </Alert>}
           {preview.notes?.map((note) => <Alert key={note} severity="info">{note}</Alert>)}
           {preview.errors.length > 0 && <>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>الأخطاء ({preview.errors.length})</Typography>
-              <Button size="small" onClick={() => downloadErrors(preview.errors)}>تنزيل تقرير الأخطاء CSV</Button>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{tr('errors3', { errors: preview.errors.length })}</Typography>
+              <Button size="small" onClick={() => downloadErrors(preview.errors)}>{tr('downloadTheErrorReportCsv')}</Button>
             </Stack>
             <Box sx={{ maxHeight: 320, overflow: 'auto' }}>
               <Table size="small" stickyHeader>
-                <TableHead><TableRow><TableCell>الصف</TableCell><TableCell>الرقم الجامعي</TableCell><TableCell>العمود</TableCell><TableCell>سبب الخطأ</TableCell></TableRow></TableHead>
+                <TableHead><TableRow><TableCell>{tr('row2')}</TableCell><TableCell>{tr('universityId')}</TableCell><TableCell>{tr('column')}</TableCell><TableCell>{tr('errorReason')}</TableCell></TableRow></TableHead>
                 <TableBody>{preview.errors.slice(0, 500).map((item, index) => <TableRow key={`${item.rowNumber}-${index}`}>
-                  <TableCell>{item.rowNumber || 'الملف كله'}</TableCell><TableCell>{item.universityId || '—'}</TableCell><TableCell>{item.column ?? '—'}</TableCell><TableCell>{item.message}</TableCell>
+                  <TableCell>{item.rowNumber || tr('theWholeFile')}</TableCell><TableCell>{item.universityId || '—'}</TableCell><TableCell>{item.column ?? '—'}</TableCell><TableCell>{item.message}</TableCell>
                 </TableRow>)}</TableBody>
               </Table>
-              {preview.errors.length > 500 && <Typography variant="caption">تُعرض أول 500 خطأ، وتقرير CSV يحتوي كلها.</Typography>}
+              {preview.errors.length > 500 && <Typography variant="caption">{tr('theFirst500ErrorsAreShown')}</Typography>}
             </Box>
           </>}
           {preview.rows.length > 0 && <Box sx={{ maxHeight: 260, overflow: 'auto' }}>
-            <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>معاينة الصفوف الصالحة</Typography>
-            <Table size="small"><TableHead><TableRow><TableCell>الصف</TableCell><TableCell>العملية</TableCell><TableCell>الرقم الجامعي</TableCell><TableCell>الاسم</TableCell><TableCell>الكلية</TableCell><TableCell>البرنامج</TableCell><TableCell>التغييرات (قبل ← بعد)</TableCell></TableRow></TableHead>
-              <TableBody>{[...preview.rows].sort((a, b) => Number(a.action === 'مطابق') - Number(b.action === 'مطابق')).slice(0, 30).map((item) => <TableRow key={item.rowNumber}><TableCell>{item.rowNumber}</TableCell><TableCell>{item.action}</TableCell><TableCell>{item.universityId}</TableCell><TableCell>{item.name}</TableCell><TableCell>{item.college || '—'}</TableCell><TableCell>{item.program || '—'}</TableCell><TableCell>{item.changes.length ? item.changes.map((change) => <Typography key={change.field} variant="caption" sx={{ display: 'block' }}>{change.label}: {change.before} ← {change.after}</Typography>) : '—'}</TableCell></TableRow>)}</TableBody>
+            <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>{tr('previewOfTheValidRows')}</Typography>
+            <Table size="small"><TableHead><TableRow><TableCell>{tr('row2')}</TableCell><TableCell>{tr('operation')}</TableCell><TableCell>{tr('universityId')}</TableCell><TableCell>{tr('name')}</TableCell><TableCell>{tr('college')}</TableCell><TableCell>{tr('program')}</TableCell><TableCell>{tr('changesBeforeAfter')}</TableCell></TableRow></TableHead>
+              <TableBody>{[...preview.rows].sort((a, b) => Number(a.action === UNCHANGED) - Number(b.action === UNCHANGED)).slice(0, 30).map((item) => <TableRow key={item.rowNumber}><TableCell>{item.rowNumber}</TableCell><TableCell>{tTerm(item.action)}</TableCell><TableCell>{item.universityId}</TableCell><TableCell>{item.name}</TableCell><TableCell>{item.college || '—'}</TableCell><TableCell>{tTerm(item.program) || '—'}</TableCell><TableCell>{item.changes.length ? item.changes.map((change) => <Typography key={change.field} variant="caption" sx={{ display: 'block' }}>{change.label}: {change.before} {ARROW} {change.after}</Typography>) : '—'}</TableCell></TableRow>)}</TableBody>
             </Table>
-            {preview.rows.length > 30 && <Typography variant="caption">تُعرض أول 30 نتيجة من أصل {preview.rows.length}.</Typography>}
+            {preview.rows.length > 30 && <Typography variant="caption">{tr('theFirst30ResultsOfAre', { rows: preview.rows.length })}</Typography>}
           </Box>}
         </>}
       </Stack>
     </DialogContent>
     <DialogActions>
-      {step === 2 && <Button disabled={busy} onClick={() => setStep(1)}>رجوع لمطابقة الأعمدة</Button>}
-      {step === 1 && <Button disabled={busy} onClick={() => { setStep(0); setInfo(null); setFile(null); }}>تغيير الملف</Button>}
+      {step === 2 && <Button disabled={busy} onClick={() => setStep(1)}>{tr('backToMatchingTheColumns')}</Button>}
+      {step === 1 && <Button disabled={busy} onClick={() => { setStep(0); setInfo(null); setFile(null); }}>{tr('changeTheFile')}</Button>}
       {step === 1 && <Button variant="contained" disabled={busy || !info} onClick={() => void runPreview()}>
-        {busy ? <CircularProgress size={20} color="inherit" /> : 'معاينة وفحص البيانات'}
+        {busy ? <CircularProgress size={20} color="inherit" /> : tr('previewAndCheckTheData')}
       </Button>}
       {step === 2 && preview && <Button variant="contained" color="success" disabled={busy || preview.errorCount > 0 || preview.newCount + preview.updateCount === 0} onClick={() => void importRows()}>
-        {busy ? <CircularProgress size={20} color="inherit" /> : `تأكيد إضافة ${preview.newCount} وتحديث ${preview.updateCount} طالب`}
+        {busy ? <CircularProgress size={20} color="inherit" /> : tr('confirmAddingAndUpdatingStudents', { newCount: preview.newCount, updateCount: preview.updateCount })}
       </Button>}
-      <Button disabled={busy} onClick={close}>إغلاق</Button>
+      <Button disabled={busy} onClick={close}>{tc('close')}</Button>
     </DialogActions>
   </Dialog>;
 }

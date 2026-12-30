@@ -1,3 +1,4 @@
+import { end, start } from '../../../i18n';
 import type { ReactNode } from 'react';
 import { Box, ButtonBase, Chip, Paper, Typography } from '@mui/material';
 import { siteMediaUrl, useSiteContent } from '../../../api/site';
@@ -13,7 +14,7 @@ export function BoardBanner({ title, description, icon }: { title: string; descr
   return (
     <Paper elevation={0} sx={{ position: 'relative', overflow: 'hidden', borderRadius: '14px', mb: 2, minHeight: { xs: 96, md: 132 }, display: 'flex', alignItems: 'center', bgcolor: universityColors.navyDark, color: '#fff' }}>
       <Box aria-hidden sx={{ position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: { xs: '100%', md: '58%' }, opacity: { xs: 0.18, md: 1 }, backgroundImage: `url(${image})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
-      <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: `linear-gradient(to left, ${universityColors.navyDark} 42%, rgba(7, 55, 99, 0.88) 58%, rgba(7, 55, 99, 0.12) 100%)` }} />
+      <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: `linear-gradient(to ${end}, ${universityColors.navyDark} 42%, rgba(7, 55, 99, 0.88) 58%, rgba(7, 55, 99, 0.12) 100%)` }} />
       <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 2.5 }, p: { xs: 2, md: 3 }, '& svg': { fontSize: { xs: 40, md: 60 } } }}>
         {icon}<Box><Typography component="h1" sx={{ fontSize: { xs: 18, md: 25 }, fontWeight: 800, lineHeight: 1.45 }}>{title}</Typography><Typography sx={{ mt: 0.5, fontSize: { xs: 12.5, md: 15 }, color: 'rgba(255, 255, 255, 0.88)' }}>{description}</Typography></Box>
       </Box>
@@ -22,7 +23,7 @@ export function BoardBanner({ title, description, icon }: { title: string; descr
 }
 
 export function BoardTile({ label, value, icon, tone, hint, active, onClick }: { label: string; value: ReactNode; icon: ReactNode; tone: Tone; hint?: string; active?: boolean; onClick?: () => void }) {
-  const c = TONES[tone]; const sx = { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, p: { xs: 1.5, md: 2 }, borderRadius: '14px', bgcolor: '#fff', border: `1px solid ${active ? c.main : LINE}`, textAlign: 'right', fontFamily: 'inherit' } as const;
+  const c = TONES[tone]; const sx = { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, p: { xs: 1.5, md: 2 }, borderRadius: '14px', bgcolor: '#fff', border: `1px solid ${active ? c.main : LINE}`, textAlign: start, fontFamily: 'inherit' } as const;
   const body = <><Box sx={{ minWidth: 0 }}><Typography sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 800, lineHeight: 1.3, color: c.main, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography><Typography sx={{ fontSize: { xs: 12.5, md: 14 }, fontWeight: 600 }}>{label}</Typography>{hint && <Typography color="text.secondary" sx={{ fontSize: 11 }}>{hint}</Typography>}</Box><Box sx={{ flexShrink: 0, width: { xs: 42, md: 62 }, height: { xs: 42, md: 62 }, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: c.soft, color: c.main, '& svg': { fontSize: { xs: 24, md: 36 } } }}>{icon}</Box></>;
   return onClick ? <ButtonBase onClick={onClick} aria-pressed={active} sx={{ ...sx, '&:hover': { borderColor: c.main } }}>{body}</ButtonBase> : <Box sx={sx}>{body}</Box>;
 }
@@ -59,7 +60,7 @@ export function PhaseLine({ track }: { track: Track }) {
     <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', overflowX: 'auto', isolation: 'isolate' }}>
       {phasesOf(track).map((p, i) => (
         <Box component="li" key={p.label} sx={{ flex: '1 0 92px', textAlign: 'center', position: 'relative', px: 0.5 }}>
-          {i > 0 && <Box aria-hidden sx={{ position: 'absolute', top: 12, right: '-50%', width: '100%', height: 2, zIndex: 0, bgcolor: p.done ? TONES.green.main : LINE }} />}
+          {i > 0 && <Box aria-hidden sx={{ position: 'absolute', top: 12, insetInlineStart: '-50%', width: '100%', height: 2, zIndex: 0, bgcolor: p.done ? TONES.green.main : LINE }} />}
           <Box sx={{ position: 'relative', zIndex: 1, display: 'inline-grid', bgcolor: '#fff', px: 0.5 }}><StepIcon s={p} size={26} /></Box>
           <Typography sx={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.5, mt: 0.5 }}>{p.label}</Typography><Typography sx={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>{dmy(p.date)}</Typography>
           <PhaseState p={p} />

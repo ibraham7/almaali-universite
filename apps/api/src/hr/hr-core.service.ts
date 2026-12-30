@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, CanActivate, ExecutionContext, ForbiddenException, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -15,13 +16,13 @@ export type Tx = Prisma.TransactionClient;
 export interface Change { label: string; from: string; to: string }
 
 export const text = (v: unknown, max = 200): string | null => { const s = typeof v === 'string' ? v.trim() : ''; return s ? s.slice(0, max) : null; };
-export const need = (v: unknown, label: string, max = 200) => { const s = text(v, max); if (!s) throw new BadRequestException(`${label} مطلوب.`); return s; };
-export const dateOrNull = (v: unknown, label: string) => { if (v === undefined || v === null || v === '') return null; if (!isDay(v)) throw new BadRequestException(`${label}: تاريخ غير صالح.`); return toDate(v); };
-export const dateNeed = (v: unknown, label: string) => { const d = dateOrNull(v, label); if (!d) throw new BadRequestException(`${label} مطلوب.`); return d; };
+export const need = (v: unknown, label: string, max = 200) => { const s = text(v, max); if (!s) throw new BadRequestException(tr('common:labelIsRequired', { label: trTerm(label) })); return s; };
+export const dateOrNull = (v: unknown, label: string) => { if (v === undefined || v === null || v === '') return null; if (!isDay(v)) throw new BadRequestException(tr('hr:labelTheDateIsNotValid', { label: trTerm(label) })); return toDate(v); };
+export const dateNeed = (v: unknown, label: string) => { const d = dateOrNull(v, label); if (!d) throw new BadRequestException(tr('common:labelIsRequired', { label: trTerm(label) })); return d; };
 export const numOrNull = (v: unknown, label: string, min: number, max: number) => {
   if (v === undefined || v === null || v === '') return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < min || n > max) throw new BadRequestException(`${label}: القيمة بين ${min} و${max}.`);
+  if (!Number.isFinite(n) || n < min || n > max) throw new BadRequestException(tr('hr:labelTheValueMustBeBetweenMin', { label: trTerm(label), min, max }));
   return Math.round(n * 100) / 100;
 };
 export const today = () => iso(new Date());
@@ -53,7 +54,7 @@ export class HrCoreService {
   async scope(actor: Actor, ...keys: string[]): Promise<Prisma.HrEmployeeWhereInput> {
     const g = await this.grants(actor);
     const scopes = keys.flatMap((k) => g.get(k) ?? []);
-    if (!scopes.length) throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    if (!scopes.length) throw new ForbiddenException(tr('common:youDoNotHaveThePermissionRequired'));
     if (scopes.some((s) => s.scopeType === 'UNIVERSITY')) return {};
     const pick = (t: string) => scopes.filter((s) => s.scopeType === t && s.scopeId).map((s) => s.scopeId!);
     return { OR: [{ collegeId: { in: pick('COLLEGE') } }, { departmentId: { in: pick('DEPARTMENT') } }] };
@@ -61,7 +62,7 @@ export class HrCoreService {
 
   async employee(actor: Actor, id: string, ...keys: string[]) {
     const e = await this.prisma.hrEmployee.findFirst({ where: { AND: [{ id }, await this.scope(actor, ...keys)] } });
-    if (!e) throw new NotFoundException('الموظف غير موجود أو خارج نطاقك.');
+    if (!e) throw new NotFoundException(tr('hr:theEmployeeDoesNotExistOrIs'));
     return e;
   }
 
@@ -108,7 +109,7 @@ export class HrCoreService {
 
   async lookup(kind: string, id: unknown, label: string) {
     const row = typeof id === 'string' && id ? await this.prisma.hrLookup.findUnique({ where: { id } }) : null;
-    if (!row || row.kind !== kind) throw new BadRequestException(`${label}: اختر قيمة من القائمة.`);
+    if (!row || row.kind !== kind) throw new BadRequestException(tr('hr:labelChooseAValueFromTheList', { label: trTerm(label) }));
     return { ...row, meta: (row.meta ?? {}) as Record<string, unknown> };
   }
   async statusIds(...effects: string[]) { return (await this.lookups(['STATUS'])).filter((s) => effects.includes(String(s.meta.effect))).map((s) => s.id); }
@@ -150,6 +151,6 @@ export class HrGuard implements CanActivate {
     if (!keys?.length) return true;
     const user = context.switchToHttp().getRequest<{ user?: Actor }>().user;
     if (user && (await this.core.can(user, ...keys))) return true;
-    throw new ForbiddenException('لا تملك الصلاحية المطلوبة لهذا الإجراء.');
+    throw new ForbiddenException(tr('common:youDoNotHaveThePermissionRequired'));
   }
 }

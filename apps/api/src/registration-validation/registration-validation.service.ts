@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import { semesterLock } from '../academic-calendar/term-lock.js';
 import { Injectable } from '@nestjs/common';
@@ -36,7 +37,7 @@ export class RegistrationValidationService {
     // فصل مغلق أكاديميًا: التسجيل فيه للعرض فقط.
     const lockedTerm = await semesterLock(this.prisma, enrollment.semesterId, enrollment.createdAt);
     if (lockedTerm) {
-      return { valid: false, errors: [`«${lockedTerm}» مغلق أكاديميًا، ولا يمكن تعديل التسجيل فيه.`] };
+      return { valid: false, errors: [tr('students:registrationTermClosedNoEdit', { term: lockedTerm })] };
     }
 
     // التسجيل لمن حالته «مستمر» فقط (المؤجل والمنسحب والمفصول والمرقّن قيده والمتخرج وقيد الاستكمال لا يسجّلون).
@@ -55,7 +56,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'لا يمكن تعديل التسجيل بعد إرساله. أعد فتحه أولًا.',
+          tr('students:registrationAlreadySubmitted'),
         ],
       };
     }
@@ -101,7 +102,7 @@ export class RegistrationValidationService {
     if (section.status !== 'OPEN') {
       return {
         valid: false,
-        errors: ['هذه الشعبة مغلقة.'],
+        errors: [tr('students:thisSectionIsClosed')],
       };
     }
 
@@ -112,7 +113,7 @@ export class RegistrationValidationService {
     ) {
       return {
         valid: false,
-        errors: ['هذه الشعبة ممتلئة.'],
+        errors: [tr('students:thisSectionIsFull')],
       };
     }
 
@@ -200,7 +201,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'حسابك غير مرتبط بخطة دراسية. راجع إدارة الجامعة.',
+          tr('students:accountHasNoStudyPlan'),
         ],
       };
     }
@@ -209,7 +210,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'حسابك غير مرتبط بمستوى دراسي. راجع إدارة الجامعة.',
+          tr('students:accountHasNoLevel'),
         ],
       };
     }
@@ -401,7 +402,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'هذا المقرر غير متاح ضمن المستويات المسموح لك بها.',
+          tr('students:courseOutsideYourLevels'),
         ],
       };
     }
@@ -553,7 +554,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          `لا يمكن تسجيل هذا المقرر قبل اجتياز المتطلبات السابقة: ${missingPrerequisites.join('، ')}`,
+          tr('students:passPrerequisitesFirst', { courses: missingPrerequisites }),
         ],
       };
     }
@@ -619,7 +620,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'حسابك غير مرتبط بخطة دراسية. راجع إدارة الجامعة.',
+          tr('students:accountHasNoStudyPlan'),
         ],
       };
     }
@@ -628,7 +629,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'حسابك غير مرتبط بمستوى دراسي. راجع إدارة الجامعة.',
+          tr('students:accountHasNoLevel'),
         ],
       };
     }
@@ -681,7 +682,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          `مقررات إجبارية لازمة في هذا الفصل: ${missingMandatoryCourses.map((item) => nameWithCode(item.course)).join('، ')}`,
+          tr('students:mandatoryCoursesThisSemester', { courses: missingMandatoryCourses.map((item) => nameWithCode(item.course)) }),
         ],
       };
     }
@@ -754,7 +755,7 @@ export class RegistrationValidationService {
             return {
               valid: false,
               errors: [
-                'يوجد تعارض في مواعيد المحاضرات مع مقرر مسجّل لديك.',
+                tr('students:lectureTimeConflict'),
               ],
             };
           }
@@ -813,7 +814,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          'فترة التسجيل مغلقة حاليًا.',
+          tr('students:registrationPeriodClosedNow'),
         ],
       };
     }
@@ -893,7 +894,7 @@ export class RegistrationValidationService {
       return {
         valid: false,
         errors: [
-          `لا يمكنك إضافة هذا المقرر لأنك ستتجاوز الحد الأقصى المسموح من الساعات (${registrationPeriod.maxCredits} ساعة). مجموع ساعاتك الحالي ${currentCredits} ساعة، وهذا المقرر ${creditsOf(course)} ساعات.`,
+          tr('students:maximumHoursExceeded', { max: registrationPeriod.maxCredits, current: currentCredits, course: creditsOf(course) }),
         ],
       };
     }

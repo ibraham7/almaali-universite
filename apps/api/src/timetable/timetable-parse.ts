@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 // تحليل ملف «البرنامج الفصلي» (Excel) إلى محاضرات. دوال نقية بلا اتصال بقاعدة البيانات.
 // بنية الملف: كتل متتابعة؛ كل كتلة تبدأ بثلاثة صفوف عناوين (اليوم / رقم المحاضرة / التوقيت) ثم صفوف «السنة» وكل سنة ثلاثة صفوف (اسم المحاضرة / المحاضر / القاعة).
 
@@ -77,7 +78,7 @@ export function normalizeRoom(raw: unknown): { room: string | null; warning?: st
   if (/^\d+(\.0+)?$/.test(text)) {
     const number = Number(text);
     if (number >= 1 && number <= 99) return { room: `قاعة ${number}` };
-    return { room: null, warning: `قيمة القاعة «${text}» غير صالحة فأُهملت.` };
+    return { room: null, warning: tr('academic:theRoomValueTextIsNotValid', { text }) };
   }
   return { room: text.replace(/^قاعة\s*/, 'قاعة ') };
 }
@@ -108,9 +109,9 @@ export function parseTimetable(rows: unknown[][]): ParsedTimetable {
         const dayRaw = clean(row[c]);
         if (!dayRaw) continue;
         const day = normalizeDay(dayRaw);
-        if (!day) { warnings.push({ row: index + 1, message: `يوم غير معروف «${dayRaw}» في عنوان الجدول.` }); continue; }
+        if (!day) { warnings.push({ row: index + 1, message: tr('academic:unknownDayDayrawInTheScheduleHeader', { dayRaw }) }); continue; }
         const time = parseTimeRange(clean(timeRow[c]));
-        if (!time) { if (clean(timeRow[c])) warnings.push({ row: index + 3, message: `تعذر فهم توقيت «${clean(timeRow[c])}» (${day}).` }); continue; }
+        if (!time) { if (clean(timeRow[c])) warnings.push({ row: index + 3, message: tr('academic:theTimeV0DayCouldNotBe', { v0: clean(timeRow[c]), day: trTerm(day) }) }); continue; }
         const slot = (slotCounter.get(day) ?? 0) + 1;
         slotCounter.set(day, slot);
         void lectureRow;
@@ -122,17 +123,17 @@ export function parseTimetable(rows: unknown[][]): ParsedTimetable {
     }
     if (lead === 'اسم المحاضرة') {
       const year = parseYear(clean(row[0]));
-      if (!year) { warnings.push({ row: index + 1, message: `تعذر فهم السنة «${clean(row[0])}».` }); index += 2; continue; }
+      if (!year) { warnings.push({ row: index + 1, message: tr('academic:theYearV0CouldNotBeRead', { v0: clean(row[0]) }) }); index += 2; continue; }
       const teacherRow = rows[index + 1] ?? [];
       const roomRow = rows[index + 2] ?? [];
       for (const [c, col] of columns) {
         const courseName = clean(row[c]);
         if (!courseName) continue;
         const teacherNames = splitTeachers(teacherRow[c]);
-        if (!teacherNames.length) warnings.push({ row: index + 2, message: `«${courseName}» (${groupLabel}، ${clean(row[0])}) بلا اسم محاضر.` });
+        if (!teacherNames.length) warnings.push({ row: index + 2, message: tr('academic:coursenameGrouplabelV2HasNoLecturerName', { courseName, groupLabel, v2: clean(row[0]) }) });
         const { room, warning } = normalizeRoom(roomRow[c]);
         if (warning) warnings.push({ row: index + 3, message: `${courseName}: ${warning}` });
-        else if (!room) warnings.push({ row: index + 3, message: `«${courseName}» (${groupLabel}، ${clean(row[0])}) بلا قاعة.` });
+        else if (!room) warnings.push({ row: index + 3, message: tr('academic:coursenameGrouplabelV2HasNoRoom', { courseName, groupLabel, v2: clean(row[0]) }) });
         lectures.push({ groupLabel, yearLevel: year.level, track: year.track, courseName, teacherNames, teacherKeys: teacherNames.map(teacherKey), roomName: room, day: col.day, slot: col.slot, startTime: col.start, endTime: col.end, sourceRow: index + 1 });
       }
       index += 2;
@@ -146,7 +147,7 @@ export function parseTimetable(rows: unknown[][]): ParsedTimetable {
     for (const key of lecture.teacherKeys) { const k = `${key}|${lecture.day}|${lecture.startTime}`; byTeacher.set(k, [...(byTeacher.get(k) ?? []), lecture]); }
   }
   const differs = (list: ParsedLecture[]) => new Set(list.map((l) => norm(l.courseName))).size > 1;
-  for (const [key, list] of byRoom) if (differs(list)) warnings.push({ row: list[0].sourceRow, message: `تضارب قاعة: ${key.split('|')[0]} يوم ${list[0].day} ${list[0].startTime}: ${list.map((l) => `${l.courseName} (${l.groupLabel} ${l.yearLevel})`).join(' / ')}.` });
-  for (const [, list] of byTeacher) if (differs(list)) warnings.push({ row: list[0].sourceRow, message: `تضارب مدرس: ${list[0].teacherNames[0]} يوم ${list[0].day} ${list[0].startTime}: ${list.map((l) => `${l.courseName} (${l.groupLabel} ${l.yearLevel})`).join(' / ')}.` });
+  for (const [key, list] of byRoom) if (differs(list)) warnings.push({ row: list[0].sourceRow, message: tr('academic:roomConflictV0OnDayStarttimeV3', { v0: key.split('|')[0], day: list[0].day, startTime: list[0].startTime, v3: list.map((l) => `${l.courseName} (${l.groupLabel} ${l.yearLevel})`).join(' / ') }) });
+  for (const [, list] of byTeacher) if (differs(list)) warnings.push({ row: list[0].sourceRow, message: tr('academic:instructorConflictV0OnDayStarttimeV3', { v0: list[0].teacherNames[0], day: list[0].day, startTime: list[0].startTime, v3: list.map((l) => `${l.courseName} (${l.groupLabel} ${l.yearLevel})`).join(' / ') }) });
   return { lectures, warnings, slotTimes };
 }

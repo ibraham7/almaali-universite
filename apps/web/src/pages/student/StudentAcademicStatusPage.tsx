@@ -1,3 +1,5 @@
+import { tTerm } from '../../i18n';
+import { tr } from './i18n';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,18 +9,18 @@ import { getMyAcademicStatus, type StudentAcademicStatus } from '../../api/stude
 import { shownCode } from '../../api/courseCode';
 
 const levelLabels: Record<number, string> = {
-  1: 'السنة الأولى',
-  2: 'السنة الثانية',
-  3: 'السنة الثالثة',
-  4: 'السنة الرابعة',
+  1: tr('firstYear'),
+  2: tr('secondYear'),
+  3: tr('thirdYear'),
+  4: tr('fourthYear'),
 };
 
 const statusLabels: Record<StudentAcademicStatus['courses'][number]['status'], string> = {
-  PASSED: 'ناجح',
-  FAILED: 'راسب',
-  REGISTERED: 'مسجل',
-  FUTURE: 'سنة قادمة',
-  NOT_TAKEN: 'لم يُسجل',
+  PASSED: tr('passed'),
+  FAILED: tr('failed'),
+  REGISTERED: tr('registered'),
+  FUTURE: tr('upcomingYear'),
+  NOT_TAKEN: tr('notRegistered'),
 };
 
 const statusColors: Record<StudentAcademicStatus['courses'][number]['status'], 'success' | 'error' | 'primary' | 'default' | 'warning'> = {
@@ -38,7 +40,7 @@ export default function StudentAcademicStatusPage() {
   useEffect(() => {
     getMyAcademicStatus()
       .then(setData)
-      .catch(() => setError('تعذر تحميل الحالة الأكاديمية. حاول مرة أخرى أو راجع الإدارة.'))
+      .catch(() => setError(tr('theAcademicStatusCouldNotBe')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -55,15 +57,15 @@ export default function StudentAcademicStatusPage() {
     <Box>
       <Box sx={{ position: { md: 'sticky' }, top: { md: 70 }, zIndex: 5, bgcolor: 'background.default', pt: 1, pb: 2, mb: 1 }}>
       <PageHeader icon={<SchoolRoundedIcon />} tone="green" sx={{ mb: 2 }}><Box>
-        <Typography variant="h4">الحالة الأكاديمية</Typography>
+        <Typography variant="h4">{tr('academicStatus')}</Typography>
         <Typography color="text.secondary">
-          الرقم الجامعي: {data.student.universityId} · المستوى الحالي: {data.student.currentLevel} · {data.studyPlan}
+          {tr('universityIdCurrentLevel', { universityId: data.student.universityId, currentLevel: tTerm(data.student.currentLevel), studyPlan: data.studyPlan })}
         </Typography>
       </Box></PageHeader>
 
       <Card>
         <CardContent>
-          <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 700 }}>عرض مقررات السنوات</Typography>
+          <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 700 }}>{tr('showTheCoursesOfTheYears')}</Typography>
           <ToggleButtonGroup
             value={selectedLevel}
             exclusive
@@ -71,7 +73,7 @@ export default function StudentAcademicStatusPage() {
             size="small"
             sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, '& .MuiToggleButtonGroup-grouped': { border: '1px solid', borderRadius: '8px !important', px: 2 } }}
           >
-            <ToggleButton value="all">كل السنوات</ToggleButton>
+            <ToggleButton value="all">{tr('allYears')}</ToggleButton>
             {[1, 2, 3, 4].map((level) => <ToggleButton key={level} value={level}>{levelLabels[level]}</ToggleButton>)}
           </ToggleButtonGroup>
         </CardContent>
@@ -80,21 +82,21 @@ export default function StudentAcademicStatusPage() {
 
       <Card>
         <CardContent>
-          {courses.length === 0 ? <Alert severity="info">لا توجد مقررات مدرجة لهذه السنة.</Alert> : (
+          {courses.length === 0 ? <Alert severity="info">{tr('thereAreNoCoursesListedFor')}</Alert> : (
             <TableContainer>
               <Table size="small">
                 <TableHead><TableRow>
-                  <TableCell>السنة</TableCell><TableCell>الفصل</TableCell><TableCell>رمز المادة</TableCell><TableCell>اسم المادة</TableCell><TableCell>الساعات</TableCell><TableCell>الحالة</TableCell><TableCell>النتيجة</TableCell>
+                  <TableCell>{tr('year')}</TableCell><TableCell>{tr('semester')}</TableCell><TableCell>{tr('courseCode')}</TableCell><TableCell>{tr('courseName')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell>{tr('result')}</TableCell>
                 </TableRow></TableHead>
                 <TableBody>{courses.map((course) => (
                   <TableRow key={course.id} hover>
-                    <TableCell>{course.academicYear || levelLabels[course.levelNumber] || course.levelNumber}</TableCell>
-                    <TableCell>{course.semester}</TableCell>
+                    <TableCell>{tTerm(course.academicYear) || levelLabels[course.levelNumber] || course.levelNumber}</TableCell>
+                    <TableCell>{tTerm(course.semester)}</TableCell>
                     <TableCell>{shownCode(course.code) || '—'}</TableCell>
-                    <TableCell><Stack><Typography variant="body2">{course.nameAr}</Typography>{course.nameEn && <Typography variant="caption" color="text.secondary">{course.nameEn}</Typography>}</Stack></TableCell>
+                    <TableCell><Stack><Typography variant="body2">{tTerm(course.nameAr)}</Typography>{course.nameEn && <Typography variant="caption" color="text.secondary">{course.nameEn}</Typography>}</Stack></TableCell>
                     <TableCell>{course.credits}</TableCell>
                     <TableCell><Chip size="small" color={statusColors[course.status]} label={statusLabels[course.status]} /></TableCell>
-                    <TableCell>{course.gradeLabel ?? (course.score == null ? '—' : `${course.score}`)}</TableCell>
+                    <TableCell>{tTerm(course.gradeLabel) ?? (course.score == null ? '—' : `${course.score}`)}</TableCell>
                   </TableRow>
                 ))}</TableBody>
               </Table>

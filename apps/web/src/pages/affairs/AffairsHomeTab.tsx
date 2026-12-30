@@ -1,3 +1,6 @@
+import { NextArrowIcon } from '../../components/directionIcons';
+import { tc, tTerm } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -8,7 +11,6 @@ import HourglassBottomRoundedIcon from '@mui/icons-material/HourglassBottomRound
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
@@ -21,12 +23,12 @@ import { safeLabel } from '../../api/safeLabel';
 
 // Each counter opens the list behind it (the requests tab with the same filters), so the number and the list always agree.
 const CARDS: { key: keyof AffairsSummary['counts']; label: string; tone: Tone; icon: ReactNode; params: Record<string, string> }[] = [
-  { key: 'new', label: 'طلبات جديدة', tone: 'blue', icon: <FiberNewRoundedIcon />, params: { view: 'new' } },
-  { key: 'mine', label: 'مسندة لي', tone: 'navy', icon: <AssignmentIndRoundedIcon />, params: { view: 'mine' } },
-  { key: 'waiting', label: 'بانتظار الاستكمال', tone: 'gold', icon: <HourglassBottomRoundedIcon />, params: { view: 'waiting' } },
-  { key: 'referred', label: 'محالة', tone: 'blue', icon: <SwapHorizRoundedIcon />, params: { view: 'referred' } },
-  { key: 'doneToday', label: 'منجزة اليوم', tone: 'green', icon: <TaskAltRoundedIcon />, params: { closedToday: 'true' } },
-  { key: 'overdue', label: 'متأخرة', tone: 'red', icon: <ReportProblemRoundedIcon />, params: { overdue: 'true' } },
+  { key: 'new', label: tr('newRequests'), tone: 'blue', icon: <FiberNewRoundedIcon />, params: { view: 'new' } },
+  { key: 'mine', label: tr('assignedToMe'), tone: 'navy', icon: <AssignmentIndRoundedIcon />, params: { view: 'mine' } },
+  { key: 'waiting', label: tr('waitingForCompletion'), tone: 'gold', icon: <HourglassBottomRoundedIcon />, params: { view: 'waiting' } },
+  { key: 'referred', label: tr('referred'), tone: 'blue', icon: <SwapHorizRoundedIcon />, params: { view: 'referred' } },
+  { key: 'doneToday', label: tr('completedToday'), tone: 'green', icon: <TaskAltRoundedIcon />, params: { closedToday: 'true' } },
+  { key: 'overdue', label: tr('overdue'), tone: 'red', icon: <ReportProblemRoundedIcon />, params: { overdue: 'true' } },
 ];
 
 // أخضر للمنجز والصادر، أحمر للمرفوض والملغى، ذهبي للإحالات، وأزرق للباقي.
@@ -52,11 +54,11 @@ export default function AffairsHomeTab() {
     return f;
   }, [period, serviceId]);
 
-  useEffect(() => { getAffairsBoard().then(setBoard).catch((cause) => setError(errorText(cause, 'تعذر تحميل أرقام اللوحة.'))); }, []);
+  useEffect(() => { getAffairsBoard().then(setBoard).catch((cause) => setError(errorText(cause, tr('theDashboardNumbersCouldNotBe')))); }, []);
   useEffect(() => { getAffairsServices().then(setServices).catch(() => undefined); }, []);
   useEffect(() => {
     let active = true;
-    getAffairsSummary(filters).then((s) => { if (active) { setSummary(s); setError(''); } }).catch((cause) => { if (active) setError(errorText(cause, 'تعذر تحميل الملخص.')); });
+    getAffairsSummary(filters).then((s) => { if (active) { setSummary(s); setError(''); } }).catch((cause) => { if (active) setError(errorText(cause, tr('theSummaryCouldNotBeLoaded'))); });
     return () => { active = false; };
   }, [filters]);
 
@@ -65,7 +67,7 @@ export default function AffairsHomeTab() {
   }
 
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (!summary || !board) return <Stack spacing={2}><BoardHero /><Typography color="text.secondary">جارٍ التحميل...</Typography></Stack>;
+  if (!summary || !board) return <Stack spacing={2}><BoardHero /><Typography color="text.secondary">{tr('loading')}</Typography></Stack>;
 
   return (
     <Stack spacing={2}>
@@ -78,8 +80,8 @@ export default function AffairsHomeTab() {
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.35fr) minmax(0, 1fr)' } }}>
         <RequestStats b={board} />
-        <BoardPanel title="آخر الأنشطة" icon={<HistoryRoundedIcon />} light action={<Button size="small" endIcon={<ArrowBackRoundedIcon />} onClick={() => navigate('/affairs?tab=operations')}>عرض الكل</Button>}>
-          {summary.recentEvents.length === 0 && <PanelEmpty text="لا توجد أحداث بعد." />}
+        <BoardPanel title={tr('latestActivity')} icon={<HistoryRoundedIcon />} light action={<Button size="small" endIcon={<NextArrowIcon />} onClick={() => navigate('/affairs?tab=operations')}>{tc('viewAll')}</Button>}>
+          {summary.recentEvents.length === 0 && <PanelEmpty text={tr('thereAreNoEventsYet')} />}
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {summary.recentEvents.slice(0, 5).map((event) => (
               <Box component="li" key={event.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1, borderBottom: '1px solid', borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
@@ -92,15 +94,15 @@ export default function AffairsHomeTab() {
         </BoardPanel>
       </Box>
 
-      <BoardPanel title="متابعة الطلبات" icon={<AssignmentTurnedInRoundedIcon />} light>
+      <BoardPanel title={tr('requestFollowUp')} icon={<AssignmentTurnedInRoundedIcon />} light>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', mb: 1.5 }}>
-          <Typography variant="body2" sx={{ fontWeight: 700 }}>الأعداد حسب:</Typography>
-          {([['all', 'كل الفترات'], ['30', 'آخر 30 يوماً'], ['month', 'هذا الشهر']] as const).map(([v, l]) => (
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>{tr('numbersBy')}</Typography>
+          {([['all', tr('allPeriods')], ['30', tr('last30Days')], ['month', tr('thisMonth')]] as const).map(([v, l]) => (
             <Chip key={v} size="small" label={l} clickable color={period === v ? 'primary' : 'default'} variant={period === v ? 'filled' : 'outlined'} onClick={() => setPeriod(v)} />
           ))}
-          <TextField select size="small" label="الخدمة" value={serviceId} onChange={(e) => setServiceId(e.target.value)} sx={{ minWidth: 180 }}>
-            <MenuItem value="">كل الخدمات</MenuItem>
-            {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
+          <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)} sx={{ minWidth: 180 }}>
+            <MenuItem value="">{tr('allServices')}</MenuItem>
+            {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
           </TextField>
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(6, minmax(0, 1fr))' }, gap: { xs: 1.25, md: 1.5 } }}>
@@ -109,13 +111,13 @@ export default function AffairsHomeTab() {
       </BoardPanel>
 
       {summary.staffLoad && (
-        <BoardPanel title="حجم العمل لكل موظف" icon={<BadgeRoundedIcon />}>
+        <BoardPanel title={tr('workloadPerEmployee')} icon={<BadgeRoundedIcon />}>
           <Box sx={{ maxHeight: 340, overflowY: 'auto' }}>
-            <Table size="small" stickyHeader aria-label="حجم العمل">
-              <TableHead><TableRow><TableCell>الموظف</TableCell><TableCell>مفتوح</TableCell><TableCell>منجز</TableCell></TableRow></TableHead>
+            <Table size="small" stickyHeader aria-label={tr('workload')}>
+              <TableHead><TableRow><TableCell>{tr('employee')}</TableCell><TableCell>{tr('open')}</TableCell><TableCell>{tr('completed')}</TableCell></TableRow></TableHead>
               <TableBody>
                 {summary.staffLoad.map((s) => <TableRow key={s.id} hover sx={{ cursor: 'pointer' }} onClick={() => openList({ staffId: s.id, view: 'open' })}><TableCell>{s.name}</TableCell><TableCell>{s.open}</TableCell><TableCell>{s.done}</TableCell></TableRow>)}
-                {summary.staffLoad.length === 0 && <TableRow><TableCell colSpan={3} align="center">لا يوجد موظفون بعد.</TableCell></TableRow>}
+                {summary.staffLoad.length === 0 && <TableRow><TableCell colSpan={3} align="center">{tr('thereAreNoEmployeesYet')}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </Box>

@@ -1,6 +1,8 @@
+import { tr } from './i18n';
+import { end, joinList, start, tc, tTerm } from '../../i18n';
+import { NextArrowIcon } from '../../components/directionIcons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import BusinessCenterRoundedIcon from '@mui/icons-material/BusinessCenterRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -22,7 +24,7 @@ import { Busy, Info, Note } from './HrKit';
 import { counted, dmy, jobsOf, span, yearsOf } from './careerYears';
 import { CATEGORY, useGet, type Profile } from './hrApi';
 
-const GENDER: Record<string, string> = { MALE: 'ذكر', FEMALE: 'أنثى' }; const MARITAL: Record<string, string> = { SINGLE: 'أعزب', MARRIED: 'متزوج', DIVORCED: 'مطلق', WIDOWED: 'أرمل' };
+const GENDER: Record<string, string> = { MALE: tr('male'), FEMALE: tr('female') }; const MARITAL: Record<string, string> = { SINGLE: tr('single'), MARRIED: tr('married'), DIVORCED: tr('divorced'), WIDOWED: tr('widowed') };
 const s = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const CARD = { bgcolor: '#FFFFFF', border: '1px solid #DCE6F2', borderRadius: '16px', boxShadow: '0 4px 16px rgba(5, 39, 70, 0.05)', minWidth: 0 } as const;
 
@@ -30,15 +32,15 @@ const CARD = { bgcolor: '#FFFFFF', border: '1px solid #DCE6F2', borderRadius: '1
 export function FileTiles({ p, onOpen }: { p: Profile; onOpen: (tab: string) => void }) {
   const years = yearsOf(jobsOf(p)); const courses = p.records.filter((r) => r.kind === 'TRAINING').length; const degrees = p.qualifications.length;
   const tiles: Array<{ tab: string; label: string; icon: ReactNode; color: string; bg: string; n?: number; text: string }> = [
-    { tab: 'job', label: 'البيانات الوظيفية', icon: <BusinessCenterRoundedIcon />, color: '#1C7A5A', bg: '#E2F4ED', text: p.names.jobTitle ?? p.names.classification ?? CATEGORY[p.category] ?? '—' },
-    { tab: 'degrees', label: 'المؤهلات والشهادات', icon: <WorkspacePremiumRoundedIcon />, color: '#2F7FD6', bg: '#E2EEFC', n: degrees, text: counted(degrees, 'شهادة', 'شهادات') },
-    { tab: 'experience', label: 'الخبرات العملية', icon: <MilitaryTechRoundedIcon />, color: '#B8860B', bg: '#FCF1DA', n: years, text: counted(years, 'سنة', 'سنوات') },
-    { tab: 'courses', label: 'الدورات التدريبية', icon: <SchoolRoundedIcon />, color: '#5B3FA8', bg: '#EDE8FA', n: courses, text: counted(courses, 'دورة', 'دورات') },
+    { tab: 'job', label: tr('jobDetails'), icon: <BusinessCenterRoundedIcon />, color: '#1C7A5A', bg: '#E2F4ED', text: tTerm(p.names.jobTitle) ?? tTerm(p.names.classification) ?? CATEGORY[p.category] ?? '—' },
+    { tab: 'degrees', label: tr('qualificationsAndCertificates'), icon: <WorkspacePremiumRoundedIcon />, color: '#2F7FD6', bg: '#E2EEFC', n: degrees, text: counted(degrees, tr('certificate2'), tr('certificates')) },
+    { tab: 'experience', label: tr('workExperience'), icon: <MilitaryTechRoundedIcon />, color: '#B8860B', bg: '#FCF1DA', n: years, text: counted(years, tr('year2'), tr('years')) },
+    { tab: 'courses', label: tr('trainingCourses'), icon: <SchoolRoundedIcon />, color: '#5B3FA8', bg: '#EDE8FA', n: courses, text: counted(courses, tr('course'), tr('courses2')) },
   ];
   return (
     <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
       {tiles.map((t) => (
-        <ButtonBase key={t.tab} onClick={() => onOpen(t.tab)} sx={{ ...CARD, p: { xs: 1.5, md: 2 }, gap: { xs: 1.25, md: 2 }, justifyContent: 'flex-start', textAlign: 'right', fontFamily: 'inherit', backgroundImage: `linear-gradient(to left, ${t.bg}66 0%, #FFFFFF 60%)`, '&:hover': { boxShadow: '0 8px 24px rgba(5, 39, 70, 0.1)' } }}>
+        <ButtonBase key={t.tab} onClick={() => onOpen(t.tab)} sx={{ ...CARD, p: { xs: 1.5, md: 2 }, gap: { xs: 1.25, md: 2 }, justifyContent: 'flex-start', textAlign: start, fontFamily: 'inherit', backgroundImage: `linear-gradient(to ${end}, ${t.bg}66 0%, #FFFFFF 60%)`, '&:hover': { boxShadow: '0 8px 24px rgba(5, 39, 70, 0.1)' } }}>
           <Box sx={{ flexShrink: 0, width: { xs: 44, md: 62 }, height: { xs: 44, md: 62 }, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: t.bg, color: t.color, '& svg': { fontSize: { xs: 26, md: 36 } } }}>{t.icon}</Box>
           <Box sx={{ minWidth: 0 }}><Typography sx={{ fontSize: { xs: 12.5, md: 14.5 }, fontWeight: 700, color: C.navyDark }}>{t.label}</Typography><Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, color: C.navyDark }}>{t.n !== undefined && <Typography component="span" sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 800, lineHeight: 1.3 }}>{t.n}</Typography>}<Typography component="span" sx={{ fontSize: t.n === undefined ? { xs: 14, md: 18 } : 14, fontWeight: t.n === undefined ? 800 : 400, overflowWrap: 'anywhere' }}>{t.text}</Typography></Box></Box>
         </ButtonBase>
@@ -59,7 +61,7 @@ export function FileTabs({ file, extra, tab, onChange }: { file: TabDef[]; extra
       ); })}
     </Box>
   );
-  return <Box ref={box} role="tablist" aria-label="أقسام ملفي الوظيفي" sx={{ ...CARD, p: 1.25, display: 'grid', gap: 1, gridTemplateColumns: 'minmax(0, 1fr)' }}>{row(file, true)}{row(extra, false)}</Box>;
+  return <Box ref={box} role="tablist" aria-label={tr('sectionsOfMyEmploymentFile')} sx={{ ...CARD, p: 1.25, display: 'grid', gap: 1, gridTemplateColumns: 'minmax(0, 1fr)' }}>{row(file, true)}{row(extra, false)}</Box>;
 }
 
 function Section({ title, icon, children, action }: { title: string; icon: ReactNode; children: ReactNode; action?: ReactNode }) {
@@ -87,8 +89,8 @@ function Photo() {
   const pick = async (file?: File) => { if (!file) return; setBusy(true); setErr(''); try { await accountApi.setAvatar(await squareAvatar(file)); } catch (e) { setErr(e instanceof Error && !('isAxiosError' in e) ? e.message : accessError(e)); } finally { setBusy(false); if (input.current) input.current.value = ''; } };
   return (
     <Box sx={{ width: 150, display: 'grid', gap: 1, justifySelf: 'center', alignContent: 'start' }}>
-      <Box sx={{ width: 150, height: 150, borderRadius: '14px', overflow: 'hidden', border: '1px solid #CFDDF0', bgcolor: '#DCE7F7', color: '#7F9CC4', display: 'grid', placeItems: 'center', '& svg': { fontSize: 104 } }}>{url ? <Box component="img" src={url} alt="صورتي الشخصية" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <PersonRoundedIcon />}</Box>
-      <Button size="small" variant="contained" disabled={busy} startIcon={<PhotoCameraRoundedIcon />} onClick={() => input.current?.click()}>{busy ? 'جارٍ الرفع…' : url ? 'تغيير الصورة' : 'إضافة صورة'}</Button>
+      <Box sx={{ width: 150, height: 150, borderRadius: '14px', overflow: 'hidden', border: '1px solid #CFDDF0', bgcolor: '#DCE7F7', color: '#7F9CC4', display: 'grid', placeItems: 'center', '& svg': { fontSize: 104 } }}>{url ? <Box component="img" src={url} alt={tr('myPhoto')} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <PersonRoundedIcon />}</Box>
+      <Button size="small" variant="contained" disabled={busy} startIcon={<PhotoCameraRoundedIcon />} onClick={() => input.current?.click()}>{busy ? tr('uploading') : url ? tr('changePhoto') : tr('addAPhoto')}</Button>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void pick(e.target.files?.[0])} />
       {err && <Typography role="alert" sx={{ fontSize: 12, color: 'error.main' }}>{err}</Typography>}
     </Box>
@@ -96,12 +98,12 @@ function Photo() {
 }
 export function PersonalCard({ p }: { p: Profile }) {
   const items: Array<[ReactNode, string, string | null, boolean?]> = [
-    [<PersonRoundedIcon key="i" />, 'الاسم الكامل', p.fullName], [<PhoneInTalkRoundedIcon key="i" />, 'رقم الجوال', s(p.phone), true], [<BadgeOutlinedIcon key="i" />, 'رقم الموظف', p.number, true], [<EmailRoundedIcon key="i" />, 'البريد الإلكتروني', s(p.email), true],
-    [<PublicRoundedIcon key="i" />, 'الجنسية', s(p.nationality)], [<LocationOnRoundedIcon key="i" />, 'العنوان', s(p.address)], [<CalendarMonthRoundedIcon key="i" />, 'تاريخ الميلاد', dmy(p.birthDate), true],
+    [<PersonRoundedIcon key="i" />, tr('fullName'), p.fullName], [<PhoneInTalkRoundedIcon key="i" />, tr('mobileNumber'), s(p.phone), true], [<BadgeOutlinedIcon key="i" />, tr('employeeNumber2'), p.number, true], [<EmailRoundedIcon key="i" />, tr('email'), s(p.email), true],
+    [<PublicRoundedIcon key="i" />, tr('nationality'), tTerm(s(p.nationality))], [<LocationOnRoundedIcon key="i" />, tr('address'), s(p.address)], [<CalendarMonthRoundedIcon key="i" />, tr('dateOfBirth2'), dmy(p.birthDate), true],
   ];
-  const more: Array<[string, ReactNode]> = [['اسم الأب', s(p.fatherName)], ['اسم الأم', s(p.motherName)], ['الرقم الوطني', s(p.nationalId)], ['مكان الولادة', s(p.birthPlace)], ['الجنس', GENDER[p.gender ?? '']], ['الحالة الاجتماعية', MARITAL[String(p.maritalStatus)]], ['للطوارئ', s(p.emergencyContact)]];
+  const more: Array<[string, ReactNode]> = [[tr('fathersName'), s(p.fatherName)], [tr('mothersName'), s(p.motherName)], [tr('nationalIdNumber'), s(p.nationalId)], [tr('placeOfBirth'), tTerm(s(p.birthPlace))], [tr('gender'), GENDER[p.gender ?? '']], [tr('maritalStatus'), MARITAL[String(p.maritalStatus)]], [tr('forEmergencies'), s(p.emergencyContact)]];
   return (
-    <Section title="البيانات الشخصية" icon={<PersonRoundedIcon />}>
+    <Section title={tr('personalData')} icon={<PersonRoundedIcon />}>
       <Box sx={{ display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '150px minmax(0, 1fr)' } }}>
         <Photo />
         <Box sx={{ minWidth: 0, display: 'grid', gap: 2, alignContent: 'start' }}>
@@ -118,41 +120,41 @@ export function PersonalCard({ p }: { p: Profile }) {
 /* ---------- البيانات الوظيفية والسجلات ---------- */
 export function JobCard({ p }: { p: Profile }) {
   return (
-    <Section title="البيانات الوظيفية" icon={<BusinessCenterRoundedIcon />}>
-      <Info items={[['الرقم الوظيفي', p.number], ['الحالة الوظيفية', p.names.status], ['الفئة', CATEGORY[p.category]], ['التصنيف', p.names.classification], ['المسمى الوظيفي', p.names.jobTitle], ['الكلية', p.college?.nameAr], ['القسم', p.department?.nameAr], ['الإدارة', p.names.unit], ['المدير المباشر', p.manager?.fullName], ['تاريخ التعيين', dmy(p.hireDate)], ['تاريخ المباشرة', dmy(p.startDate)], ...(p.endDate ? [['تاريخ انتهاء الخدمة', dmy(p.endDate)] as [string, ReactNode]] : []), ['نظام الدوام', p.schedule?.nameAr ?? 'حسب فئته'],
-        ...(p.category === 'ACADEMIC' ? [['الرتبة العلمية', p.names.rank], ['الاختصاص العام', p.generalSpecialty], ['الاختصاص الدقيق', p.fineSpecialty], ['النصاب الخاص', p.quotaHours === null ? 'حسب الرتبة' : `${p.quotaHours} ساعة`]] as Array<[string, ReactNode]> : [])]} />
+    <Section title={tr('jobDetails')} icon={<BusinessCenterRoundedIcon />}>
+      <Info items={[[tr('employeeNumber'), p.number], [tr('employmentStatus'), tTerm(p.names.status)], [tr('category'), CATEGORY[p.category]], [tr('classification'), tTerm(p.names.classification)], [tr('jobTitle'), tTerm(p.names.jobTitle)], [tr('college'), p.college?.nameAr], [tr('department'), p.department?.nameAr], [tr('administration'), tTerm(p.names.unit)], [tr('directManager'), p.manager?.fullName], [tr('appointmentDate'), dmy(p.hireDate)], [tr('startOfWorkDate'), dmy(p.startDate)], ...(p.endDate ? [[tr('endOfServiceDate'), dmy(p.endDate)] as [string, ReactNode]] : []), [tr('workingHoursSchedule'), p.schedule?.nameAr ?? tr('basedOnTheirCategory')],
+        ...(p.category === 'ACADEMIC' ? [[tr('academicRank'), tTerm(p.names.rank)], [tr('generalSpecialization'), p.generalSpecialty], [tr('exactSpecialization'), p.fineSpecialty], [tr('ownTeachingLoad'), p.quotaHours === null ? tr('basedOnTheRank') : tr('hour', { count: p.quotaHours })]] as Array<[string, ReactNode]> : [])]} />
     </Section>
   );
 }
 export function DegreesCard({ p }: { p: Profile }) {
-  return <Section title="المؤهلات والشهادات" icon={<SchoolRoundedIcon />}><Sheet heads={['المؤهل', 'الشهادة', 'الاختصاص', 'الجهة المانحة', 'تاريخ المنح', 'التقدير']} empty="لا توجد مؤهلات مسجّلة بعد." rows={p.qualifications.map((q) => ({ id: q.id, cells: [q.degree, q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), [q.institution, q.country].filter(Boolean).join('، '), dmy(q.grantedAt), q.grade] }))} /></Section>;
+  return <Section title={tr('qualificationsAndCertificates')} icon={<SchoolRoundedIcon />}><Sheet heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating')]} empty={tr('thereAreNoRecordedQualificationsYet')} rows={p.qualifications.map((q) => ({ id: q.id, cells: [tTerm(q.degree), q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), joinList([q.institution, q.country].filter(Boolean)), dmy(q.grantedAt), tTerm(q.grade)] }))} /></Section>;
 }
 export function JobsCard({ p, brief, onAll }: { p: Profile; brief?: boolean; onAll?: () => void }) {
   const jobs = jobsOf(p); const shown = brief ? jobs.slice(0, 4) : jobs;
   return (
-    <Section title="الخبرات العملية" icon={<BusinessCenterRoundedIcon />}>
-      <Sheet heads={['الجهة', 'المنصب', 'مدة العمل', ...(brief ? [] : ['النوع', 'تفاصيل'])]} empty="لا توجد خبرات مسجّلة بعد." rows={shown.map((j) => ({ id: j.id, cells: [j.place, j.title, span(j.from, j.to), ...(brief ? [] : [j.kind, j.details])] }))} />
+    <Section title={tr('workExperience')} icon={<BusinessCenterRoundedIcon />}>
+      <Sheet heads={[tr('organization'), tr('position'), tr('lengthOfWork'), ...(brief ? [] : [tr('type'), tr('details2')])]} empty={tr('thereIsNoRecordedExperienceYet')} rows={shown.map((j) => ({ id: j.id, cells: [j.place, j.title, span(j.from, j.to), ...(brief ? [] : [j.kind, j.details])] }))} />
       {brief && jobs.length > shown.length && <More onClick={onAll} />}
     </Section>
   );
 }
 export function RecordsCard({ p, kinds, title, icon, always }: { p: Profile; kinds: string[]; title: string; icon: ReactNode; always?: boolean }) {
   const rows = p.records.filter((r) => kinds.includes(r.kind)); if (!rows.length && !always) return null; const skill = kinds[0] === 'SKILL';
-  return <Section title={title} icon={icon}><Sheet heads={skill ? ['المهارة', 'الجهة', 'تفاصيل'] : [...(kinds.length > 1 ? ['النوع'] : []), 'العنوان', 'الجهة', 'من', 'إلى', 'تفاصيل']} empty="لا يوجد شيء مسجّل بعد." rows={rows.map((r) => ({ id: r.id, cells: skill ? [r.title, r.organization, r.details] : [...(kinds.length > 1 ? [r.kindLabel] : []), r.title, r.organization, dmy(r.fromDate), dmy(r.toDate), r.details] }))} /></Section>;
+  return <Section title={title} icon={icon}><Sheet heads={skill ? [tr('skill'), tr('organization'), tr('details2')] : [...(kinds.length > 1 ? [tr('type')] : []), tr('recordTitle'), tr('organization'), tr('from'), tr('to'), tr('details2')]} empty={tr('nothingIsRecordedYet')} rows={rows.map((r) => ({ id: r.id, cells: skill ? [r.title, r.organization, r.details] : [...(kinds.length > 1 ? [r.kindLabel] : []), r.title, r.organization, dmy(r.fromDate), dmy(r.toDate), r.details] }))} /></Section>;
 }
 
 /* ---------- أحدث التحديثات ---------- */
 interface Update { id: string; at: string; text: string; tone: string }
 const DOT: Record<string, string> = { JOB: '#2F7FD6', DEGREE: '#1C8A5F', RECORD: '#7B4FC0' };
-const More = ({ onClick }: { onClick?: () => void }) => <Button size="small" onClick={onClick} endIcon={<ArrowBackRoundedIcon />} sx={{ mt: 0.75, float: 'left' }}>عرض الكل</Button>;
+const More = ({ onClick }: { onClick?: () => void }) => <Button size="small" onClick={onClick} endIcon={<NextArrowIcon />} sx={{ mt: 0.75, float: end }}>{tc('viewAll')}</Button>;
 const Lines = ({ rows }: { rows: Update[] }) => <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>{rows.map((u) => <Box component="li" key={u.id} sx={{ display: 'flex', gap: 1.25, alignItems: 'center', py: 1, borderBottom: `1px solid ${C.border}`, '&:first-of-type': { bgcolor: '#F1F6FD' }, px: 1 }}><Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: DOT[u.tone] ?? DOT.JOB, flexShrink: 0 }} /><Typography sx={{ flex: 1, fontSize: 13.5, overflowWrap: 'anywhere' }}>{u.text}</Typography><Typography sx={{ fontSize: 13, color: C.textSecondary, whiteSpace: 'nowrap' }}>{new Date(u.at).toLocaleDateString('en-GB')}</Typography></Box>)}</Box>;
 export function UpdatesCard() {
   const { data, err } = useGet<Update[]>('/me/updates'); const [all, setAll] = useState(false);
   return (
-    <Section title="أحدث التحديثات" icon={<HistoryRoundedIcon />}>
-      {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}{data && !data.length && <Note>لا توجد تحديثات على ملفك بعد.</Note>}
+    <Section title={tr('latestUpdates')} icon={<HistoryRoundedIcon />}>
+      {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}{data && !data.length && <Note>{tr('thereAreNoUpdatesToYour')}</Note>}
       {data && data.length > 0 && <Lines rows={data.slice(0, 4)} />}{data && data.length > 4 && <More onClick={() => setAll(true)} />}
-      <Dialog open={all} onClose={() => setAll(false)} fullWidth maxWidth="sm"><DialogTitle sx={{ fontWeight: 800 }}>كل التحديثات على ملفي</DialogTitle><DialogContent><Lines rows={data ?? []} /></DialogContent><DialogActions><Button onClick={() => setAll(false)}>إغلاق</Button></DialogActions></Dialog>
+      <Dialog open={all} onClose={() => setAll(false)} fullWidth maxWidth="sm"><DialogTitle sx={{ fontWeight: 800 }}>{tr('allUpdatesToMyFile')}</DialogTitle><DialogContent><Lines rows={data ?? []} /></DialogContent><DialogActions><Button onClick={() => setAll(false)}>{tc('close')}</Button></DialogActions></Dialog>
     </Section>
   );
 }

@@ -1,19 +1,20 @@
+import { tr } from '../i18n/index.js';
 // حسابات الدفعات (دوال صرفة قابلة للاختبار).
 export interface InstallmentDef { number: number; minAmount: number; maxAmount: number; dueDate: string; requiredForRegistration: boolean }
 
 export function validatePlan(list: InstallmentDef[]): string | null {
-  if (!Array.isArray(list) || list.length < 1 || list.length > 4) return 'عدد الدفعات من 1 إلى 4 (المعتاد دفعتان).';
+  if (!Array.isArray(list) || list.length < 1 || list.length > 4) return tr('finance:theNumberOfInstallmentsMustBeFrom');
   const seen = new Set<number>();
   let prevDue = '';
   const sorted = [...list].sort((a, b) => a.number - b.number);
   for (const d of sorted) {
-    if (!Number.isInteger(d.number) || d.number < 1 || d.number > 4) return 'رقم الدفعة من 1 إلى 4.';
-    if (seen.has(d.number)) return `الدفعة رقم ${d.number} مكررة.`;
+    if (!Number.isInteger(d.number) || d.number < 1 || d.number > 4) return tr('finance:theInstallmentNumberMustBeFrom1');
+    if (seen.has(d.number)) return tr('finance:installmentNumberNumberIsRepeated', { number: d.number });
     seen.add(d.number);
-    if (!(d.minAmount >= 0) || !(d.maxAmount > 0)) return `الدفعة ${d.number}: حدّا المبلغ يجب أن يكونا موجبين.`;
-    if (d.minAmount > d.maxAmount) return `الدفعة ${d.number}: الحد الأدنى أكبر من الحد الأقصى.`;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.dueDate)) return `الدفعة ${d.number}: الموعد الأقصى مطلوب (YYYY-MM-DD).`;
-    if (prevDue && d.dueDate < prevDue) return `الدفعة ${d.number}: موعدها الأقصى قبل موعد الدفعة السابقة.`;
+    if (!(d.minAmount >= 0) || !(d.maxAmount > 0)) return tr('finance:installmentNumberTheAmountLimitsMustBe', { number: d.number });
+    if (d.minAmount > d.maxAmount) return tr('finance:installmentNumberTheMinimumIsGreaterThan', { number: d.number });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.dueDate)) return tr('finance:installmentNumberTheDeadlineIsRequiredYyyy', { number: d.number });
+    if (prevDue && d.dueDate < prevDue) return tr('finance:installmentNumberItsDeadlineIsBeforeThe', { number: d.number });
     prevDue = d.dueDate;
   }
   return null;

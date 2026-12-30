@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { language } from '../i18n';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 const MIN_RETRY_MS = 3_000;
@@ -66,7 +67,7 @@ export function useLiveNotifications(onNotification: (item: LiveNotification) =>
       controller = new AbortController();
       try {
         const response = await fetch(`${API_URL}/affairs/notifications/stream`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+          headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream', 'Accept-Language': language },
           signal: controller.signal,
           cache: 'no-store',
         });

@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -25,7 +26,7 @@ export class AffairsDocumentsService {
   async createType(dto: CreateDocumentTypeDto, user: AffairsUser) {
     await this.settings.assertCapability(user, 'capManageDocumentTemplates');
     const code = dto.code ?? `DOC_${generateVerificationCode().slice(0, 8)}`;
-    if (await this.prisma.documentType.findUnique({ where: { code } })) throw new ConflictException('رمز نوع الوثيقة مستخدم.');
+    if (await this.prisma.documentType.findUnique({ where: { code } })) throw new ConflictException(tr('students:thisDocumentTypeCodeIsAlreadyUsed'));
     this.checkText(dto.bodyTemplate);
     const created = await this.prisma.documentType.create({
       data: {
@@ -39,13 +40,13 @@ export class AffairsDocumentsService {
 
   // الخانة المكتوبة خطأً في النص كانت ستُحذف بصمت من الوثيقة.
   private checkText(text?: string) {
-    const bad = slotsOf(text ?? '').filter((x) => !x.key).map((x) => `«${x.name}»`); if (bad.length) throw new BadRequestException(`خانات غير معروفة في النص: ${bad.join('، ')}. اخترها من القائمة أسفل النص.`);
+    const bad = slotsOf(text ?? '').filter((x) => !x.key).map((x) => `«${x.name}»`); if (bad.length) throw new BadRequestException(tr('students:unknownFieldsInTheTextV0Choose', { v0: bad.join(tr('common:listSeparator')) }));
   }
 
   async updateType(id: string, dto: UpdateDocumentTypeDto, user: AffairsUser) {
     await this.settings.assertCapability(user, 'capManageDocumentTemplates');
     this.checkText(dto.bodyTemplate);
-    if (!(await this.prisma.documentType.findUnique({ where: { id } }))) throw new NotFoundException('نوع الوثيقة غير موجود.');
+    if (!(await this.prisma.documentType.findUnique({ where: { id } }))) throw new NotFoundException(tr('students:theDocumentTypeDoesNotExist'));
     const data: Record<string, unknown> = {};
     for (const key of ['nameAr', 'titleAr', 'issuingBody', 'bodyTemplate'] as const) if (dto[key] !== undefined) data[key] = dto[key]!.trim();
     if (dto.footerNote !== undefined) data.footerNote = dto.footerNote.trim() || null;
@@ -64,7 +65,7 @@ export class AffairsDocumentsService {
   }
 
   async preview(requestId: string, manual: Record<string, string> | undefined, user: AffairsUser) {
-    const code = 'A'.repeat(16); const p = await this.prepare(this.prisma as never, requestId, user, 'يُحدَّد عند الإصدار', code, new Date(), true); if (!p.template) throw new BadRequestException('المعاينة متاحة للوثائق التي تصدر من ملف Word.');
+    const code = 'A'.repeat(16); const p = await this.prepare(this.prisma as never, requestId, user, 'يُحدَّد عند الإصدار', code, new Date(), true); if (!p.template) throw new BadRequestException(tr('students:previewIsAvailableForDocumentsIssuedFrom'));
     return buildWord(p.template.data, { links: p.links, ...p.data, manual: this.manualOf(p, manual), addVerify: p.ready && p.template.addVerify }, 'يُحدَّد عند الإصدار', code);
   }
 
@@ -76,15 +77,15 @@ export class AffairsDocumentsService {
     await this.settings.assertCapability(user, 'capIssueDocuments');
     await loadRequestForAction(tx as never, requestId, user);
     const request = await tx.studentRequest.findUnique({ where: { id: requestId }, include: { student: true, service: { include: { documentType: true } } } });
-    if (!request) throw new NotFoundException('الطلب غير موجود.');
+    if (!request) throw new NotFoundException(tr('common:theRequestDoesNotExist'));
     const type = request.service.documentType;
-    if (!type || !type.isActive) throw new BadRequestException('هذه الخدمة غير مرتبطة بنوع وثيقة فعّال.');
+    if (!type || !type.isActive) throw new BadRequestException(tr('students:thisServiceIsNotLinkedToAn'));
     // معاينة النموذج المعبّأ متاحة أثناء دراسة الطلب؛ الإصدار بعد قبوله فقط.
     const ready = ISSUABLE_REQUEST_STATUSES.includes(request.status);
-    if (!ready && !draft) throw new BadRequestException('تُصدر الوثيقة بعد قبول الطلب أو إكماله.');
-    if (!draft && (await tx.issuedDocument.count({ where: { requestId, status: 'ACTIVE' } })) > 0) throw new ConflictException('صدرت وثيقة نشطة لهذا الطلب. ألغِها أولاً إذا لزم إصدار غيرها.');
+    if (!ready && !draft) throw new BadRequestException(tr('students:theDocumentIsIssuedAfterTheRequest'));
+    if (!draft && (await tx.issuedDocument.count({ where: { requestId, status: 'ACTIVE' } })) > 0) throw new ConflictException(tr('students:anActiveDocumentHasAlreadyBeenIssued'));
     const template = await tx.documentTemplate.findFirst({ where: { typeId: type.id, status: 'ACTIVE' } });
-    if (!template && !type.bodyTemplate.trim()) throw new BadRequestException('لم يُعتمد قالب لهذه الوثيقة بعد. ارفعه من «الوثائق والإفادات» ← «أنواع الوثائق وقوالبها».');
+    if (!template && !type.bodyTemplate.trim()) throw new BadRequestException(tr('students:noTemplateHasBeenApprovedForThis'));
     const links = (template?.fields ?? {}) as unknown as Links; const need = template ? keysOf(links) : new Set(slotsOf(type.bodyTemplate).map((x) => x.key ?? ''));
     const issuer = await tx.user.findUnique({ where: { id: user.id }, select: { displayName: true, username: true, email: true } });
     const issuedBy = issuer ? issuer.displayName || issuer.username || issuer.email : null;
@@ -130,7 +131,7 @@ export class AffairsDocumentsService {
       });
       await tx.studentRequestEvent.create({ data: { requestId, type: 'DOCUMENT_ISSUED', note: `صدرت الوثيقة ${number} (${type.nameAr})`, visibleToStudent: true, actorUserId: user.id, staffId: request.assignedStaffId } });
       await audit(tx, 'AFFAIRS_DOCUMENT_ISSUED', requestId, user.id, { number: request.number, documentId: doc.id, documentNumber: number, type: type.code });
-      await notifyUsers(tx, [s.userId], { kind: 'DOCUMENT_ISSUED', title: 'صدرت وثيقتك', body: `${type.nameAr} رقم ${number} (الطلب ${request.number})`, requestId });
+      await notifyUsers(tx, [s.userId], { kind: 'DOCUMENT_ISSUED', title: trLater('students:yourDocumentHasBeenIssued'), body: trLater('students:namearNumberNumberRequestNumber2', { nameAr: type.nameAr, number, number2: request.number }), requestId });
 
       // A document-only service is finished once its document is issued.
       if (request.status === 'ACCEPTED' && request.service.outcome === 'DOCUMENT') {
@@ -151,7 +152,7 @@ export class AffairsDocumentsService {
 
   async get(id: string, user: AffairsUser) {
     const doc = await this.docRow(id);
-    if (!doc || (user.role === 'STUDENT' && doc.student.userId !== user.id)) throw new NotFoundException('الوثيقة غير موجودة.');
+    if (!doc || (user.role === 'STUDENT' && doc.student.userId !== user.id)) throw new NotFoundException(tr('common:theDocumentDoesNotExist'));
     const { word, ...payload } = doc.payload as Record<string, unknown>;
     return {
       id: doc.id, number: doc.number, verificationCode: doc.verificationCode, status: doc.status, issuedAt: doc.issuedAt, typeName: doc.type.nameAr, payload, word: Boolean(word),
@@ -162,8 +163,8 @@ export class AffairsDocumentsService {
   // ملف Word للوثيقة الصادرة، يُبنى من قالبها ولقطة بياناتها.
   async wordFile(id: string, user: AffairsUser) {
     const doc = await this.prisma.issuedDocument.findUnique({ where: { id }, include: { template: { select: { data: true } }, student: { select: { userId: true } } } });
-    if (!doc || (user.role === 'STUDENT' && doc.student.userId !== user.id)) throw new NotFoundException('الوثيقة غير موجودة.');
-    const word = (doc.payload as { word?: WordPayload }).word; if (!word || !doc.template) throw new BadRequestException('هذه الوثيقة لم تصدر من ملف Word.');
+    if (!doc || (user.role === 'STUDENT' && doc.student.userId !== user.id)) throw new NotFoundException(tr('common:theDocumentDoesNotExist'));
+    const word = (doc.payload as { word?: WordPayload }).word; if (!word || !doc.template) throw new BadRequestException(tr('students:thisDocumentWasNotIssuedFromA'));
     return { fileName: `${doc.number}.docx`, data: await buildWord(doc.template.data, word, doc.number, doc.verificationCode) };
   }
 
@@ -200,7 +201,7 @@ export class AffairsDocumentsService {
 
   async mine(user: AffairsUser) {
     const student = await this.prisma.student.findUnique({ where: { userId: user.id }, select: { id: true } });
-    if (!student) throw new ForbiddenException('حسابك غير مرتبط بملف طالب.');
+    if (!student) throw new ForbiddenException(tr('students:yourAccountIsNotLinkedToA'));
     return (await this.ofStudent(student.id)).map((d) => ({ ...d, revokedReason: undefined }));
   }
 
@@ -208,20 +209,20 @@ export class AffairsDocumentsService {
   // Allowed for a system admin or the person who issued the document.
   async revoke(id: string, reason: string, user: AffairsUser) {
     const why = (reason ?? '').trim();
-    if (!why) throw new BadRequestException('سبب الإلغاء مطلوب.');
+    if (!why) throw new BadRequestException(tr('common:aCancellationReasonIsRequired'));
     await this.settings.assertCapability(user, 'capRevokeOwnDocuments');
     return this.prisma.$transaction(async (tx) => {
       const doc = await tx.issuedDocument.findUnique({ where: { id }, include: { student: { select: { userId: true } } } });
-      if (!doc) throw new NotFoundException('الوثيقة غير موجودة.');
-      if (user.role !== 'SYSTEM_ADMIN' && doc.issuedByUserId !== user.id) throw new ForbiddenException('لا تملك صلاحية إلغاء هذه الوثيقة.');
-      if (doc.status === 'REVOKED') throw new BadRequestException('الوثيقة ملغاة مسبقاً.');
+      if (!doc) throw new NotFoundException(tr('common:theDocumentDoesNotExist'));
+      if (user.role !== 'SYSTEM_ADMIN' && doc.issuedByUserId !== user.id) throw new ForbiddenException(tr('students:youDoNotHavePermissionToCancel'));
+      if (doc.status === 'REVOKED') throw new BadRequestException(tr('students:theDocumentHasAlreadyBeenCancelled'));
       await tx.issuedDocument.update({ where: { id }, data: { status: 'REVOKED', revokedAt: new Date(), revokedReason: why, revokedByUserId: user.id } });
       if (doc.requestId) {
         await tx.studentRequestEvent.create({ data: { requestId: doc.requestId, type: 'DOCUMENT_REVOKED', note: `أُلغيت الوثيقة ${doc.number}`, visibleToStudent: true, actorUserId: user.id } });
         await tx.studentRequestEvent.create({ data: { requestId: doc.requestId, type: 'DOCUMENT_REVOKED', note: `سبب إلغاء ${doc.number}: ${why}`, visibleToStudent: false, actorUserId: user.id } });
       }
       await audit(tx, 'AFFAIRS_DOCUMENT_REVOKED', doc.requestId ?? doc.id, user.id, { documentId: id, documentNumber: doc.number, reason: why });
-      await notifyUsers(tx, [doc.student?.userId], { kind: 'DOCUMENT_REVOKED', title: 'أُلغيت وثيقة', body: `الوثيقة رقم ${doc.number}`, requestId: doc.requestId });
+      await notifyUsers(tx, [doc.student?.userId], { kind: 'DOCUMENT_REVOKED', title: trLater('students:aDocumentWasCancelled'), body: trLater('students:documentNumberNumber', { number: doc.number }), requestId: doc.requestId });
       return { ok: true };
     });
   }

@@ -1,3 +1,4 @@
+import { tc } from '../i18n';
 import { Box, Button } from '@mui/material';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -10,8 +11,8 @@ export default function SuperGate() {
   if (!isSuper(user) || superCanOpen(pathname, search)) return <Outlet />;
   return (
     <Box sx={{ display: 'grid', gap: 2, justifyItems: 'start' }}>
-      <Alert inline severity="info">هذه لوحة تشغيلية يعمل عليها موظفو الوحدة. حساب مدير النظام الأعلى للمتابعة والاطلاع.</Alert>
-      <Button component={Link} to={followPath(pathname)} variant="contained">متابعة الوحدة</Button>
+      <Alert inline severity="info">{tc('thisIsAnOperationalDashboardUsed')}</Alert>
+      <Button component={Link} to={followPath(pathname)} variant="contained">{tc('followUpTheUnit')}</Button>
     </Box>
   );
 }

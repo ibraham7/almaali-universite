@@ -1,12 +1,13 @@
+import { tc } from '../i18n';
 import { TONES, type Tone } from '../theme/theme';
 
 // مستويات تنبيه المهل. اللون والوسم يظهران في الجرس والتنبيه اللحظي والسجل.
 export const NOTIFICATION_LEVELS: Record<string, { label: string; tone: Tone }> = {
-  WARN: { label: 'تنبيه', tone: 'blue' },
-  URGENT: { label: 'عاجل', tone: 'gold' },
-  DUE: { label: 'حان الموعد', tone: 'red' },
-  OVERDUE: { label: 'متأخر', tone: 'red' },
-  SEVERE: { label: 'متأخر جدًا', tone: 'red' },
+  WARN: { label: tc('notice'), tone: 'blue' },
+  URGENT: { label: tc('urgent'), tone: 'gold' },
+  DUE: { label: tc('dueNow'), tone: 'red' },
+  OVERDUE: { label: tc('overdue'), tone: 'red' },
+  SEVERE: { label: tc('severelyOverdue'), tone: 'red' },
 };
 
 export const levelStyle = (level?: string | null) => {
@@ -16,14 +17,14 @@ export const levelStyle = (level?: string | null) => {
 
 // أنواع الإشعارات لفلتر السجل (تطابق مجموعات الخادم).
 export const NOTIFICATION_GROUPS: { value: string; label: string }[] = [
-  { value: '', label: 'الكل' },
-  { value: 'requests', label: 'طلبات الشؤون' },
-  { value: 'registration', label: 'التسجيل' },
-  { value: 'messages', label: 'الرسائل' },
-  { value: 'tickets', label: 'التذاكر' },
-  { value: 'decisions', label: 'القرارات' },
-  { value: 'hr', label: 'طلباتي وإجازاتي' },
-  { value: 'deadlines', label: 'تنبيهات المهل' },
+  { value: '', label: tc('all') },
+  { value: 'requests', label: tc('affairsRequests') },
+  { value: 'registration', label: tc('registration') },
+  { value: 'messages', label: tc('messages') },
+  { value: 'tickets', label: tc('tickets') },
+  { value: 'decisions', label: tc('decisions') },
+  { value: 'hr', label: tc('myRequestsAndLeaves') },
+  { value: 'deadlines', label: tc('deadlineAlerts') },
 ];
 
 // وجهة الإشعار: طلب شؤون (حسب الدور)، أو صفحة الوحدة المرسلة (التسجيل، الرسائل، التذاكر، القرارات).

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import {
   BadRequestException,
   Injectable,
@@ -56,7 +57,7 @@ export class DepartmentsService {
     // لا يُفعَّل قسم داخل كلية معطّلة.
     if (data.isActive === true && !department.isActive) {
       const college = await this.prisma.college.findUnique({ where: { id: department.collegeId }, select: { nameAr: true, isActive: true } });
-      if (college && !college.isActive) throw new BadRequestException(`فعّل كلية «${college.nameAr}» أولاً.`);
+      if (college && !college.isActive) throw new BadRequestException(tr('academic:activateTheCollegeNamearFirst', { nameAr: college.nameAr }));
     }
     const updated = await this.prisma.department.update({
       where: { id },

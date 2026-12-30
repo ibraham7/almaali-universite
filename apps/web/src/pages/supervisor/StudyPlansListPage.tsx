@@ -1,3 +1,6 @@
+import { tr } from './i18n';
+import { isDeleteWord } from '../../components/deleteWord';
+import { joinList, tc, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
@@ -27,10 +30,10 @@ interface VersionRow {
 const STATUS_COLOR: Record<StudyPlanStatus, 'default' | 'success' | 'warning'> = { DRAFT: 'warning', APPROVED: 'success', SUPERSEDED: 'default' };
 const date = (value?: string | null) => (value ? value.slice(0, 10) : '—');
 
-function errorText(error: unknown, fallback = 'تعذر تنفيذ العملية.') {
+function errorText(error: unknown, fallback = tr('theOperationCouldNotBeCompleted')) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
   }
   return fallback;
@@ -63,7 +66,7 @@ export default function StudyPlansListPage() {
   useEffect(() => { apiClient.get<{ deletePlans: boolean }>('/study-plans/capabilities').then((response) => setCanDelete(response.data.deletePlans)).catch(() => setCanDelete(false)); }, []);
 
   const load = useCallback(async () => {
-    try { setPlans((await apiClient.get<PlanRow[]>('/study-plans')).data); setError(''); } catch (cause) { setError(errorText(cause, 'تعذر تحميل الخطط.')); } finally { setLoading(false); }
+    try { setPlans((await apiClient.get<PlanRow[]>('/study-plans')).data); setError(''); } catch (cause) { setError(errorText(cause, tr('thePlansCouldNotBeLoaded'))); } finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -72,7 +75,7 @@ export default function StudyPlansListPage() {
     setDeleteBusy(true); setDeleteError('');
     try {
       const result = await apiClient.delete<{ unlinkedStudents: number }>(`/study-plans/${deleting.id}`, { data: { confirm: deleteWord } });
-      setNotice(`تم حذف الخطة «${deleting.nameAr}»${result.data.unlinkedStudents ? ` وفك ارتباط ${result.data.unlinkedStudents} طالب بها` : ''}.`);
+      setNotice(tr('thePlanWasDeleted', { nameAr: tTerm(deleting.nameAr), v1: result.data.unlinkedStudents ? ` ${tr('andStudentWasUnlinkedFromIt', { count: result.data.unlinkedStudents })}` : '' }));
       setDeleting(null); setDeleteWord(''); await load();
     } catch (cause) { setDeleteError(errorText(cause)); } finally { setDeleteBusy(false); }
   }
@@ -87,19 +90,19 @@ export default function StudyPlansListPage() {
     try {
       const [tree, history] = await Promise.all([getPlanStructure(plan.id), apiClient.get<VersionRow[]>(`/study-plans/${plan.id}/versions`)]);
       setStructure(tree); setVersions(history.data);
-    } catch (cause) { setError(errorText(cause, 'تعذر تحميل الخطة.')); setViewing(null); } finally { setViewLoading(false); }
+    } catch (cause) { setError(errorText(cause, tr('thePlanCouldNotBeLoaded'))); setViewing(null); } finally { setViewLoading(false); }
   }
 
   async function act(kind: 'approve' | 'version', plan: PlanRow) {
     const ask = kind === 'approve'
-      ? `اعتماد الخطة «${plan.nameAr}» (إصدار ${plan.versionNumber})؟\nتصبح مقفلة، ويحل هذا الإصدار محل المعتمد السابق للطلاب الجدد. الطلاب الحاليون يبقون على إصدارهم.`
-      : `إنشاء إصدار جديد من «${plan.nameAr}»؟\nتُنسخ الخطة كاملة كمسودة تعدّلها بحرية، والإصدار الحالي وطلابه لا يتأثرون.`;
+      ? tr('approveThePlanVersionItBecomes', { nameAr: tTerm(plan.nameAr), versionNumber: plan.versionNumber })
+      : tr('createANewVersionOfThe2', { nameAr: tTerm(plan.nameAr) });
     if (!window.confirm(ask)) return;
     try {
       setError('');
       if (kind === 'approve') await approveStudyPlan(plan.id);
       else { const created = await createStudyPlanVersion(plan.id); navigate(`/supervisor/study-plan/${created.id}/edit`); return; }
-      setNotice(`تم اعتماد الخطة «${plan.nameAr}».`);
+      setNotice(tr('thePlanWasApproved3', { nameAr: tTerm(plan.nameAr) }));
       await load();
     } catch (cause) { setError(errorText(cause)); }
   }
@@ -108,12 +111,12 @@ export default function StudyPlansListPage() {
     <Box>
       <PageHeader icon={<AccountTreeRoundedIcon />} tone="green">
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 800 }}>الخطط الدراسية</Typography>
-          <Typography color="text.secondary">كل خطة بإصداراتها ودفعتها وحالتها. المعتمدة مقفلة، وأي تعديل يكون بإصدار جديد لا يؤثر على طلابها.</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 800 }}>{tr('studyPlans')}</Typography>
+          <Typography color="text.secondary">{tr('eachPlanWithItsVersionsCohort')}</Typography>
         </Box>
         {!viewOnly && <Stack direction="row" spacing={1}>
-          <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/manage')}>إدارة المقررات والمتطلبات</Button>
-          <Button variant="contained" onClick={() => navigate('/supervisor/study-plan/new')}>إنشاء خطة جديدة</Button>
+          <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan/manage')}>{tr('manageCoursesAndRequirements')}</Button>
+          <Button variant="contained" onClick={() => navigate('/supervisor/study-plan/new')}>{tr('createANewPlan')}</Button>
         </Stack>}
       </PageHeader>
 
@@ -121,29 +124,29 @@ export default function StudyPlansListPage() {
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
-        <TextField size="small" label="بحث (الخطة، البرنامج، القسم، الكلية، الدفعة)" value={search} onChange={(event) => setSearch(event.target.value)} sx={{ flex: 1 }} />
-        <TextField select size="small" label="الحالة" value={status} onChange={(event) => setStatus(event.target.value)} sx={{ minWidth: 180 }}>
-          <MenuItem value="">كل الحالات</MenuItem>
+        <TextField size="small" label={tr('searchPlanProgramDepartmentCollegeCohort')} value={search} onChange={(event) => setSearch(event.target.value)} sx={{ flex: 1 }} />
+        <TextField select size="small" label={tr('status')} value={status} onChange={(event) => setStatus(event.target.value)} sx={{ minWidth: 180 }}>
+          <MenuItem value="">{tr('allStatuses2')}</MenuItem>
           {(Object.keys(STUDY_PLAN_STATUS_LABEL) as StudyPlanStatus[]).map((key) => <MenuItem key={key} value={key}>{STUDY_PLAN_STATUS_LABEL[key]}</MenuItem>)}
         </TextField>
       </Stack>
 
       {loading ? <Box sx={{ p: 6, textAlign: 'center' }}><CircularProgress /></Box> : (
         <TableContainer component={Paper} variant="outlined">
-          <Table size="small" aria-label="الخطط الدراسية">
+          <Table size="small" aria-label={tr('studyPlans')}>
             <TableHead>
               <TableRow>
-                <TableCell>الخطة</TableCell><TableCell>الكلية</TableCell><TableCell>القسم</TableCell><TableCell>البرنامج</TableCell><TableCell>الدفعة</TableCell><TableCell>الإصدار</TableCell>
-                <TableCell>الحالة</TableCell><TableCell>تاريخ البدء</TableCell><TableCell>تاريخ الاعتماد</TableCell><TableCell>المقررات</TableCell><TableCell>الساعات</TableCell><TableCell>الطلاب</TableCell><TableCell />
+                <TableCell>{tr('plan')}</TableCell><TableCell>{tr('college')}</TableCell><TableCell>{tr('department')}</TableCell><TableCell>{tr('program')}</TableCell><TableCell>{tr('cohort')}</TableCell><TableCell>{tr('version4')}</TableCell>
+                <TableCell>{tr('status')}</TableCell><TableCell>{tr('startDate2')}</TableCell><TableCell>{tr('approvalDate')}</TableCell><TableCell>{tr('courses2')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('students')}</TableCell><TableCell />
               </TableRow>
             </TableHead>
             <TableBody>
               {rows.map((plan) => (
                 <TableRow key={plan.id} hover sx={{ opacity: plan.status === 'SUPERSEDED' ? 0.65 : 1 }}>
-                  <TableCell sx={{ fontWeight: 700 }}>{plan.nameAr}</TableCell>
-                  <TableCell>{plan.program?.college?.nameAr ?? plan.program?.department?.college?.nameAr ?? '—'}</TableCell>
-                  <TableCell>{plan.program?.department?.nameAr ?? '—'}</TableCell>
-                  <TableCell>{plan.program?.nameAr ?? '—'}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{tTerm(plan.nameAr)}</TableCell>
+                  <TableCell>{tTerm(plan.program?.college?.nameAr) ?? tTerm(plan.program?.department?.college?.nameAr) ?? '—'}</TableCell>
+                  <TableCell>{tTerm(plan.program?.department?.nameAr) ?? '—'}</TableCell>
+                  <TableCell>{tTerm(plan.program?.nameAr) ?? '—'}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{cohortShortLabel(plan.cohortYear, plan.cohortToYear)}</TableCell>
                   <TableCell>{plan.versionNumber}</TableCell>
                   <TableCell><Chip size="small" color={STATUS_COLOR[plan.status]} label={STUDY_PLAN_STATUS_LABEL[plan.status]} /></TableCell>
@@ -154,35 +157,35 @@ export default function StudyPlansListPage() {
                   <TableCell>{plan.studentsCount}</TableCell>
                   <TableCell>
                     <RowActions slots={[
-                      { key: 'view', label: 'عرض', width: 44, onClick: () => void open(plan) },
-                      { key: 'continue', label: 'متابعة الإنشاء', width: 98, show: plan.status === 'DRAFT' && !viewOnly, onClick: () => navigate(`/supervisor/study-plan/${plan.id}/edit`) },
-                      { key: 'approve', label: 'اعتماد', width: 50, color: 'success', show: plan.status === 'DRAFT' && canApprove, onClick: () => void act('approve', plan) },
-                      { key: 'version', label: 'إصدار جديد', width: 80, color: 'warning', show: plan.status === 'APPROVED' && canApprove, onClick: () => void act('version', plan) },
-                      { key: 'delete', label: 'حذف', width: 44, color: 'error', show: canDelete && !viewOnly, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } },
+                      { key: 'view', label: tc('view'), width: 44, onClick: () => void open(plan) },
+                      { key: 'continue', label: tr('continueCreating'), width: 98, show: plan.status === 'DRAFT' && !viewOnly, onClick: () => navigate(`/supervisor/study-plan/${plan.id}/edit`) },
+                      { key: 'approve', label: tr('approve'), width: 50, color: 'success', show: plan.status === 'DRAFT' && canApprove, onClick: () => void act('approve', plan) },
+                      { key: 'version', label: tr('newVersion'), width: 80, color: 'warning', show: plan.status === 'APPROVED' && canApprove, onClick: () => void act('version', plan) },
+                      { key: 'delete', label: tc('delete'), width: 44, color: 'error', show: canDelete && !viewOnly, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } },
                     ]} />
                   </TableCell>
                 </TableRow>
               ))}
-              {rows.length === 0 && <TableRow><TableCell colSpan={13} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد خطط مطابقة.</TableCell></TableRow>}
+              {rows.length === 0 && <TableRow><TableCell colSpan={13} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoMatchingPlans')}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
       )}
 
       <Dialog open={Boolean(deleting)} onClose={deleteBusy ? undefined : () => setDeleting(null)} fullWidth maxWidth="xs">
-        <DialogTitle>حذف الخطة (مرحلة التجريب)</DialogTitle>
+        <DialogTitle>{tr('deleteThePlanTrialStage')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <Alert severity="warning">سيُحذف «{deleting?.nameAr}» (إصدار {deleting?.versionNumber}) بكل مستوياتها وفصولها ومقرراتها نهائيًا، ويُفك ارتباط طلابها ({deleting?.studentsCount ?? 0}) بها. لا يمكن التراجع. يُرفض الحذف إن كان لفصولها شعب أو تسجيلات أو نتائج.</Alert>
+            <Alert severity="warning">{tr('versionWillBePermanentlyDeletedWith', { nameAr: tTerm(deleting?.nameAr), versionNumber: deleting?.versionNumber, v2: deleting?.studentsCount ?? 0 })}</Alert>
             {deleteError && <Alert severity="error">{deleteError}</Alert>}
-            <TextField label="اكتب كلمة «حذف» للتأكيد" value={deleteWord} onChange={(event) => setDeleteWord(event.target.value)} autoFocus />
+            <TextField label={tr('typeTheWordDeleteToConfirm')} value={deleteWord} onChange={(event) => setDeleteWord(event.target.value)} autoFocus />
           </Stack>
         </DialogContent>
-        <DialogActions><Button onClick={() => setDeleting(null)} disabled={deleteBusy}>إلغاء</Button><Button color="error" variant="contained" disabled={deleteBusy || deleteWord.trim() !== 'حذف'} onClick={() => void confirmDelete()}>حذف نهائيًا</Button></DialogActions>
+        <DialogActions><Button onClick={() => setDeleting(null)} disabled={deleteBusy}>{tc('cancel')}</Button><Button color="error" variant="contained" disabled={deleteBusy || !isDeleteWord(deleteWord)} onClick={() => void confirmDelete()}>{tr('deletePermanently3')}</Button></DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(viewing)} onClose={() => setViewing(null)} fullWidth maxWidth="lg">
-        <DialogTitle>{viewing ? `${viewing.nameAr} — إصدار ${viewing.versionNumber}` : ''}</DialogTitle>
+        <DialogTitle>{viewing ? tr('version5', { nameAr: tTerm(viewing.nameAr), versionNumber: viewing.versionNumber }) : ''}</DialogTitle>
         <DialogContent dividers>
           {viewLoading && <Box sx={{ p: 4, textAlign: 'center' }}><CircularProgress /></Box>}
           {structure && (
@@ -190,16 +193,16 @@ export default function StudyPlansListPage() {
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
                 <Chip color={STATUS_COLOR[structure.status]} label={STUDY_PLAN_STATUS_LABEL[structure.status]} />
                 <Chip variant="outlined" label={cohortRangeLabel(structure.cohortYear, structure.cohortToYear)} />
-                {structure.effectiveFrom && <Chip variant="outlined" label={`تبدأ ${date(structure.effectiveFrom)}`} />}
-                <Chip color="primary" label={`${structure.totals.courses} مقرر • ${structure.totals.credits} ساعة`} />
-                <Chip variant="outlined" label={`جامعة ${structure.totals.byCategory.UNIVERSITY} • كلية ${structure.totals.byCategory.COLLEGE} • قسم ${structure.totals.byCategory.PROGRAM}`} />
+                {structure.effectiveFrom && <Chip variant="outlined" label={tr('starts2', { effectiveFrom: date(structure.effectiveFrom) })} />}
+                <Chip color="primary" label={tr('coursesHours', { courses: structure.totals.courses, credits: structure.totals.credits })} />
+                <Chip variant="outlined" label={tr('universityCollegeDepartment', { UNIVERSITY: structure.totals.byCategory.UNIVERSITY, COLLEGE: structure.totals.byCategory.COLLEGE, PROGRAM: structure.totals.byCategory.PROGRAM })} />
               </Stack>
               {versions.length > 1 && (
                 <Box>
-                  <Typography sx={{ fontWeight: 700, mb: 0.5 }}>سجل الإصدارات</Typography>
+                  <Typography sx={{ fontWeight: 700, mb: 0.5 }}>{tr('versionHistory')}</Typography>
                   <TableContainer component={Paper} variant="outlined">
                     <Table size="small">
-                      <TableHead><TableRow><TableCell>الإصدار</TableCell><TableCell>الحالة</TableCell><TableCell>الدفعة</TableCell><TableCell>تاريخ البدء</TableCell><TableCell>تاريخ الاعتماد</TableCell><TableCell>اعتمدها</TableCell><TableCell>الطلاب</TableCell></TableRow></TableHead>
+                      <TableHead><TableRow><TableCell>{tr('version4')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell>{tr('cohort')}</TableCell><TableCell>{tr('startDate2')}</TableCell><TableCell>{tr('approvalDate')}</TableCell><TableCell>{tr('approvedBy2')}</TableCell><TableCell>{tr('students')}</TableCell></TableRow></TableHead>
                       <TableBody>
                         {versions.map((item) => (
                           <TableRow key={item.id} selected={item.id === viewing?.id}>
@@ -221,7 +224,7 @@ export default function StudyPlansListPage() {
             </Stack>
           )}
         </DialogContent>
-        <DialogActions><Button onClick={() => setViewing(null)}>إغلاق</Button></DialogActions>
+        <DialogActions><Button onClick={() => setViewing(null)}>{tc('close')}</Button></DialogActions>
       </Dialog>
     </Box>
   );

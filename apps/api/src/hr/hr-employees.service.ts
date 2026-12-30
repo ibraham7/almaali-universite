@@ -1,3 +1,4 @@
+import { tr, trLater } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -85,7 +86,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
       user: { select: { id: true, username: true, email: true, displayName: true, status: true, lastLoginAt: true, role: { select: { name: true } } } }, teacher: { select: { id: true, name: true } },
       qualifications: { orderBy: { grantedAt: 'desc' } }, records: { orderBy: [{ kind: 'asc' }, { fromDate: 'desc' }] }, _count: { select: { team: true } },
     } });
-    if (!e) throw new NotFoundException('الموظف غير موجود.');
+    if (!e) throw new NotFoundException(tr('common:theEmployeeDoesNotExist'));
     const names = await this.core.names(); const n = (x: string | null) => names.get(x ?? '') ?? null;
     const status = (await this.core.lookups(['STATUS'])).find((s) => s.id === e.statusId);
     const { partyId: _party, _count, ...rest } = e; void _party;
@@ -111,33 +112,33 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
 
   private async jobFields(b: Body, cur: { collegeId?: string | null; departmentId?: string | null; category?: string }, selfId?: string) {
     const out: Record<string, unknown> = {};
-    if (b.category !== undefined) { if (!(String(b.category) in CATEGORIES)) throw new BadRequestException('اختر الفئة: أكاديمي أو إداري.'); out.category = b.category; }
+    if (b.category !== undefined) { if (!(String(b.category) in CATEGORIES)) throw new BadRequestException(tr('hr:chooseTheCategoryAcademicOrAdministrative')); out.category = b.category; }
     const category = String(out.category ?? cur.category ?? '');
     for (const [k, label, kind] of LISTS) {
       if (b[k] === undefined) continue;
-      if (!b[k]) { if (k === 'statusId') throw new BadRequestException('الحالة الوظيفية مطلوبة.'); out[k] = null; continue; }
+      if (!b[k]) { if (k === 'statusId') throw new BadRequestException(tr('hr:theEmploymentStatusIsRequired')); out[k] = null; continue; }
       const row = await this.core.lookup(kind, b[k], label);
-      if (kind === 'CLASSIFICATION' && category && row.meta.category !== category) throw new BadRequestException('التصنيف المختار لا يتبع هذه الفئة.');
+      if (kind === 'CLASSIFICATION' && category && row.meta.category !== category) throw new BadRequestException(tr('hr:theSelectedClassificationDoesNotBelongTo'));
       out[k] = row.id;
     }
     if (out.category && out.category !== cur.category && b.classificationId === undefined) out.classificationId = null;
-    if (b.departmentId) { const d = await this.prisma.department.findUnique({ where: { id: String(b.departmentId) } }); if (!d) throw new BadRequestException('القسم غير موجود.'); out.departmentId = d.id; out.collegeId = d.collegeId; if (b.collegeId && b.collegeId !== d.collegeId) throw new BadRequestException('القسم لا يتبع الكلية المختارة.'); }
+    if (b.departmentId) { const d = await this.prisma.department.findUnique({ where: { id: String(b.departmentId) } }); if (!d) throw new BadRequestException(tr('hr:theDepartmentDoesNotExist')); out.departmentId = d.id; out.collegeId = d.collegeId; if (b.collegeId && b.collegeId !== d.collegeId) throw new BadRequestException(tr('hr:theDepartmentDoesNotBelongToThe')); }
     else {
       if (b.departmentId !== undefined) out.departmentId = null;
-      if (b.collegeId) { if (!(await this.prisma.college.count({ where: { id: String(b.collegeId) } }))) throw new BadRequestException('الكلية غير موجودة.'); out.collegeId = b.collegeId; if (b.collegeId !== cur.collegeId) out.departmentId = null; }
+      if (b.collegeId) { if (!(await this.prisma.college.count({ where: { id: String(b.collegeId) } }))) throw new BadRequestException(tr('common:theCollegeDoesNotExist')); out.collegeId = b.collegeId; if (b.collegeId !== cur.collegeId) out.departmentId = null; }
       else if (b.collegeId !== undefined) { out.collegeId = null; out.departmentId = null; }
     }
     if (b.managerId !== undefined) {
       if (!b.managerId) out.managerId = null;
       else {
-        if (b.managerId === selfId) throw new BadRequestException('لا يكون الموظف مديراً لنفسه.');
+        if (b.managerId === selfId) throw new BadRequestException(tr('hr:anEmployeeCannotBeTheirOwnManager'));
         // منع الحلقة: لا يكون المدير تابعاً للموظف نفسه.
         let up: string | null = String(b.managerId);
-        for (let i = 0; up && i < 50; i += 1) { const m: { managerId: string | null } | null = await this.prisma.hrEmployee.findUnique({ where: { id: up }, select: { managerId: true } }); if (!m) { if (i === 0) throw new BadRequestException('المدير المباشر غير موجود.'); break; } if (m.managerId === selfId && selfId) throw new BadRequestException('المدير المختار تابع لهذا الموظف.'); up = m.managerId; }
+        for (let i = 0; up && i < 50; i += 1) { const m: { managerId: string | null } | null = await this.prisma.hrEmployee.findUnique({ where: { id: up }, select: { managerId: true } }); if (!m) { if (i === 0) throw new BadRequestException(tr('hr:theDirectManagerDoesNotExist')); break; } if (m.managerId === selfId && selfId) throw new BadRequestException(tr('hr:theSelectedManagerReportsToThisEmployee')); up = m.managerId; }
         out.managerId = b.managerId;
       }
     }
-    if (b.scheduleId !== undefined) { if (b.scheduleId && !(await this.prisma.hrWorkSchedule.count({ where: { id: String(b.scheduleId) } }))) throw new BadRequestException('نظام الدوام غير موجود.'); out.scheduleId = b.scheduleId || null; }
+    if (b.scheduleId !== undefined) { if (b.scheduleId && !(await this.prisma.hrWorkSchedule.count({ where: { id: String(b.scheduleId) } }))) throw new BadRequestException(tr('hr:theWorkScheduleDoesNotExist')); out.scheduleId = b.scheduleId || null; }
     return out;
   }
 
@@ -145,37 +146,37 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const out: Record<string, unknown> = {};
     if (!cur || b.fullName !== undefined) out.fullName = need(b.fullName, 'الاسم الكامل', 150);
     for (const [k, , max] of TEXTS) if (b[k] !== undefined) out[k] = text(b[k], max);
-    if (typeof out.email === 'string' && !/^\S+@\S+\.\S+$/.test(out.email)) throw new BadRequestException('البريد الإلكتروني غير صالح.');
+    if (typeof out.email === 'string' && !/^\S+@\S+\.\S+$/.test(out.email)) throw new BadRequestException(tr('common:theEmailIsNotValid'));
     for (const [k, label] of DATES) if (b[k] !== undefined) out[k] = dateOrNull(b[k], label);
     if (b.gender !== undefined) out.gender = String(b.gender) in GENDER ? b.gender : null;
     if (b.maritalStatus !== undefined) out.maritalStatus = String(b.maritalStatus) in MARITAL ? b.maritalStatus : null;
     if (b.quotaHours !== undefined) out.quotaHours = numOrNull(b.quotaHours, 'النصاب الأسبوعي', 0, 60);
     Object.assign(out, await this.jobFields(b, (cur ?? {}) as never, cur?.id as string | undefined));
     const v = { ...(cur ?? {}), ...out } as { birthDate?: Date | null; hireDate?: Date | null; startDate?: Date | null; endDate?: Date | null };
-    if (v.birthDate && v.birthDate > new Date()) throw new BadRequestException('تاريخ الولادة في المستقبل.');
-    if (v.hireDate && v.startDate && v.startDate < v.hireDate) throw new BadRequestException('تاريخ المباشرة قبل تاريخ التعيين.');
-    if (v.endDate && (v.startDate ?? v.hireDate) && v.endDate < (v.startDate ?? v.hireDate)!) throw new BadRequestException('تاريخ انتهاء الخدمة قبل بدايتها.');
+    if (v.birthDate && v.birthDate > new Date()) throw new BadRequestException(tr('hr:theDateOfBirthIsInThe'));
+    if (v.hireDate && v.startDate && v.startDate < v.hireDate) throw new BadRequestException(tr('hr:theStartOfWorkDateIsBefore'));
+    if (v.endDate && (v.startDate ?? v.hireDate) && v.endDate < (v.startDate ?? v.hireDate)!) throw new BadRequestException(tr('hr:theEndOfServiceDateIsBefore'));
     return out;
   }
 
   private async unique(b: Record<string, unknown>, id?: string) {
     const not = id ? { id: { not: id } } : {};
-    if (b.nationalId) { const x = await this.prisma.hrEmployee.findFirst({ where: { nationalId: String(b.nationalId), ...not }, select: { fullName: true } }); if (x) throw new ConflictException(`الرقم الوطني مسجّل للموظف «${x.fullName}».`); }
-    if (b.attendanceCode) { const x = await this.prisma.hrEmployee.findFirst({ where: { attendanceCode: String(b.attendanceCode), ...not }, select: { fullName: true } }); if (x) throw new ConflictException(`رقم البصمة مستخدم للموظف «${x.fullName}».`); }
-    if (b.number) { const x = await this.prisma.hrEmployee.findFirst({ where: { number: String(b.number), ...not }, select: { fullName: true } }); if (x) throw new ConflictException(`الرقم الوظيفي مستخدم للموظف «${x.fullName}».`); }
+    if (b.nationalId) { const x = await this.prisma.hrEmployee.findFirst({ where: { nationalId: String(b.nationalId), ...not }, select: { fullName: true } }); if (x) throw new ConflictException(tr('hr:thisNationalIdNumberIsRegisteredTo', { fullName: x.fullName })); }
+    if (b.attendanceCode) { const x = await this.prisma.hrEmployee.findFirst({ where: { attendanceCode: String(b.attendanceCode), ...not }, select: { fullName: true } }); if (x) throw new ConflictException(tr('hr:thisFingerprintNumberIsUsedByThe', { fullName: x.fullName })); }
+    if (b.number) { const x = await this.prisma.hrEmployee.findFirst({ where: { number: String(b.number), ...not }, select: { fullName: true } }); if (x) throw new ConflictException(tr('hr:thisEmployeeNumberIsUsedByThe', { fullName: x.fullName })); }
   }
 
   // من نطاقه كلية أو قسم لا ينقل موظفاً ولا ينشئه خارج نطاقه.
   private async assertInScope(actor: Actor, key: string, e: { collegeId?: unknown; departmentId?: unknown }) {
     const w = (await this.core.scope(actor, key)) as { OR?: [{ collegeId: { in: string[] } }, { departmentId: { in: string[] } }] };
-    if (w.OR && !w.OR[0].collegeId.in.includes(String(e.collegeId ?? '')) && !w.OR[1].departmentId.in.includes(String(e.departmentId ?? ''))) throw new BadRequestException('الكلية أو القسم خارج نطاق صلاحيتك.');
+    if (w.OR && !w.OR[0].collegeId.in.includes(String(e.collegeId ?? '')) && !w.OR[1].departmentId.in.includes(String(e.departmentId ?? ''))) throw new BadRequestException(tr('hr:theCollegeOrDepartmentIsOutsideYour'));
   }
 
   async create(actor: Actor, b: Body) {
-    if (!b.category) throw new BadRequestException('اختر الفئة: أكاديمي أو إداري.');
+    if (!b.category) throw new BadRequestException(tr('hr:chooseTheCategoryAcademicOrAdministrative'));
     const data = await this.clean(b, null);
     if (!data.statusId) data.statusId = (await this.core.lookups(['STATUS'])).find((s) => s.isActive && s.meta.effect === 'ACTIVE')?.id;
-    if (!data.statusId) throw new BadRequestException('لا توجد حالة وظيفية فعّالة. أضفها من الإعدادات.');
+    if (!data.statusId) throw new BadRequestException(tr('hr:thereIsNoActiveEmploymentStatusAdd'));
     const custom = text(b.number, 30); await this.unique({ ...data, number: custom }); await this.assertInScope(actor, 'hr.employees.manage', data);
     const row = await this.prisma.$transaction(async (tx) => {
       const number = custom ?? (await this.core.nextNumber(tx, 'employee'));
@@ -212,7 +213,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
   async importExisting(actor: Actor, source: string) {
     await this.assertInScope(actor, 'hr.employees.manage', {});
     const statusId = (await this.core.lookups(['STATUS'])).find((s) => s.isActive && s.meta.effect === 'ACTIVE')?.id;
-    if (!statusId) throw new BadRequestException('لا توجد حالة وظيفية فعّالة. أضفها من الإعدادات.');
+    if (!statusId) throw new BadRequestException(tr('hr:thereIsNoActiveEmploymentStatusAdd'));
     const s = await this.sources(); let created = 0, linked = 0;
     const list = source === 'TEACHERS'
       ? s.teachers.map((t) => ({ name: t.name, email: t.email, phone: t.phone, category: 'ACADEMIC', generalSpecialty: t.specialization, teacherId: t.id as string | null, userId: t.user?.hrEmployee ? null : t.userId }))
@@ -240,9 +241,9 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const e = await this.core.employee(actor, id, 'hr.accounts.manage');
     if (userId) {
       const u = await this.prisma.user.findUnique({ where: { id: userId }, include: { role: true, hrEmployee: { select: { id: true, fullName: true } } } });
-      if (!u) throw new BadRequestException('الحساب غير موجود.');
-      if (u.role.code === 'STUDENT') throw new BadRequestException('لا يُربط ملف وظيفي بحساب طالب.');
-      if (u.hrEmployee && u.hrEmployee.id !== id) throw new ConflictException(`الحساب مربوط بملف «${u.hrEmployee.fullName}».`);
+      if (!u) throw new BadRequestException(tr('common:theAccountDoesNotExist'));
+      if (u.role.code === 'STUDENT') throw new BadRequestException(tr('hr:anEmploymentFileCannotBeLinkedTo'));
+      if (u.hrEmployee && u.hrEmployee.id !== id) throw new ConflictException(tr('hr:theAccountIsLinkedToTheFile', { fullName: u.hrEmployee.fullName }));
     }
     if ((e.userId ?? null) === (userId ?? null)) return { ok: true };
     const [a, z] = [e.userId ? await this.core.nameOf(e.userId) : 'بلا حساب', userId ? await this.core.nameOf(userId) : 'بلا حساب'];
@@ -257,8 +258,8 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
   async linkTeacher(actor: Actor, id: string, teacherId: string | null) {
     const e = await this.core.employee(actor, id, 'hr.employees.manage');
     const t = teacherId ? await this.prisma.teacher.findUnique({ where: { id: teacherId }, include: { hrEmployee: { select: { id: true, fullName: true } } } }) : null;
-    if (teacherId && !t) throw new BadRequestException('المدرّس غير موجود.');
-    if (t?.hrEmployee && t.hrEmployee.id !== id) throw new ConflictException(`المدرّس مربوط بملف «${t.hrEmployee.fullName}».`);
+    if (teacherId && !t) throw new BadRequestException(tr('hr:theInstructorDoesNotExist'));
+    if (t?.hrEmployee && t.hrEmployee.id !== id) throw new ConflictException(tr('hr:theInstructorIsLinkedToTheFile', { fullName: t.hrEmployee.fullName }));
     await this.prisma.hrEmployee.update({ where: { id }, data: { teacherId } });
     await this.core.audit(actor, 'HR_TEACHER_LINKED', 'HrEmployee', id, teacherId ? `ربط ${e.fullName} بشعب المدرّس ${t!.name}` : `فك ربط ${e.fullName} عن سجل المدرّس`);
     return { ok: true };
@@ -270,31 +271,31 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const e = await this.core.employee(actor, employeeId, 'hr.employees.manage');
     const degree = b.degreeId ? await this.core.lookup('DEGREE', b.degreeId, 'المؤهل') : null;
     const data = { degreeId: degree?.id ?? null, title: need(b.title ?? degree?.nameAr, 'اسم الشهادة', 200), generalSpecialty: text(b.generalSpecialty, 120), fineSpecialty: text(b.fineSpecialty, 120), institution: text(b.institution, 200), country: text(b.country, 80), grantedAt: dateOrNull(b.grantedAt, 'تاريخ المنح'), grade: text(b.grade, 60), note: text(b.note, 500) };
-    if (id) { if (!(await this.prisma.hrQualification.updateMany({ where: { id, employeeId }, data })).count) throw new NotFoundException('المؤهل غير موجود.'); }
+    if (id) { if (!(await this.prisma.hrQualification.updateMany({ where: { id, employeeId }, data })).count) throw new NotFoundException(tr('hr:theQualificationDoesNotExist')); }
     else await this.prisma.hrQualification.create({ data: { ...data, employeeId } });
     await this.core.audit(actor, id ? 'HR_QUALIFICATION_UPDATED' : 'HR_QUALIFICATION_CREATED', 'HrEmployee', employeeId, `مؤهل ${data.title} — ${e.fullName}`);
     return this.profile(employeeId);
   }
   async deleteQualification(actor: Actor, employeeId: string, id: string) {
     const e = await this.core.employee(actor, employeeId, 'hr.employees.manage');
-    const q = await this.prisma.hrQualification.findFirst({ where: { id, employeeId } }); if (!q) throw new NotFoundException('المؤهل غير موجود.');
+    const q = await this.prisma.hrQualification.findFirst({ where: { id, employeeId } }); if (!q) throw new NotFoundException(tr('hr:theQualificationDoesNotExist'));
     await this.prisma.hrQualification.delete({ where: { id } });
     await this.core.audit(actor, 'HR_QUALIFICATION_DELETED', 'HrEmployee', employeeId, `مؤهل ${q.title} — ${e.fullName}`);
     return this.profile(employeeId);
   }
   async saveRecord(actor: Actor, employeeId: string, id: string | null, b: Body) {
     const e = await this.core.employee(actor, employeeId, 'hr.employees.manage');
-    if (!(String(b.kind) in RECORD_KINDS)) throw new BadRequestException('اختر نوع السجل.');
+    if (!(String(b.kind) in RECORD_KINDS)) throw new BadRequestException(tr('hr:chooseTheRecordType'));
     const data = { kind: String(b.kind), title: need(b.title, 'العنوان', 250), organization: text(b.organization, 200), fromDate: dateOrNull(b.fromDate, 'من تاريخ'), toDate: dateOrNull(b.toDate, 'إلى تاريخ'), details: text(b.details, 1000) };
-    if (data.fromDate && data.toDate && data.toDate < data.fromDate) throw new BadRequestException('تاريخ النهاية قبل البداية.');
-    if (id) { if (!(await this.prisma.hrCareerRecord.updateMany({ where: { id, employeeId }, data })).count) throw new NotFoundException('السجل غير موجود.'); }
+    if (data.fromDate && data.toDate && data.toDate < data.fromDate) throw new BadRequestException(tr('common:theEndDateIsBeforeTheStart'));
+    if (id) { if (!(await this.prisma.hrCareerRecord.updateMany({ where: { id, employeeId }, data })).count) throw new NotFoundException(tr('hr:theRecordDoesNotExist')); }
     else await this.prisma.hrCareerRecord.create({ data: { ...data, employeeId } });
     await this.core.audit(actor, id ? 'HR_RECORD_UPDATED' : 'HR_RECORD_CREATED', 'HrEmployee', employeeId, `${RECORD_KINDS[data.kind]}: ${data.title} — ${e.fullName}`);
     return this.profile(employeeId);
   }
   async deleteRecord(actor: Actor, employeeId: string, id: string) {
     const e = await this.core.employee(actor, employeeId, 'hr.employees.manage');
-    const r = await this.prisma.hrCareerRecord.findFirst({ where: { id, employeeId } }); if (!r) throw new NotFoundException('السجل غير موجود.');
+    const r = await this.prisma.hrCareerRecord.findFirst({ where: { id, employeeId } }); if (!r) throw new NotFoundException(tr('hr:theRecordDoesNotExist'));
     await this.prisma.hrCareerRecord.delete({ where: { id } });
     await this.core.audit(actor, 'HR_RECORD_DELETED', 'HrEmployee', employeeId, `${RECORD_KINDS[r.kind] ?? ''}: ${r.title} — ${e.fullName}`);
     return this.profile(employeeId);
@@ -317,16 +318,16 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     const allowed = DECISION_FIELDS[effect] ?? []; const input: Body = {};
     for (const k of allowed) if (b[k] !== undefined && b[k] !== '') input[k] = b[k];
     const fields = await this.jobFields(input, e, e.id);
-    if (['CHANGE', 'TRANSFER', 'STATUS'].includes(effect) && !Object.keys(fields).some((k) => (e as unknown as Body)[k] !== fields[k])) throw new BadRequestException('حدّد ما الذي يتغيّر بهذا القرار.');
+    if (['CHANGE', 'TRANSFER', 'STATUS'].includes(effect) && !Object.keys(fields).some((k) => (e as unknown as Body)[k] !== fields[k])) throw new BadRequestException(tr('hr:setWhatChangesWithThisDecision'));
     const statuses = await this.core.lookups(['STATUS']);
     if (effect === 'END') {
-      if (!fields.statusId) throw new BadRequestException('اختر الحالة الوظيفية بعد انتهاء الخدمة.');
-      if (statuses.find((s) => s.id === fields.statusId)?.meta.effect !== 'ENDED') throw new BadRequestException('اختر حالة أثرها «انتهت خدمته».');
-      const from = e.startDate ?? e.hireDate; if (from && effectiveAt < from) throw new BadRequestException('تاريخ انتهاء الخدمة قبل بدايتها.');
+      if (!fields.statusId) throw new BadRequestException(tr('hr:chooseTheEmploymentStatusAfterTheEnd'));
+      if (statuses.find((s) => s.id === fields.statusId)?.meta.effect !== 'ENDED') throw new BadRequestException(tr('hr:chooseAStatusWhoseEffectIsService'));
+      const from = e.startDate ?? e.hireDate; if (from && effectiveAt < from) throw new BadRequestException(tr('hr:theEndOfServiceDateIsBefore'));
       fields.endDate = day(effectiveAt);
     }
     if (effect === 'APPOINT') fields.hireDate = day(effectiveAt);
-    if (effect === 'START') { if (e.hireDate && effectiveAt < e.hireDate) throw new BadRequestException('تاريخ المباشرة قبل تاريخ التعيين.'); fields.startDate = day(effectiveAt); if (!fields.statusId && statuses.find((s) => s.id === e.statusId)?.meta.effect !== 'ACTIVE') fields.statusId = statuses.find((s) => s.isActive && s.meta.effect === 'ACTIVE')?.id; }
+    if (effect === 'START') { if (e.hireDate && effectiveAt < e.hireDate) throw new BadRequestException(tr('hr:theStartOfWorkDateIsBefore')); fields.startDate = day(effectiveAt); if (!fields.statusId && statuses.find((s) => s.id === e.statusId)?.meta.effect !== 'ACTIVE') fields.statusId = statuses.find((s) => s.isActive && s.meta.effect === 'ACTIVE')?.id; }
     // العودة للعمل بعد انتهاء الخدمة تمسح تاريخ الانتهاء.
     if ((effect === 'STATUS' || effect === 'START' || effect === 'APPOINT') && e.endDate && statuses.find((s) => s.id === (fields.statusId ?? e.statusId))?.meta.effect !== 'ENDED') fields.endDate = null;
     if (effect === 'TRANSFER') await this.assertInScope(actor, 'hr.contracts.manage', { ...e, ...fields });
@@ -356,12 +357,12 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     return rows.length;
   }
   async cancelDecision(actor: Actor, id: string) {
-    const d = await this.prisma.hrDecision.findUnique({ where: { id } }); if (!d) throw new NotFoundException('القرار غير موجود.');
+    const d = await this.prisma.hrDecision.findUnique({ where: { id } }); if (!d) throw new NotFoundException(tr('hr:theDecisionDoesNotExist'));
     const e = await this.core.employee(actor, d.employeeId, 'hr.contracts.manage');
-    if (d.appliedAt) throw new BadRequestException('القرار طُبّق على الملف. سجّل قراراً جديداً يصحّحه.');
-    if (d.cancelledAt) throw new BadRequestException('القرار ملغى مسبقاً.');
+    if (d.appliedAt) throw new BadRequestException(tr('hr:theDecisionHasBeenAppliedToThe'));
+    if (d.cancelledAt) throw new BadRequestException(tr('hr:theDecisionHasAlreadyBeenCancelled'));
     const done = await this.prisma.hrDecision.updateMany({ where: { id, appliedAt: null, cancelledAt: null }, data: { cancelledAt: new Date(), cancelledByName: await this.core.nameOf(actor.id) } });
-    if (!done.count) throw new ConflictException('تغيّرت حالة القرار، حدّث الصفحة.');
+    if (!done.count) throw new ConflictException(tr('hr:theDecisionStatusHasChangedRefreshThe'));
     await this.core.audit(actor, 'HR_DECISION_CANCELLED', 'HrEmployee', e.id, `قرار لم يحن موعده (${day(d.effectiveAt)}) — ${e.fullName}`);
     return { ok: true };
   }
@@ -388,16 +389,16 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
   private async cleanContract(b: Body) {
     const type = await this.core.lookup('CONTRACT_TYPE', b.typeId, 'نوع العقد'); const status = await this.core.lookup('CONTRACT_STATUS', b.statusId, 'حالة العقد');
     const startDate = dateNeed(b.startDate, 'بداية العقد'); const endDate = dateOrNull(b.endDate, 'نهاية العقد');
-    if (endDate && endDate <= startDate) throw new BadRequestException('نهاية العقد يجب أن تكون بعد بدايته.');
+    if (endDate && endDate <= startDate) throw new BadRequestException(tr('hr:theContractMustEndAfterItStarts'));
     return { typeId: type.id, statusId: status.id, startDate, endDate, weeklyHours: numOrNull(b.weeklyHours, 'الساعات الأسبوعية', 0, 80), alertDays: Math.round(numOrNull(b.alertDays, 'مدة التنبيه', 1, 365) ?? 30), note: text(b.note, 1000) };
   }
 
   async saveContract(actor: Actor, id: string | null, b: Body) {
-    const old = id ? await this.prisma.hrContract.findUnique({ where: { id }, include: { renewal: true } }) : null; if (id && !old) throw new NotFoundException('العقد غير موجود.');
+    const old = id ? await this.prisma.hrContract.findUnique({ where: { id }, include: { renewal: true } }) : null; if (id && !old) throw new NotFoundException(tr('common:theContractDoesNotExist'));
     const e = await this.core.employee(actor, old?.employeeId ?? String(b.employeeId ?? ''), 'hr.contracts.manage');
-    if (old?.renewal) throw new BadRequestException('هذا العقد جُدّد، عدّل العقد الجديد.');
+    if (old?.renewal) throw new BadRequestException(tr('hr:thisContractHasBeenRenewedEditThe'));
     const data = await this.cleanContract(b); const names = await this.core.names(['CONTRACT_TYPE', 'CONTRACT_STATUS']); const custom = text(b.number, 40);
-    if (custom && (await this.prisma.hrContract.findFirst({ where: { number: custom, ...(id ? { id: { not: id } } : {}) } }))) throw new ConflictException('رقم العقد مستخدم.');
+    if (custom && (await this.prisma.hrContract.findFirst({ where: { number: custom, ...(id ? { id: { not: id } } : {}) } }))) throw new ConflictException(tr('hr:thisContractNumberIsAlreadyUsed'));
     const by = await this.core.nameOf(actor.id);
     return this.prisma.$transaction(async (tx) => {
       const c = old ? await tx.hrContract.update({ where: { id: old.id }, data: { ...data, ...(custom ? { number: custom } : {}), ...(day(old.endDate) !== day(data.endDate) ? { alertedFor: null } : {}) } }) : await tx.hrContract.create({ data: { ...data, employeeId: e.id, number: custom ?? (await this.core.nextNumber(tx, 'contract')), createdByName: by } });
@@ -408,13 +409,13 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
   }
 
   async renewContract(actor: Actor, id: string, b: Body) {
-    const old = await this.prisma.hrContract.findUnique({ where: { id }, include: { renewal: true } }); if (!old) throw new NotFoundException('العقد غير موجود.');
+    const old = await this.prisma.hrContract.findUnique({ where: { id }, include: { renewal: true } }); if (!old) throw new NotFoundException(tr('common:theContractDoesNotExist'));
     const e = await this.core.employee(actor, old.employeeId, 'hr.contracts.manage');
-    if (old.renewal) throw new ConflictException('العقد مجدَّد مسبقاً.');
-    const statuses = await this.core.lookups(['CONTRACT_STATUS']); const active = statuses.find((s) => s.isActive && s.meta.effect === 'ACTIVE'); if (!active) throw new BadRequestException('لا توجد حالة عقد فعّالة أثرها «ساري».');
+    if (old.renewal) throw new ConflictException(tr('hr:theContractHasAlreadyBeenRenewed'));
+    const statuses = await this.core.lookups(['CONTRACT_STATUS']); const active = statuses.find((s) => s.isActive && s.meta.effect === 'ACTIVE'); if (!active) throw new BadRequestException(tr('hr:thereIsNoActiveContractStatusWhose'));
     const closed = statuses.find((s) => s.meta.effect === 'CLOSED' && s.nameAr.includes('مجد')) ?? statuses.find((s) => s.meta.effect === 'CLOSED');
     const data = await this.cleanContract({ typeId: b.typeId || old.typeId, statusId: active.id, startDate: b.startDate, endDate: b.endDate, weeklyHours: b.weeklyHours ?? num(old.weeklyHours), alertDays: b.alertDays ?? old.alertDays, note: b.note });
-    if (data.startDate <= old.startDate) throw new BadRequestException('بداية العقد الجديد يجب أن تكون بعد بداية العقد السابق.');
+    if (data.startDate <= old.startDate) throw new BadRequestException(tr('hr:theNewContractMustStartAfterThe'));
     const by = await this.core.nameOf(actor.id);
     return this.prisma.$transaction(async (tx) => {
       const c = await tx.hrContract.create({ data: { ...data, employeeId: e.id, number: await this.core.nextNumber(tx, 'contract'), renewedFromId: old.id, createdByName: by } });
@@ -431,7 +432,7 @@ export class HrEmployeesService implements OnModuleInit, OnModuleDestroy {
     if (!due.length) return 0;
     const users = await this.core.usersWith('hr.contracts.manage');
     for (const c of due) {
-      await notifyUsers(this.prisma, users, { kind: 'HR_CONTRACT', title: `${c.endDate! < toDate(today()) ? 'انتهى' : 'يقترب انتهاء'} عقد ${c.employee.fullName}`, body: `العقد ${c.number} ينتهي بتاريخ ${day(c.endDate)}`, link: '/human-resources?tab=contracts' });
+      await notifyUsers(this.prisma, users, { kind: 'HR_CONTRACT', title: trLater('hr:v0ContractOfFullname', { v0: c.endDate! < toDate(today()) ? trLater('hr:expired') : trLater('hr:expiringSoon'), fullName: c.employee.fullName }), body: trLater('hr:contractNumberEndsOnEnddate', { number: c.number, endDate: day(c.endDate) }), link: '/human-resources?tab=contracts' });
       await this.prisma.hrContract.update({ where: { id: c.id }, data: { alertedFor: c.endDate } });
     }
     return due.length;

@@ -1,3 +1,4 @@
+import { dir } from '../../i18n';
 import type { CSSProperties } from 'react';
 import type { OrgNode } from '../../api/site';
 
@@ -5,8 +6,8 @@ import type { OrgNode } from '../../api/site';
 // ثم صف النواب (إطار أبيض)، فصف الوحدات (أزرق)، وتحتها بطاقات بيضاء لكل نائب (عنوان وقائمة بنود). إن لم تنطبق البنية يُعرض الرسم الشجري العادي.
 // البنية من لوحة الموقع: الجذر «ذو الأبناء الذين لهم أبناء» هو رئيس الجامعة، وما قبله صفوف علوية، والأحفاد بطاقات، والأبناء بعدهم بنود.
 
-const HEADINGS = new Set(['الهيكل التنظيمي', 'هيكلية الجامعة', 'الهيكلية']);
-const TOP_TIER = /^(نائب|أمين|مدير|رئيس|مساعد)/;
+const HEADINGS = new Set(['الهيكل التنظيمي', 'هيكلية الجامعة', 'الهيكلية']); // i18n-data
+const TOP_TIER = /^(نائب|أمين|مدير|رئيس|مساعد)/; // i18n-data
 
 function Para({ text, tone = 'white' }: { text: string; tone?: 'white' | 'blue' | 'cream' }) {
   return <div className={`pg ${tone}`}><span>{text}</span></div>;
@@ -37,7 +38,7 @@ function OfficialChart({ roots, mainIndex }: { roots: OrgNode[]; mainIndex: numb
   };
 
   return (
-    <div className="org2" dir="rtl">
+    <div className="org2" dir={dir}>
       {container && <h3 className="org-title">{container.name}</h3>}
       {before.map((root, index) => rowFor(root, `b${index}`))}
       <div className="org-row"><Para text={main.name} /></div>
@@ -81,7 +82,7 @@ export default function OrgTree({ roots }: { roots: OrgNode[] }) {
   const mainIndex = roots.reduce((found, root, index) => (root.children.some((child) => child.children.length > 0) ? index : found), -1);
   if (mainIndex >= 0) return <OfficialChart roots={roots} mainIndex={mainIndex} />;
   return (
-    <div className="tree-wrap" dir="rtl">
+    <div className="tree-wrap" dir={dir}>
       <div className="tree"><ul>{roots.map((root, index) => <Node key={`${root.name}-${index}`} node={root} depth={0} />)}</ul></div>
     </div>
   );

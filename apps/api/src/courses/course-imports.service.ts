@@ -1,3 +1,5 @@
+import { exportCell } from '../i18n/display.js';
+import { currentLanguage, tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -13,12 +15,12 @@ export const COURSE_IMPORT_HEADERS = ['رمز المقرر', 'اسم المقر�
 type Key = 'code' | 'nameAr' | 'nameEn' | 'credits' | 'ects' | 'type' | 'requirement' | 'description' | 'status' | 'prerequisites' | 'college' | 'department' | 'program' | 'plan' | 'year' | 'semester' | 'category';
 const ALIASES: Record<Key, string[]> = {
   code: ['رمز المقرر', 'رمز', 'الرمز', 'كود المقرر', 'كود', 'code', 'course code'],
-  nameAr: ['اسم المقرر', 'اسم المقرر بالعربية', 'الاسم بالعربية', 'الاسم العربي', 'المقرر', 'namear', 'name'],
-  nameEn: ['الاسم بالانجليزية', 'اسم المقرر بالانجليزية', 'الاسم الانجليزي', 'nameen', 'english name'],
+  nameAr: ['اسم المقرر', 'اسم المقرر بالعربية', 'الاسم بالعربية', 'الاسم العربي', 'المقرر', 'namear', 'name', 'course name', 'arabic name'],
+  nameEn: ['الاسم بالانجليزية', 'اسم المقرر بالانجليزية', 'الاسم الانجليزي', 'nameen', 'english name', 'name in english'],
   credits: ['الساعات المعتمدة', 'الساعات', 'عدد الساعات', 'ساعات', 'credits', 'credit hours'],
   ects: ['ects', 'رصيد ects', 'الرصيد الاوروبي'],
   type: ['النوع', 'نوع المقرر', 'type'],
-  requirement: ['طبيعة المقرر', 'الطبيعة', 'اجباري اختياري', 'اجباري/اختياري', 'requirement'],
+  requirement: ['طبيعة المقرر', 'الطبيعة', 'اجباري اختياري', 'اجباري/اختياري', 'requirement', 'course nature'],
   description: ['الوصف', 'وصف المقرر', 'description'],
   status: ['الحالة', 'status'],
   prerequisites: ['المتطلبات السابقة', 'المتطلب السابق', 'المتطلبات', 'prerequisites'],
@@ -28,7 +30,7 @@ const ALIASES: Record<Key, string[]> = {
   plan: ['الخطة', 'الخطة الدراسية', 'plan', 'study plan'],
   year: ['السنة', 'السنة الدراسية', 'المستوى', 'year', 'level'],
   semester: ['الفصل', 'الفصل الدراسي', 'semester'],
-  category: ['نوع المتطلب', 'نوع المتطلب بالخطة', 'category'],
+  category: ['نوع المتطلب', 'نوع المتطلب بالخطة', 'category', 'requirement type'],
 };
 const LINK_KEYS: Key[] = ['college', 'department', 'program', 'plan', 'year', 'semester', 'category'];
 const REQUIRED: Key[] = ['code', 'nameAr', 'credits'];
@@ -68,14 +70,14 @@ export class CourseImportsService {
   }
 
   private grid(file?: ImportFile, sheet?: string) {
-    if (!file?.buffer?.length) throw new BadRequestException('لم يتم رفع ملف، اختر ملف Excel بامتداد .xlsx');
-    if (file.buffer.length > MAX_FILE_BYTES) throw new BadRequestException('حجم الملف أكبر من 5 ميغابايت.');
-    if (file.buffer.subarray(0, 2).toString() !== 'PK') throw new BadRequestException('الملف ليس ملف Excel بصيغة .xlsx. احفظه من Excel بصيغة «مصنف Excel».');
+    if (!file?.buffer?.length) throw new BadRequestException(tr('common:noFileWasUploadedChooseAnExcel'));
+    if (file.buffer.length > MAX_FILE_BYTES) throw new BadRequestException(tr('academic:theFileIsLargerThan5Mb'));
+    if (file.buffer.subarray(0, 2).toString() !== 'PK') throw new BadRequestException(tr('academic:theFileIsNotAnExcelXlsx'));
     let workbook: XLSX.WorkBook;
-    try { workbook = XLSX.read(file.buffer, { type: 'buffer' }); } catch { throw new BadRequestException('تعذر قراءة ملف Excel، تأكد أنه غير تالف ولا محمي بكلمة سر.'); }
+    try { workbook = XLSX.read(file.buffer, { type: 'buffer' }); } catch { throw new BadRequestException(tr('academic:theExcelFileCouldNotBeRead')); }
     const name = sheet && workbook.SheetNames.includes(sheet) ? sheet : workbook.SheetNames[0];
     const ws = workbook.Sheets[name];
-    if (!ws?.['!ref']) throw new BadRequestException('الورقة فارغة.');
+    if (!ws?.['!ref']) throw new BadRequestException(tr('academic:theSheetIsEmpty'));
     const range = XLSX.utils.decode_range(ws['!ref']);
     const rows: string[][] = [];
     for (let r = range.s.r; r <= range.e.r; r += 1) {
@@ -96,7 +98,7 @@ export class CourseImportsService {
     const have = new Set<Key>();
     for (const row of rows.slice(0, 15)) row.forEach((value) => { const key = ALIAS_INDEX.get(norm(value)); if (key) have.add(key); });
     const missing = REQUIRED.filter((key) => !have.has(key)).map((key) => LABEL[key]);
-    throw new BadRequestException(`لم أجد صف العناوين. الأعمدة المطلوبة: رمز المقرر، اسم المقرر، الساعات المعتمدة${missing.length ? ` (الناقص: ${missing.join('، ')})` : ''}. نزّل القالب واستعمله.`);
+    throw new BadRequestException(tr('academic:theHeaderRowWasNotFoundRequired', { v0: missing.length ? tr('academic:missingV0', { v0: missing.map((x) => trTerm(x)).join(tr('common:listSeparator')) }) : '' }));
   }
 
   private parse(rows: string[][]) {
@@ -107,16 +109,16 @@ export class CourseImportsService {
     const seen = new Map<string, number>();
     const firstByCode = new Map<string, Parsed>();
     const data = rows.slice(headerRow + 1).map((cells, offset) => ({ rowNumber: headerRow + offset + 2, cells })).filter((row) => row.cells.some((value) => value.trim() !== ''));
-    if (data.length === 0) throw new BadRequestException('لا توجد صفوف بيانات تحت العناوين.');
-    if (data.length > MAX_COURSE_IMPORT_ROWS) throw new BadRequestException(`الحد الأقصى ${MAX_COURSE_IMPORT_ROWS} صف في الملف الواحد.`);
+    if (data.length === 0) throw new BadRequestException(tr('academic:thereAreNoDataRowsBelowThe'));
+    if (data.length > MAX_COURSE_IMPORT_ROWS) throw new BadRequestException(tr('academic:theMaximumIsV0RowsPerFile', { v0: MAX_COURSE_IMPORT_ROWS }));
     const get = (cells: string[], key: Key) => normalizeDigits((cells[map.get(key) ?? -1] ?? '').normalize('NFKC').trim());
     for (const { rowNumber, cells } of data) {
-      const fail = (column: Key, message: string) => errors.push({ rowNumber, code: get(cells, 'code'), column: LABEL[column], message });
+      const fail = (column: Key, message: string) => errors.push({ rowNumber, code: get(cells, 'code'), column: trTerm(LABEL[column]), message });
       const before = errors.length;
       const code = get(cells, 'code');
       const nameAr = get(cells, 'nameAr').replace(/\s+/g, ' ');
-      if (!code) fail('code', 'رمز المقرر مطلوب.'); else if (code.length > 50 || /[\u0000-\u001f]/.test(code)) fail('code', 'رمز المقرر غير صالح (حتى 50 حرفًا بلا رموز تحكم).');
-      if (!nameAr) fail('nameAr', 'اسم المقرر مطلوب.'); else if (nameAr.length > 255) fail('nameAr', 'اسم المقرر أطول من 255 حرفًا.');
+      if (!code) fail('code', tr('academic:theCourseCodeIsRequired')); else if (code.length > 50 || /[\u0000-\u001f]/.test(code)) fail('code', tr('academic:theCourseCodeIsNotValidUp'));
+      if (!nameAr) fail('nameAr', tr('academic:theCourseNameIsRequired')); else if (nameAr.length > 255) fail('nameAr', tr('academic:theCourseNameIsLongerThan255'));
       const key = code.toLowerCase();
       // الرمز نفسه يتكرر في الملف عمداً عندما يُدرج المقرر في أكثر من خطة، بشرط أن يتطابق تعريفه الأساسي وأن يكون للصف المكرر بيانات ربط.
       let duplicateOf: Parsed | undefined;
@@ -124,39 +126,39 @@ export class CourseImportsService {
         if (seen.has(key)) {
           duplicateOf = firstByCode.get(key);
           const hasLinkCells = LINK_KEYS.some((k) => k !== 'category' && get(cells, k));
-          if (!duplicateOf) fail('code', `الرمز مكرر في الملف (سبق في الصف ${seen.get(key)}).`);
-          else if (!hasLinkCells) fail('code', `الرمز مكرر في الملف (سبق في الصف ${seen.get(key)}). التكرار مسموح فقط لإدراج المقرر في خطة أخرى مع تعبئة الكلية/البرنامج/السنة/الفصل.`);
-          else if (duplicateOf.nameAr !== nameAr || String(duplicateOf.credits) !== String(Number(get(cells, 'credits')))) fail('code', `الرمز مكرر بتعريف مختلف عن الصف ${seen.get(key)} (الاسم أو الساعات). تعريف المقرر الأساسي واحد.`);
+          if (!duplicateOf) fail('code', tr('academic:theCodeIsRepeatedInTheFile', { v0: seen.get(key) }));
+          else if (!hasLinkCells) fail('code', tr('academic:theCodeIsRepeatedInTheFile2', { v0: seen.get(key) }));
+          else if (duplicateOf.nameAr !== nameAr || String(duplicateOf.credits) !== String(Number(get(cells, 'credits')))) fail('code', tr('academic:theCodeIsRepeatedWithADefinition', { v0: seen.get(key) }));
         } else seen.set(key, rowNumber);
       }
       const creditsRaw = get(cells, 'credits');
       const credits = Number(creditsRaw);
-      if (!creditsRaw) fail('credits', 'عدد الساعات مطلوب.'); else if (!Number.isInteger(credits) || credits < 1 || credits > 30) fail('credits', 'الساعات: رقم صحيح من 1 إلى 30.');
+      if (!creditsRaw) fail('credits', tr('common:theNumberOfHoursIsRequired')); else if (!Number.isInteger(credits) || credits < 1 || credits > 30) fail('credits', tr('academic:hoursAWholeNumberFrom1To'));
       const row: Parsed = { rowNumber, code, nameAr, credits, prerequisites: [] };
       const nameEn = get(cells, 'nameEn');
-      if (nameEn) { if (nameEn.length > 255) fail('nameEn', 'الاسم بالإنجليزية أطول من 255 حرفًا.'); else row.nameEn = nameEn; }
+      if (nameEn) { if (nameEn.length > 255) fail('nameEn', tr('academic:theNameInEnglishIsLongerThan')); else row.nameEn = nameEn; }
       const ectsRaw = get(cells, 'ects');
-      if (ectsRaw) { const ects = Number(ectsRaw); if (!Number.isFinite(ects) || ects < 0 || ects > 100) fail('ects', 'ECTS: رقم من 0 إلى 100.'); else row.ects = ects; }
+      if (ectsRaw) { const ects = Number(ectsRaw); if (!Number.isFinite(ects) || ects < 0 || ects > 100) fail('ects', tr('academic:ectsANumberFrom0To100')); else row.ects = ects; }
       const type = norm(get(cells, 'type'));
       if (type) {
-        if (['نظري', 'نظريه', 'theory'].includes(type)) row.type = 'THEORY';
+        if (['نظري', 'نظريه', 'theory', 'theoretical'].includes(type)) row.type = 'THEORY';
         else if (['عملي', 'عمليه', 'practical'].includes(type)) row.type = 'PRACTICAL';
-        else if (['غير محدد', 'unspecified'].includes(type)) row.type = 'UNSPECIFIED';
-        else fail('type', 'النوع: نظري أو عملي أو غير محدد.');
+        else if (['غير محدد', 'unspecified', 'not specified'].includes(type)) row.type = 'UNSPECIFIED';
+        else fail('type', tr('academic:typeTheoryPracticalOrUnspecified'));
       }
       const requirement = norm(get(cells, 'requirement'));
       if (requirement) {
         if (['اجباري', 'اجباريه', 'mandatory'].includes(requirement)) row.requirement = 'MANDATORY';
         else if (['اختياري', 'اختياريه', 'elective'].includes(requirement)) row.requirement = 'ELECTIVE';
-        else fail('requirement', 'طبيعة المقرر: إجباري أو اختياري.');
+        else fail('requirement', tr('academic:courseNatureMandatoryOrElective'));
       }
       const description = get(cells, 'description');
-      if (description) { if (description.length > 2000) fail('description', 'الوصف أطول من 2000 حرف.'); else row.description = description; }
+      if (description) { if (description.length > 2000) fail('description', tr('academic:theDescriptionIsLongerThan2000Characters')); else row.description = description; }
       const status = norm(get(cells, 'status'));
       if (status) {
         if (['فعال', 'فعاله', 'active', 'نعم'].includes(status)) row.status = 'ACTIVE';
         else if (['غير فعال', 'غير فعاله', 'موقوف', 'inactive', 'لا'].includes(status)) row.status = 'INACTIVE';
-        else fail('status', 'الحالة: فعّال أو غير فعّال.');
+        else fail('status', tr('academic:statusActiveOrInactive'));
       }
       row.prerequisites = [...new Set(get(cells, 'prerequisites').split(/[,،;؛|\n]+/).map((value) => value.trim()).filter(Boolean))];
       const categoryRaw = norm(get(cells, 'category'));
@@ -165,13 +167,13 @@ export class CourseImportsService {
         if (['جامعه', 'متطلب جامعه', 'university'].includes(categoryRaw)) category = 'UNIVERSITY';
         else if (['كليه', 'متطلب كليه', 'college'].includes(categoryRaw)) category = 'COLLEGE';
         else if (['برنامج', 'متطلب برنامج', 'تخصص', 'program'].includes(categoryRaw)) category = 'PROGRAM';
-        else fail('category', 'نوع المتطلب: جامعة أو كلية أو برنامج.');
+        else fail('category', tr('academic:requirementTypeUniversityCollegeOrProgram'));
       }
       const ref: LinkRef = { college: get(cells, 'college'), department: get(cells, 'department'), program: get(cells, 'program'), plan: get(cells, 'plan'), year: get(cells, 'year'), semester: get(cells, 'semester'), category };
       const hasLink = LINK_KEYS.some((k) => k !== 'category' && ref[k as keyof LinkRef]);
-      if (hasLink && !ref.year) fail('year', 'حدد السنة (المستوى) لربط المقرر بالخطة.');
-      if (hasLink && !ref.semester) fail('semester', 'حدد الفصل لربط المقرر بالخطة.');
-      if (hasLink && !ref.college && !ref.program) fail('college', 'حدد الكلية (أو البرنامج) لربط المقرر بالخطة.');
+      if (hasLink && !ref.year) fail('year', tr('academic:setTheYearLevelToLinkThe'));
+      if (hasLink && !ref.semester) fail('semester', tr('academic:setTheSemesterToLinkTheCourse'));
+      if (hasLink && !ref.college && !ref.program) fail('college', tr('academic:setTheCollegeOrProgramToLink'));
       if (errors.length === before) {
         if (duplicateOf) duplicateOf.prerequisites = [...new Set([...duplicateOf.prerequisites, ...row.prerequisites])];
         else { parsed.push(row); firstByCode.set(key, row); }
@@ -198,15 +200,15 @@ export class CourseImportsService {
     const seenLinks = new Map<string, number>();
 
     for (const row of linkRows) {
-      const fail = (column: Key, message: string) => { errors.push({ rowNumber: row.rowNumber, code: row.code, column: LABEL[column], message }); preview.push({ rowNumber: row.rowNumber, code: row.code, text: message, status: 'ERROR' }); };
+      const fail = (column: Key, message: string) => { errors.push({ rowNumber: row.rowNumber, code: row.code, column: trTerm(LABEL[column]), message }); preview.push({ rowNumber: row.rowNumber, code: row.code, text: message, status: 'ERROR' }); };
       const { ref } = row;
       const college = ref.college ? colleges.find((c) => norm(c.nameAr) === norm(ref.college)) : undefined;
-      if (ref.college && !college) { fail('college', `الكلية «${ref.college}» غير موجودة بالنظام.`); continue; }
+      if (ref.college && !college) { fail('college', tr('academic:theCollegeCollegeDoesNotExistIn', { college: ref.college })); continue; }
       let department: (typeof departments)[number] | undefined;
       if (ref.department) {
         const list = departments.filter((d) => norm(d.nameAr) === norm(ref.department) && (!college || d.collegeId === college.id));
-        if (list.length === 0) { fail('department', `القسم «${ref.department}» غير موجود${college ? ` في ${college.nameAr}` : ''}.`); continue; }
-        if (list.length > 1) { fail('department', `اسم القسم «${ref.department}» يتكرر؛ حدد الكلية.`); continue; }
+        if (list.length === 0) { fail('department', tr('academic:theDepartmentDepartmentDoesNotExistV1', { department: ref.department, v1: college ? tr('academic:inNamear', { nameAr: college.nameAr }) : '' })); continue; }
+        if (list.length > 1) { fail('department', tr('academic:theDepartmentNameDepartmentIsRepeatedSet', { department: ref.department })); continue; }
         department = list[0];
       }
       const candidates = programs.filter((p) => {
@@ -216,8 +218,8 @@ export class CourseImportsService {
         if (ref.program && norm(p.nameAr) !== norm(ref.program)) return false;
         return true;
       });
-      if (candidates.length === 0) { fail('program', 'لا يوجد برنامج مطابق للكلية والقسم والبرنامج المذكورة.'); continue; }
-      if (candidates.length > 1) { fail('program', 'أكثر من برنامج يطابق البيانات؛ حدد القسم أو البرنامج.'); continue; }
+      if (candidates.length === 0) { fail('program', tr('academic:noProgramMatchesTheCollegeDepartmentAnd')); continue; }
+      if (candidates.length > 1) { fail('program', tr('academic:moreThanOneProgramMatchesTheDetails')); continue; }
       const program = candidates[0];
       const programPlans = plans.filter((plan) => plan.programId === program.id);
       let chosen = programPlans;
@@ -228,15 +230,15 @@ export class CourseImportsService {
         chosen = programPlans.filter((plan) => plan.status === 'DRAFT');
         if (chosen.length === 0) chosen = programPlans.filter((plan) => plan.status === 'APPROVED');
       }
-      if (chosen.length === 0) { fail('plan', `لا توجد خطة${ref.plan ? ` باسم «${ref.plan}»` : ''} للبرنامج «${program.nameAr}». أنشئ الخطة أولاً من «الخطط الدراسية».`); continue; }
-      if (chosen.length > 1) { fail('plan', `للبرنامج «${program.nameAr}» أكثر من خطة؛ اكتب اسم الخطة في عمود «الخطة».`); continue; }
+      if (chosen.length === 0) { fail('plan', tr('academic:thereIsNoPlanV0ForThe', { v0: ref.plan ? tr('academic:namedPlan', { plan: ref.plan }) : '', nameAr: program.nameAr })); continue; }
+      if (chosen.length > 1) { fail('plan', tr('academic:theProgramNamearHasMoreThanOne', { nameAr: program.nameAr })); continue; }
       const plan = chosen[0];
       const wantedYear = normalizeDigits(ref.year);
       const year = plan.academicYears.find((y) => (/^\d+$/.test(wantedYear) ? y.levelNumber === Number(wantedYear) : norm(y.nameAr) === norm(ref.year)));
-      if (!year) { fail('year', `السنة «${ref.year}» غير موجودة في الخطة «${plan.nameAr}».`); continue; }
+      if (!year) { fail('year', tr('academic:theYearYearDoesNotExistIn', { year: ref.year, nameAr: plan.nameAr })); continue; }
       const wantedSemester = normalizeDigits(ref.semester);
       const semester = year.semesters.find((x) => (/^\d+$/.test(wantedSemester) ? x.semesterNumber === Number(wantedSemester) : norm(x.nameAr) === norm(ref.semester)));
-      if (!semester) { fail('semester', `الفصل «${ref.semester}» غير موجود في «${year.nameAr}».`); continue; }
+      if (!semester) { fail('semester', tr('academic:theSemesterSemesterDoesNotExistIn', { semester: ref.semester, nameAr: year.nameAr })); continue; }
 
       const courseId = existingCourseIds.get(row.code.toLowerCase());
       const isExisting = !!courseId && existingKeys.has(`${plan.id}|${year.id}|${semester.id}|${courseId}`);
@@ -244,9 +246,9 @@ export class CourseImportsService {
       const collegeName = colleges.find((c) => c.id === programCollegeId)?.nameAr;
       const departmentName = departments.find((d) => d.id === program.departmentId)?.nameAr;
       const text = [collegeName, departmentName, program.nameAr, planLabel(plan), year.nameAr, semester.nameAr].filter(Boolean).join(' › ');
-      if (!isExisting && plan.status !== 'DRAFT') { fail('plan', `الخطة «${plan.nameAr}» معتمدة ومقفلة. أنشئ إصداراً جديداً (مسودة) ثم استورد.`); continue; }
+      if (!isExisting && plan.status !== 'DRAFT') { fail('plan', tr('academic:thePlanNamearIsApprovedAndLocked', { nameAr: plan.nameAr })); continue; }
       const dedupe = `${row.code.toLowerCase()}|${plan.id}|${year.id}|${semester.id}`;
-      if (seenLinks.has(dedupe)) { fail('semester', `الربط نفسه مكرر في الملف (سبق في الصف ${seenLinks.get(dedupe)}).`); continue; }
+      if (seenLinks.has(dedupe)) { fail('semester', tr('academic:theSameLinkIsRepeatedInThe', { v0: seenLinks.get(dedupe) })); continue; }
       seenLinks.set(dedupe, row.rowNumber);
       resolved.push({ row, planId: plan.id, yearId: year.id, semesterId: semester.id, text, existing: isExisting });
       preview.push({ rowNumber: row.rowNumber, code: row.code, text: `${text}${row.ref.category ? ` (${CATEGORY_LABEL[row.ref.category]})` : ''}`, status: isExisting ? 'EXISTS' : 'NEW' });
@@ -297,10 +299,10 @@ export class CourseImportsService {
       const key = decision.row.code.toLowerCase();
       for (const raw of decision.row.prerequisites) {
         const target = raw.toLowerCase();
-        if (target === key) { errors.push({ rowNumber: decision.row.rowNumber, code: decision.row.code, column: LABEL.prerequisites, message: 'لا يمكن أن يكون المقرر متطلبًا سابقًا لنفسه.' }); decision.action = 'ERROR'; continue; }
+        if (target === key) { errors.push({ rowNumber: decision.row.rowNumber, code: decision.row.code, column: trTerm(LABEL.prerequisites), message: tr('academic:aCourseCannotBeItsOwnPrerequisite') }); decision.action = 'ERROR'; continue; }
         const inFile = fileCodes.get(target);
-        if (!byCode.has(target) && !inFile) { errors.push({ rowNumber: decision.row.rowNumber, code: decision.row.code, column: LABEL.prerequisites, message: `المتطلب «${raw}» غير موجود لا بالنظام ولا بالملف.` }); decision.action = 'ERROR'; continue; }
-        if (inFile && (bad.has(inFile.rowNumber))) { errors.push({ rowNumber: decision.row.rowNumber, code: decision.row.code, column: LABEL.prerequisites, message: `المتطلب «${raw}» صفه في الملف به خطأ.` }); decision.action = 'ERROR'; continue; }
+        if (!byCode.has(target) && !inFile) { errors.push({ rowNumber: decision.row.rowNumber, code: decision.row.code, column: trTerm(LABEL.prerequisites), message: tr('academic:thePrerequisiteRawExistsNeitherInThe', { raw }) }); decision.action = 'ERROR'; continue; }
+        if (inFile && (bad.has(inFile.rowNumber))) { errors.push({ rowNumber: decision.row.rowNumber, code: decision.row.code, column: trTerm(LABEL.prerequisites), message: tr('academic:theRowOfThePrerequisiteRawIn', { raw }) }); decision.action = 'ERROR'; continue; }
         newEdges.push([key, target, decision.row.rowNumber]);
       }
     }
@@ -313,7 +315,7 @@ export class CourseImportsService {
     for (const [from, to, rowNumber] of newEdges) {
       if (reaches(to, from)) {
         const decision = decisions.find((item) => item.row.rowNumber === rowNumber)!;
-        if (decision.action !== 'ERROR') { errors.push({ rowNumber, code: decision.row.code, column: LABEL.prerequisites, message: `المتطلب «${to}» يعتمد بدوره على هذا المقرر (حلقة مغلقة).` }); decision.action = 'ERROR'; }
+        if (decision.action !== 'ERROR') { errors.push({ rowNumber, code: decision.row.code, column: trTerm(LABEL.prerequisites), message: tr('academic:thePrerequisiteToItselfDependsOnThis', { to }) }); decision.action = 'ERROR'; }
       }
     }
 
@@ -338,12 +340,12 @@ export class CourseImportsService {
 
   async confirm(file: ImportFile | undefined, userId: string, options: CourseImportOptions) {
     const plan = await this.plan(file, options);
-    if (plan.errors.length > 0 && !options.skipInvalid) throw new BadRequestException(`في الملف ${plan.totals.errors} صفًا به أخطاء. صحّحها أو فعّل «تجاوز الصفوف الخاطئة»، ثم أعد المعاينة.`);
+    if (plan.errors.length > 0 && !options.skipInvalid) throw new BadRequestException(tr('academic:rowsWithErrorsInTheFileErrors', { errors: plan.totals.errors }));
     const actionable = plan.decisions.filter((decision) => ['NEW', 'UPDATE'].includes(decision.action) || (decision.action === 'UNCHANGED' && decision.row.prerequisites.length > 0));
     const errorRows = new Set(plan.errors.map((error) => error.rowNumber));
     const work = actionable.filter((decision) => !errorRows.has(decision.row.rowNumber));
     const linkWork = plan.resolvedLinks.filter((link) => !link.existing && !errorRows.has(link.row.rowNumber));
-    if (work.length === 0 && linkWork.length === 0) throw new BadRequestException('لا شيء للاستيراد: كل الصفوف إما موجودة بلا تغيير أو بها أخطاء.');
+    if (work.length === 0 && linkWork.length === 0) throw new BadRequestException(tr('academic:nothingToImportEveryRowEitherExists'));
     const result = await this.prisma.$transaction(async (tx) => {
       const ids = new Map<string, string>();
       let created = 0; let updated = 0;
@@ -427,10 +429,12 @@ export class CourseImportsService {
       course.planCourses.forEach((link, index) => { rows[start + index][6] = REQ_LABEL[link.requirement] ?? rows[start + index][6]; });
     }
     const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    // أسماء المقررات والخطط تبقى كما أُدخلت: الملف يعود إلى الاستيراد.
+    const FIXED = new Set([5, 6, 8, 16, 17]);
+    const sheet = XLSX.utils.aoa_to_sheet(rows.map((row, index) => row.map((cell, column) => (index === 0 || FIXED.has(column) ? exportCell(cell) : cell))));
     sheet['!cols'] = [14, 34, 34, 18, 8, 12, 14, 40, 12, 26, 24, 24, 26, 34, 8, 8, 14, 12].map((wch) => ({ wch }));
-    XLSX.utils.book_append_sheet(workbook, sheet, 'المقررات');
-    workbook.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(workbook, sheet, exportCell('المقررات'));
+    workbook.Workbook = { Views: [{ RTL: currentLanguage() === 'ar' }] };
     return Buffer.from(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
   }
 
@@ -464,13 +468,13 @@ export class CourseImportsService {
       ['تكرار الرمز', '', 'لإدراج المقرر نفسه في أكثر من كلية أو خطة: كرر الصف برمز المقرر نفسه وبياناته الأساسية نفسها (الاسم والساعات) وغيّر أعمدة الربط فقط. لا يتكرر تعريف المقرر.'],
     ];
     const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.aoa_to_sheet(sample);
+    const sheet = XLSX.utils.aoa_to_sheet(sample.map((row, index) => row.map((cell, column) => (index > 0 && column === 1 ? cell : exportCell(cell)))));
     sheet['!cols'] = [14, 34, 34, 18, 8, 12, 14, 40, 12, 26, 24, 24, 26, 30, 8, 8, 14].map((wch) => ({ wch }));
-    const helpSheet = XLSX.utils.aoa_to_sheet(help);
+    const helpSheet = XLSX.utils.aoa_to_sheet(help.map((row) => row.map(exportCell)));
     helpSheet['!cols'] = [{ wch: 22 }, { wch: 10 }, { wch: 90 }];
-    XLSX.utils.book_append_sheet(workbook, sheet, 'المقررات');
-    XLSX.utils.book_append_sheet(workbook, helpSheet, 'تعليمات');
-    workbook.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(workbook, sheet, exportCell('المقررات'));
+    XLSX.utils.book_append_sheet(workbook, helpSheet, exportCell('تعليمات'));
+    workbook.Workbook = { Views: [{ RTL: currentLanguage() === 'ar' }] };
     return Buffer.from(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
   }
 }

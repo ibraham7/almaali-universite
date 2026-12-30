@@ -1,3 +1,4 @@
+import { tr, trTerm } from '../i18n/index.js';
 // حالات الطالب الأكاديمية والإدارية. منفصلة عن حالة حساب الدخول (نشط/موقوف/...) التي تبقى لباقي المستخدمين.
 export const STUDENT_STATUSES = ['PENDING_REGISTRATION', 'CONTINUING', 'DEFERRED', 'WITHDRAWN', 'DISMISSED', 'GRADUATED', 'DEREGISTERED'] as const;
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
@@ -54,10 +55,10 @@ export function canRequestServices(status: string | null | undefined) {
 }
 
 export const REGISTER_BLOCKED_MESSAGE = (status: string | null | undefined) =>
-  `لا يمكن تسجيل المقررات لهذا الطالب لأن حالته «${STUDENT_STATUS_LABEL[status as StudentStatus] ?? status ?? 'غير محددة'}».`;
+  tr('students:coursesCannotBeRegisteredForThisStudent', { label: status ? trTerm(STUDENT_STATUS_LABEL[status as StudentStatus] ?? status) : tr('students:notSet') });
 
 export const SERVICES_BLOCKED_MESSAGE = (status: string | null | undefined) =>
-  `لا يمكن تقديم طلبات خدمات لأن حالتك «${STUDENT_STATUS_LABEL[status as StudentStatus] ?? status ?? 'غير محددة'}». يمكنك الاطلاع على بياناتك فقط. راجع شؤون الطلاب.`;
+  tr('students:serviceRequestsCannotBeSubmittedBecauseYour', { label: status ? trTerm(STUDENT_STATUS_LABEL[status as StudentStatus] ?? status) : tr('students:notSet') });
 
 // قيمة قادمة من ملف أو نموذج: رمز الحالة أو اسمها العربي. null إن لم تكن حالة معروفة.
 export function parseStudentStatus(raw: string | null | undefined): StudentStatus | null {

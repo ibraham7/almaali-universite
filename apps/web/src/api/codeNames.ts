@@ -1,3 +1,4 @@
+import { locale } from '../i18n';
 import { useEffect, useState } from 'react';
 import { accessApi } from './access';
 
@@ -36,6 +37,6 @@ export function humanizeCode(text: string, names: CodeNames): string | null {
   if (!t || UUID.test(t)) return null;
   if (PERM_KEY.test(t)) return names.permissions.get(t) ?? null;
   if (CODE_LIKE.test(t)) return names.roles.get(t) ?? null;
-  if (ISO.test(t)) { const d = new Date(t); return Number.isNaN(d.getTime()) ? t : d.toLocaleDateString('ar'); }
+  if (ISO.test(t)) { const d = new Date(t); return Number.isNaN(d.getTime()) ? t : d.toLocaleDateString(locale('ar')); }
   return t;
 }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PERMISSION_KEY } from '../access-control/permission.constants.js';
@@ -35,9 +36,9 @@ export class FinanceStaffGuard implements CanActivate {
     // مسارات الطالب الخاصة (دفعاته وحسابه) ومسار معرفة الوصول غير موسومة فلا تتأثر.
     if (!required?.length) return true;
     const user = context.switchToHttp().getRequest<{ user?: FinanceUser }>().user;
-    if (!user) throw new ForbiddenException('غير مصرّح.');
+    if (!user) throw new ForbiddenException(tr('common:notAuthorized'));
     const { keys } = await financeAccess(this.access, user);
     if (required.some((k) => keys.has(k))) return true;
-    throw new ForbiddenException('الشؤون المالية متاحة لموظفي المالية ولمن مُنح صلاحيتها أو فُوّض بها فقط.');
+    throw new ForbiddenException(tr('finance:financialAffairsIsAvailableOnlyToFinance'));
   }
 }

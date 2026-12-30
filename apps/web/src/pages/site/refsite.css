@@ -294,7 +294,7 @@
 .rs .tslide:not(.on):hover{opacity:.6}
 .rs .tq{position:absolute;top:2px;inset-inline-end:26px;font:700 7rem/1 Georgia,serif;color:#a9c3ee;opacity:.28;pointer-events:none}
 .rs .tt{margin:0 0 24px;font-size:clamp(1.1rem,2.4vw,1.45rem);line-height:2;min-height:4em;font-weight:500}
-.rs .tt span{display:inline-block;opacity:0;transform:translateY(10px);animation:word .5s ease forwards}
+.rs .tt span{display:inline-block;white-space:pre;opacity:0;transform:translateY(10px);animation:word .5s ease forwards}
 @keyframes word{to{opacity:1;transform:none}}
 .rs .tby{display:flex;align-items:center;gap:14px}
 .rs .tby b{display:block;font-size:1.05rem;color:#fff}
@@ -832,3 +832,47 @@
 .rs .contact-grid form.f .fsend{margin:18px 0 0}
 .rs .contact-grid form.f .fsend:last-child{margin-bottom:0}
 .rs .contact-grid form.f > h2{margin-bottom:6px}
+
+/* الواجهة الإنجليزية: من اليسار إلى اليمين. ما هنا يقلب القواعد الفيزيائية أعلاه فقط، ولا يمس العربية. */
+[dir=ltr] .rs{direction:ltr}
+[dir=ltr] .rs #progress,[dir=ltr] .rs .tbar i{transform-origin:left}
+[dir=ltr] .rs .hs-dots button.on::after{transform-origin:left center}
+[dir=ltr] .rs .rv-x:not(.in){transform:translateX(-34px)}
+[dir=ltr] .rs .tslide[data-pos="1"]{transform:translateX(58%) scale(.82) rotateY(-12deg)}
+[dir=ltr] .rs .tslide[data-pos="-1"]{transform:translateX(-58%) scale(.82) rotateY(12deg)}
+[dir=ltr] .rs .annrow:hover,[dir=ltr] .rs .annrow:hover .ad-go{transform:translateX(6px)}
+[dir=ltr] .rs .card:not(.ov),[dir=ltr] .rs .vmc,[dir=ltr] .rs .goal,[dir=ltr] .rs .step,[dir=ltr] .rs .dep,[dir=ltr] .rs .quote,[dir=ltr] .rs .floatstats .st,[dir=ltr] .rs .quick .qk{border-left:1px solid rgba(18,72,154,.06);border-right:2px solid var(--gedge)}
+[dir=ltr] .rs .annrow{border-left:5px solid var(--a);border-right:2px solid var(--gedge)}
+[dir=ltr] .rs .annrow:hover{border-left-color:var(--p)}
+[dir=ltr] .rs .hero ~ section.block .wrap > h2::before{background:linear-gradient(90deg,transparent,rgba(201,162,79,.7))}
+[dir=ltr] .rs .hero ~ section.block .wrap > h2::after,[dir=ltr] .rs .hero ~ section.block .wrap > h2.rv::after,[dir=ltr] .rs .hero ~ section.block .wrap > h2.rv.in::after{background:linear-gradient(270deg,transparent,rgba(201,162,79,.7))}
+[dir=ltr] .rs .hero ~ section.block.dark .wrap > h2::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55))}
+[dir=ltr] .rs .hero ~ section.block.dark .wrap > h2::after{background:linear-gradient(270deg,transparent,rgba(255,255,255,.55))}
+@media(max-width:720px){[dir=ltr] .rs .tree ul{padding:0 0 0 22px}
+[dir=ltr] .rs .tree>ul{padding:0}
+[dir=ltr] .rs .tree li{padding:12px 0 0 18px;border-right:0;border-left:2px solid #b4c6e4}
+[dir=ltr] .rs .tree>ul>li{border:0;padding:0}
+[dir=ltr] .rs .tree li>.nd::before{right:auto;left:-20px}}
+/* نص لم يُترجم بعد يبقى بالعربية: كل فقرة تأخذ اتجاهها من لغتها فلا تنقلب علامات الترقيم. */
+[dir=ltr] .rs :is(p:not(.tt),h1,h2,h3,h4,h5,li,b,strong,small,.tag,.meta,.st span,.qk span,.fcontact span,.lead){unicode-bidi:plaintext}
+[dir=ltr] .rs .brand span{white-space:nowrap}
+/* القائمة الإنجليزية أطول: تتحول إلى زر القائمة قبل أن تضيق على اسم الجامعة. */
+@media(min-width:1181px){[dir=ltr] .rs header.top .wrap{gap:8px}[dir=ltr] .rs nav.menu a{padding-inline:8px;font-size:.92rem}}
+@media(min-width:821px) and (max-width:1180px){[dir=ltr] .rs .burger{display:block}
+[dir=ltr] .rs header.top .wrap{display:flex}
+[dir=ltr] .rs header.top .hlogin{display:none}
+[dir=ltr] .rs nav.menu{display:none;position:absolute;top:80px;inset-inline:0;width:auto;background:#fff;box-shadow:0 8px 14px rgba(18,72,154,.12);border-radius:18px;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:10px 16px;margin-top:6px}
+[dir=ltr] .rs nav.menu.open{display:flex}
+[dir=ltr] .rs nav.menu a{text-align:start}
+[dir=ltr] .rs nav.menu a.in-menu{display:block}}
+/* ومع زر اللغة تضيق القائمة العربية أيضاً على الأجهزة اللوحية. */
+@media(min-width:821px) and (max-width:985px){[dir=rtl] .rs .burger{display:block}
+[dir=rtl] .rs header.top .wrap{display:flex}
+[dir=rtl] .rs header.top .hlogin{display:none}
+[dir=rtl] .rs nav.menu{display:none;position:absolute;top:80px;inset-inline:0;width:auto;background:#fff;box-shadow:0 8px 14px rgba(18,72,154,.12);border-radius:18px;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:10px 16px;margin-top:6px}
+[dir=rtl] .rs nav.menu.open{display:flex}
+[dir=rtl] .rs nav.menu a{text-align:start}
+[dir=rtl] .rs nav.menu a.in-menu{display:block}}
+/* زر تبديل اللغة */
+.rs .lang{align-self:center;margin-inline-start:4px;color:var(--p);background:none;border:1px solid currentColor;border-radius:30px;padding:4px 14px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.rs .lang:hover{background:rgba(95,149,232,.18)}
