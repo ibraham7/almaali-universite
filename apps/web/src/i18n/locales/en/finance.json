@@ -649,7 +649,7 @@
   "select": "Select {{name}}",
   "noLoginAccount": "No login account",
   "daysPayment": "{{days}} days (payment {{v1}})",
-  "and": "and",
+  "and": "and ",
   "theDelayIsCountedFromThe": "The delay is counted from the oldest unpaid payment past its date in the \"Payment plan\". A semester with no payment plan shows its balance with no delay.",
   "collected": "Collected",
   "totalFeesDue": "Total fees due",

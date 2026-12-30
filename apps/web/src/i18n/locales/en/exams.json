@@ -537,7 +537,7 @@
   "sentToTheDeansOffice2": ", sent to the dean's office: {{v0}}",
   "chooseTheInstructorsAndCourses": "Choose the instructors and courses",
   "namesAndCoursesComeFromThe": "Names and courses come from {{v0}}the course sections in this semester.",
-  "theWeeklyScheduleAnd": "the weekly schedule \"{{timetable}}\" and",
+  "theWeeklyScheduleAnd": "the weekly schedule \"{{timetable}}\" and ",
   "coursesWithoutAnInstructorGetNo": "Courses without an instructor get no letter: {{withoutTeacher}}.",
   "noLetterIssued": "No letter issued",
   "letterIssued": "Letter issued",

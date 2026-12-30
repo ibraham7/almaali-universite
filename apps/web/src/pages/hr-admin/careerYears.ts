@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { isRtl } from '../../i18n';
+import { isRtl, tTerm } from '../../i18n';
 import type { CareerRecord, Profile } from './hrApi';
 
 export interface Job { id: string; place: string; title: string; from: string | null; to: string | null; details: string | null; kind: string }
@@ -14,7 +14,7 @@ export function jobsOf(p: Profile): Job[] {
   const rows = p.records.filter((r) => r.kind === 'TEACHING' || r.kind === 'PROFESSIONAL').map((r: CareerRecord): Job => ({ id: r.id, place: r.organization ?? '—', title: r.title, from: r.fromDate, to: r.toDate, details: r.details, kind: r.kindLabel }));
   const start = p.startDate ?? p.hireDate;
   // إن سجّلت الموارد البشرية عمله في الجامعة ضمن الخبرات فلا يتكرر.
-  if (start && !rows.some((r) => r.place.includes(OUR_NAME))) rows.push({ id: 'current', place: UNIVERSITY, title: p.names.jobTitle ?? p.names.classification ?? '—', from: start, to: p.endDate, details: null, kind: tr('currentJob') });
+  if (start && !rows.some((r) => r.place.includes(OUR_NAME))) rows.push({ id: 'current', place: UNIVERSITY, title: tTerm(p.names.jobTitle ?? p.names.classification) ?? '—', from: start, to: p.endDate, details: null, kind: tr('currentJob') });
   return rows.sort((a, b) => (b.from ?? '').localeCompare(a.from ?? ''));
 }
 // مجموع سنوات الخبرة: الفترات المتداخلة تُحسب مرة واحدة، والخبرة بلا تاريخ بداية لا تُحسب.
