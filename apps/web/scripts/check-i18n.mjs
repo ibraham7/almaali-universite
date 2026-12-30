@@ -22,6 +22,12 @@ const TRANSLATED = [
   'pages/advisor',
   'pages/teaching',
   'pages/timetable',
+  'pages/requests/RequestsQueuePage.tsx',
+  'pages/requests/StudentRequestsPage.tsx',
+  'pages/documents',
+  'pages/reminders',
+  'pages/surveys',
+  'pages/insights',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];
@@ -44,12 +50,14 @@ for (const file of new Set(['ar', 'en'].flatMap((lng) => fs.readdirSync(path.joi
   }
 }
 
-// سطر عليه (أو فوقه) «i18n-data»: قيم تُحفظ في القاعدة أو تُقارَن كما هي، وعرضها يمر عبر tTerm.
+// ما بين «i18n-data-start» و«i18n-data-end» (وثيقة رسمية عربية) وسطر عليه (أو فوقه) «i18n-data»: قيم تُحفظ في القاعدة أو تُقارَن كما هي، وعرضها يمر عبر tTerm.
 const list = (target) => (fs.statSync(target).isDirectory() ? fs.readdirSync(target).flatMap((name) => list(path.join(target, name))) : /\.tsx?$/.test(target) ? [target] : []);
 for (const file of TRANSLATED.flatMap((entry) => list(path.join(src, entry)))) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const lines = source.text.split('\n');
-  const isData = (line) => /i18n-data/.test(`${lines[line - 1] ?? ''}${lines[line]}`);
+  let region = false;
+  const inRegion = lines.map((text) => { if (text.includes('i18n-data-start')) region = true; const inside = region; if (text.includes('i18n-data-end')) region = false; return inside; });
+  const isData = (line) => inRegion[line] || /i18n-data/.test(`${lines[line - 1] ?? ''}${lines[line]}`);
   const visit = (node) => {
     if ((ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && ARABIC.test(node.text) && !ALLOWED.some((re) => re.test(node.text)) && !isData(source.getLineAndCharacterOfPosition(node.getStart()).line)) {
       problems.push(`${path.relative(root, file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: نص مكتوب مباشرة «${node.text.trim().slice(0, 50)}»`);

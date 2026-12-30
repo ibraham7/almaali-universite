@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -23,7 +25,7 @@ export default function DocumentPrintPage() {
 
   useEffect(() => {
     if (!id) return;
-    getDocument(id).then(setDoc).catch((cause) => setError(errorText(cause, 'تعذر تحميل الوثيقة.')));
+    getDocument(id).then(setDoc).catch((cause) => setError(errorText(cause, tr('theDocumentCouldNotBeLoaded'))));
   }, [id]);
 
   const verifyUrl = doc ? `${window.location.origin}/verify/${doc.verificationCode}` : '';
@@ -44,7 +46,7 @@ export default function DocumentPrintPage() {
         if (!alive || !wordHost.current) return;
         await renderAsync(file, wordHost.current, undefined, { inWrapper: false, useBase64URL: true, ignoreFonts: true });
         if (alive) setWordFile(file);
-      } catch (cause) { if (alive) setError(errorText(cause, 'تعذر عرض الوثيقة.')); }
+      } catch (cause) { if (alive) setError(errorText(cause, tr('theDocumentCouldNotBeDisplayed'))); }
     })();
     return () => { alive = false; };
   }, [doc]);
@@ -77,10 +79,11 @@ export default function DocumentPrintPage() {
         if (page > 0) pdf.addPage();
         pdf.addImage(slice.toDataURL('image/jpeg', 0.95), 'JPEG', margin, margin, pageWidth, height * mmPerPx);
       }
+      // i18n-data
       pdf.setProperties({ title: `${doc.payload.type.titleAr} ${doc.number}`, subject: 'جامعة المعالي' });
       pdf.save(`${doc.number}.pdf`);
     } catch {
-      setError('تعذر إنشاء ملف PDF. استخدم زر الطباعة ثم احفظ كـ PDF.');
+      setError(tr('thePdfFileCouldNotBe'));
     } finally { setSaving(false); }
   }
 
@@ -91,24 +94,25 @@ export default function DocumentPrintPage() {
     <Box sx={{ bgcolor: '#e9edf2', minHeight: '100vh', py: 3, px: 2, color: '#12263a', ...(doc?.word && { '@media print': { p: 0, bgcolor: '#fff', minHeight: 0 } }) }}>
       <GlobalStyles styles={{ '@page': { size: 'A4', margin: doc?.word ? 0 : '12mm' }, '@media print': { body: { background: '#fff !important' }, '.no-print': { display: 'none !important' }, '.paper': { boxShadow: 'none !important', margin: '0 !important', width: '100% !important', minHeight: 'auto !important' } } }} />
       <Stack className="no-print" direction="row" spacing={1} sx={{ maxWidth: 794, mx: 'auto', mb: 2, alignItems: 'center' }}>
-        <Button variant="outlined" sx={{ bgcolor: '#fff' }} onClick={() => navigate(-1)}>رجوع</Button>
-        {!doc?.word && <Button variant="contained" disabled={!doc || saving} onClick={() => void downloadPdf()}>{saving ? 'جارٍ إنشاء الملف...' : 'تنزيل PDF'}</Button>}
+        <Button variant="outlined" sx={{ bgcolor: '#fff' }} onClick={() => navigate(-1)}>{tc('back')}</Button>
+        {!doc?.word && <Button variant="contained" disabled={!doc || saving} onClick={() => void downloadPdf()}>{saving ? tr('creatingTheFile') : tr('downloadPdf')}</Button>}
         {/* وثيقة Word: طباعة المتصفح تحفظ النص والجداول بدقة، ومنها يُحفظ PDF. */}
-        <Button variant={doc?.word ? 'contained' : 'outlined'} sx={doc?.word ? undefined : { bgcolor: '#fff' }} disabled={!doc || (doc.word && !wordFile)} onClick={() => window.print()}>{doc?.word ? 'طباعة أو حفظ PDF' : 'طباعة'}</Button>
-        {doc && wordFile && doc.status === 'ACTIVE' && user?.role !== 'STUDENT' && <Button variant="outlined" sx={{ bgcolor: '#fff' }} onClick={() => saveBlob(wordFile, `${doc.number}.docx`)}>تنزيل Word</Button>}
-        {doc?.status === 'REVOKED' && <Typography sx={{ color: '#c0392b', fontWeight: 700 }}>هذه الوثيقة ملغاة</Typography>}
+        <Button variant={doc?.word ? 'contained' : 'outlined'} sx={doc?.word ? undefined : { bgcolor: '#fff' }} disabled={!doc || (doc.word && !wordFile)} onClick={() => window.print()}>{doc?.word ? tr('printOrSaveAsPdf') : tr('print')}</Button>
+        {doc && wordFile && doc.status === 'ACTIVE' && user?.role !== 'STUDENT' && <Button variant="outlined" sx={{ bgcolor: '#fff' }} onClick={() => saveBlob(wordFile, `${doc.number}.docx`)}>{tr('downloadWord')}</Button>}
+        {doc?.status === 'REVOKED' && <Typography sx={{ color: '#c0392b', fontWeight: 700 }}>{tr('thisDocumentIsCancelled')}</Typography>}
       </Stack>
       {error && <Alert severity="error" sx={{ maxWidth: 794, mx: 'auto' }}>{error}</Alert>}
-      {!doc && !error && <Typography sx={{ textAlign: 'center' }}>جارٍ التحميل...</Typography>}
+      {!doc && !error && <Typography sx={{ textAlign: 'center' }}>{tr('loading')}</Typography>}
+      {/* i18n-data-start: الوثيقة الرسمية تبقى عربية كما أُصدرت */}
       {doc?.word && (
-        <Box sx={{ position: 'relative', width: 'max-content', maxWidth: '100%', mx: 'auto', overflowX: 'auto', '@media print': { overflow: 'visible', width: 'auto', maxWidth: 'none' } }}>
+        <Box dir="rtl" sx={{ position: 'relative', width: 'max-content', maxWidth: '100%', mx: 'auto', overflowX: 'auto', '@media print': { overflow: 'visible', width: 'auto', maxWidth: 'none' } }}>
           <GlobalStyles styles={{ '@media print': { 'html, body, #root': { background: '#fff !important' }, 'section.docx': { boxShadow: 'none !important', margin: '0 !important', minHeight: '0 !important', breakAfter: 'page', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }, 'section.docx tr': { breakInside: 'avoid' }, 'section.docx:last-of-type': { breakAfter: 'auto' } } }} />
           {!wordFile && !error && <Typography sx={{ textAlign: 'center' }}>جارٍ التحميل...</Typography>}
           <Box ref={wordHost} sx={{ fontSynthesis: 'weight style', '& section.docx': { bgcolor: '#fff', color: '#000', mb: 2, boxShadow: '0 2px 14px rgba(0,0,0,.18)', boxSizing: 'border-box', position: 'relative' }, ...(doc.status === 'REVOKED' && { '& section.docx::after': { content: '"ملغاة"', position: 'absolute', top: 380, left: '50%', transform: 'translateX(-50%) rotate(-30deg)', fontSize: 120, fontWeight: 800, color: 'rgba(192,57,43,.18)', border: '8px solid rgba(192,57,43,.18)', px: '32px', pointerEvents: 'none' } }) }} />
         </Box>
       )}
       {doc && !doc.word && (
-        <Box ref={paperRef} className="paper" sx={{ position: 'relative', bgcolor: '#fff', width: 794, maxWidth: '100%', minHeight: 1050, mx: 'auto', boxShadow: '0 2px 14px rgba(0,0,0,.18)', p: { xs: 2, sm: 5 }, border: '8px double #d5aa55', overflow: 'hidden' }}>
+        <Box ref={paperRef} className="paper" dir="rtl" sx={{ position: 'relative', bgcolor: '#fff', width: 794, maxWidth: '100%', minHeight: 1050, mx: 'auto', boxShadow: '0 2px 14px rgba(0,0,0,.18)', p: { xs: 2, sm: 5 }, border: '8px double #d5aa55', overflow: 'hidden' }}>
           {doc.status === 'REVOKED' && (
             <Box aria-hidden sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}>
               <Typography sx={{ transform: 'rotate(-30deg)', fontSize: 120, fontWeight: 800, color: 'rgba(192,57,43,.18)', border: '8px solid rgba(192,57,43,.18)', px: 4 }}>ملغاة</Typography>
@@ -159,6 +163,7 @@ export default function DocumentPrintPage() {
           {doc.payload.type.footerNote && <Typography sx={{ mt: 3, pt: 1, borderTop: '1px solid #c9d3de', fontSize: 12, color: '#566a7e', textAlign: 'center' }}>{doc.payload.type.footerNote}</Typography>}
         </Box>
       )}
+      {/* i18n-data-end */}
     </Box>
   );
 }

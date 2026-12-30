@@ -81,6 +81,7 @@ export async function loadModule<Keys>(ns: string): Promise<Translate<Keys>> {
 // لغة تنسيق التاريخ والأرقام: العربية كما كانت في كل صفحة، والإنجليزية بصيغة واحدة (يوم/شهر/سنة).
 export const locale = (arabic = 'ar-SY-u-nu-latn') => (isRtl ? arabic : 'en-GB');
 export const joinAnd = (items: readonly string[]) => items.join(isRtl ? ' و ' : ', ');
+export const ARROW = isRtl ? '←' : '→';
 export const LIST_SEPARATOR = isRtl ? '، ' : ', ';
 export const joinList = (items: readonly (string | number)[]) => items.join(LIST_SEPARATOR);
 
