@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { HrRow, HrType } from '../../api/hrRequests';
 import type { LeaveRow } from '../hr-admin/hrApi';
 
@@ -14,7 +15,7 @@ const latest = (dates: Array<string | null | undefined>) => dates.filter((d): d 
 // آخر ما قدّمه الموظف من الإجازات وباقي الطلبات، الأحدث أولاً. الجهة المعنية: المالية إن مرّ الطلب بها، وإلا الموارد البشرية.
 export function lastRows(leaves: LeaveRow[], rows: HrRow[]): LastRow[] {
   return [
-    ...leaves.map((r): LastRow => ({ id: r.id, type: r.type, place: 'الموارد البشرية', state: stateOf(r.status), createdAt: r.createdAt, updatedAt: latest([r.createdAt, ...r.history.map((h) => h.at)]) })),
-    ...rows.map((r): LastRow => ({ id: r.id, type: r.typeLabel, place: r.steps.some((s) => s.dept === 'FINANCE') ? 'الشؤون المالية' : 'الموارد البشرية', state: stateOf(r.status), createdAt: r.createdAt, updatedAt: latest([r.createdAt, r.decidedAt, ...r.steps.map((s) => s.at)]) })),
+    ...leaves.map((r): LastRow => ({ id: r.id, type: r.type, place: tr('humanResources'), state: stateOf(r.status), createdAt: r.createdAt, updatedAt: latest([r.createdAt, ...r.history.map((h) => h.at)]) })),
+    ...rows.map((r): LastRow => ({ id: r.id, type: r.typeLabel, place: r.steps.some((s) => s.dept === 'FINANCE') ? tr('financialAffairs') : tr('humanResources'), state: stateOf(r.status), createdAt: r.createdAt, updatedAt: latest([r.createdAt, r.decidedAt, ...r.steps.map((s) => s.at)]) })),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

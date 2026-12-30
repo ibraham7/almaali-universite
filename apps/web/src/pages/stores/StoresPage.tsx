@@ -15,7 +15,7 @@ import { linesText, REQUEST, toLines, VOUCHER, type Line, type Overview, type St
 
 export default function StoresPage() {
   const can = usePerms(); const items = can('stores.items.manage'); const vouch = can('stores.vouchers.create'); const approve = can('stores.requests.approve'); const view = can('stores.stock.view', 'stores.vouchers.create');
-  const o = useApi<Overview>('/stores'); const tabs = ['الأرصدة', ...(view ? ['المذكرات'] : []), ...(view || approve ? ['طلبات المواد'] : []), 'المستودعات']; const [tab, setTab] = useState('الأرصدة'); const low = o.data?.items.filter((i) => i.low).length ?? 0;
+  const o = useApi<Overview>('/stores'); const tabs = [['stock', 'الأرصدة'], ...(view ? [['vouchers', 'المذكرات']] : []), ...(view || approve ? [['requests', 'طلبات المواد']] : []), ['warehouses', 'المستودعات']]; const [tab, setTab] = useState('stock'); const low = o.data?.items.filter((i) => i.low).length ?? 0;
   return (
     <Box>
       <PageHead icon={<WarehouseRoundedIcon />} title="المستودعات" note="المواد والأرصدة ومذكرات الإدخال والإخراج والجرد" />
@@ -23,11 +23,11 @@ export default function StoresPage() {
         {o.err && <Alert inline severity="error">{o.err}</Alert>}{!o.data && !o.err && <Busy />}
         {o.data && <>
           <Tiles><Tile label="المستودعات" value={o.data.warehouses.filter((w) => w.isActive).length} /><Tile label="المواد" value={o.data.items.filter((i) => i.isActive).length} /><Tile label="مواد وصلت الحد الأدنى" value={low} bad={low > 0} /></Tiles>
-          <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable">{tabs.map((t) => <Tab key={t} value={t} label={t} />)}</Tabs>
-          {tab === 'الأرصدة' && <Stock data={o.data} canEdit={items} onChange={o.reload} />}
-          {tab === 'المذكرات' && <Vouchers data={o.data} canEdit={vouch} onChange={o.reload} />}
-          {tab === 'طلبات المواد' && <Requests data={o.data} canIssue={vouch} canApprove={approve} onChange={o.reload} />}
-          {tab === 'المستودعات' && <Warehouses data={o.data} canEdit={items} onChange={o.reload} />}
+          <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable">{tabs.map(([id, label]) => <Tab key={id} value={id} label={label} />)}</Tabs>
+          {tab === 'stock' && <Stock data={o.data} canEdit={items} onChange={o.reload} />}
+          {tab === 'vouchers' && <Vouchers data={o.data} canEdit={vouch} onChange={o.reload} />}
+          {tab === 'requests' && <Requests data={o.data} canIssue={vouch} canApprove={approve} onChange={o.reload} />}
+          {tab === 'warehouses' && <Warehouses data={o.data} canEdit={items} onChange={o.reload} />}
         </>}
       </Box>
     </Box>

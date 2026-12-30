@@ -11,6 +11,10 @@ import { Bar, Busy, Grid, Info, Note, Pick, Search, Tag } from '../hr-admin/HrKi
 import { useFeedback } from '../hr-admin/useFeedback';
 import { categoryChoices, COPY_STATE, KIND, MOVE, NO_FILTERS, pairs, type Copy, type Filters, type ItemDetail, type LibItem, type Options } from './libraryApi';
 
+// i18n-data: فاصل الكلمات كما تُحفظ.
+const KEYWORD_SEPARATOR = '؛';
+
+
 /* ---------- الغلاف ---------- */
 const covers = new Map<string, Promise<string>>();
 const coverUrl = (id: string) => { let p = covers.get(id); if (!p) { p = apiClient.get<Blob>(`/library/files/${id}`, { responseType: 'blob' }).then((r) => URL.createObjectURL(r.data)); p.catch(() => covers.delete(id)); covers.set(id, p); } return p; };
@@ -85,7 +89,7 @@ export function ItemInfo({ i }: { i: ItemDetail }) {
       <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: 1.25, alignContent: 'start' }}>
         <Availability i={i} />
         <Info items={[['النوع', KIND[i.kind]], ['المؤلف', i.author], ['الناشر', i.publisher], ['سنة النشر', i.year], ['التصنيف', i.category], ['رقم التصنيف', i.callNumber], ['الرف', i.isDigital ? 'رقمية' : i.location], ['رقم ISBN', i.isbn]]} />
-        {i.keywords && <Bar>{i.keywords.split('؛').map((k) => <Chip key={k} size="small" variant="outlined" label={k.trim()} />)}</Bar>}
+        {i.keywords && <Bar>{i.keywords.split(KEYWORD_SEPARATOR).map((k) => <Chip key={k} size="small" variant="outlined" label={k.trim()} />)}</Bar>}
         {i.summary && <Typography sx={{ fontSize: 13.5, whiteSpace: 'pre-line' }}>{i.summary}</Typography>}
         {i.waiting > 0 && <Note>بانتظار نسخة: {i.waiting}</Note>}<DigitalLinks i={i} />
       </Box>

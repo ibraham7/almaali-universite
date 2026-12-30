@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
@@ -8,11 +9,11 @@ import WatchLaterRoundedIcon from '@mui/icons-material/WatchLaterRounded';
 import type { State } from './serviceRows';
 
 const LOOK: Record<State, { text: string; color: string; bg: string; icon: ReactNode }> = {
-  WAIT: { text: 'قيد المراجعة', color: '#8A5A00', bg: '#FDF0D5', icon: <WatchLaterRoundedIcon /> },
-  BACK: { text: 'مُعاد للاستكمال', color: '#8A5A00', bg: '#FDF0D5', icon: <ReplyRoundedIcon /> },
-  OK: { text: 'تمت الموافقة', color: '#116B45', bg: '#DDF4E8', icon: <CheckCircleRoundedIcon /> },
-  NO: { text: 'مرفوض', color: '#B3202C', bg: '#FBE0E2', icon: <CancelRoundedIcon /> },
-  OFF: { text: 'ملغى', color: '#5B6675', bg: '#ECEFF3', icon: <RemoveCircleRoundedIcon /> },
+  WAIT: { text: tr('underReview'), color: '#8A5A00', bg: '#FDF0D5', icon: <WatchLaterRoundedIcon /> },
+  BACK: { text: tr('returnedForCompletion'), color: '#8A5A00', bg: '#FDF0D5', icon: <ReplyRoundedIcon /> },
+  OK: { text: tr('approved'), color: '#116B45', bg: '#DDF4E8', icon: <CheckCircleRoundedIcon /> },
+  NO: { text: tr('rejected'), color: '#B3202C', bg: '#FBE0E2', icon: <CancelRoundedIcon /> },
+  OFF: { text: tr('cancelled'), color: '#5B6675', bg: '#ECEFF3', icon: <RemoveCircleRoundedIcon /> },
 };
 // حالة الطلب كما يراها مقدّمه: نفس الاسم واللون في «آخر الطلبات» و«طلباتي».
 export default function StateChip({ state }: { state: State }) {

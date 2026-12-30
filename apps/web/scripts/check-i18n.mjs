@@ -38,6 +38,8 @@ const TRANSLATED = [
 // ملفات الطباعة: تُترجَم في مرحلة التقارير والطباعة.
 const PRINT_LATER = [
   'pages/finance/receipt.ts', 'pages/finance/statement.ts', 'pages/finance/tablePrint.ts', 'pages/finance/voucherPrint.ts', 'pages/hr-admin/hrPrint.ts', 'pages/hr/hrPrint.ts',
+  'pages/hr',
+  'pages/hr-admin',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];
