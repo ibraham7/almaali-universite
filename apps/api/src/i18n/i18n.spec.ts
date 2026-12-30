@@ -35,7 +35,7 @@ describe('request language', () => {
   beforeAll(async () => {
     app = (await Test.createTestingModule({ imports: [ProbeModule] }).compile()).createNestApplication({ bodyParser: false });
     app.use(languageMiddleware); app.use(json()); app.useGlobalPipes(new ValidationPipe());
-    await app.init();
+    await app.listen(0); // منفذ واحد مفتوح طوال الاختبار، وإلا يُغلق مع أول رد فتنقطع بقية الطلبات المتزامنة.
   });
   afterAll(() => app.close());
 
