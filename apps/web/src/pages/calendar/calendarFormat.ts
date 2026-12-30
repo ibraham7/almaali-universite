@@ -1,3 +1,4 @@
+import { locale } from '../../i18n';
 import { TONES } from '../../theme/theme';
 
 // ألوان أنواع المواعيد في الجدول والخط الزمني.
@@ -14,7 +15,7 @@ export const EVENT_COLOR: Record<string, string> = {
   OTHER: '#6B7785',
 };
 
-const LOCALE = 'ar-SY-u-nu-latn';
+const LOCALE = locale();
 export const fmtDate = (v: string | Date) => new Date(v).toLocaleDateString(LOCALE, { year: 'numeric', month: 'short', day: 'numeric' });
 export const fmtDateTime = (v: string | Date) => new Date(v).toLocaleString(LOCALE, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 

@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { joinList, tc } from '../../i18n';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import CoveragePanel from './CoveragePanel';
@@ -10,24 +12,27 @@ import { accessError } from '../../api/access';
 import { schedulingApi, type ConstraintMode, type Placement, type Problem, type RelaxableKind, type Report, type Rules, type SavedScenario, type ScenarioResult } from '../../api/scheduling';
 import { safeLabel } from '../../api/safeLabel';
 
-const PEN_TEXT: Record<string, string> = { hard: 'مخالفات إلزامية', unplaced: 'بلا توزيع', gaps: 'فراغات', balance: 'عدم توازن الأيام', roomWaste: 'هدر سعة', teacherLoad: 'تكدّس محاضر', spread: 'تقارب الامتحانات', preference: 'أيام غير مفضلة', relaxed: 'قيود مرنة مكسورة' };
-const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? safeLabel(k)} −${v}`).join(' · ') || 'لا خصم';
-const KIND_TEXT: Record<string, string> = { AUDIENCE: 'تعارض طلاب', TEACHER: 'تعارض محاضر', ROOM: 'تعارض قاعة', CAPACITY: 'سعة', ROOM_TYPE: 'نوع قاعة', FEATURES: 'تجهيزات', UNAVAILABLE: 'محاضر غير متاح', WORKDAY: 'خارج الدوام', DAY_LIMIT: 'حد يومي', GAP: 'فاصل', DAYS_BETWEEN: 'أيام فاصلة', DURATION: 'مدة', UNKNOWN: 'غير معروف' };
+// i18n-data: اسم السيناريو يُحفظ معه.
+const copyName = (name: string) => `${name} (نسخة)`;
+
+const PEN_TEXT: Record<string, string> = { hard: tr('mandatoryViolations'), unplaced: tr('notPlaced'), gaps: tr('gaps'), balance: tr('unevenDays'), roomWaste: tr('wastedCapacity'), teacherLoad: tr('instructorOverload'), spread: tr('examsCloseTogether'), preference: tr('nonPreferredDays'), relaxed: tr('brokenFlexibleRules') };
+const penaltyText = (r?: { penalties?: Record<string, number> }) => Object.entries(r?.penalties ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${PEN_TEXT[k] ?? safeLabel(k)} −${v}`).join(' · ') || tr('noDeduction');
+const KIND_TEXT: Record<string, string> = { AUDIENCE: tr('studentConflict'), TEACHER: tr('instructorConflict'), ROOM: tr('roomConflict'), CAPACITY: tr('capacity'), ROOM_TYPE: tr('roomType'), FEATURES: tr('equipment2'), UNAVAILABLE: tr('instructorNotAvailable'), WORKDAY: tr('outsideWorkingHours'), DAY_LIMIT: tr('dailyLimit'), GAP: tr('gap'), DAYS_BETWEEN: tr('daysBetween'), DURATION: tr('duration'), UNKNOWN: tr('unknown') };
 // التعارض الحقيقي = طلاب/محاضر/قاعة في وقتين متداخلين؛ الباقي مخالفات لإعدادات (دوام، سعة، توافر…) تُعرض منفصلة.
 const CLASH = ['AUDIENCE', 'TEACHER', 'ROOM'];
 const clashCount = (r?: { hard: Array<{ kind: string }> } | null) => r?.hard.filter((v) => CLASH.includes(v.kind)).length ?? 0;
 const ruleCount = (r?: { hard: Array<{ kind: string }> } | null) => (r?.hard.length ?? 0) - clashCount(r);
 const MODE_ROWS: Array<{ kind: RelaxableKind; label: string; only?: 'LECTURES' | 'EXAMS' }> = [
-  { kind: 'DAY_LIMIT', label: 'الحد الأقصى باليوم للطالب/الشعبة' },
-  { kind: 'GAP', label: 'الفاصل بين محاضرتين متتاليتين', only: 'LECTURES' },
-  { kind: 'DAYS_BETWEEN', label: 'الأيام الفاصلة بين الامتحانات', only: 'EXAMS' },
-  { kind: 'UNAVAILABLE', label: 'أوقات عدم توفر المحاضر', only: 'LECTURES' },
+  { kind: 'DAY_LIMIT', label: tr('dailyMaximumPerStudentSection') },
+  { kind: 'GAP', label: tr('gapBetweenTwoConsecutiveLectures'), only: 'LECTURES' },
+  { kind: 'DAYS_BETWEEN', label: tr('daysBetweenExams'), only: 'EXAMS' },
+  { kind: 'UNAVAILABLE', label: tr('timesTheInstructorIsNotAvailable'), only: 'LECTURES' },
 ];
 // أسماء المحاضرين كما وردت في الملف (بألقابها)؛ المفاتيح المطبّعة للمطابقة فقط وليست للعرض.
 const teacherLabel = (e: { teachers?: string[]; meta?: Record<string, unknown> }) => {
   const parts = (e.meta as { parts?: Array<{ teacherNames?: string[] }> } | undefined)?.parts;
   const names = [...new Set((parts ?? []).flatMap((p) => p.teacherNames ?? []))];
-  return (names.length ? names : e.teachers ?? []).join('، ');
+  return joinList((names.length ? names : e.teachers ?? []));
 };
 const scoreColor = (s: number) => (s >= 85 ? 'success' : s >= 60 ? 'warning' : 'error');
 
@@ -47,13 +52,13 @@ function CriteriaTable({ results }: { results: ScenarioResult[] }) {
   const base = results[0]?.report.criteria ?? [];
   if (!base.length) return null;
   const best = results[0];
-  const groups: Array<['MANDATORY' | 'QUALITY', string]> = [['MANDATORY', 'شروط الصلاحية (إلزامية: أي مخالفة تخصم بقوة وتمنع النشر بلا إجبار)'], ['QUALITY', 'معايير الجودة (تفاضل بين الجداول الصالحة)']];
+  const groups: Array<['MANDATORY' | 'QUALITY', string]> = [['MANDATORY', tr('validityConditionsMandatoryAnyViolationIs')], ['QUALITY', tr('qualityCriteriaCompareValidSchedules')]];
   return (
     <Box sx={{ mt: 2, overflowX: 'auto' }}>
-      <Typography sx={{ fontWeight: 800, mb: 0.5 }}>تفصيل التقييم لكل معيار (الخصم من 100)</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>الدرجة = 100 − مجموع الخصم. الأفضل: «{best.name}» ({best.report.score}/100){best.report.hard.length ? ` — لكن فيه ${best.report.hard.length} مخالفة إلزامية` : ' — بلا مخالفات إلزامية'}.</Typography>
+      <Typography sx={{ fontWeight: 800, mb: 0.5 }}>{tr('evaluationDetailsPerCriterionDeductionFrom')}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{tr('score100TotalDeductionsBest100', { name: best.name, score: best.report.score, v2: best.report.hard.length ? ` ${tr('butItHasMandatoryViolation', { count: best.report.hard.length })}` : ` ${tr('noMandatoryViolations')}` })}</Typography>
       <Table size="small">
-        <TableHead><TableRow><TableCell>المعيار</TableCell><TableCell>الوزن</TableCell>{results.map((r) => <TableCell key={r.name} align="center" sx={{ fontWeight: 800 }}>{r.name}</TableCell>)}</TableRow></TableHead>
+        <TableHead><TableRow><TableCell>{tr('criterion')}</TableCell><TableCell>{tr('weight')}</TableCell>{results.map((r) => <TableCell key={r.name} align="center" sx={{ fontWeight: 800 }}>{r.name}</TableCell>)}</TableRow></TableHead>
         <TableBody>
           {groups.map(([g, title]) => (
             <Fragment key={g}>
@@ -67,7 +72,7 @@ function CriteriaTable({ results }: { results: ScenarioResult[] }) {
               ))}
             </Fragment>
           ))}
-          <TableRow><TableCell colSpan={2} sx={{ fontWeight: 800 }}>الدرجة النهائية</TableCell>{results.map((r) => <TableCell key={r.name} align="center" sx={{ fontWeight: 800 }}>{r.report.score}/100</TableCell>)}</TableRow>
+          <TableRow><TableCell colSpan={2} sx={{ fontWeight: 800 }}>{tr('finalScore')}</TableCell>{results.map((r) => <TableCell key={r.name} align="center" sx={{ fontWeight: 800 }}>{r.report.score}/100</TableCell>)}</TableRow>
         </TableBody>
       </Table>
     </Box>
@@ -100,10 +105,10 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
     const add = (id: string, t: string) => m.set(id, [...(m.get(id) ?? []), t]);
     for (const v of report?.hard ?? []) for (const id of v.eventIds) {
       const others = v.eventIds.filter((x) => x !== id).map((x) => `«${titleOf.get(x) ?? x}»`);
-      const shared = v.shared?.length ? ` (${v.kind === 'AUDIENCE' && !v.shared.every((x) => x.includes('|')) ? `${v.shared.length} طالب مشترك` : v.shared.slice(0, 3).map((x) => { const [g, y] = x.split('|'); return v.kind === 'ROOM' ? problem.rooms.find((r) => r.id === x)?.name ?? x : v.kind === 'AUDIENCE' && y ? `${g} سنة ${y}` : g; }).join('، ')})` : '';
-      add(id, `${KIND_TEXT[v.kind] ?? safeLabel(v.kind)}${others.length && ['AUDIENCE', 'TEACHER', 'ROOM', 'GAP'].includes(v.kind) ? ` مع ${others.join('، ')}` : ''}${shared}`);
+      const shared = v.shared?.length ? ` (${v.kind === 'AUDIENCE' && !v.shared.every((x) => x.includes('|')) ? tr('sharedStudent', { count: v.shared.length }) : joinList(v.shared.slice(0, 3).map((x) => { const [g, y] = x.split('|'); return v.kind === 'ROOM' ? problem.rooms.find((r) => r.id === x)?.name ?? x : v.kind === 'AUDIENCE' && y ? tr('year', { g, y }) : g; }))})` : '';
+      add(id, `${KIND_TEXT[v.kind] ?? safeLabel(v.kind)}${others.length && ['AUDIENCE', 'TEACHER', 'ROOM', 'GAP'].includes(v.kind) ? ` ${tr('with', { others: joinList(others) })}` : ''}${shared}`);
     }
-    for (const u of report?.unplaced ?? []) add(u.eventId, 'بلا توزيع');
+    for (const u of report?.unplaced ?? []) add(u.eventId, tr('notPlaced'));
     return m;
   }, [report, titleOf, problem.rooms]);
   const rows = useMemo(() => problem.events.filter((e) => (!onlyBad || badIds.has(e.id)) && (!q.trim() || `${e.title} ${teacherLabel(e)} ${e.audience.map((a) => a.split('|')[0]).join(' ')}`.includes(q.trim()))), [problem.events, onlyBad, badIds, q]);
@@ -150,7 +155,7 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
     const locked = placements.filter((p) => pinned.has(p.eventId));
     const out = await schedulingApi.scenarios(problem, locked);
     setResults(out);
-    setOk(`تم توليد ${out.length} سيناريوهات. قارن واختر.`);
+    setOk(tr('scenariosGeneratedCompareAndChoose', { count: out.length }));
   });
 
   const editEvent = (eventId: string, patch: Partial<Placement>) => {
@@ -162,25 +167,25 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
 
   const fixAffected = () => run(async () => {
     const ids = [...badIds];
-    if (!ids.length) { setOk('لا توجد محاضرات متأثرة.'); return; }
+    if (!ids.length) { setOk(tr('thereAreNoAffectedLectures')); return; }
     const r = await schedulingApi.reschedule(problem, placements, ids);
     adopt(r.placements, r.report);
-    setOk(`أُعيدت جدولة ${r.moved.length} فقط وبقي الباقي كما هو.`);
+    setOk(tr('onlyRescheduledAndTheRestStayed', { moved: r.moved.length }));
   });
 
   const save = () => run(async () => {
-    if (!name.trim()) { setMsg('اكتب اسماً للسيناريو.'); return; }
+    if (!name.trim()) { setMsg(tr('enterANameForTheScenario')); return; }
     if (scenarioId) await schedulingApi.update(scenarioId, { placements, name, rules: problem.rules, ...(kind === 'LECTURES' ? { events: problem.events } : {}) });
     else { const r = await schedulingApi.save({ kind, name, semesterId, problem, placements }); setScenarioId(r.id); }
-    reloadSaved(); setOk('تم حفظ السيناريو.');
+    reloadSaved(); setOk(tr('theScenarioWasSaved'));
   });
 
   const publish = (force: boolean) => run(async () => {
     let id = scenarioId;
-    if (!id) { if (!name.trim()) { setMsg('اكتب اسماً للسيناريو أولاً.'); return; } id = (await schedulingApi.save({ kind, name, semesterId, problem, placements })).id; setScenarioId(id); }
+    if (!id) { if (!name.trim()) { setMsg(tr('enterANameForTheScenario2')); return; } id = (await schedulingApi.save({ kind, name, semesterId, problem, placements })).id; setScenarioId(id); }
     else await schedulingApi.update(id, { placements, name, rules: problem.rules, ...(kind === 'LECTURES' ? { events: problem.events } : {}) });
-    if (kind === 'LECTURES') { const r = await schedulingApi.publishLectures(id, force); setOk(`نُشر البرنامج (${r.published} سطراً) وصار ظاهراً للطلاب والمدرسين.`); }
-    else { const r = await schedulingApi.applyExams(id, force); setOk(`طُبّق: ${r.created} جلسة جديدة، ${r.updated} محدّثة، أُشعر ${r.notified} طالب. وزّع الطلاب على المقاعد وانشر من «جدول الامتحانات».`); }
+    if (kind === 'LECTURES') { const r = await schedulingApi.publishLectures(id, force); setOk(tr('theScheduleWasPublishedRowsAnd', { published: r.published })); }
+    else { const r = await schedulingApi.applyExams(id, force); setOk(tr('appliedNewSessionsUpdatedStudentsNotified', { created: r.created, updated: r.updated, notified: r.notified })); }
     setConfirmForce(false); reloadSaved();
   });
 
@@ -193,44 +198,44 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
 
       <Panel>
         <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Typography sx={{ fontWeight: 800 }}>{problem.events.length} {kind === 'LECTURES' ? 'محاضرة' : 'امتحاناً'} · {problem.slots.length} فترة · {problem.rooms.length} قاعة</Typography>
-          <Button variant="contained" startIcon={<AutoFixHighRoundedIcon />} disabled={busy || !problem.events.length} onClick={() => void generate()}>ولّد سيناريوهات</Button>
-          <Button variant="outlined" disabled={busy || !problem.events.length} onClick={() => void run(async () => adopt(placements, await schedulingApi.analyze(problem, placements)))}>حلّل الجودة</Button>
-          <Button variant="outlined" disabled={busy || !badIds.size} onClick={() => void fixAffected()}>إعادة جدولة المتأثر فقط ({badIds.size})</Button>
-          <Typography variant="caption" color="text.secondary">ثبّت ما لا يجب تحريكه (✓ تثبيت) قبل التوليد.</Typography>
+          <Typography sx={{ fontWeight: 800 }}>{tr('periodsRooms', { events: problem.events.length, v1: kind === 'LECTURES' ? tr('lectures') : tr('exams'), slots: problem.slots.length, rooms: problem.rooms.length })}</Typography>
+          <Button variant="contained" startIcon={<AutoFixHighRoundedIcon />} disabled={busy || !problem.events.length} onClick={() => void generate()}>{tr('generateScenarios')}</Button>
+          <Button variant="outlined" disabled={busy || !problem.events.length} onClick={() => void run(async () => adopt(placements, await schedulingApi.analyze(problem, placements)))}>{tr('analyseTheQuality')}</Button>
+          <Button variant="outlined" disabled={busy || !badIds.size} onClick={() => void fixAffected()}>{tr('rescheduleTheAffectedOnly', { size: badIds.size })}</Button>
+          <Typography variant="caption" color="text.secondary">{tr('fixWhatMustNotMoveFix')}</Typography>
         </Box>
       </Panel>
 
       <Panel>
         <Box sx={{ p: 2 }}>
-          <Typography sx={{ fontWeight: 800, mb: 0.5 }}>القواعد والقيود (قابلة للتحكم)</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>«مرن» يعني يقدر المحرك يكسر القيد إذا لزم لصالح قيد أهم، وبيظهر كتنبيه بالتقرير. «إلزامي» ما بيُكسر أبداً.</Typography>
+          <Typography sx={{ fontWeight: 800, mb: 0.5 }}>{tr('rulesAndLimitsAdjustable')}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{tr('flexibleMeansTheGeneratorCanBreak')}</Typography>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-            <TextField size="small" type="number" label={kind === 'EXAMS' ? 'أقصى عدد امتحانات للطالب باليوم' : 'أقصى عدد محاضرات للشعبة باليوم'} value={problem.rules?.maxPerDayAudience ?? ''} onChange={(e) => setRules({ maxPerDayAudience: e.target.value ? Math.max(1, Math.min(10, Number(e.target.value))) : undefined })} sx={{ width: 260 }} />
-            {kind === 'LECTURES' && <TextField size="small" type="number" label="أدنى فاصل بين محاضرتين (فترات)" value={problem.rules?.minGapSlots ?? ''} onChange={(e) => setRules({ minGapSlots: e.target.value ? Math.max(0, Math.min(5, Number(e.target.value))) : undefined })} sx={{ width: 230 }} />}
-            {kind === 'EXAMS' && <TextField size="small" type="number" label="أيام فاصلة بين امتحانَي الطالب" value={problem.rules?.minDaysBetweenAudience ?? ''} onChange={(e) => setRules({ minDaysBetweenAudience: e.target.value ? Math.max(0, Math.min(5, Number(e.target.value))) || undefined : undefined })} sx={{ width: 240 }} />}
+            <TextField size="small" type="number" label={kind === 'EXAMS' ? tr('maximumExamsPerStudentPerDay2') : tr('maximumLecturesPerSectionPerDay')} value={problem.rules?.maxPerDayAudience ?? ''} onChange={(e) => setRules({ maxPerDayAudience: e.target.value ? Math.max(1, Math.min(10, Number(e.target.value))) : undefined })} sx={{ width: 260 }} />
+            {kind === 'LECTURES' && <TextField size="small" type="number" label={tr('minimumGapBetweenTwoLecturesPeriods')} value={problem.rules?.minGapSlots ?? ''} onChange={(e) => setRules({ minGapSlots: e.target.value ? Math.max(0, Math.min(5, Number(e.target.value))) : undefined })} sx={{ width: 230 }} />}
+            {kind === 'EXAMS' && <TextField size="small" type="number" label={tr('daysBetweenAStudentsTwoExams')} value={problem.rules?.minDaysBetweenAudience ?? ''} onChange={(e) => setRules({ minDaysBetweenAudience: e.target.value ? Math.max(0, Math.min(5, Number(e.target.value))) || undefined : undefined })} sx={{ width: 240 }} />}
           </Box>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
             {MODE_ROWS.filter((m) => !m.only || m.only === kind).map((m) => (
               <TextField key={m.kind} select size="small" label={m.label} value={problem.rules?.modes?.[m.kind] ?? 'hard'} onChange={(e) => setMode(m.kind, e.target.value as ConstraintMode)} sx={{ minWidth: 230 }}>
-                <MenuItem value="hard">إلزامي</MenuItem><MenuItem value="soft">مرن (يمكن التضحية به)</MenuItem><MenuItem value="off">معطّل</MenuItem>
+                <MenuItem value="hard">{tr('mandatory2')}</MenuItem><MenuItem value="soft">{tr('flexibleCanBeBroken')}</MenuItem><MenuItem value="off">{tr('off')}</MenuItem>
               </TextField>
             ))}
           </Box>
           {kind === 'LECTURES' && teacherList.length > 0 && (
             <Box>
-              <Typography sx={{ fontWeight: 700, mb: 0.7 }}>المحاضرون: أيام الدوام المفضلة وأيام عدم التوفر</Typography>
-              <TextField select size="small" label="اختر محاضراً" value={teacher} onChange={(e) => setTeacher(e.target.value)} sx={{ minWidth: 240, mb: 1 }}>
+              <Typography sx={{ fontWeight: 700, mb: 0.7 }}>{tr('instructorsPreferredWorkingDaysAndUnavailable')}</Typography>
+              <TextField select size="small" label={tr('chooseAnInstructor')} value={teacher} onChange={(e) => setTeacher(e.target.value)} sx={{ minWidth: 240, mb: 1 }}>
                 {teacherList.map((t) => <MenuItem key={t} value={t}>{nameOfKey.get(t) ?? t}{problem.rules?.preferredDays?.[t]?.length ? ' ★' : ''}{problem.rules?.unavailable?.[t]?.length ? ' ⛔' : ''}</MenuItem>)}
               </TextField>
               {teacher && (
                 <Stack spacing={0.8}>
                   <Box sx={{ display: 'flex', gap: 0.7, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <Typography variant="body2" sx={{ minWidth: 110 }}>أيام مفضلة ★</Typography>
+                    <Typography variant="body2" sx={{ minWidth: 110 }}>{tr('preferredDays2')}</Typography>
                     {dayKeys.map((d) => <Chip key={d} label={d} clickable color={problem.rules?.preferredDays?.[teacher]?.includes(d) ? 'primary' : 'default'} variant={problem.rules?.preferredDays?.[teacher]?.includes(d) ? 'filled' : 'outlined'} onClick={() => toggleDay('preferredDays', d)} />)}
                   </Box>
                   <Box sx={{ display: 'flex', gap: 0.7, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <Typography variant="body2" sx={{ minWidth: 110 }}>غير متاح ⛔</Typography>
+                    <Typography variant="body2" sx={{ minWidth: 110 }}>{tr('notAvailable')}</Typography>
                     {dayKeys.map((d) => { const on = problem.slots.filter((s) => s.dayKey === d).every((s) => problem.rules?.unavailable?.[teacher]?.includes(s.id)); return <Chip key={d} label={d} clickable color={on ? 'error' : 'default'} variant={on ? 'filled' : 'outlined'} onClick={() => toggleDay('unavailable', d)} />; })}
                   </Box>
                 </Stack>
@@ -240,12 +245,12 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
         </Box>
       </Panel>
 
-      {kind === 'LECTURES' && problem.events.length > 0 && <CoveragePanel problem={problem} teachers={teacherList.map((k) => ({ key: k, name: nameOfKey.get(k) ?? k }))} onAdd={(input) => change(addLecture({ problem, placements }, input), `أُضيفت «${input.courseName}» بلا موعد. اضغط «ولّد سيناريوهات» أو حدّد موعدها من القائمة.`)} />}
+      {kind === 'LECTURES' && problem.events.length > 0 && <CoveragePanel problem={problem} teachers={teacherList.map((k) => ({ key: k, name: nameOfKey.get(k) ?? k }))} onAdd={(input) => change(addLecture({ problem, placements }, input), tr('wasAddedWithoutATimeUse', { courseName: input.courseName }))} />}
 
       {results.length > 0 && (
         <Panel>
           <Box sx={{ p: 2 }}>
-            <Typography sx={{ fontWeight: 800, mb: 1 }}>مقارنة السيناريوهات</Typography>
+            <Typography sx={{ fontWeight: 800, mb: 1 }}>{tr('compareTheScenarios')}</Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(auto-fit, minmax(240px, 1fr))' }, gap: 1.5 }}>
               {results.map((r) => (
                 <Box key={r.name} sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: '14px' }}>
@@ -254,13 +259,13 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
                     <Chip size="small" color={scoreColor(r.report.score)} label={`${r.report.score}/100`} />
                   </Box>
                   <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
-                    تعارضات: {clashCount(r.report)}{ruleCount(r.report) ? ` · مخالفات إعدادات: ${ruleCount(r.report)}` : ''} · بلا توزيع: {r.report.unplaced.length}<br />
-                    فراغات: {r.report.metrics.gaps} · عدم توازن الأيام: {r.report.metrics.maxDayImbalance} · أقصى حمل محاضر: {r.report.metrics.teacherPeak}
+                    {tr('conflictsNotPlaced', { report: clashCount(r.report), v1: ruleCount(r.report) ? ` ${tr('settingViolations', { report: ruleCount(r.report) })}` : '', unplaced: r.report.unplaced.length })}<br />
+                    {tr('gapsUnevenDaysHighestInstructorLoad', { gaps: r.report.metrics.gaps, maxDayImbalance: r.report.metrics.maxDayImbalance, teacherPeak: r.report.metrics.teacherPeak })}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(r.report)}</Typography>
-                  {r.report.adherence && <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>الالتزام: أيام دوام {r.report.adherence.workdayViolations ? `${r.report.adherence.workdayViolations} مخالفة` : 'ملتزم'} · توافر المحاضرين {r.report.adherence.availabilityViolations ? `${r.report.adherence.availabilityViolations} مخالفة` : 'ملتزم'} · تفضيلات الأيام {r.report.adherence.prefDaysMet}/{r.report.adherence.prefDaysTotal} · الأوقات {r.report.adherence.prefSlotsMet}/{r.report.adherence.prefSlotsTotal}</Typography>}
-                  {r.sameAs && <Typography variant="caption" color="warning.main" sx={{ display: 'block', mb: 1 }}>مطابق تماماً لسيناريو «{r.sameAs}» (المسألة لا تتحمل ترتيباً مختلفاً بهذه الأولويات).</Typography>}
-                  <Button size="small" variant="outlined" onClick={() => { adopt(r.placements, r.report); setOk(`اعتُمد «${r.name}» للتعديل.`); }}>استخدم هذا السيناريو</Button>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>{tr('deductionFrom100', { report: penaltyText(r.report) })}</Typography>
+                  {r.report.adherence && <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>{tr('complianceWorkingDaysInstructorAvailabilityDay', { v0: r.report.adherence.workdayViolations ? tr('violation', { count: r.report.adherence.workdayViolations }) : tr('compliant'), v1: r.report.adherence.availabilityViolations ? tr('violation', { count: r.report.adherence.availabilityViolations }) : tr('compliant'), prefDaysMet: r.report.adherence.prefDaysMet, prefDaysTotal: r.report.adherence.prefDaysTotal, prefSlotsMet: r.report.adherence.prefSlotsMet, prefSlotsTotal: r.report.adherence.prefSlotsTotal })}</Typography>}
+                  {r.sameAs && <Typography variant="caption" color="warning.main" sx={{ display: 'block', mb: 1 }}>{tr('exactlyTheSameAsScenarioThe', { sameAs: r.sameAs })}</Typography>}
+                  <Button size="small" variant="outlined" onClick={() => { adopt(r.placements, r.report); setOk(tr('isNowUsedForEditing', { name: r.name })); }}>{tr('useThisScenario')}</Button>
                 </Box>
               ))}
             </Box>
@@ -273,19 +278,19 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
         <Panel>
           <Box sx={{ p: 2 }}>
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
-              <Typography sx={{ fontWeight: 800 }}>تحليل الجودة</Typography>
+              <Typography sx={{ fontWeight: 800 }}>{tr('qualityAnalysis')}</Typography>
               <Chip color={scoreColor(report.score)} label={`${report.score}/100`} />
-              <Chip variant="outlined" label={`تعارضات ${clashCount(report)}`} color={clashCount(report) ? 'error' : 'success'} />
-              {ruleCount(report) > 0 && <Tooltip title="ليست تعارضاً بين محاضرتين، بل مخالفة لإعداد محفوظ: ساعات/أيام الدوام، سعة قاعة، أوقات عدم توفر محاضر، أو الحد اليومي. راجع الإعدادات إن كان البرنامج صحيحاً."><Chip variant="outlined" color="warning" label={`مخالفات إعدادات ${ruleCount(report)}`} /></Tooltip>}
-              <Chip variant="outlined" label={`بلا توزيع ${report.unplaced.length}`} color={report.unplaced.length ? 'error' : 'success'} />
-              <Tooltip title="قيود جعلتها «مرنة» وكسرها المحرك عمداً لصالح قيد أهم. ليست تعارضات ولا تمنع النشر."><Chip variant="outlined" label={`قيود مرنة مكسورة ${report.relaxed?.length ?? 0}`} color={report.relaxed?.length ? 'warning' : 'default'} /></Tooltip>
-              <Tooltip title="عدد الفترات الفارغة بين محاضرات الشعبة الواحدة في اليوم نفسه (كلما قلّ أفضل)."><Chip variant="outlined" label={`فراغات ${report.metrics.gaps}`} /></Tooltip>
-              <Tooltip title="مقياس لاستعمال قاعات أكبر من حاجة المحاضرة (0 = القاعات على قد الطلاب تماماً). لا يمنع النشر."><Chip variant="outlined" label={`هدر سعة ${report.metrics.roomWaste}`} /></Tooltip>
+              <Chip variant="outlined" label={tr('conflicts', { report: clashCount(report) })} color={clashCount(report) ? 'error' : 'success'} />
+              {ruleCount(report) > 0 && <Tooltip title={tr('theseAreNotConflictsBetweenTwo')}><Chip variant="outlined" color="warning" label={tr('settingViolations2', { report: ruleCount(report) })} /></Tooltip>}
+              <Chip variant="outlined" label={tr('notPlaced2', { unplaced: report.unplaced.length })} color={report.unplaced.length ? 'error' : 'success'} />
+              <Tooltip title={tr('rulesYouMadeFlexibleAndThe')}><Chip variant="outlined" label={tr('brokenFlexibleRules2', { v0: report.relaxed?.length ?? 0 })} color={report.relaxed?.length ? 'warning' : 'default'} /></Tooltip>
+              <Tooltip title={tr('numberOfEmptyPeriodsBetweenA')}><Chip variant="outlined" label={tr('gaps2', { gaps: report.metrics.gaps })} /></Tooltip>
+              <Tooltip title={tr('measuresTheUseOfRoomsLarger')}><Chip variant="outlined" label={tr('wastedCapacity2', { roomWaste: report.metrics.roomWaste })} /></Tooltip>
             </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>الخصم من 100: {penaltyText(report)}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>{tr('deductionFrom100', { report: penaltyText(report) })}</Typography>
             {report.hard.slice(0, 8).map((v, i) => <Typography key={i} variant="body2" color="error">• {KIND_TEXT[v.kind] ?? safeLabel(v.kind)}: {pretty(v.message)}</Typography>)}
-            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>• قيد مرن تم كسره ({KIND_TEXT[v.kind] ?? safeLabel(v.kind)}): {pretty(v.message)}</Typography>)}
-            {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">و{report.hard.length - 8} غيرها…</Typography>}
+            {(report.relaxed ?? []).slice(0, 6).map((v, i) => <Typography key={`r${i}`} variant="body2" sx={{ color: 'warning.main' }}>{tr('flexibleRuleBroken', { v0: KIND_TEXT[v.kind] ?? safeLabel(v.kind), message: pretty(v.message) })}</Typography>)}
+            {report.hard.length > 8 && <Typography variant="caption" color="text.secondary">{tr('andMore', { v0: report.hard.length - 8 })}</Typography>}
           </Box>
         </Panel>
       )}
@@ -294,40 +299,40 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
         <Box sx={{ p: 2 }}>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 1.5 }}>
             <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)}>
-              <ToggleButton value="list">قائمة وتعديل</ToggleButton>
-              <ToggleButton value="week">عرض أسبوعي</ToggleButton>
+              <ToggleButton value="list">{tr('listAndEditing')}</ToggleButton>
+              <ToggleButton value="week">{tr('weeklyView')}</ToggleButton>
             </ToggleButtonGroup>
             {view === 'list' && <>
-              <TextField size="small" label="بحث (مقرر، محاضر، شعبة)" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} sx={{ minWidth: 220 }} />
-              <FormControlLabel control={<Checkbox checked={onlyBad} onChange={(e) => { setOnlyBad(e.target.checked); setPage(0); }} />} label={`المتعارضة فقط (${badIds.size})`} />
-              {kind === 'LECTURES' && <Button variant="outlined" size="small" disabled={picked.size < 2} onClick={() => change(linkLectures({ problem, placements }, [...picked]), `رُبطت ${picked.size} محاضرات لتصير محاضرة واحدة مشتركة بالموعد والقاعة نفسيهما.`)}>ربط المحدَّد كمحاضرة مشتركة ({picked.size})</Button>}
+              <TextField size="small" label={tr('searchCourseInstructorSection')} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} sx={{ minWidth: 220 }} />
+              <FormControlLabel control={<Checkbox checked={onlyBad} onChange={(e) => { setOnlyBad(e.target.checked); setPage(0); }} />} label={tr('conflictingOnly', { size: badIds.size })} />
+              {kind === 'LECTURES' && <Button variant="outlined" size="small" disabled={picked.size < 2} onClick={() => change(linkLectures({ problem, placements }, [...picked]), tr('lecturesWereJoinedIntoOneShared', { size: picked.size }))}>{tr('joinTheSelectedAsAShared', { size: picked.size })}</Button>}
             </>}
           </Box>
           {view === 'week' && <WeekGrid problem={problem} placements={placements} badIds={badIds} reasons={reasons} teacherName={(k) => nameOfKey.get(k) ?? k} />}
           {view === 'list' && <>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
-              <TableHead><TableRow>{kind === 'LECTURES' && <TableCell padding="checkbox" />}<TableCell>{kind === 'LECTURES' ? 'المحاضرة' : 'الامتحان'}</TableCell><TableCell>{kind === 'LECTURES' ? 'الشعبة' : 'عدد الطلاب'}</TableCell><TableCell>الفترة</TableCell><TableCell>القاعة</TableCell><TableCell>تثبيت</TableCell></TableRow></TableHead>
+              <TableHead><TableRow>{kind === 'LECTURES' && <TableCell padding="checkbox" />}<TableCell>{kind === 'LECTURES' ? tr('lecture') : tr('exam')}</TableCell><TableCell>{kind === 'LECTURES' ? tr('section') : tr('numberOfStudents')}</TableCell><TableCell>{tr('period')}</TableCell><TableCell>{tr('room')}</TableCell><TableCell>{tr('fix')}</TableCell></TableRow></TableHead>
               <TableBody>
                 {pageRows.map((e) => {
                   const p = placementOf.get(e.id);
                   const bad = badIds.has(e.id);
                   return (
                     <TableRow key={e.id} sx={bad ? { bgcolor: 'rgba(211,47,47,.07)' } : undefined}>
-                      {kind === 'LECTURES' && <TableCell padding="checkbox"><Checkbox size="small" checked={picked.has(e.id)} onChange={() => setPicked((o) => { const n = new Set(o); if (!n.delete(e.id)) n.add(e.id); return n; })} slotProps={{ input: { 'aria-label': `تحديد ${e.title} للربط` } }} /></TableCell>}
-                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}{(e.meta as { categoryLabel?: string | null } | undefined)?.categoryLabel ? <Chip size="small" variant="outlined" sx={{ mr: 0.5, height: 20 }} label={(e.meta as { categoryLabel: string }).categoryLabel} /> : null}{e.audience.length > 1 ? <Chip size="small" color="info" variant="outlined" sx={{ mr: 0.5, height: 20 }} label={`مشتركة بين ${e.audience.length} شعب`} /> : null}{bad ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>السبب: {[...new Set(reasons.get(e.id) ?? [])].join('، ')}</Typography> : null}</TableCell>
-                      <TableCell>{kind === 'LECTURES' ? <>{e.audience.map((a) => a.split('|')[0]).join('، ')}{e.audience.length > 1 && <Button size="small" sx={{ display: 'block', p: 0, minWidth: 0 }} onClick={() => change(splitLecture({ problem, placements }, e.id), `فُصلت «${e.title}» إلى محاضرة مستقلة لكل شعبة. غيّر موعد أو قاعة كل واحدة كما يلزم.`)}>فصل الشعب</Button>}</> : `${e.size} طالب`}</TableCell>
+                      {kind === 'LECTURES' && <TableCell padding="checkbox"><Checkbox size="small" checked={picked.has(e.id)} onChange={() => setPicked((o) => { const n = new Set(o); if (!n.delete(e.id)) n.add(e.id); return n; })} slotProps={{ input: { 'aria-label': tr('selectForJoining', { title: e.title }) } }} /></TableCell>}
+                      <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>{e.title}{teacherLabel(e) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{teacherLabel(e)}</Typography> : null}{(e.meta as { categoryLabel?: string | null } | undefined)?.categoryLabel ? <Chip size="small" variant="outlined" sx={{ marginInlineStart: 0.5, height: 20 }} label={(e.meta as { categoryLabel: string }).categoryLabel} /> : null}{e.audience.length > 1 ? <Chip size="small" color="info" variant="outlined" sx={{ marginInlineStart: 0.5, height: 20 }} label={tr('sharedBySections', { audience: e.audience.length })} /> : null}{bad ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>{tr('reason', { v0: joinList([...new Set(reasons.get(e.id) ?? [])]) })}</Typography> : null}</TableCell>
+                      <TableCell>{kind === 'LECTURES' ? <>{joinList(e.audience.map((a) => a.split('|')[0]))}{e.audience.length > 1 && <Button size="small" sx={{ display: 'block', p: 0, minWidth: 0 }} onClick={() => change(splitLecture({ problem, placements }, e.id), tr('wasSplitIntoASeparateLecture', { title: e.title }))}>{tr('splitTheSections')}</Button>}</> : tr('student', { count: e.size })}</TableCell>
                       <TableCell>
                         <Select size="small" displayEmpty value={p?.slotId ?? ''} onChange={(ev) => editEvent(e.id, { slotId: ev.target.value })} sx={{ minWidth: 150 }}>
-                          <MenuItem value="" disabled>غير موزّع</MenuItem>
+                          <MenuItem value="" disabled>{tr('notPlaced3')}</MenuItem>
                           {problem.slots.map((s) => <MenuItem key={s.id} value={s.id}>{s.dayKey && !s.label?.includes(s.dayKey) ? `${s.dayKey} · ` : ''}<bdi dir="ltr">{slotName(s.id)}</bdi></MenuItem>)}
                         </Select>
                       </TableCell>
                       <TableCell>
                         {e.allowSplitRooms
                           ? (
-                            <Select size="small" multiple displayEmpty disabled={!p} value={p?.roomIds ?? []} onChange={(ev) => { const v = ev.target.value; editEvent(e.id, { roomIds: typeof v === 'string' ? v.split(',') : v }); }} renderValue={(ids) => (ids.length ? ids.map(roomName).join('، ') : '—')} sx={{ minWidth: 140, maxWidth: 260 }}>
-                              {problem.rooms.map((r) => <MenuItem key={r.id} value={r.id}><Checkbox size="small" checked={!!p?.roomIds.includes(r.id)} sx={{ p: 0.3, ml: 0.5 }} />{r.name ?? r.id} ({r.capacity})</MenuItem>)}
+                            <Select size="small" multiple displayEmpty disabled={!p} value={p?.roomIds ?? []} onChange={(ev) => { const v = ev.target.value; editEvent(e.id, { roomIds: typeof v === 'string' ? v.split(',') : v }); }} renderValue={(ids) => (ids.length ? joinList(ids.map(roomName)) : '—')} sx={{ minWidth: 140, maxWidth: 260 }}>
+                              {problem.rooms.map((r) => <MenuItem key={r.id} value={r.id}><Checkbox size="small" checked={!!p?.roomIds.includes(r.id)} sx={{ p: 0.3, marginInlineEnd: 0.5 }} />{r.name ?? r.id} ({r.capacity})</MenuItem>)}
                             </Select>
                           )
                           : (
@@ -344,23 +349,23 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
               </TableBody>
             </Table>
           </Box>
-          <TablePagination component="div" count={rows.length} page={page} onPageChange={(_, n) => setPage(n)} rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage="" labelDisplayedRows={({ from, to, count }) => `${from}–${to} من ${count}`} />
+          <TablePagination component="div" count={rows.length} page={page} onPageChange={(_, n) => setPage(n)} rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage="" labelDisplayedRows={({ from, to, count }) => tr('of', { from, to, count })} />
           </>}
         </Box>
       </Panel>
 
       <Panel>
         <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-          <TextField size="small" label="اسم السيناريو" value={name} onChange={(e) => setName(e.target.value)} sx={{ minWidth: 240 }} />
-          <Button variant="outlined" disabled={busy || !placements.length} onClick={() => void save()}>حفظ السيناريو</Button>
-          <Button variant="contained" color="success" disabled={busy || !placements.length} onClick={() => (hasBlockers ? setConfirmForce(true) : void publish(false))}>{kind === 'LECTURES' ? 'اعتماد ونشر البرنامج' : 'اعتماد وتطبيق على جدول الامتحانات'}</Button>
+          <TextField size="small" label={tr('scenarioName')} value={name} onChange={(e) => setName(e.target.value)} sx={{ minWidth: 240 }} />
+          <Button variant="outlined" disabled={busy || !placements.length} onClick={() => void save()}>{tr('saveTheScenario')}</Button>
+          <Button variant="contained" color="success" disabled={busy || !placements.length} onClick={() => (hasBlockers ? setConfirmForce(true) : void publish(false))}>{kind === 'LECTURES' ? tr('approveAndPublishTheSchedule') : tr('approveAndApplyToTheExam')}</Button>
         </Box>
         {kind === 'EXAMS' && semesterId && (
           <Box sx={{ p: 2, pt: 0, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Typography variant="caption" color="text.secondary">تغيير طارئ: اختر امتحاناً من الجدول ثم أرسل إشعاراً لطلاب مقرره.</Typography>
-            <TextField size="small" label="نص الإشعار" value={notifyMsg} onChange={(e) => setNotifyMsg(e.target.value)} sx={{ minWidth: 260 }} />
-            <Select size="small" displayEmpty value="" onChange={(ev) => { const id = ev.target.value; if (!id || !notifyMsg.trim()) { setMsg('اكتب نص الإشعار ثم اختر المقرر.'); return; } void run(async () => { const r = await schedulingApi.notifyChange({ courseId: id, semesterId, message: notifyMsg }); setOk(`أُشعر ${r.notified} طالب.`); }); }} sx={{ minWidth: 200 }}>
-              <MenuItem value="" disabled>أرسل لطلاب مقرر…</MenuItem>
+            <Typography variant="caption" color="text.secondary">{tr('emergencyChangeChooseAnExamFrom')}</Typography>
+            <TextField size="small" label={tr('notificationText')} value={notifyMsg} onChange={(e) => setNotifyMsg(e.target.value)} sx={{ minWidth: 260 }} />
+            <Select size="small" displayEmpty value="" onChange={(ev) => { const id = ev.target.value; if (!id || !notifyMsg.trim()) { setMsg(tr('enterTheNotificationTextThenChoose')); return; } void run(async () => { const r = await schedulingApi.notifyChange({ courseId: id, semesterId, message: notifyMsg }); setOk(tr('studentWasNotified', { count: r.notified })); }); }} sx={{ minWidth: 200 }}>
+              <MenuItem value="" disabled>{tr('sendToTheStudentsOfCourse')}</MenuItem>
               {problem.events.map((e) => <MenuItem key={e.id} value={e.id}>{e.title}</MenuItem>)}
             </Select>
           </Box>
@@ -370,14 +375,14 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
       {saved.length > 0 && (
         <Panel>
           <Box sx={{ p: 2 }}>
-            <Typography sx={{ fontWeight: 800, mb: 1 }}>السيناريوهات المحفوظة</Typography>
+            <Typography sx={{ fontWeight: 800, mb: 1 }}>{tr('savedScenarios')}</Typography>
             {saved.map((s) => (
               <Box key={s.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', py: 0.7, borderBottom: '1px solid', borderColor: 'divider' }}>
                 <Typography sx={{ flex: 1, fontWeight: 700 }}>{s.name}</Typography>
-                <Chip size="small" label={s.status === 'PUBLISHED' ? 'منشور' : 'مسودة'} color={s.status === 'PUBLISHED' ? 'success' : 'default'} />
+                <Chip size="small" label={s.status === 'PUBLISHED' ? tr('published') : tr('draft')} color={s.status === 'PUBLISHED' ? 'success' : 'default'} />
                 <Chip size="small" variant="outlined" label={`${s.report?.score ?? 0}/100`} />
-                <Button size="small" onClick={() => void run(async () => { const r = await schedulingApi.get(s.id); setProblem(r.problem); setPlacements(r.placements); setReport(r.report); setResults([]); setPinned(new Set()); setPage(0); setScenarioId(s.status === 'PUBLISHED' ? null : r.id); setName(s.status === 'PUBLISHED' ? `${r.name} (نسخة)` : r.name); })}>فتح</Button>
-                {s.status !== 'PUBLISHED' && <Button size="small" color="error" onClick={() => void run(async () => { await schedulingApi.remove(s.id); if (scenarioId === s.id) setScenarioId(null); reloadSaved(); })}>حذف</Button>}
+                <Button size="small" onClick={() => void run(async () => { const r = await schedulingApi.get(s.id); setProblem(r.problem); setPlacements(r.placements); setReport(r.report); setResults([]); setPinned(new Set()); setPage(0); setScenarioId(s.status === 'PUBLISHED' ? null : r.id); setName(s.status === 'PUBLISHED' ? copyName(r.name) : r.name); })}>{tr('open')}</Button>
+                {s.status !== 'PUBLISHED' && <Button size="small" color="error" onClick={() => void run(async () => { await schedulingApi.remove(s.id); if (scenarioId === s.id) setScenarioId(null); reloadSaved(); })}>{tc('delete')}</Button>}
               </Box>
             ))}
           </Box>
@@ -385,9 +390,9 @@ export default function SchedulingWorkbench({ kind, problem, setProblem, placeme
       )}
 
       <Dialog open={confirmForce} onClose={() => setConfirmForce(false)}>
-        <DialogTitle>يوجد تعارضات أو عناصر غير موزّعة</DialogTitle>
-        <DialogContent><Typography>التعارضات: {clashCount(report)} · مخالفات الإعدادات: {ruleCount(report)} · غير الموزّع: {report?.unplaced.length ?? 0}. يُنصح بمعالجتها أو «إعادة جدولة المتأثر» قبل النشر. هل تنشر رغم ذلك؟</Typography></DialogContent>
-        <DialogActions><Button onClick={() => setConfirmForce(false)}>رجوع</Button><Button color="warning" onClick={() => void publish(true)}>انشر رغم ذلك</Button></DialogActions>
+        <DialogTitle>{tr('thereAreConflictsOrItemsNot')}</DialogTitle>
+        <DialogContent><Typography>{tr('conflictsSettingViolationsNotPlacedIt', { report: clashCount(report), report1: ruleCount(report), v2: report?.unplaced.length ?? 0 })}</Typography></DialogContent>
+        <DialogActions><Button onClick={() => setConfirmForce(false)}>{tc('back')}</Button><Button color="warning" onClick={() => void publish(true)}>{tr('publishAnyway')}</Button></DialogActions>
       </Dialog>
     </Stack>
   );

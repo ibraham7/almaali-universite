@@ -1,3 +1,5 @@
+import { tc } from '../../i18n';
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Chip, CircularProgress, InputAdornment, MenuItem, Pagination, Stack, Table, TableBody, TableCell, TableContainer,
@@ -15,7 +17,7 @@ import { accessError } from '../../api/access';
 import { CalPanel } from './calendarUi';
 import { downloadCsv, fmtDateTime } from './calendarFormat';
 
-const readLabel = (r: LogRow) => (r.isRead === null ? '—' : r.isRead ? `مقروء${r.readAt ? ` (${fmtDateTime(r.readAt)})` : ''}` : 'غير مقروء');
+const readLabel = (r: LogRow) => (r.isRead === null ? '—' : r.isRead ? tr('read', { v0: r.readAt ? ` (${fmtDateTime(r.readAt)})` : '' }) : tr('unread'));
 
 // سجل إشعارات التقويم لهذا الفصل: ماذا أُرسل، لمن، متى، ونتيجة الإرسال والاطلاع. الإشعارات السابقة للتمديد تبقى ظاهرة ومعلَّمة.
 export default function NotificationLogTab({ termId }: { termId: string }) {
@@ -42,8 +44,8 @@ export default function NotificationLogTab({ termId }: { termId: string }) {
         all.push(...d.rows);
         if (d.rows.length < d.pageSize) break;
       }
-      downloadCsv('سجل-إشعارات-التقويم', ['تاريخ ووقت الإرسال', 'نوع الموعد', 'الموعد', 'ملاحظة', 'عنوان الإشعار', 'نص الإشعار', 'الفئة المستهدفة', 'المستلم', 'الرقم/اسم المستخدم', 'حالة الإرسال', 'سبب الفشل', 'حالة الاطلاع'],
-        all.map((r) => [fmtDateTime(r.sentAt), r.eventTypeLabel, r.eventTitle, r.beforeChange ? 'أُرسل قبل تمديد/تعديل الموعد' : '', r.title, r.body ?? '', r.audienceLabel, r.recipientName, r.recipientRef ?? '', r.statusLabel, r.failReason ?? '', readLabel(r)]));
+      downloadCsv(tr('calendarNotificationsLog'), [tr('sendingDateAndTime'), tr('dateType'), tr('date'), tr('note'), tr('notificationTitle'), tr('notificationText'), tr('targetGroup'), tr('recipient'), tr('numberUsername'), tr('sendingStatus'), tr('failureReason'), tr('readingStatus')],
+        all.map((r) => [fmtDateTime(r.sentAt), r.eventTypeLabel, r.eventTitle, r.beforeChange ? tr('sentBeforeTheDateWasExtended') : '', r.title, r.body ?? '', r.audienceLabel, r.recipientName, r.recipientRef ?? '', r.statusLabel, r.failReason ?? '', readLabel(r)]));
     } catch (e) { setError(accessError(e)); } finally { setExporting(false); }
   };
 
@@ -54,55 +56,55 @@ export default function NotificationLogTab({ termId }: { termId: string }) {
 
   return (
     <CalPanel
-      title="سجل الإشعارات"
+      title={tr('notificationsLog')}
       icon={<NotificationsActiveRoundedIcon />}
-      action={<Button size="small" variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={exportCsv} disabled={exporting || !s.total}>تصدير Excel</Button>}
+      action={<Button size="small" variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={exportCsv} disabled={exporting || !s.total}>{tr('exportExcel')}</Button>}
     >
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <StatRow>
-        <StatTile label="إجمالي الإشعارات" value={String(s.total)} tone="navy" icon={<NotificationsActiveRoundedIcon />} />
-        <StatTile label="أُرسلت بنجاح" value={String(s.sent)} tone="green" icon={<SendRoundedIcon />} onClick={() => set({ status: 'SENT' })} />
-        <StatTile label="فشل إرسالها" value={String(s.failed)} tone="red" icon={<ErrorOutlineRoundedIcon />} onClick={() => set({ status: 'FAILED' })} />
-        <StatTile label="مقروءة" value={`${s.read} من ${s.sent}`} tone="blue" icon={<MarkEmailReadRoundedIcon />} hint={s.unread ? `${s.unread} غير مقروء` : undefined} onClick={() => set({ read: 'unread' })} />
+        <StatTile label={tr('totalNotifications')} value={String(s.total)} tone="navy" icon={<NotificationsActiveRoundedIcon />} />
+        <StatTile label={tr('sentSuccessfully')} value={String(s.sent)} tone="green" icon={<SendRoundedIcon />} onClick={() => set({ status: 'SENT' })} />
+        <StatTile label={tr('failedToSend')} value={String(s.failed)} tone="red" icon={<ErrorOutlineRoundedIcon />} onClick={() => set({ status: 'FAILED' })} />
+        <StatTile label={tr('read2')} value={tr('of', { read: s.read, sent: s.sent })} tone="blue" icon={<MarkEmailReadRoundedIcon />} hint={s.unread ? tr('unread2', { unread: s.unread }) : undefined} onClick={() => set({ read: 'unread' })} />
       </StatRow>
 
       <Box sx={{ display: 'grid', gap: 1.5, mb: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' } }}>
-        <TextField select size="small" label="الموعد" value={q.eventId ?? ''} onChange={(e) => set({ eventId: e.target.value })}>
-          <MenuItem value="">كل المواعيد</MenuItem>
-          {data.events.map((e) => <MenuItem key={e.id} value={e.id}>{e.title}{e.extendedCount ? ' (مُمدّد)' : ''}</MenuItem>)}
+        <TextField select size="small" label={tr('date')} value={q.eventId ?? ''} onChange={(e) => set({ eventId: e.target.value })}>
+          <MenuItem value="">{tr('allDates')}</MenuItem>
+          {data.events.map((e) => <MenuItem key={e.id} value={e.id}>{e.title}{e.extendedCount ? ` ${tr('extended')}` : ''}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="الفئة المستهدفة" value={q.audience ?? ''} onChange={(e) => set({ audience: e.target.value })}>
-          <MenuItem value="">كل الفئات</MenuItem>
+        <TextField select size="small" label={tr('targetGroup')} value={q.audience ?? ''} onChange={(e) => set({ audience: e.target.value })}>
+          <MenuItem value="">{tr('allGroups')}</MenuItem>
           {data.audiences.map((a) => <MenuItem key={a.id} value={a.id}>{a.label}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="حالة الإرسال" value={q.status ?? ''} onChange={(e) => set({ status: e.target.value })}>
-          <MenuItem value="">الكل</MenuItem>
-          <MenuItem value="SENT">ناجح</MenuItem>
-          <MenuItem value="FAILED">فاشل</MenuItem>
+        <TextField select size="small" label={tr('sendingStatus')} value={q.status ?? ''} onChange={(e) => set({ status: e.target.value })}>
+          <MenuItem value="">{tc('all')}</MenuItem>
+          <MenuItem value="SENT">{tr('sent')}</MenuItem>
+          <MenuItem value="FAILED">{tr('failed')}</MenuItem>
         </TextField>
-        <TextField select size="small" label="حالة الاطلاع" value={q.read ?? ''} onChange={(e) => set({ read: e.target.value })}>
-          <MenuItem value="">الكل</MenuItem>
-          <MenuItem value="read">مقروء</MenuItem>
-          <MenuItem value="unread">غير مقروء</MenuItem>
+        <TextField select size="small" label={tr('readingStatus')} value={q.read ?? ''} onChange={(e) => set({ read: e.target.value })}>
+          <MenuItem value="">{tc('all')}</MenuItem>
+          <MenuItem value="read">{tr('read3')}</MenuItem>
+          <MenuItem value="unread">{tr('unread')}</MenuItem>
         </TextField>
         <Box component="form" onSubmit={(e) => { e.preventDefault(); set({ search: typed.trim() }); }}>
-          <TextField size="small" fullWidth label="بحث باسم المستلم" value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={() => typed.trim() !== (q.search ?? '') && set({ search: typed.trim() })}
+          <TextField size="small" fullWidth label={tr('searchByRecipientName')} value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={() => typed.trim() !== (q.search ?? '') && set({ search: typed.trim() })}
             slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> } }} />
         </Box>
       </Box>
 
-      {data.rows.length === 0 ? <PanelEmpty text={s.total ? 'لا نتائج مطابقة.' : 'لم يُرسل أي إشعار لمواعيد هذا الفصل بعد. تُرسل الإشعارات تلقائيًا حسب قواعد «إشعارات التقويم».'} /> : (
+      {data.rows.length === 0 ? <PanelEmpty text={s.total ? tr('noMatchingResults') : tr('noNotificationsHaveBeenSentFor')} /> : (
         <TableContainer>
           <Table size="small" sx={{ minWidth: 1000 }}>
             <TableHead>
               <TableRow>
-                <TableCell>تاريخ ووقت الإرسال</TableCell>
-                <TableCell>الموعد</TableCell>
-                <TableCell>نص الإشعار</TableCell>
-                <TableCell>الفئة</TableCell>
-                <TableCell>المستلم</TableCell>
-                <TableCell>الإرسال</TableCell>
-                <TableCell>الاطلاع</TableCell>
+                <TableCell>{tr('sendingDateAndTime')}</TableCell>
+                <TableCell>{tr('date')}</TableCell>
+                <TableCell>{tr('notificationText')}</TableCell>
+                <TableCell>{tr('category')}</TableCell>
+                <TableCell>{tr('recipient')}</TableCell>
+                <TableCell>{tr('sending')}</TableCell>
+                <TableCell>{tr('reading')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -113,11 +115,11 @@ export default function NotificationLogTab({ termId }: { termId: string }) {
                     <Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>{r.eventTitle}</Typography>
                     <Typography variant="caption" color="text.secondary" component="div">{r.eventTypeLabel}{r.timingLabel ? ` · ${r.timingLabel}` : ''}</Typography>
                     {r.beforeChange && (
-                      <Tooltip title={r.anchorAt ? `أُرسل على الموعد السابق: ${fmtDateTime(r.anchorAt)}` : ''}>
-                        <Chip size="small" color="warning" variant="outlined" label="قبل التمديد" sx={{ mt: 0.5 }} />
+                      <Tooltip title={r.anchorAt ? tr('sentForThePreviousDate', { anchorAt: fmtDateTime(r.anchorAt) }) : ''}>
+                        <Chip size="small" color="warning" variant="outlined" label={tr('beforeTheExtension')} sx={{ mt: 0.5 }} />
                       </Tooltip>
                     )}
-                    {r.isTest && <Chip size="small" variant="outlined" label="تجربة" sx={{ mt: 0.5 }} />}
+                    {r.isTest && <Chip size="small" variant="outlined" label={tr('test')} sx={{ mt: 0.5 }} />}
                   </TableCell>
                   <TableCell sx={{ maxWidth: 320 }}>
                     <Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>{r.title}</Typography>
@@ -135,7 +137,7 @@ export default function NotificationLogTab({ termId }: { termId: string }) {
                     </Stack>
                   </TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                    {r.isRead === null ? '—' : <Chip size="small" color={r.isRead ? 'primary' : 'default'} variant={r.isRead ? 'filled' : 'outlined'} label={r.isRead ? 'مقروء' : 'غير مقروء'} />}
+                    {r.isRead === null ? '—' : <Chip size="small" color={r.isRead ? 'primary' : 'default'} variant={r.isRead ? 'filled' : 'outlined'} label={r.isRead ? tr('read3') : tr('unread')} />}
                     {r.isRead && r.readAt && <Typography variant="caption" color="text.secondary" component="div">{fmtDateTime(r.readAt)}</Typography>}
                   </TableCell>
                 </TableRow>
