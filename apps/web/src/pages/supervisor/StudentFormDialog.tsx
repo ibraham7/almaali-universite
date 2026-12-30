@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -214,7 +215,7 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
       const message = axios.isAxiosError(cause) ? cause.response?.data?.message : null;
       setError(cause && axios.isAxiosError(cause) && cause.response?.status === 409
         ? 'الرقم الجامعي مسجل مسبقًا.'
-        : Array.isArray(message) ? message.join('، ') : typeof message === 'string' ? message : 'تعذر حفظ بيانات الطالب.');
+        : Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : 'تعذر حفظ بيانات الطالب.');
     } finally { setBusy(false); }
   }
 

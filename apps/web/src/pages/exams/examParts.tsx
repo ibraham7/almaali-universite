@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { Chip } from '@mui/material';
 import { TONES } from '../../theme/theme';
 import { SHEET_STATUS_LABELS, type SheetStatus } from '../../api/exams';
@@ -11,5 +12,5 @@ const statusTone = (s: SheetStatus | null) => {
 
 export function StatusChip({ status }: { status: SheetStatus | null }) {
   const t = statusTone(status);
-  return <Chip size="small" label={status ? SHEET_STATUS_LABELS[status] : 'لم يُنشأ'} sx={{ fontWeight: 700, bgcolor: t.soft, color: t.main }} />;
+  return <Chip size="small" label={status ? SHEET_STATUS_LABELS[status] : tr('notCreated')} sx={{ fontWeight: 700, bgcolor: t.soft, color: t.main }} />;
 }

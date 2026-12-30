@@ -1,3 +1,4 @@
+import { locale } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState } from 'react';
 import { Box, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -71,7 +72,7 @@ export default function RegistrationMonitorPage() {
                   <TableCell><Chip size="small" color={STATUS[row.status].color} label={STATUS[row.status].label} /></TableCell>
                   <TableCell>{row.activeItems}</TableCell>
                   <TableCell>{row.droppedItems}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(row.updatedAt).toLocaleDateString('ar')}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(row.updatedAt).toLocaleDateString(locale('ar'))}</TableCell>
                 </TableRow>
               ))}
               {data && data.rows.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>لا توجد تسجيلات مطابقة.</TableCell></TableRow>}

@@ -1,3 +1,4 @@
+import { LIST_SEPARATOR, joinList } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -26,7 +27,7 @@ const STEPS = ['بيانات الخطة', 'المستويات', 'الفصول', 
 function errorText(error: unknown, fallback = 'تعذر تنفيذ العملية.') {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
   }
   return fallback;
@@ -384,7 +385,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
       } else {
         const priority = Math.max(0, ...current.semester.courses.map((course) => course.priority)) + 1;
         const result = await addCourseToPlan({ studyPlanId: planId, academicYearId: current.level.id, semesterId: current.semester.id, courseId: form.courseId, priority, requirement: form.requirement, category: form.category, creditsInPlan, prerequisiteCourseIds: form.prerequisiteIds });
-        if (!result.success) throw new Error((result as { errors?: string[] }).errors?.join('، ') ?? 'تعذر إضافة المقرر.');
+        if (!result.success) throw new Error((result as { errors?: string[] }).errors?.join(LIST_SEPARATOR) ?? 'تعذر إضافة المقرر.');
       }
       setDialog(null);
       await onChanged();
@@ -422,7 +423,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
                 <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : <Chip size="small" color="warning" label="غير محدد" />}</TableCell>
                 <TableCell>{course.requirement === 'MANDATORY' ? 'إجباري' : 'اختياري'}</TableCell>
                 <TableCell>{course.credits}{course.creditsInPlan !== null && course.creditsInPlan !== course.courseCredits ? ` (المقرر: ${course.courseCredits})` : ''}</TableCell>
-                <TableCell>{course.prerequisites.length ? course.prerequisites.map((item) => item.nameAr).join('، ') : '—'}</TableCell>
+                <TableCell>{course.prerequisites.length ? joinList(course.prerequisites.map((item) => item.nameAr)) : '—'}</TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>
                   {!locked && <Button size="small" onClick={() => openEdit(course)}>تعديل</Button>}
                   {!locked && <Button size="small" color="warning" onClick={() => { setReason(''); setRemoving(course); }}>إزالة</Button>}

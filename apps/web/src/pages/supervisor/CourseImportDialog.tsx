@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useRef, useState } from 'react';
 import axios from 'axios';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -10,7 +11,7 @@ const ACTION_COLOR: Record<CourseRowAction, 'success' | 'info' | 'default' | 'wa
 function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
   }
   return 'تعذر تنفيذ العملية.';
@@ -112,7 +113,7 @@ export default function CourseImportDialog({ onClose, onImported }: { onClose: (
                       <TableRow key={row.rowNumber}>
                         <TableCell>{row.rowNumber}</TableCell><TableCell sx={{ fontWeight: 700 }}>{row.code}</TableCell><TableCell>{row.nameAr}</TableCell>
                         <TableCell><Chip size="small" color={ACTION_COLOR[row.action]} label={ACTION_LABEL[row.action]} /></TableCell>
-                        <TableCell sx={{ maxWidth: 320 }}>{row.changes.length ? row.changes.join('، ') : ''}{row.prerequisites.length ? <Box component="div" sx={{ fontSize: 12, color: 'text.secondary' }}>متطلبات: {row.prerequisites.join('، ')}</Box> : null}</TableCell>
+                        <TableCell sx={{ maxWidth: 320 }}>{row.changes.length ? joinList(row.changes) : ''}{row.prerequisites.length ? <Box component="div" sx={{ fontSize: 12, color: 'text.secondary' }}>متطلبات: {joinList(row.prerequisites)}</Box> : null}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

@@ -1,3 +1,4 @@
+import { dir, joinList, locale } from '../../i18n';
 import { SettingRow, SettingValue, WelcomeBanner } from '../../components/dashboard/DashboardKit';
 import { Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -74,9 +75,7 @@ function getErrorMessage(
                 data?.message,
             )
         ) {
-            return data.message.join(
-                '، ',
-            );
+            return joinList(data.message);
         }
 
         if (
@@ -433,7 +432,7 @@ export default function SettingsPage() {
     );
 
     return (
-        <Box dir="rtl" sx={{ width: '100%' }}>
+        <Box dir={dir} sx={{ width: '100%' }}>
             <WelcomeBanner
                 icon={<SettingsRoundedIcon />}
                 title="إعدادات النظام"
@@ -497,7 +496,7 @@ export default function SettingsPage() {
                         </Button>
                         <Button variant="text" startIcon={<GroupsRoundedIcon />} onClick={() => navigate('/users')}>إدارة المستخدمين</Button>
                         <Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary, ms: 'auto' }}>
-                            آخر تحديث: {new Date(university.updatedAt).toLocaleString('ar')}
+                            آخر تحديث: {new Date(university.updatedAt).toLocaleString(locale('ar'))}
                         </Typography>
                     </Stack>
                 </>

@@ -1,3 +1,4 @@
+import { ARROW, LIST_SEPARATOR, joinList } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -49,11 +50,11 @@ function getErrorMessage(error: unknown) {
       | undefined;
 
     if (Array.isArray(data?.errors)) {
-      return data.errors.join('، ');
+      return joinList(data.errors);
     }
 
     if (Array.isArray(data?.message)) {
-      return data.message.join('، ');
+      return joinList(data.message);
     }
 
     if (typeof data?.message === 'string') {
@@ -383,7 +384,7 @@ export default function StudyPlanPage() {
 
         if (!response.success) {
           setError(
-            response.errors?.join('، ') ??
+            response.errors?.join(LIST_SEPARATOR) ??
               'تعذر تحميل مقررات الخطة.',
           );
 
@@ -452,7 +453,7 @@ export default function StudyPlanPage() {
 
       if (!response.success) {
         setError(
-          response.errors?.join('، ') ??
+          response.errors?.join(LIST_SEPARATOR) ??
             'تعذر إضافة المقرر.',
         );
         return;
@@ -533,7 +534,7 @@ export default function StudyPlanPage() {
 
       if (!response.success) {
         setError(
-          response.errors?.join('، ') ??
+          response.errors?.join(LIST_SEPARATOR) ??
             'تعذر إضافة المتطلب السابق.',
         );
         return;
@@ -609,7 +610,7 @@ export default function StudyPlanPage() {
 
       if (!response.success) {
         setError(
-          response.errors?.join('، ') ??
+          response.errors?.join(LIST_SEPARATOR) ??
             'تعذر إعادة ترتيب المقررات.',
         );
         return;
@@ -716,7 +717,7 @@ export default function StudyPlanPage() {
 
       {selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT' && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          {`هذه الخطة ${selectedPlan.status === 'APPROVED' ? 'معتمدة' : 'إصدار قديم'} (إصدار ${selectedPlan.versionNumber ?? 1}) ومقفلة للتعديل، فلا يتأثر طلابها. لتعديلها أنشئ إصدارًا جديدًا من «الهيكل الأكاديمي» ← بطاقة الخطة ← «إصدار جديد».`}
+          {`هذه الخطة ${selectedPlan.status === 'APPROVED' ? 'معتمدة' : 'إصدار قديم'} (إصدار ${selectedPlan.versionNumber ?? 1}) ومقفلة للتعديل، فلا يتأثر طلابها. لتعديلها أنشئ إصدارًا جديدًا من «الهيكل الأكاديمي» ${ARROW} بطاقة الخطة ${ARROW} «إصدار جديد».`}
         </Alert>
       )}
 

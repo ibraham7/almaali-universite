@@ -31,6 +31,7 @@ const TRANSLATED = [
   'pages/affairs',
   'pages/calendar',
   'pages/scheduling',
+  'pages/exams',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];

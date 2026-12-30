@@ -1,3 +1,4 @@
+import { joinList, start } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -38,14 +39,14 @@ export default function DeleteUsersDialog({ users, onClose, onDone }: { users: S
         {free.length > 0 && (
           <Box sx={{ mb: linked.length ? 2.5 : 0 }}>
             <Typography sx={{ fontWeight: 800, mb: 1, color: TONES.red.main }}>سيُحذف نهائياً ({free.length})</Typography>
-            <Box sx={box}>{free.map((r) => <Box key={r.id} sx={row}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{r.name}</Typography><Typography dir="ltr" sx={{ fontSize: 12, color: 'text.secondary', textAlign: 'right' }}>{login(r.id)}</Typography></Box>)}</Box>
+            <Box sx={box}>{free.map((r) => <Box key={r.id} sx={row}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{r.name}</Typography><Typography dir="ltr" sx={{ fontSize: 12, color: 'text.secondary', textAlign: start }}>{login(r.id)}</Typography></Box>)}</Box>
             <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 1 }}>تُحذف معه أدواره وصلاحياته وإشعاراته، ولا يمكن التراجع. يصبح اسم الدخول متاحاً لحساب جديد.</Typography>
           </Box>
         )}
         {linked.length > 0 && (
           <Box>
             <Typography sx={{ fontWeight: 800, mb: 1 }}>لن يُحذف ({linked.length})</Typography>
-            <Box sx={box}>{linked.map((r) => <Box key={r.id} sx={row}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{r.name}</Typography><Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>السبب: {r.blockers.join('، ')}</Typography></Box>)}</Box>
+            <Box sx={box}>{linked.map((r) => <Box key={r.id} sx={row}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{r.name}</Typography><Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>السبب: {joinList(r.blockers)}</Typography></Box>)}</Box>
             <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 1 }}>الحساب المرتبط يمكن إيقافه: «عرض التفاصيل» ثم الحالة «معطل».</Typography>
           </Box>
         )}

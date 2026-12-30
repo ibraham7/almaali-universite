@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
@@ -30,7 +31,7 @@ const date = (value?: string | null) => (value ? value.slice(0, 10) : '—');
 function errorText(error: unknown, fallback = 'تعذر تنفيذ العملية.') {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
   }
   return fallback;

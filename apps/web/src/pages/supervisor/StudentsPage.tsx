@@ -1,3 +1,4 @@
+import { joinList, locale } from '../../i18n';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -51,7 +52,7 @@ function getErrorMessage(
         if (
             Array.isArray(data?.message)
         ) {
-            return data.message.join('، ');
+            return joinList(data.message);
         }
 
         if (
@@ -908,7 +909,7 @@ export default function StudentsPage() {
 
                                 {selectedStudent.numberHistory && selectedStudent.numberHistory.length > 0 && (
                                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                        {`أرقام جامعية سابقة: ${selectedStudent.numberHistory.map((item) => `${item.universityId} (حتى ${new Date(item.validTo).toLocaleDateString('ar-SY')})`).join('، ')}`}
+                                        {`أرقام جامعية سابقة: ${joinList(selectedStudent.numberHistory.map((item) => `${item.universityId} (حتى ${new Date(item.validTo).toLocaleDateString(locale('ar-SY'))})`))}`}
                                     </Typography>
                                 )}
                             </Box>

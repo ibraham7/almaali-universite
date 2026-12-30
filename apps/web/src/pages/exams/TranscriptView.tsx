@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { locale } from '../../i18n';
 import { Box, Chip, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
@@ -12,23 +14,23 @@ export default function TranscriptView({ t }: { t: Transcript }) {
     <Box>
       <Panel title={`${t.student.name} — ${t.student.universityId}`}>
         <Box sx={{ p: 2, display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Typography>البرنامج: <b>{t.student.program ?? '—'}</b></Typography>
-          <Typography>المعدل التراكمي: <b>{fmt(t.cumGpa)}</b></Typography>
-          <Typography>الساعات المنجزة: <b>{t.earnedCredits}</b></Typography>
+          <Typography>{tr('program')} <b>{t.student.program ?? '—'}</b></Typography>
+          <Typography>{tr('cumulativeGpa2')} <b>{fmt(t.cumGpa)}</b></Typography>
+          <Typography>{tr('completedHours2')} <b>{t.earnedCredits}</b></Typography>
           <Chip size="small" label={STANDING_LABELS[t.standing]} sx={{ fontWeight: 700, bgcolor: tone.soft, color: tone.main }} />
         </Box>
       </Panel>
-      {t.semesters.length === 0 && <Typography sx={{ p: 2, color: universityColors.textSecondary }}>لا توجد نتائج منشورة بعد.</Typography>}
+      {t.semesters.length === 0 && <Typography sx={{ p: 2, color: universityColors.textSecondary }}>{tr('thereAreNoPublishedResultsYet')}</Typography>}
       {t.semesters.map((s) => (
         <Box key={s.semesterId} sx={{ mt: 2, breakInside: 'avoid' }}>
-          <Panel title={`${s.name} — معدل الفصل ${fmt(s.gpa)} | التراكمي ${fmt(s.cumGpa)}`}>
+          <Panel title={tr('semesterGpaCumulative', { name: s.name, gpa: fmt(s.gpa), cumGpa: fmt(s.cumGpa) })}>
             <Table size="small">
-              <TableHead><TableRow><TableCell>الرمز</TableCell><TableCell>المقرر</TableCell><TableCell>الساعات</TableCell><TableCell>العلامة</TableCell><TableCell>التقدير</TableCell><TableCell>النتيجة</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>{tr('code')}</TableCell><TableCell>{tr('course')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('grade')}</TableCell><TableCell>{tr('rating')}</TableCell><TableCell>{tr('result')}</TableCell></TableRow></TableHead>
               <TableBody>
                 {s.courses.map((c) => (
                   <TableRow key={c.code}>
                     <TableCell>{shownCode(c.code) || '—'}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.credits}</TableCell><TableCell>{c.score}</TableCell><TableCell>{c.label}</TableCell>
-                    <TableCell sx={{ color: c.passed ? TONES.green.main : TONES.red.main, fontWeight: 700 }}>{c.passed ? 'ناجح' : 'راسب'}</TableCell>
+                    <TableCell sx={{ color: c.passed ? TONES.green.main : TONES.red.main, fontWeight: 700 }}>{c.passed ? tr('passed2') : tr('failed')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -36,7 +38,7 @@ export default function TranscriptView({ t }: { t: Transcript }) {
           </Panel>
         </Box>
       ))}
-      <Typography sx={{ mt: 2, fontSize: 12, color: universityColors.textSecondary }}>كشف غير رسمي للاطلاع — بتاريخ {new Date(t.generatedAt).toLocaleDateString('ar')}. عند الإعادة تُحتسب أعلى علامة للمقرر في المعدل التراكمي.</Typography>
+      <Typography sx={{ mt: 2, fontSize: 12, color: universityColors.textSecondary }}>{tr('unofficialTranscriptForInformationOnWhen', { v0: new Date(t.generatedAt).toLocaleDateString(locale('ar')) })}</Typography>
     </Box>
   );
 }

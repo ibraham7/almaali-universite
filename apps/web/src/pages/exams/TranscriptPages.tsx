@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -11,7 +12,7 @@ import { examsApi, type StudentProfile } from '../../api/exams';
 import StudentProfileView from './StudentProfileView';
 
 const printBtn = (
-  <Button variant="outlined" startIcon={<PrintRoundedIcon />} onClick={() => window.print()} sx={{ '@media print': { display: 'none' } }}>طباعة</Button>
+  <Button variant="outlined" startIcon={<PrintRoundedIcon />} onClick={() => window.print()} sx={{ '@media print': { display: 'none' } }}>{tr('print')}</Button>
 );
 
 export function StudentTranscriptPage() {
@@ -24,7 +25,7 @@ export function StudentTranscriptPage() {
   }, []);
   return (
     <Box>
-      <WelcomeBanner title="ملفي الشخصي والدراسي" description="معلوماتك الشخصية والأكاديمية في مكان واحد." icon={<PersonRoundedIcon />} />
+      <WelcomeBanner title={tr('myPersonalAndAcademicFile')} description={tr('yourPersonalAndAcademicInformationIn')} icon={<PersonRoundedIcon />} />
       {t && <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>{printBtn}</Box>}
       {err && <Alert severity="error">{err}</Alert>}
       {!t && !err ? <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box> : t && <StudentProfileView p={t} />}
@@ -47,14 +48,14 @@ export default function StaffTranscriptPage() {
   return (
     <Box>
       <PageHeader icon={<ReceiptLongRoundedIcon />} tone="navy">
-        <Box><Typography variant="h5">ملف الطالب</Typography><Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>ابحث بالاسم أو الرقم الجامعي (طلاب برامج نطاقك فقط).</Typography></Box>
+        <Box><Typography variant="h5">{tr('studentFile')}</Typography><Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>{tr('searchByNameOrUniversityId')}</Typography></Box>
         {t && printBtn}
       </PageHeader>
       <Box sx={{ mb: 2, maxWidth: 420, '@media print': { display: 'none' } }}>
         <Autocomplete
-          options={opts} filterOptions={(x) => x} getOptionLabel={(o) => `${o.name} — ${o.universityId}`} noOptionsText="اكتب حرفين على الأقل"
+          options={opts} filterOptions={(x) => x} getOptionLabel={(o) => `${o.name} — ${o.universityId}`} noOptionsText={tr('enterAtLeastTwoLetters')}
           onInputChange={(_, v) => setQ(v)} onChange={(_, v) => { if (v) pick(v.id); }}
-          renderInput={(p) => <TextField {...p} label="بحث عن طالب" size="small" />}
+          renderInput={(p) => <TextField {...p} label={tr('searchForAStudent')} size="small" />}
         />
       </Box>
       {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}

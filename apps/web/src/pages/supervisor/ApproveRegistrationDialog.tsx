@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -15,7 +16,7 @@ const emptyPlacement: Placement = { collegeId: '', departmentId: '', programId: 
 function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    return Array.isArray(message) ? message.join('، ') : typeof message === 'string' ? message : 'تعذر تنفيذ العملية.';
+    return Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : 'تعذر تنفيذ العملية.';
   }
   return 'تعذر تنفيذ العملية.';
 }
@@ -122,13 +123,13 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
               </TableBody>
             </Table>
           </TableContainer>}
-          {skipped.length > 0 && <Alert severity="warning">تم تخطي: {skipped.slice(0, 10).map((item) => `${item.universityId || '؟'} (${item.reason})`).join('، ')}</Alert>}
+          {skipped.length > 0 && <Alert severity="warning">تم تخطي: {joinList(skipped.slice(0, 10).map((item) => `${item.universityId || '؟'} (${item.reason})`))}</Alert>}
         </>}
         {mode === 'manual' && <Alert severity="info">
           سيُربط {students.length} طالب بالكلية والبرنامج والخطة والمستوى والفصل المختارة، وبعدها يستطيعون تسجيل المقررات. من لديه خطة مسبقاً يُتخطى. تُسجَّل العملية بسجل العمليات.
         </Alert>}
         {mode === 'manual' && <Typography variant="body2" color="text.secondary">
-          {students.slice(0, 5).map((student) => `${student.universityId} — ${student.name}`).join('، ')}{students.length > 5 ? ` ... و${students.length - 5} آخرين` : ''}
+          {joinList(students.slice(0, 5).map((student) => `${student.universityId} — ${student.name}`))}{students.length > 5 ? ` ... و${students.length - 5} آخرين` : ''}
         </Typography>}
         {mode === 'manual' && catalog ? <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
           {choose('الكلية', 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: item.nameAr })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
@@ -139,7 +140,7 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
           {choose('الفصل الدراسي', 'semesterId', catalog.semesters.filter((item) => item.academicYearId === placement.academicYearId).map((item) => ({ id: item.id, label: item.nameAr })), !placement.academicYearId, [])}
         </Box> : mode === 'manual' ? <CircularProgress size={22} /> : null}
         {mode === 'manual' && skipped.length > 0 && <Alert severity="warning">
-          تم تخطي: {skipped.slice(0, 10).map((item) => `${item.universityId || '؟'} (${item.reason})`).join('، ')}{skipped.length > 10 ? ` ... و${skipped.length - 10} آخرين` : ''}
+          تم تخطي: {joinList(skipped.slice(0, 10).map((item) => `${item.universityId || '؟'} (${item.reason})`))}{skipped.length > 10 ? ` ... و${skipped.length - 10} آخرين` : ''}
         </Alert>}
       </Stack>
     </DialogContent>

@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Step, StepLabel, Stepper, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -20,7 +21,7 @@ function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
     if (!error.response) return 'تعذر الاتصال بالخادم أثناء رفع الملف. تحقق من الاتصال وحجم الملف ثم أعد المحاولة.';
     if (status === 413) return 'حجم الملف أكبر من الحد المسموح على الخادم. قسّم الملف إلى أجزاء أصغر أو اطلب رفع الحد.';
@@ -189,7 +190,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
         {step === 0 && <>
           <Alert severity="info">
             <Typography sx={{ fontWeight: 700, mb: 0.5 }}>شروط الاستيراد</Typography>
-            <Box component="ul" sx={{ m: 0, pr: 2.5 }}>
+            <Box component="ul" sx={{ m: 0, paddingInlineStart: 2.5 }}>
               {(info?.rules ?? [
                 'صيغة الملف: مصنف Excel (.xlsx)، وحجمه حتى 10 ميغابايت، وحتى 5000 طالب في المرة الواحدة. لا يهم اسم الملف.',
                 'لا يشترط تعديل أسماء الأعمدة أو ترتيبها ولا اسم ورقة العمل: تربط الأعمدة بحقول المنظومة في الخطوة التالية.',
@@ -246,7 +247,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
               onChange={(event) => { const row = Number(event.target.value); if (file && row >= 1) void inspect(file, { sheet: info.sheet, headerRow: row }); }} />
           </Stack>
           {missingRequired.length > 0 && <Alert severity="warning">
-            حقول مطلوبة غير مربوطة بعد: {missingRequired.map((field) => field.label).join('، ')}. اربطها بالأعمدة المناسبة (أو ستظهر كخطأ في المعاينة).
+            حقول مطلوبة غير مربوطة بعد: {joinList(missingRequired.map((field) => field.label))}. اربطها بالأعمدة المناسبة (أو ستظهر كخطأ في المعاينة).
           </Alert>}
           <Box>
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>مصدر الرقم الجامعي</Typography>
@@ -287,7 +288,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
                 const column = mapping[field.key];
                 const selected = info.columns.find((item) => item.index === column);
                 return <TableRow key={field.key}>
-                  <TableCell>{field.label} {field.required && <Chip size="small" color="warning" label="مطلوب" sx={{ ml: 0.5 }} />}</TableCell>
+                  <TableCell>{field.label} {field.required && <Chip size="small" color="warning" label="مطلوب" sx={{ marginInlineEnd: 0.5 }} />}</TableCell>
                   <TableCell>
                     <TextField select size="small" fullWidth value={column === null || column === undefined ? NONE : String(column)}
                       onChange={(event) => setMapping((current) => ({ ...current, [field.key]: event.target.value === NONE ? null : Number(event.target.value) }))}>

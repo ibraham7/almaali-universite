@@ -1,3 +1,4 @@
+import { joinList, locale } from '../../i18n';
 import { PageHeader, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
 import UsersListView from './UsersListView';
 import DeleteUsersDialog from './DeleteUsersDialog';
@@ -98,9 +99,7 @@ function getErrorMessage(
                 data?.message,
             )
         ) {
-            return data.message.join(
-                '، ',
-            );
+            return joinList(data.message);
         }
 
         if (
@@ -390,7 +389,7 @@ export default function UsersPage() {
     function exportUsers() {
         const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
         const header = ['الاسم', 'البريد', 'الدور', 'الحالة', 'آخر دخول', 'تاريخ الإنشاء'];
-        const lines = filteredUsers.map((u) => [studentName(u) ?? u.displayName ?? u.username ?? '', u.email, roleLabel(u.role.code), statusLabel(u.status), u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('ar') : '', new Date(u.createdAt).toLocaleString('ar')].map((v) => esc(String(v))).join(','));
+        const lines = filteredUsers.map((u) => [studentName(u) ?? u.displayName ?? u.username ?? '', u.email, roleLabel(u.role.code), statusLabel(u.status), u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString(locale('ar')) : '', new Date(u.createdAt).toLocaleString(locale('ar'))].map((v) => esc(String(v))).join(','));
         const blob = new Blob([`${String.fromCharCode(0xfeff)}${[header.map(esc).join(','), ...lines].join('\n')}`], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -791,10 +790,10 @@ export default function UsersPage() {
                                     </Typography>
                                 )}
                                 <Typography color="text.secondary" sx={{ fontSize: 12, mt: 1 }}>
-                                    تاريخ إنشاء الحساب: {new Date(selectedUser.createdAt).toLocaleString('ar')}
+                                    تاريخ إنشاء الحساب: {new Date(selectedUser.createdAt).toLocaleString(locale('ar'))}
                                 </Typography>
                                 <Typography color="text.secondary" sx={{ fontSize: 12, mt: 0.5 }}>
-                                    آخر دخول: {selectedUser.lastLoginAt ? new Date(selectedUser.lastLoginAt).toLocaleString('ar') : 'لم يسجل دخولًا بعد'}
+                                    آخر دخول: {selectedUser.lastLoginAt ? new Date(selectedUser.lastLoginAt).toLocaleString(locale('ar')) : 'لم يسجل دخولًا بعد'}
                                 </Typography>
                             </Box>
 
@@ -936,7 +935,7 @@ export default function UsersPage() {
                             <TableBody>
                                 {historyEntries.map((entry) => (
                                     <TableRow key={entry.id}>
-                                        <TableCell>{new Date(entry.createdAt).toLocaleString('ar')}</TableCell>
+                                        <TableCell>{new Date(entry.createdAt).toLocaleString(locale('ar'))}</TableCell>
                                         <TableCell>{entry.details}</TableCell>
                                     </TableRow>
                                 ))}
@@ -955,7 +954,7 @@ export default function UsersPage() {
                         <Alert severity="info" sx={{ mb: 2 }}>عدد المحاولات غير المطابقة خلال آخر 24 ساعة: {signupAttempts.failedCount}. لا تُعرض بيانات الطالب أو عنوان IP في هذه القائمة.</Alert>
                         <Table size="small">
                             <TableHead><TableRow><TableCell>الوقت</TableCell><TableCell>النتيجة</TableCell></TableRow></TableHead>
-                            <TableBody>{signupAttempts.attempts.map((attempt) => <TableRow key={attempt.id}><TableCell>{new Date(attempt.createdAt).toLocaleString('ar')}</TableCell><TableCell>{attempt.succeeded ? 'مطابقة' : 'غير مطابقة'}</TableCell></TableRow>)}</TableBody>
+                            <TableBody>{signupAttempts.attempts.map((attempt) => <TableRow key={attempt.id}><TableCell>{new Date(attempt.createdAt).toLocaleString(locale('ar'))}</TableCell><TableCell>{attempt.succeeded ? 'مطابقة' : 'غير مطابقة'}</TableCell></TableRow>)}</TableBody>
                         </Table>
                     </>}
                 </DialogContent>

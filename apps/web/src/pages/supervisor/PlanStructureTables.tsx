@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { PLAN_CATEGORY_LABEL, type PlanStructure } from '../../api/studyPlan';
 import { shownCode } from '../../api/courseCode';
@@ -19,7 +20,7 @@ export default function PlanStructureTables({ structure }: { structure: PlanStru
                     <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : '—'}</TableCell>
                     <TableCell>{course.requirement === 'MANDATORY' ? 'إجباري' : 'اختياري'}</TableCell>
                     <TableCell>{course.credits}</TableCell>
-                    <TableCell>{course.prerequisites.length ? course.prerequisites.map((item) => item.nameAr).join('، ') : '—'}</TableCell>
+                    <TableCell>{course.prerequisites.length ? joinList(course.prerequisites.map((item) => item.nameAr)) : '—'}</TableCell>
                   </TableRow>
                 ))}
                 {semester.courses.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ color: 'text.secondary' }}>بلا مقررات</TableCell></TableRow>}

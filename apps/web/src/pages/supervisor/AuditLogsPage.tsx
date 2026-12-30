@@ -1,8 +1,9 @@
+import { locale } from '../../i18n';
+import { NextChevronIcon } from '../../components/directionIcons';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
@@ -22,7 +23,7 @@ import { MODULES } from '../central/centralLabels';
 import { useCodeNames } from '../../api/codeNames';
 import { actionLabel, readable, detailKey, entityLabel, parseDetails, subjectOf, summaryOf } from './auditLabels';
 
-const dateFormatter = new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' });
+const dateFormatter = new Intl.DateTimeFormat(locale('ar'), { dateStyle: 'medium', timeStyle: 'short' });
 const exportTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Damascus' });
 const EMPTY_FILTERS = { q: '', action: '', user: '', from: '', to: '', module: '' };
 
@@ -75,7 +76,7 @@ export default function AuditLogsPage() {
 
   const invalidRange = Boolean(form.from && form.to && form.from > form.to);
   const hasFilters = Object.values(applied).some(Boolean);
-  const sortedActions = [...actions].sort((a, b) => actionLabel(a).localeCompare(actionLabel(b), 'ar'));
+  const sortedActions = [...actions].sort((a, b) => actionLabel(a).localeCompare(actionLabel(b), locale('ar')));
   const selectedDetails = selected ? parseDetails(selected.details) : null;
   const codeNames = useCodeNames();
 
@@ -168,7 +169,7 @@ export default function AuditLogsPage() {
       <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 3, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
         <Button startIcon={<ChevronRightRoundedIcon />} disabled={loading || page === 1} onClick={() => start(page - 1)}>السابق</Button>
         <Typography variant="body2">صفحة {page}</Typography>
-        <Button endIcon={<ChevronLeftRoundedIcon />} disabled={loading || !result?.hasMore} onClick={() => start(page + 1)}>التالي</Button>
+        <Button endIcon={<NextChevronIcon />} disabled={loading || !result?.hasMore} onClick={() => start(page + 1)}>التالي</Button>
       </Stack>
 
       <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} fullWidth maxWidth="sm" aria-labelledby="audit-detail-title">

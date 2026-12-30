@@ -1,3 +1,4 @@
+import { locale } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
@@ -265,12 +266,12 @@ function HistoryDialog({ def, onClose }: { def: AcademicSettingDef; onClose: () 
               <TableBody>
                 {rows.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell sx={{ fontWeight: 700 }}>{show(def, r.value)}{r.state === 'UPCOMING' && <Chip size="small" color="info" label="قادم" sx={{ ml: 1 }} />}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{show(def, r.value)}{r.state === 'UPCOMING' && <Chip size="small" color="info" label="قادم" sx={{ marginInlineEnd: 1 }} />}</TableCell>
                     <TableCell>{r.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${r.scope === 'COLLEGE_TYPE' ? 'تصنيف' : SCOPE_LABEL[r.scope]}: ${r.scopeName ?? '—'}`}{termSuffix(r.term)}</TableCell>
                     <TableCell>{r.effectiveFrom}</TableCell>
                     <TableCell>{r.reason}</TableCell>
                     <TableCell>{r.createdBy ?? '—'}</TableCell>
-                    <TableCell>{new Date(r.createdAt).toLocaleString('ar')}</TableCell>
+                    <TableCell>{new Date(r.createdAt).toLocaleString(locale('ar'))}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -334,7 +335,7 @@ function ProposalsPanel({ role, proposals, defs, onChanged, onError }: { role: s
                   <TableCell>{p.scope === 'UNIVERSITY' ? 'الجامعة كلها' : `${p.scope === 'COLLEGE_TYPE' ? 'تصنيف' : SCOPE_LABEL[p.scope]}: ${p.scopeName ?? '—'}`}{termSuffix(p.term)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.effectiveFrom}</TableCell>
                   <TableCell>{p.reason}</TableCell>
-                  <TableCell>{p.proposedBy ?? '—'}<Typography variant="caption" color="text.secondary" component="div">{new Date(p.createdAt).toLocaleDateString('ar')}</Typography></TableCell>
+                  <TableCell>{p.proposedBy ?? '—'}<Typography variant="caption" color="text.secondary" component="div">{new Date(p.createdAt).toLocaleDateString(locale('ar'))}</Typography></TableCell>
                   <TableCell>
                     <Chip size="small" color={STATUS[p.status].color} label={STATUS[p.status].label} />
                     {p.status !== 'PENDING' && <Typography variant="caption" color="text.secondary" component="div">{p.decidedBy ?? ''}{p.decisionNote ? ` — ${p.decisionNote}` : ''}</Typography>}

@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { useState } from 'react';
 import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -7,7 +8,7 @@ import { STUDENT_STATUS_LABEL, allowedStudentStatuses, changeStudentStatus, stud
 function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    return Array.isArray(message) ? message.join('، ') : typeof message === 'string' ? message : 'تعذر تغيير الحالة.';
+    return Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : 'تعذر تغيير الحالة.';
   }
   return 'تعذر تغيير الحالة.';
 }

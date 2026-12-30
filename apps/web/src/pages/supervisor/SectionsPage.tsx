@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import ClassRoundedIcon from '@mui/icons-material/ClassRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useAuth } from '../../auth/AuthContext';
@@ -90,7 +91,7 @@ function getErrorMessage(error: unknown) {
     const message = error.response?.data?.message;
 
     if (Array.isArray(message)) {
-      return message.join('، ');
+      return joinList(message);
     }
 
     if (typeof message === 'string') {

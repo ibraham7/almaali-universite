@@ -1,3 +1,4 @@
+import { locale } from '../../i18n';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Avatar, Box, Button, Checkbox, Chip, IconButton, Menu, MenuItem, Paper, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -18,7 +19,7 @@ const STATUS_TONE: Record<UserStatus, { bg: string; fg: string }> = {
 };
 const AVATAR_COLORS = ['#1F5F99', '#2F855A', '#B7791F', '#6B46C1', '#C05621', '#2B6CB0'];
 const colorFor = (id: string) => AVATAR_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
-const fmt = (v?: string | null) => (v ? new Date(v).toLocaleString('ar') : '—');
+const fmt = (v?: string | null) => (v ? new Date(v).toLocaleString(locale('ar')) : '—');
 
 function StatusChip({ status }: { status: UserStatus }) {
   const t = STATUS_TONE[status];

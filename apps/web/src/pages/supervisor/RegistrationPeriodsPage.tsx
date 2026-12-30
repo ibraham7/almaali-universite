@@ -1,3 +1,4 @@
+import { joinList, locale } from '../../i18n';
 import { Link as RouterLink } from 'react-router-dom';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
@@ -66,7 +67,7 @@ function getErrorMessage(error: unknown) {
     const message = error.response?.data?.message;
 
     if (Array.isArray(message)) {
-      return message.join('، ');
+      return joinList(message);
     }
 
     if (typeof message === 'string') {
@@ -109,7 +110,7 @@ function formatDateTime(value?: string | null) {
     return value;
   }
 
-  return new Intl.DateTimeFormat('ar', {
+  return new Intl.DateTimeFormat(locale('ar'), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);

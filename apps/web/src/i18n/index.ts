@@ -83,7 +83,7 @@ export const locale = (arabic = 'ar-SY-u-nu-latn') => (isRtl ? arabic : 'en-GB')
 export const joinAnd = (items: readonly string[]) => items.join(isRtl ? ' و ' : ', ');
 export const ARROW = isRtl ? '←' : '→';
 export const LIST_SEPARATOR = isRtl ? '، ' : ', ';
-export const joinList = (items: readonly (string | number)[]) => items.join(LIST_SEPARATOR);
+export const joinList = (items: readonly (string | number | null | undefined)[]) => items.join(LIST_SEPARATOR);
 
 // يحفظ اللغة في المتصفح (لصفحة الدخول والزيارة القادمة) ويعيد التحميل إن تغيّرت.
 export function applyLanguage(next: unknown) {

@@ -1,3 +1,4 @@
+import { LIST_SEPARATOR, joinList } from '../../i18n';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputAdornment, InputLabel, MenuItem, Select, Stack, TablePagination, TextField, Typography } from '@mui/material';
@@ -91,8 +92,8 @@ function getErrorMessage(error: unknown) {
       | { message?: string | string[]; errors?: string[] }
       | undefined;
 
-    if (data?.errors?.length) return data.errors.join('، ');
-    if (Array.isArray(data?.message)) return data.message.join('، ');
+    if (data?.errors?.length) return joinList(data.errors);
+    if (Array.isArray(data?.message)) return joinList(data.message);
     if (typeof data?.message === 'string') return data.message;
   }
 
@@ -410,7 +411,7 @@ export default function CoursesPage() {
       );
 
       if (response.success === false) {
-        setError(response.errors?.join('، ') ?? 'تعذر إضافة المتطلب السابق.');
+        setError(response.errors?.join(LIST_SEPARATOR) ?? 'تعذر إضافة المتطلب السابق.');
         return;
       }
 

@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { cohortRangeLabel } from '../../api/studyPlan';
 import { Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
@@ -137,9 +138,7 @@ function getErrorMessage(
                 data?.message,
             )
         ) {
-            return data.message.join(
-                '، ',
-            );
+            return joinList(data.message);
         }
 
         if (

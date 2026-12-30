@@ -1,3 +1,4 @@
+import { dir, joinList } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Checkbox, CircularProgress, Divider, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -71,9 +72,7 @@ function getErrorMessage(
         data?.message,
       )
     ) {
-      return data.message.join(
-        '، ',
-      );
+      return joinList(data.message);
     }
 
     if (
@@ -375,7 +374,7 @@ export default function GradeScalePage() {
 
   return (
     <Box
-      dir="rtl"
+      dir={dir}
       sx={{
         width: '100%',
       }}

@@ -1,3 +1,4 @@
+import { dir, joinList } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -48,9 +49,7 @@ function getErrorMessage(
     if (
       data?.errors?.length
     ) {
-      return data.errors.join(
-        '، ',
-      );
+      return joinList(data.errors);
     }
 
     if (
@@ -58,9 +57,7 @@ function getErrorMessage(
         data?.message,
       )
     ) {
-      return data.message.join(
-        '، ',
-      );
+      return joinList(data.message);
     }
 
     if (
@@ -399,7 +396,7 @@ export default function ResultsImportPage() {
 
   return (
     <Box
-      dir="rtl"
+      dir={dir}
       sx={{
         width: '100%',
       }}

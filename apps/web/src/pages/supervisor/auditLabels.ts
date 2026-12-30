@@ -1,3 +1,4 @@
+import { joinList } from '../../i18n';
 import { ACCESS_ACTION_LABELS } from '../../api/access';
 import { CALENDAR_ACTIONS } from '../../api/calendar';
 import { humanizeCode, type CodeNames } from '../../api/codeNames';
@@ -123,7 +124,7 @@ export const detailValue = (value: unknown) => (value !== null && typeof value =
 // قيمة مقروءة لعرضها: قوائم بأسمائها، منطقي نعم/لا، وتواريخ مهيّأة، ورموز داخلية بأسمائها أو تُخفى.
 export function readable(value: unknown, names: CodeNames): string {
   if (value == null || value === '') return '';
-  if (Array.isArray(value)) return value.map((x) => readable(x, names)).filter(Boolean).join('، ');
+  if (Array.isArray(value)) return joinList(value.map((x) => readable(x, names)).filter(Boolean));
   if (typeof value === 'object') return '';
   if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
   const text = String(value);
