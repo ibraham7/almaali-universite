@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useMemo } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -9,9 +10,9 @@ export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Da
 const add = (d: string, n: number) => new Date(+new Date(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const yearAgo = (d: string) => { const x = `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`; return x.endsWith('-02-29') ? x.replace('-29', '-28') : x; };
 export const showDay = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().map(Number).join('/') : '—');
-export const span = (p: { from: string | null; to: string }) => (p.from ? `من ${showDay(p.from)} إلى ${showDay(p.to)}` : `من البداية إلى ${showDay(p.to)}`);
+export const span = (p: { from: string | null; to: string }) => (p.from ? tr('fromTo', { from: showDay(p.from), to: showDay(p.to) }) : tr('fromTheBeginningTo', { to: showDay(p.to) }));
 
-export const PRESETS: Array<[string, string]> = [['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوماً'], ['90', 'آخر 90 يوماً'], ['month', 'هذا الشهر'], ['last', 'الشهر الماضي'], ['year', 'هذه السنة'], ['prevYear', 'السنة الماضية'], ['all', 'كل الفترات'], ['custom', 'فترة محددة']];
+export const PRESETS: Array<[string, string]> = [['7', tr('last7Days')], ['30', tr('last30Days')], ['90', tr('last90Days')], ['month', tr('thisMonth')], ['last', tr('lastMonth')], ['year', tr('thisYear')], ['prevYear', tr('lastYear')], ['all', tr('allPeriods')], ['custom', tr('specificPeriod')]];
 function resolve(id: string, params: URLSearchParams, terms: Term[]): { from: string; to: string } | null {
   const t = today(); const month = `${t.slice(0, 7)}-01`; const y = Number(t.slice(0, 4));
   if (['7', '30', '90'].includes(id)) return { from: add(t, 1 - Number(id)), to: t };
@@ -46,4 +47,4 @@ export function useCan() {
   const { user } = useAuth(); const ctx = useOutletContext<{ perms: Set<string> | null } | null>();
   return (key: string) => user?.accountType === 'SUPER_ADMIN' || Boolean(ctx?.perms?.has(key));
 }
-export const size = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} غيغابايت` : `${(b / 1024 ** 2).toFixed(1)} ميغابايت`);
+export const size = (b: number) => (b >= 1024 ** 3 ? tr('gb', { v0: (b / 1024 ** 3).toFixed(2) }) : tr('mb', { v0: (b / 1024 ** 2).toFixed(1) }));

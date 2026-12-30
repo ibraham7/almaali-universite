@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Tab, Tabs } from '@mui/material';
@@ -20,15 +21,15 @@ import { useQualityAccess } from './useQualityAccess';
 
 const OFFICE = ['quality.office.view', 'quality.planning.manage', 'quality.standards.manage', 'quality.evaluations.manage', 'quality.review.update', 'quality.approval.approve', 'quality.improvement.manage'];
 const TABS: Array<[string, string, string[]]> = [
-  ['home', 'اللوحة الرئيسية', OFFICE], ['plan', 'التخطيط والأداء', OFFICE], ['cycles', 'تقييم الوحدات', OFFICE], ['standards', 'المعايير', OFFICE], ['documents', 'الأدلة والوثائق', OFFICE], ['improve', 'التحسين المستمر', OFFICE],
-  ['surveys', 'الاستبيانات', ['quality.surveys.manage', 'quality.results.view']], ['complaints', 'الشكاوى والمقترحات', ['quality.complaints.manage']], ['reports', 'التقارير', OFFICE], ['register', 'سجل الجودة', OFFICE], ['units', 'الوحدات', OFFICE],
+  ['home', tr('mainDashboard'), OFFICE], ['plan', tr('planningAndPerformance'), OFFICE], ['cycles', tr('unitAssessment'), OFFICE], ['standards', tr('standards'), OFFICE], ['documents', tr('evidenceAndDocuments'), OFFICE], ['improve', tr('continuousImprovement2'), OFFICE],
+  ['surveys', tr('surveys'), ['quality.surveys.manage', 'quality.results.view']], ['complaints', tr('complaintsAndSuggestions'), ['quality.complaints.manage']], ['reports', tr('reports'), OFFICE], ['register', tr('qualityLog'), OFFICE], ['units', tr('units'), OFFICE],
 ];
 
 // مكتب ضمان الجودة. كل قسم يظهر لمن يملك صلاحيته.
 export default function QualityOfficePage() {
   const [params, setParams] = useSearchParams(); const access = useQualityAccess(); const tabs = TABS.filter(([, , keys]) => keys.some((k) => access?.keys.has(k))); const tab = tabs.find(([k]) => k === params.get('tab'))?.[0] ?? tabs[0]?.[0] ?? '';
   const { data: o, err, reload } = useApi<Options>(access && tab && tab !== 'surveys' ? '/quality/options' : null);
-  if (!access) return <Busy />; if (!tabs.length) return <Alert inline severity="info">لا تملك صلاحية على مكتب الجودة. تُمنح من «الأدوار والصلاحيات».</Alert>;
+  if (!access) return <Busy />; if (!tabs.length) return <Alert inline severity="info">{tr('youDoNotHavePermissionFor')}</Alert>;
   const go = (p: Record<string, string>) => setParams({ tab, ...p });
   const view = (): ReactNode => {
     if (tab === 'surveys') return <SurveysPanel />; if (err && !o) return <Alert inline severity="error">{err}</Alert>; if (!o) return <Busy />;
@@ -39,7 +40,7 @@ export default function QualityOfficePage() {
   };
   return (
     <Box>
-      <PageHead icon={<VerifiedRoundedIcon />} title="مكتب ضمان الجودة" note="تقييم الوحدات ومعاييرها وأدلتها وخطط تحسينها" />
+      <PageHead icon={<VerifiedRoundedIcon />} title={tr('qualityAssuranceOffice')} note={tr('unitAssessmentStandardsEvidenceAndImprovement')} />
       <Tabs value={tab} onChange={(_, t: string) => setParams({ tab: t })} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 2, '& .MuiTab-root': { minWidth: 0, px: { xs: 1.5, lg: 1.1 }, fontSize: { lg: 13 } } }}>{tabs.map(([k, l]) => <Tab key={k} value={k} label={l} />)}</Tabs>
       <Box key={tab} sx={{ '& td:first-of-type': { minWidth: 150 } }}>{view()}</Box>
     </Box>

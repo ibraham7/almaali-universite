@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { accessApi } from '../../api/access';
@@ -10,9 +11,9 @@ export type GuideStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type RequestStatus = 'NEW' | 'IN_PROGRESS' | 'DONE' | 'REJECTED';
 export type PanelState = 'DONE' | 'PROGRESS' | 'NONE';
 type Tint = 'default' | 'success' | 'warning' | 'error' | 'info';
-export const GUIDE_STATUS: Record<GuideStatus, [string, Tint]> = { DRAFT: ['مسودة', 'warning'], PUBLISHED: ['منشور', 'success'], ARCHIVED: ['مؤرشف', 'default'] };
-export const REQUEST_STATUS: Record<RequestStatus, [string, Tint]> = { NEW: ['جديد', 'warning'], IN_PROGRESS: ['قيد التنفيذ', 'info'], DONE: ['منفَّذ', 'success'], REJECTED: ['لم يُنفَّذ', 'default'] };
-export const PANEL_STATE: Record<PanelState, string> = { DONE: 'موثق', PROGRESS: 'قيد التوثيق', NONE: 'غير موثق' };
+export const GUIDE_STATUS: Record<GuideStatus, [string, Tint]> = { DRAFT: [tr('draft'), 'warning'], PUBLISHED: [tr('published'), 'success'], ARCHIVED: [tr('archived'), 'default'] };
+export const REQUEST_STATUS: Record<RequestStatus, [string, Tint]> = { NEW: [tr('new'), 'warning'], IN_PROGRESS: [tr('inProgress'), 'info'], DONE: [tr('done'), 'success'], REJECTED: [tr('notDone'), 'default'] };
+export const PANEL_STATE: Record<PanelState, string> = { DONE: tr('documented'), PROGRESS: tr('beingDocumented'), NONE: tr('notDocumented') };
 
 export interface PanelRow { key: string; label: string; category: string; excluded: boolean; addedAt: string | null; guides: number; newPages: string[]; state: PanelState; percent: number; topics: number }
 export interface Overview {
@@ -33,6 +34,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const when = (v: string | null) => { if (!v) return '—'; const d = new Date(v); return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 export const youtubeId = (url: string | null) => (url ? /(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/.exec(url)?.[1] ?? null : null);
 // بحث عربي متسامح: يتجاهل التشكيل وفروق الهمزات والتاء المربوطة.
+// i18n-data
 export const plain = (s: string) => s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim();
 export const matches = (q: string, ...parts: Array<string | null>) => { const hay = plain(parts.filter(Boolean).join(' ')); return plain(q).split(/\s+/).every((w) => hay.includes(w)); };
 

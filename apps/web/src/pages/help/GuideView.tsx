@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Dialog, Typography } from '@mui/material';
 import { apiClient } from '../../api/client';
@@ -12,7 +13,7 @@ export function GuideImage({ id, alt, size }: { id: string; alt: string; size?: 
     apiClient.get<Blob>(`/help/media/${id}`, { responseType: 'blob' }).then((r) => { if (!alive) return; url = URL.createObjectURL(r.data); setSrc(url); }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
   }, [id]);
-  if (failed) return <Typography color="text.secondary" sx={{ fontSize: 12.5 }}>تعذر تحميل الصورة.</Typography>;
+  if (failed) return <Typography color="text.secondary" sx={{ fontSize: 12.5 }}>{tr('theImageCouldNotBeLoaded')}</Typography>;
   if (!src) return <Box sx={{ width: size ?? '100%', height: size ?? 160, borderRadius: '10px', bgcolor: '#EEF2F7' }} />;
   return (
     <>
@@ -46,7 +47,7 @@ export function TopicView({ topic }: { topic: Topic }) {
     <Box sx={{ display: 'grid', gap: 1.75, minWidth: 0, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <Body text={topic.body} />
       {topic.mediaIds.map((id) => <GuideImage key={id} id={id} alt={topic.title} />)}
-      {video && <Box component="iframe" title={`فيديو: ${topic.title}`} src={`https://www.youtube-nocookie.com/embed/${video}`} allowFullScreen loading="lazy" sx={{ width: '100%', maxWidth: 720, aspectRatio: '16 / 9', border: 0, borderRadius: '12px' }} />}
+      {video && <Box component="iframe" title={tr('video2', { title: topic.title })} src={`https://www.youtube-nocookie.com/embed/${video}`} allowFullScreen loading="lazy" sx={{ width: '100%', maxWidth: 720, aspectRatio: '16 / 9', border: 0, borderRadius: '12px' }} />}
     </Box>
   );
 }

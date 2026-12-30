@@ -1,11 +1,13 @@
+import { tr } from './i18n';
+import { joinList } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { getSiteMedia, type SiteMediaRow } from '../../api/siteAdmin';
 
-export function errorText(error: unknown, fallback = 'تعذر تنفيذ العملية.') {
+export function errorText(error: unknown, fallback = tr('theOperationCouldNotBeCompleted')) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join('، ');
+    if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
   }
   return fallback;

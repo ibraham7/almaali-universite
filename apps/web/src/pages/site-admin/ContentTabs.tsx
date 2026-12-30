@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+import { locale, tc } from '../../i18n';
 import RowActions from '../../components/RowActions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -9,7 +11,7 @@ import {
 import { ImagePicker } from './shared';
 import { errorText, useMediaList } from './adminHelpers';
 
-const GROUPS: Record<string, string> = { home: 'الرئيسية', about: 'من نحن وكلمة الرئيس', admission: 'القبول والتسجيل', contact: 'التواصل والحسابات الاجتماعية والخريطة', sections: 'مقدمات الصفحات الجديدة' };
+const GROUPS: Record<string, string> = { home: tr('home'), about: tr('aboutUsAndThePresidentsMessage'), admission: tr('admissionAndRegistration'), contact: tr('contactSocialMediaAndMap'), sections: tr('introductionsOfTheNewPages') };
 
 // النصوص المفردة: الشعار، نبذة، رؤية ورسالة، كلمة الرئيس، نصوص القبول، بيانات التواصل. الحقل الفارغ يُخفى من الموقع.
 export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?: string[]; title?: string } = {}) {
@@ -26,17 +28,17 @@ export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?:
   const changed = Object.fromEntries(defs.filter((def) => (values[def.key] ?? '') !== (saved[def.key] ?? '')).map((def) => [def.key, values[def.key] ?? '']));
   // ما يُعرض: حقول محددة بمفاتيحها (قسم واحد)، أو مجموعات محددة، أو كل المجموعات.
   const sectionsToShow = keys
-    ? [{ id: 'keys', title: title ?? 'النصوص', defs: defs.filter((def) => keys.includes(def.key)) }].filter((section) => section.defs.length > 0)
+    ? [{ id: 'keys', title: title ?? tr('texts'), defs: defs.filter((def) => keys.includes(def.key)) }].filter((section) => section.defs.length > 0)
     : Object.entries(GROUPS).filter(([group]) => !groups || groups.includes(group)).map(([group, heading]) => ({ id: group, title: heading, defs: defs.filter((def) => def.group === group) }));
 
   async function save() {
     setBusy(true); setMessage(null);
-    try { await saveSiteSettings(changed); setMessage({ ok: true, text: 'تم الحفظ.' }); await load(); } catch (cause) { setMessage({ ok: false, text: errorText(cause) }); } finally { setBusy(false); }
+    try { await saveSiteSettings(changed); setMessage({ ok: true, text: tr('saved') }); await load(); } catch (cause) { setMessage({ ok: false, text: errorText(cause) }); } finally { setBusy(false); }
   }
 
   return (
     <Stack spacing={3}>
-      <Alert severity="info">أي حقل تتركه فارغًا لا يظهر في الموقع، وما تكتبه هنا هو ما يراه الزوار. الفقرات تُفصل بسطر فارغ.</Alert>
+      <Alert severity="info">{tr('anyFieldYouLeaveEmptyDoes')}</Alert>
       {message && <Alert severity={message.ok ? 'success' : 'error'} onClose={() => setMessage(null)}>{message.text}</Alert>}
       {sectionsToShow.map(({ id, title: heading, defs: sectionDefs }) => (
         <Paper key={id} variant="outlined" sx={{ p: 2.5 }}>
@@ -51,8 +53,8 @@ export function SettingsTab({ groups, keys, title }: { groups?: string[]; keys?:
           </Stack>
         </Paper>
       ))}
-      {sectionsToShow.length === 0 && <Alert severity="info">لا حقول لهذا القسم.</Alert>}
-      <Box><Button variant="contained" disabled={busy || Object.keys(changed).length === 0} onClick={() => void save()}>{busy ? 'جارٍ الحفظ...' : `حفظ التغييرات (${Object.keys(changed).length})`}</Button></Box>
+      {sectionsToShow.length === 0 && <Alert severity="info">{tr('thereAreNoFieldsForThis')}</Alert>}
+      <Box><Button variant="contained" disabled={busy || Object.keys(changed).length === 0} onClick={() => void save()}>{busy ? tr('saving') : tr('saveTheChanges', { count: Object.keys(changed).length })}</Button></Box>
     </Stack>
   );
 }
@@ -89,21 +91,21 @@ export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; s
   return (
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-      {kind === 'STAT' && <Alert severity="info">الطلاب الدارسون والخريجون والكليات والاختصاصات تُسحب تلقائيًا من النظام الأكاديمي وتتحدث مع أي تغيير بالبيانات، فلا تُدخل هذه الأرقام هنا. أي رقم آخر تضيفه هنا يظهر بعدها.</Alert>}
+      {kind === 'STAT' && <Alert severity="info">{tr('currentStudentsGraduatesCollegesAndMajors')}</Alert>}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         {fixedKind
           ? <Typography sx={{ fontWeight: 700 }}>{SITE_KIND_LABEL[kind]}</Typography>
           : (
-            <TextField select size="small" label="النوع" value={kind} onChange={(event) => setKind(event.target.value as SiteItemKind)} sx={{ minWidth: 280 }}>
+            <TextField select size="small" label={tr('type')} value={kind} onChange={(event) => setKind(event.target.value as SiteItemKind)} sx={{ minWidth: 280 }}>
               {(Object.keys(SITE_KIND_LABEL) as SiteItemKind[]).map((key) => <MenuItem key={key} value={key}>{SITE_KIND_LABEL[key]}</MenuItem>)}
             </TextField>
           )}
         <Box sx={{ flex: 1 }} />
-        <Button variant="contained" onClick={() => setForm({ title: '', text: '', extra: '', sortOrder: String(rows.length + 1) })}>إضافة</Button>
+        <Button variant="contained" onClick={() => setForm({ title: '', text: '', extra: '', sortOrder: String(rows.length + 1) })}>{tr('add')}</Button>
       </Stack>
       <TableContainer component={Paper} variant="outlined">
         <Table size="small" aria-label={SITE_KIND_LABEL[kind]}>
-          <TableHead><TableRow><TableCell>الترتيب</TableCell>{SITE_KIND_EXTRA[kind] && <TableCell>{SITE_KIND_EXTRA[kind]}</TableCell>}<TableCell>العنوان</TableCell><TableCell>النص</TableCell><TableCell>الحالة</TableCell><TableCell /></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>{tr('order')}</TableCell>{SITE_KIND_EXTRA[kind] && <TableCell>{SITE_KIND_EXTRA[kind]}</TableCell>}<TableCell>{tr('title')}</TableCell><TableCell>{tr('text')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
             {rows.map((item) => (
               <TableRow key={item.id} sx={{ opacity: item.status === 'ARCHIVED' ? 0.55 : 1 }}>
@@ -114,34 +116,34 @@ export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; s
                 <TableCell><Chip size="small" color={item.status === 'PUBLISHED' ? 'success' : 'default'} label={SITE_STATUS_LABEL[item.status]} /></TableCell>
                 <TableCell>
                   <RowActions slots={[
-                    { key: 'edit', label: 'تعديل', width: 52, onClick: () => setForm({ id: item.id, title: item.title, text: item.text, extra: item.extra ?? '', sortOrder: String(item.sortOrder) }) },
-                    { key: 'archive', label: item.status === 'ARCHIVED' ? 'استعادة' : 'أرشفة', width: 64, color: item.status === 'ARCHIVED' ? 'success' : 'warning', onClick: () => void status(item, item.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED') },
+                    { key: 'edit', label: tr('edit'), width: 52, onClick: () => setForm({ id: item.id, title: item.title, text: item.text, extra: item.extra ?? '', sortOrder: String(item.sortOrder) }) },
+                    { key: 'archive', label: item.status === 'ARCHIVED' ? tr('restore') : tr('archive'), width: 64, color: item.status === 'ARCHIVED' ? 'success' : 'warning', onClick: () => void status(item, item.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED') },
                   ]} />
                 </TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا عناصر. القسم المقابل مخفي في الموقع.</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoItemsTheMatching')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
       <Dialog open={Boolean(form)} onClose={busy ? undefined : () => setForm(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{form?.id ? 'تعديل' : 'إضافة'} — {SITE_KIND_LABEL[kind]}</DialogTitle>
+        <DialogTitle>{form?.id ? tr('edit') : tr('add')} — {SITE_KIND_LABEL[kind]}</DialogTitle>
         <DialogContent>
           {form && (
             <Stack spacing={2} sx={{ pt: 1 }}>
-              <TextField required label="العنوان" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} />
+              <TextField required label={tr('title')} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} />
               {kind === 'ORG_NODE' ? (
-                <TextField select label="تتبع لوحدة" value={form.extra} onChange={(event) => setForm({ ...form, extra: event.target.value })} helperText="اتركها «بدون» للوحدة الأعلى (الجذر). الشجرة تُرسم تلقائيًا من هذه الروابط.">
-                  <MenuItem value="">بدون (وحدة رئيسية)</MenuItem>
+                <TextField select label={tr('belongsToUnit')} value={form.extra} onChange={(event) => setForm({ ...form, extra: event.target.value })} helperText={tr('leaveItAsNoneForThe')}>
+                  <MenuItem value="">{tr('noneMainUnit')}</MenuItem>
                   {rows.filter((row) => row.id !== form.id && row.status !== 'ARCHIVED').map((row) => <MenuItem key={row.id} value={row.id}>{row.title}</MenuItem>)}
                 </TextField>
               ) : SITE_KIND_EXTRA[kind] && <TextField label={SITE_KIND_EXTRA[kind]} value={form.extra} onChange={(event) => setForm({ ...form, extra: event.target.value })} slotProps={{ htmlInput: { maxLength: kind === 'QUICK_LINK' ? 300 : 60, dir: kind === 'QUICK_LINK' ? 'ltr' : undefined } }} />}
-              <TextField label="النص" multiline minRows={3} value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} slotProps={{ htmlInput: { maxLength: 3000 } }} />
-              <TextField label="الترتيب" type="number" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: event.target.value })} />
+              <TextField label={tr('text')} multiline minRows={3} value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} slotProps={{ htmlInput: { maxLength: 3000 } }} />
+              <TextField label={tr('order')} type="number" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: event.target.value })} />
             </Stack>
           )}
         </DialogContent>
-        <DialogActions><Button onClick={() => setForm(null)} disabled={busy}>إلغاء</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !form?.title.trim()}>حفظ</Button></DialogActions>
+        <DialogActions><Button onClick={() => setForm(null)} disabled={busy}>{tc('cancel')}</Button><Button variant="contained" onClick={() => void save()} disabled={busy || !form?.title.trim()}>{tc('save')}</Button></DialogActions>
       </Dialog>
     </Stack>
   );
@@ -150,9 +152,9 @@ export function ItemsTab({ kind: fixedKind, startNew }: { kind?: SiteItemKind; s
 // رسائل نموذج التواصل: ثلاث واجهات على نفس البيانات (الواردة، تفاصيل الرسالة، تصفية بالحالة).
 export type MessagesView = 'inbox' | 'details' | 'status';
 type MessageStatus = SiteMessageRow['status'];
-const MESSAGE_STATUS_LABEL: Record<MessageStatus, string> = { NEW: 'جديدة', READ: 'مقروءة', REPLIED: 'تمت المعالجة', ARCHIVED: 'مؤرشفة' };
+const MESSAGE_STATUS_LABEL: Record<MessageStatus, string> = { NEW: tr('new'), READ: tr('read'), REPLIED: tr('handled'), ARCHIVED: tr('archived') };
 const messageChip = (status: MessageStatus) => (status === 'NEW' ? 'warning' : status === 'REPLIED' ? 'success' : 'default');
-const dateTime = (value: string | null) => (value ? new Date(value).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const dateTime = (value: string | null) => (value ? new Date(value).toLocaleString(locale('ar-EG-u-nu-latn'), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
 export function MessagesTab({ view = 'inbox' }: { view?: MessagesView } = {}) {
   const [rows, setRows] = useState<SiteMessageRow[]>([]);
@@ -180,23 +182,23 @@ export function MessagesTab({ view = 'inbox' }: { view?: MessagesView } = {}) {
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {view === 'status' && (
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }} role="tablist" aria-label="حالة الرسالة">
-          <Chip role="tab" aria-selected={filter === ''} clickable color={filter === '' ? 'primary' : 'default'} label={`الكل (${rows.length})`} onClick={() => setFilter('')} />
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }} role="tablist" aria-label={tr('messageStatus')}>
+          <Chip role="tab" aria-selected={filter === ''} clickable color={filter === '' ? 'primary' : 'default'} label={tr('all', { count: rows.length })} onClick={() => setFilter('')} />
           {(['NEW', 'READ', 'REPLIED', 'ARCHIVED'] as MessageStatus[]).map((status) => (
             <Chip key={status} role="tab" aria-selected={filter === status} clickable color={filter === status ? 'primary' : 'default'} label={`${MESSAGE_STATUS_LABEL[status]} (${counts(status)})`} onClick={() => setFilter(status)} />
           ))}
         </Stack>
       )}
-      {view === 'details' && <Alert severity="info">اضغط على أي رسالة (أو «عرض») لفتح تفاصيلها كاملة والرد عليها.</Alert>}
+      {view === 'details' && <Alert severity="info">{tr('selectAnyMessageOrViewTo')}</Alert>}
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label="رسائل التواصل">
+        <Table size="small" aria-label={tr('contactMessages')}>
           <TableHead>
             <TableRow>
-              <TableCell>التاريخ</TableCell><TableCell>الاسم</TableCell>
-              {!compact && <TableCell>وسيلة التواصل</TableCell>}
-              <TableCell>الموضوع</TableCell>
-              {!compact && <TableCell>الرسالة</TableCell>}
-              <TableCell>الحالة</TableCell><TableCell />
+              <TableCell>{tr('date')}</TableCell><TableCell>{tr('name')}</TableCell>
+              {!compact && <TableCell>{tr('contactMethod')}</TableCell>}
+              <TableCell>{tr('subject')}</TableCell>
+              {!compact && <TableCell>{tr('message')}</TableCell>}
+              <TableCell>{tr('status')}</TableCell><TableCell />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -208,59 +210,59 @@ export function MessagesTab({ view = 'inbox' }: { view?: MessagesView } = {}) {
                 {!compact && (
                   <TableCell sx={{ maxWidth: 380, whiteSpace: 'pre-line' }}>
                     {row.message}
-                    {row.replyText && <Box sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1, fontWeight: 400 }}><Typography variant="caption" color="text.secondary">الرد ({row.repliedAt?.slice(0, 10)}):</Typography><br />{row.replyText}</Box>}
+                    {row.replyText && <Box sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1, fontWeight: 400 }}><Typography variant="caption" color="text.secondary">{tr('reply', { v0: row.repliedAt?.slice(0, 10) })}</Typography><br />{row.replyText}</Box>}
                   </TableCell>
                 )}
                 <TableCell><Chip size="small" color={messageChip(row.status)} label={MESSAGE_STATUS_LABEL[row.status]} /></TableCell>
                 <TableCell onClick={(event) => event.stopPropagation()}>
                   <RowActions slots={[
-                    ...(compact ? [{ key: 'view', label: 'عرض', width: 52, onClick: () => setDetail(row) }] : []),
-                    { key: 'reply', label: row.replyText ? 'تعديل الرد' : 'رد', width: 84, variant: 'contained' as const, show: row.status !== 'ARCHIVED', onClick: () => openReply(row) },
-                    { key: 'read', label: 'تمت القراءة', width: 84, show: row.status === 'NEW', onClick: () => void mark(row, 'READ') },
-                    { key: 'archive', label: row.status !== 'ARCHIVED' ? 'أرشفة' : 'إعادة كجديدة', width: 96, color: row.status !== 'ARCHIVED' ? 'warning' as const : 'primary' as const, onClick: () => void mark(row, row.status !== 'ARCHIVED' ? 'ARCHIVED' : 'NEW') },
+                    ...(compact ? [{ key: 'view', label: tc('view'), width: 52, onClick: () => setDetail(row) }] : []),
+                    { key: 'reply', label: row.replyText ? tr('editTheReply') : tr('reply2'), width: 84, variant: 'contained' as const, show: row.status !== 'ARCHIVED', onClick: () => openReply(row) },
+                    { key: 'read', label: tr('markAsRead'), width: 84, show: row.status === 'NEW', onClick: () => void mark(row, 'READ') },
+                    { key: 'archive', label: row.status !== 'ARCHIVED' ? tr('archive') : tr('markAsNewAgain'), width: 96, color: row.status !== 'ARCHIVED' ? 'warning' as const : 'primary' as const, onClick: () => void mark(row, row.status !== 'ARCHIVED' ? 'ARCHIVED' : 'NEW') },
                   ]} />
                 </TableCell>
               </TableRow>
             ))}
-            {shown.length === 0 && <TableRow><TableCell colSpan={columns + (compact ? 1 : 0)} align="center" sx={{ py: 3, color: 'text.secondary' }}>لا رسائل.</TableCell></TableRow>}
+            {shown.length === 0 && <TableRow><TableCell colSpan={columns + (compact ? 1 : 0)} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoMessages')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
 
       <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} fullWidth maxWidth="sm">
-        <DialogTitle>تفاصيل الرسالة {detail && <Chip size="small" sx={{ marginInlineStart: 1 }} color={messageChip(detail.status)} label={MESSAGE_STATUS_LABEL[detail.status]} />}</DialogTitle>
+        <DialogTitle>{tr('messageDetails')} {detail && <Chip size="small" sx={{ marginInlineStart: 1 }} color={messageChip(detail.status)} label={MESSAGE_STATUS_LABEL[detail.status]} />}</DialogTitle>
         <DialogContent dividers>
           {detail && (
             <Stack spacing={1.25}>
-              <Typography><b>الاسم:</b> {detail.name}</Typography>
-              <Typography><b>وسيلة التواصل:</b> <span dir="ltr">{detail.contact}</span></Typography>
-              <Typography><b>الموضوع:</b> {detail.subject || '—'}</Typography>
-              <Typography><b>تاريخ الاستلام:</b> {dateTime(detail.createdAt)}</Typography>
+              <Typography><b>{tr('name2')}</b> {detail.name}</Typography>
+              <Typography><b>{tr('contactMethod2')}</b> <span dir="ltr">{detail.contact}</span></Typography>
+              <Typography><b>{tr('subject2')}</b> {detail.subject || '—'}</Typography>
+              <Typography><b>{tr('receivedOn')}</b> {dateTime(detail.createdAt)}</Typography>
               <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1, whiteSpace: 'pre-line' }}>{detail.message}</Box>
               {detail.replyText && (
                 <Box sx={{ p: 1.5, border: 1, borderColor: 'success.main', borderRadius: 1, whiteSpace: 'pre-line' }}>
-                  <Typography variant="caption" color="text.secondary">الرد ({dateTime(detail.repliedAt)}):</Typography><br />{detail.replyText}
+                  <Typography variant="caption" color="text.secondary">{tr('reply3', { repliedAt: dateTime(detail.repliedAt) })}</Typography><br />{detail.replyText}
                 </Box>
               )}
             </Stack>
           )}
         </DialogContent>
         <DialogActions>
-          {detail && detail.status === 'NEW' && <Button onClick={() => void mark(detail, 'READ')}>تمت القراءة</Button>}
-          {detail && detail.status !== 'ARCHIVED' && <Button color="warning" onClick={() => void mark(detail, 'ARCHIVED')}>أرشفة</Button>}
-          {detail && detail.status !== 'ARCHIVED' && <Button variant="contained" onClick={() => openReply(detail)}>{detail.replyText ? 'تعديل الرد' : 'رد'}</Button>}
-          <Button onClick={() => setDetail(null)}>إغلاق</Button>
+          {detail && detail.status === 'NEW' && <Button onClick={() => void mark(detail, 'READ')}>{tr('markAsRead')}</Button>}
+          {detail && detail.status !== 'ARCHIVED' && <Button color="warning" onClick={() => void mark(detail, 'ARCHIVED')}>{tr('archive')}</Button>}
+          {detail && detail.status !== 'ARCHIVED' && <Button variant="contained" onClick={() => openReply(detail)}>{detail.replyText ? tr('editTheReply') : tr('reply2')}</Button>}
+          <Button onClick={() => setDetail(null)}>{tc('close')}</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(replying)} onClose={() => setReplying(null)} fullWidth maxWidth="sm">
-        <DialogTitle>الرد على {replying?.name}</DialogTitle>
+        <DialogTitle>{tr('replyTo', { name: replying?.name })}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1, whiteSpace: 'pre-line' }}>{replying?.message}</Typography>
-          <Typography variant="caption" color="text.secondary">يُحفظ الرد في السجل وتصير الحالة «تمت المعالجة». أرسله لصاحب الرسالة عبر وسيلة التواصل التي تركها: <span dir="ltr">{replying?.contact}</span></Typography>
-          <TextField autoFocus multiline minRows={4} fullWidth label="نص الرد" value={replyText} onChange={(event) => setReplyText(event.target.value)} sx={{ mt: 2 }} />
+          <Typography variant="caption" color="text.secondary">{tr('theReplyIsSavedInThe')} <span dir="ltr">{replying?.contact}</span></Typography>
+          <TextField autoFocus multiline minRows={4} fullWidth label={tr('replyText')} value={replyText} onChange={(event) => setReplyText(event.target.value)} sx={{ mt: 2 }} />
         </DialogContent>
-        <DialogActions><Button onClick={() => setReplying(null)}>إلغاء</Button><Button variant="contained" disabled={replyText.trim().length < 2} onClick={() => void sendReply()}>حفظ الرد</Button></DialogActions>
+        <DialogActions><Button onClick={() => setReplying(null)}>{tc('cancel')}</Button><Button variant="contained" disabled={replyText.trim().length < 2} onClick={() => void sendReply()}>{tr('saveTheReply')}</Button></DialogActions>
       </Dialog>
     </Stack>
   );

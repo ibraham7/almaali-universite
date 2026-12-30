@@ -43,6 +43,11 @@ const PRINT_LATER = [
   'pages/letters',
   'pages/stores',
   'pages/library',
+  'pages/quality',
+  'pages/central',
+  'pages/access',
+  'pages/help',
+  'pages/site-admin',
 ];
 // نصوص ليست للعرض: أنماط التحقق التي تقبل الأرقام العربية.
 const ALLOWED = [/^\[0-9٠-٩۰-۹\]/];
