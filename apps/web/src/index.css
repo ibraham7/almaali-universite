@@ -6,7 +6,6 @@
     Arial,
     sans-serif;
 
-  direction: rtl;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
@@ -19,7 +18,6 @@
 }
 
 html {
-  direction: rtl;
   width: 100%;
   min-width: 320px;
   min-height: 100%;
@@ -31,7 +29,6 @@ html {
 }
 
 body {
-  direction: rtl;
   width: 100%;
   min-width: 320px;
   min-height: 100vh;
@@ -55,7 +52,6 @@ body {
 }
 
 #root {
-  direction: rtl;
   width: 100%;
   min-height: 100vh;
 }
@@ -78,13 +74,11 @@ a,
   outline-offset: 2px;
 }
 
-button {
+:where(html[dir='rtl']) button {
   direction: rtl;
 }
 
-input,
-textarea,
-select {
+:where(html[dir='rtl']) :is(input, textarea, select) {
   direction: rtl;
   text-align: right;
 }

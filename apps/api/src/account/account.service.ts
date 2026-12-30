@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 export const MAX_AVATAR_BYTES = 512 * 1024;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// لغات الواجهة المتاحة.
+const LANGUAGES = ['ar', 'en'];
 const PHONE_RE = /^\+?[0-9]{7,15}$/;
 
 // الصورة تُعرَّف من محتوى الملف لا من اسمه: JPG/PNG/WebP فقط.
@@ -19,17 +21,17 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async me(userId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, recoveryEmail: true, avatarMime: true, displayName: true, student: { select: { fullName: true, firstName: true, familyName: true } } } });
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, recoveryEmail: true, avatarMime: true, language: true, displayName: true, student: { select: { fullName: true, firstName: true, familyName: true } } } });
     if (!u) throw new NotFoundException('الحساب غير موجود.');
     // اسم الشخص كما يظهر برأس الصفحة؛ للطالب من سجله، ولغيره اسمه المعروض في الحساب.
     const name = (u.student ? u.student.fullName || `${u.student.firstName} ${u.student.familyName}` : u.displayName)?.trim() || null;
-    return { name, phone: u.phone, recoveryEmail: u.recoveryEmail, hasAvatar: Boolean(u.avatarMime) };
+    return { name, phone: u.phone, recoveryEmail: u.recoveryEmail, hasAvatar: Boolean(u.avatarMime), language: u.language };
   }
 
-  async update(userId: string, body: { phone?: string | null; recoveryEmail?: string | null }) {
+  async update(userId: string, body: { phone?: string | null; recoveryEmail?: string | null; language?: string }) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     if (!user) throw new NotFoundException('الحساب غير موجود.');
-    const data: { phone?: string | null; recoveryEmail?: string | null } = {};
+    const data: { phone?: string | null; recoveryEmail?: string | null; language?: string } = {};
     if (body.phone !== undefined) {
       const phone = (body.phone ?? '').replace(/[\s\-()]/g, '');
       if (phone && !PHONE_RE.test(phone)) throw new BadRequestException('رقم الهاتف غير صالح (أرقام فقط، يبدأ بـ + اختيارياً).');
@@ -40,6 +42,10 @@ export class AccountService {
       if (mail && !EMAIL_RE.test(mail)) throw new BadRequestException('البريد البديل غير صالح.');
       if (mail && mail === user.email.toLowerCase()) throw new BadRequestException('البريد البديل لازم يختلف عن بريد الحساب.');
       data.recoveryEmail = mail || null;
+    }
+    if (body.language !== undefined) {
+      if (!LANGUAGES.includes(body.language)) throw new BadRequestException('اللغة غير متاحة.');
+      data.language = body.language;
     }
     if (!Object.keys(data).length) throw new BadRequestException('لا توجد بيانات للتعديل.');
     await this.prisma.$transaction([

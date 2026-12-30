@@ -1,3 +1,4 @@
+import { tc } from '../i18n';
 import {
   Box,
   Fab,
@@ -54,11 +55,11 @@ export default function AdvisorEnrollmentMessagesDock() {
     return (
       <Fab
         color="primary"
-        aria-label="فتح مراسلة الطلاب"
+        aria-label={tc('openStudentMessages')}
         onClick={() => setOpen(true)}
         sx={{
           position: 'fixed',
-          left: { xs: 16, md: 28 },
+          insetInlineEnd: { xs: 16, md: 28 },
           bottom: 'calc(16px + env(safe-area-inset-bottom))',
           zIndex: 1250,
         }}
@@ -73,7 +74,7 @@ export default function AdvisorEnrollmentMessagesDock() {
       elevation={8}
       sx={{
         position: 'fixed',
-        left: { xs: 12, md: 28 },
+        insetInlineEnd: { xs: 12, md: 28 },
         bottom: 'calc(12px + env(safe-area-inset-bottom))',
         zIndex: 1250,
         width: { xs: 'calc(100vw - 24px)', sm: 390 },
@@ -86,17 +87,17 @@ export default function AdvisorEnrollmentMessagesDock() {
       <Box sx={{ px: 1, pt: 0.5, pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
           <Typography sx={{ fontWeight: 700 }}>
-            مراسلة الطلاب
+            {tc('studentMessages')}
           </Typography>
-          <IconButton aria-label="إغلاق مراسلة الطلاب" onClick={() => setOpen(false)} size="small">
+          <IconButton aria-label={tc('closeStudentMessages')} onClick={() => setOpen(false)} size="small">
             <CloseRoundedIcon />
           </IconButton>
         </Box>
 
         <FormControl fullWidth size="small">
-          <InputLabel>طلب التسجيل</InputLabel>
+          <InputLabel>{tc('registrationRequest')}</InputLabel>
           <Select
-            label="طلب التسجيل"
+            label={tc('registrationRequest')}
             value={approvalId}
             onChange={(event) => setApprovalId(event.target.value)}
           >

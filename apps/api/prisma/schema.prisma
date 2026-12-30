@@ -304,6 +304,8 @@ model User {
   recoveryEmail     String?
   avatarMime        String?
   avatarData        Bytes?
+  // لغة الواجهة التي اختارها المستخدم: ar أو en (للعرض فقط).
+  language          String    @default("ar")
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])

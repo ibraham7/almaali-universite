@@ -1,3 +1,4 @@
+import { dir, isRtl, start } from '../i18n';
 import { createTheme } from '@mui/material/styles';
 
 export const universityColors = {
@@ -38,7 +39,7 @@ export const TONES: Record<Tone, { main: string; soft: string; line: string }> =
 };
 
 export const theme = createTheme({
-  direction: 'rtl',
+  direction: dir,
 
   palette: {
     mode: 'light',
@@ -139,11 +140,11 @@ export const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         html: {
-          direction: 'rtl',
+          direction: dir,
         },
 
         body: {
-          direction: 'rtl',
+          direction: dir,
           backgroundColor: universityColors.background,
           color: universityColors.text,
         },
@@ -155,7 +156,7 @@ export const theme = createTheme({
 
         '#root': {
           minHeight: '100vh',
-          direction: 'rtl',
+          direction: dir,
         },
       },
     },
@@ -295,8 +296,8 @@ export const theme = createTheme({
       },
       // السهم يسارًا والنص يمينًا (MUI تضع السهم يمينًا افتراضيًا فيتراكب مع النص والتسمية)
       styleOverrides: {
-        select: { paddingRight: '14px !important', paddingLeft: '32px !important' },
-        icon: { right: 'auto', left: 7 },
+        select: isRtl ? { paddingRight: '14px !important', paddingLeft: '32px !important' } : {},
+        icon: isRtl ? { right: 'auto', left: 7 } : {},
       },
     },
 
@@ -310,7 +311,7 @@ export const theme = createTheme({
     MuiFormHelperText: {
       styleOverrides: {
         root: {
-          textAlign: 'right',
+          textAlign: start,
         },
       },
     },
@@ -323,7 +324,7 @@ export const theme = createTheme({
 
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: universityColors.border,
-            textAlign: 'right',
+            textAlign: start,
           },
 
           '&:hover .MuiOutlinedInput-notchedOutline': {
@@ -337,7 +338,7 @@ export const theme = createTheme({
         },
 
         input: {
-          textAlign: 'right',
+          textAlign: start,
         },
       },
     },
@@ -355,7 +356,7 @@ export const theme = createTheme({
 
     MuiInputLabel: {
       styleOverrides: {
-        root: {
+        root: isRtl ? {
           // التسمية العائمة: نثبّتها يمينًا ونعكس إزاحتها (MUI بدون RTL cache تثبّتها يسارًا)
           left: 'auto',
           right: 0,
@@ -365,14 +366,14 @@ export const theme = createTheme({
             '&.MuiInputLabel-sizeSmall': { transform: 'translate(-14px, 9px) scale(1)' },
             '&.MuiInputLabel-shrink, &[data-shrink="true"]': { transform: 'translate(-14px, -9px) scale(0.75)' },
           },
-        },
+        } : {},
       },
     },
 
     MuiTable: {
       styleOverrides: {
         root: {
-          direction: 'rtl',
+          direction: dir,
           width: '100%',
         },
       },
@@ -391,7 +392,7 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: {
         root: {
-          textAlign: 'right',
+          textAlign: start,
           borderColor: universityColors.border,
         },
 

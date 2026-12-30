@@ -8,6 +8,7 @@ import {
 
 
 import { loginRequest } from '../api/auth';
+import { applyLanguage } from '../i18n';
 
 import type {
   AuthUser,
@@ -67,6 +68,8 @@ export function AuthProvider({
     localStorage.setItem('access_token', response.access_token);
     localStorage.setItem('auth_user', JSON.stringify(response.user));
     setUser(response.user);
+    // حساب لغته غير لغة هذا المتصفح: نعيد التحميل بلغته بعد أن تنتقل صفحة الدخول إلى وجهتها.
+    setTimeout(() => applyLanguage(response.user.language), 0);
     return response.user;
   };
 

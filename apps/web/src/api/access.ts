@@ -1,8 +1,9 @@
+import { joinList, tc } from '../i18n';
 import { apiClient } from './client';
 
 // حوكمة الصلاحيات: السجل المركزي، الأدوار الوظيفية، الإسناد، المنح/السحب، التفويض، التعارض، والتدقيق.
 export type ScopeType = 'UNIVERSITY' | 'COLLEGE' | 'DEPARTMENT' | 'PROGRAM';
-export const SCOPE_LABELS: Record<ScopeType, string> = { UNIVERSITY: 'الجامعة', COLLEGE: 'كلية', DEPARTMENT: 'قسم', PROGRAM: 'برنامج' };
+export const SCOPE_LABELS: Record<ScopeType, string> = { UNIVERSITY: tc('university'), COLLEGE: tc('college'), DEPARTMENT: tc('department'), PROGRAM: tc('program') };
 
 export interface AccessOverview { roles: number; permissions: number; users: number; delegations: number; conflicts: number }
 export interface PermissionRow { id: string; key: string; nameAr: string; description: string; module: string; moduleLabel: string; page: string; action: string; sensitive: boolean; enforced: boolean; rolesCount: number }
@@ -56,22 +57,22 @@ export const accessApi = {
 };
 
 export const ACCESS_ACTION_LABELS: Record<string, { label: string; tone: 'green' | 'blue' | 'gold' | 'navy' | 'red' }> = {
-  ACCESS_ROLE_CREATED: { label: 'إنشاء دور', tone: 'green' },
-  ACCESS_ROLE_UPDATED: { label: 'تعديل دور', tone: 'blue' },
-  ACCESS_ROLE_ENABLED: { label: 'تفعيل دور', tone: 'green' },
-  ACCESS_ROLE_DISABLED: { label: 'تعطيل دور', tone: 'navy' },
-  ACCESS_ROLE_PERMISSIONS_CHANGED: { label: 'تعديل صلاحيات دور', tone: 'blue' },
-  ACCESS_ROLE_ASSIGNED: { label: 'إسناد دور', tone: 'green' },
-  ACCESS_ROLE_UNASSIGNED: { label: 'سحب إسناد', tone: 'navy' },
-  ACCESS_PERMISSION_GRANTED: { label: 'منح صلاحية', tone: 'green' },
-  ACCESS_PERMISSION_DENIED: { label: 'سحب صلاحية', tone: 'red' },
-  ACCESS_OVERRIDE_REMOVED: { label: 'إلغاء منح/سحب', tone: 'navy' },
-  ACCESS_DELEGATION_CREATED: { label: 'تفويض', tone: 'gold' },
-  ACCESS_DELEGATION_REVOKED: { label: 'إلغاء تفويض', tone: 'navy' },
+  ACCESS_ROLE_CREATED: { label: tc('roleCreated'), tone: 'green' },
+  ACCESS_ROLE_UPDATED: { label: tc('roleEdited'), tone: 'blue' },
+  ACCESS_ROLE_ENABLED: { label: tc('roleActivated'), tone: 'green' },
+  ACCESS_ROLE_DISABLED: { label: tc('roleDeactivated'), tone: 'navy' },
+  ACCESS_ROLE_PERMISSIONS_CHANGED: { label: tc('rolePermissionsEdited'), tone: 'blue' },
+  ACCESS_ROLE_ASSIGNED: { label: tc('roleAssigned'), tone: 'green' },
+  ACCESS_ROLE_UNASSIGNED: { label: tc('assignmentWithdrawn'), tone: 'navy' },
+  ACCESS_PERMISSION_GRANTED: { label: tc('permissionGranted'), tone: 'green' },
+  ACCESS_PERMISSION_DENIED: { label: tc('permissionWithdrawn'), tone: 'red' },
+  ACCESS_OVERRIDE_REMOVED: { label: tc('grantOrWithdrawalCancelled'), tone: 'navy' },
+  ACCESS_DELEGATION_CREATED: { label: tc('delegation'), tone: 'gold' },
+  ACCESS_DELEGATION_REVOKED: { label: tc('delegationCancelled'), tone: 'navy' },
 };
 
 export function accessError(error: unknown) {
   const data = (error as { response?: { data?: { message?: string | string[] } } })?.response?.data;
-  if (Array.isArray(data?.message)) return data.message.join('، ');
-  return data?.message ?? 'حدث خطأ غير متوقع.';
+  if (Array.isArray(data?.message)) return joinList(data.message);
+  return data?.message ?? tc('anUnexpectedErrorOccurred');
 }

@@ -197,9 +197,12 @@ export class AuthService {
 
   // إصدار الجلسة بعد نجاح كل خطوات الدخول: يصفّر عداد الفشل ويسجّل آخر دخول.
   async issueSession(user: { id: string; email: string; username?: string | null; role: { code: string } }, display: string) {
+    // لغة الواجهة المحفوظة بحساب المستخدم (للعرض فقط).
+    let language = 'ar';
     // نسجّل وقت آخر دخول ناجح (يظهر بصفحة المستخدمين). فشل التسجيل لا يمنع الدخول.
     try {
-      await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null }, select: { id: true } });
+      const saved = await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null }, select: { id: true, language: true } });
+      language = saved?.language ?? language;
     } catch {
       // العمود اختياري تاريخيًا (أُصلح بهجرة ensure_last_login_at)؛ لا نمنع الدخول بسببه.
     }
@@ -225,6 +228,7 @@ export class AuthService {
         roles: r.roles,
         accountType: r.accountType,
         affairsAccess,
+        language,
       },
     };
   }

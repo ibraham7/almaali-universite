@@ -1,16 +1,18 @@
+import { tNav } from '../../i18n';
+
 // أقسام وحدة شؤون الطلاب: تظهر بالقائمة الجانبية (تحت «شؤون الطلاب») وتُعرض بصفحة /affairs?tab=<id>.
 export const AFFAIRS_SECTIONS = [
-  { id: 'home', label: 'الرئيسية' },
-  { id: 'files', label: 'ملفات الطلاب' },
-  { id: 'requests', label: 'طلبات الطلاب' },
-  { id: 'services', label: 'الخدمات الطلابية' },
-  { id: 'documents', label: 'الوثائق والإفادات' },
-  { id: 'referrals', label: 'المعاملات والإحالات' },
-  { id: 'stuck', label: 'المعاملات المتعثرة' },
-  { id: 'staff', label: 'الموظفون وتوزيع المهام' },
-  { id: 'reports', label: 'التقارير والإحصائيات' },
-  { id: 'operations', label: 'سجل العمليات' },
-  { id: 'settings', label: 'الإعدادات والصلاحيات' },
+  { id: 'home', label: tNav('home') },
+  { id: 'files', label: tNav('studentFiles') },
+  { id: 'requests', label: tNav('studentRequests') },
+  { id: 'services', label: tNav('studentServices') },
+  { id: 'documents', label: tNav('documentsAndCertificates') },
+  { id: 'referrals', label: tNav('transactionsAndReferrals') },
+  { id: 'stuck', label: tNav('stalledTransactions') },
+  { id: 'staff', label: tNav('staffAndTaskAssignment') },
+  { id: 'reports', label: tNav('reportsAndStatistics') },
+  { id: 'operations', label: tNav('operationsLog') },
+  { id: 'settings', label: tNav('settingsAndPermissions') },
 ] as const;
 
 export type AffairsSectionId = (typeof AFFAIRS_SECTIONS)[number]['id'];
@@ -25,21 +27,21 @@ export const affairsSectionsFor = (canManage: boolean, role?: string, isStaff = 
 
 // وصف كل قسم (يظهر تحت العنوان).
 export const AFFAIRS_SECTION_DESCRIPTIONS: Partial<Record<AffairsSectionId, string>> = {
-  home: 'مؤشرات عامة عن أداء الوحدة وحجم المعاملات.',
-  files: 'الاطلاع على ملفات الطلاب ومعلوماتهم.',
-  requests: 'متابعة الطلبات وحالاتها.',
-  services: 'الاطلاع على تعريف الخدمات الطلابية ومتطلباتها. الإضافة والتعديل لموظفي شؤون الطلاب ومدير الوحدة.',
-  documents: 'متابعة الوثائق وإدارة القوالب والإعدادات الخاصة بها.',
-  referrals: 'الاطلاع على المعاملات ومسارات الإحالة ومتابعتها.',
-  reports: 'تقارير أداء الوحدة وإنجاز المعاملات.',
-  operations: 'مراجعة العمليات التي تمت ضمن شؤون الطلاب.',
-  settings: 'إعدادات وحدة شؤون الطلاب وصلاحيات الأدوار. التعديل لمدير النظام فقط.',
+  home: tNav('generalIndicatorsOnTheUnitsPerformance'),
+  files: tNav('viewStudentFilesAndInformation'),
+  requests: tNav('followUpRequestsAndTheirStatus'),
+  services: tNav('viewTheDefinitionsAndRequirementsOf'),
+  documents: tNav('followUpDocumentsAndManageTheir'),
+  referrals: tNav('viewAndFollowUpTransactionsAnd'),
+  reports: tNav('reportsOnUnitPerformanceAndCompleted'),
+  operations: tNav('reviewTheOperationsCarriedOutIn'),
+  settings: tNav('studentAffairsSettingsAndRolePermissions'),
 };
 
 // تنظيم القائمة الجانبية: «الرئيسية» أولاً ثم أربع مجموعات (كما اعتمدتها الجامعة). القسم غير الظاهر للمستخدم لا يظهر، والمجموعة الفارغة تختفي.
 export const AFFAIRS_SECTION_GROUPS: ReadonlyArray<{ key: string; label: string; ids: ReadonlyArray<AffairsSectionId> }> = [
-  { key: 'students', label: 'إدارة الطلاب', ids: ['files', 'requests', 'services', 'documents'] },
-  { key: 'work', label: 'إدارة العمل', ids: ['referrals', 'stuck', 'staff'] },
-  { key: 'oversight', label: 'المتابعة والرقابة', ids: ['reports', 'operations'] },
-  { key: 'config', label: 'الإدارة والتهيئة', ids: ['settings'] },
+  { key: 'students', label: tNav('studentManagement'), ids: ['files', 'requests', 'services', 'documents'] },
+  { key: 'work', label: tNav('workManagement'), ids: ['referrals', 'stuck', 'staff'] },
+  { key: 'oversight', label: tNav('monitoringAndOversight'), ids: ['reports', 'operations'] },
+  { key: 'config', label: tNav('administrationAndSetup'), ids: ['settings'] },
 ];

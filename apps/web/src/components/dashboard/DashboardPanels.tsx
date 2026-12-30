@@ -1,3 +1,4 @@
+import { tc } from '../../i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Skeleton } from '@mui/material';
@@ -35,10 +36,10 @@ export function RecentActivityPanel({ limit = 4 }: { limit?: number }) {
     return () => { active = false; };
   }, [limit]);
   return (
-    <Panel title="نشاطات حديثة" icon={<HistoryRoundedIcon />} action={{ to: '/audit-logs' }}>
-      {failed ? <PanelEmpty text="تعذر تحميل النشاطات." />
+    <Panel title={tc('recentActivity')} icon={<HistoryRoundedIcon />} action={{ to: '/audit-logs' }}>
+      {failed ? <PanelEmpty text={tc('recentActivityCouldNotBeLoaded')} />
         : !items ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={40} />)
-          : !items.length ? <PanelEmpty text="لا توجد نشاطات بعد." />
+          : !items.length ? <PanelEmpty text={tc('noActivityYet')} />
             : items.map((entry) => {
               const look = activityLook(entry.action);
               const subject = subjectOf(entry.details);
@@ -55,10 +56,10 @@ export function AnnouncementsPanel({ limit = 3 }: { limit?: number }) {
   const { content, failed, loading } = useSiteContent();
   const items = (content?.latestAnnouncements ?? []).slice(0, limit);
   return (
-    <Panel title="الإعلانات والتنبيهات" icon={<CampaignRoundedIcon />} variant="navy" action={{ to: '/news', external: true }}>
-      {failed ? <PanelEmpty text="تعذر تحميل الإعلانات." />
+    <Panel title={tc('announcementsAndAlerts')} icon={<CampaignRoundedIcon />} variant="navy" action={{ to: '/news', external: true }}>
+      {failed ? <PanelEmpty text={tc('announcementsCouldNotBeLoaded')} />
         : loading ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={40} />)
-          : !items.length ? <PanelEmpty text="لا توجد إعلانات منشورة حاليًا." />
+          : !items.length ? <PanelEmpty text={tc('noAnnouncementsArePublishedAtPresent')} />
             : items.map((item, index) => (
               <AnnouncementRow
                 key={item.id}

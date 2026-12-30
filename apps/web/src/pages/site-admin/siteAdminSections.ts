@@ -1,31 +1,33 @@
+import { tNav } from '../../i18n';
+
 // هيكل لوحة الموقع: أقسام رئيسية لكل منها أقسام فرعية. يظهر بالقائمة الجانبية (تحت «لوحة الموقع») ويُعرض بصفحة
 // /site-admin?tab=<قسم>&sub=<فرعي>. أقسام «إدارة المحتوى» الثلاثة الأولى تُجمع تحت عنوان واحد.
 export interface SiteAdminSub { id: string; label: string }
 export interface SiteAdminSection { id: string; label: string; group?: 'content'; subs: SiteAdminSub[] }
 
-export const SITE_ADMIN_GROUP_LABEL = 'إدارة المحتوى';
+export const SITE_ADMIN_GROUP_LABEL = tNav('contentManagement');
 
 export const SITE_ADMIN_SECTIONS: SiteAdminSection[] = [
   {
-    id: 'settings', label: 'النصوص العامة', group: 'content',
-    subs: [{ id: 'ui', label: 'نصوص الواجهة العامة' }, { id: 'footer', label: 'نصوص التذييل والترويسة' }, { id: 'shared', label: 'النصوص المشتركة بين الصفحات' }],
+    id: 'settings', label: tNav('generalTexts'), group: 'content',
+    subs: [{ id: 'ui', label: tNav('publicInterfaceTexts') }, { id: 'footer', label: tNav('headerAndFooterTexts') }, { id: 'shared', label: tNav('textsSharedBetweenPages') }],
   },
   {
-    id: 'items', label: 'عناصر المحتوى', group: 'content',
+    id: 'items', label: tNav('contentItems'), group: 'content',
     subs: [
-      { id: 'stat', label: 'أرقام الجامعة' }, { id: 'value', label: 'القيم' }, { id: 'goal', label: 'الأهداف' }, { id: 'milestone', label: 'نشأة الجامعة وتطورها (المراحل)' },
-      { id: 'step', label: 'خطوات التقديم' }, { id: 'faq', label: 'الأسئلة الشائعة' }, { id: 'newsCategory', label: 'تصنيفات الأخبار' }, { id: 'org', label: 'الهيكل التنظيمي' }, { id: 'quick', label: 'الروابط السريعة (الرئيسية)' },
+      { id: 'stat', label: tNav('universityInNumbers') }, { id: 'value', label: tNav('values') }, { id: 'goal', label: tNav('goals') }, { id: 'milestone', label: tNav('historyOfTheUniversityStages') },
+      { id: 'step', label: tNav('applicationSteps') }, { id: 'faq', label: tNav('frequentlyAskedQuestions') }, { id: 'newsCategory', label: tNav('newsCategories') }, { id: 'org', label: tNav('organizationalStructure') }, { id: 'quick', label: tNav('quickLinksHome') },
     ],
   },
-  { id: 'academic', label: 'الكليات والاختصاصات', group: 'content', subs: [{ id: 'colleges', label: 'الكليات' }, { id: 'departments', label: 'الأقسام العلمية' }, { id: 'programs', label: 'الاختصاصات' }] },
-  { id: 'news', label: 'الأخبار والإعلانات', subs: [{ id: 'news', label: 'الأخبار' }, { id: 'announcements', label: 'الإعلانات' }, { id: 'categories', label: 'إدارة تصنيفات الأخبار' }] },
-  { id: 'events', label: 'الفعاليات والأنشطة الجامعية', subs: [{ id: 'events', label: 'الفعاليات' }, { id: 'activities', label: 'الأنشطة الجامعية' }, { id: 'conferences', label: 'المؤتمرات والندوات' }] },
-  { id: 'research', label: 'البحث العلمي', subs: [{ id: 'research', label: 'الأبحاث العلمية' }, { id: 'conferences', label: 'المؤتمرات العلمية' }, { id: 'initiatives', label: 'المبادرات البحثية' }] },
-  { id: 'graduates', label: 'الخريجون', subs: [{ id: 'content', label: 'محتوى قسم الخريجين' }, { id: 'stories', label: 'قصص وتجارب الخريجين' }] },
-  { id: 'campus', label: 'الحياة الجامعية', subs: [{ id: 'student', label: 'الأنشطة الطلابية' }, { id: 'services', label: 'الخدمات والمرافق الجامعية' }, { id: 'community', label: 'المبادرات والأنشطة المجتمعية' }] },
-  { id: 'testimonials', label: 'قالوا عن الجامعة', subs: [{ id: 'add', label: 'إضافة شهادة أو اقتباس' }, { id: 'edit', label: 'تعديل الشهادات' }, { id: 'publish', label: 'نشر وإخفاء الشهادات' }] },
-  { id: 'media', label: 'الوسائط', subs: [{ id: 'images', label: 'الصور' }, { id: 'files', label: 'ملفات الموقع' }, { id: 'used', label: 'إدارة الوسائط المستخدمة في الصفحات' }] },
-  { id: 'messages', label: 'رسائل التواصل', subs: [{ id: 'inbox', label: 'الرسائل الواردة' }, { id: 'details', label: 'عرض تفاصيل الرسالة' }, { id: 'status', label: 'حالة الرسالة (جديدة، مقروءة، تمت المعالجة)' }] },
+  { id: 'academic', label: tNav('collegesAndSpecializations'), group: 'content', subs: [{ id: 'colleges', label: tNav('colleges') }, { id: 'departments', label: tNav('academicDepartments') }, { id: 'programs', label: tNav('specializations') }] },
+  { id: 'news', label: tNav('newsAndAnnouncements'), subs: [{ id: 'news', label: tNav('news') }, { id: 'announcements', label: tNav('announcements') }, { id: 'categories', label: tNav('manageNewsCategories') }] },
+  { id: 'events', label: tNav('eventsAndUniversityActivities'), subs: [{ id: 'events', label: tNav('events') }, { id: 'activities', label: tNav('universityActivities') }, { id: 'conferences', label: tNav('conferencesAndSeminars') }] },
+  { id: 'research', label: tNav('scientificResearch'), subs: [{ id: 'research', label: tNav('researchPapers') }, { id: 'conferences', label: tNav('scientificConferences') }, { id: 'initiatives', label: tNav('researchInitiatives') }] },
+  { id: 'graduates', label: tNav('graduates'), subs: [{ id: 'content', label: tNav('graduatesSectionContent') }, { id: 'stories', label: tNav('graduateStoriesAndExperiences') }] },
+  { id: 'campus', label: tNav('campusLife'), subs: [{ id: 'student', label: tNav('studentActivities') }, { id: 'services', label: tNav('universityServicesAndFacilities') }, { id: 'community', label: tNav('communityInitiativesAndActivities') }] },
+  { id: 'testimonials', label: tNav('testimonials'), subs: [{ id: 'add', label: tNav('addATestimonialOrQuote') }, { id: 'edit', label: tNav('editTestimonials') }, { id: 'publish', label: tNav('publishAndHideTestimonials') }] },
+  { id: 'media', label: tNav('media'), subs: [{ id: 'images', label: tNav('images') }, { id: 'files', label: tNav('websiteFiles') }, { id: 'used', label: tNav('manageMediaUsedOnPages') }] },
+  { id: 'messages', label: tNav('contactMessages'), subs: [{ id: 'inbox', label: tNav('incomingMessages') }, { id: 'details', label: tNav('viewMessageDetails') }, { id: 'status', label: tNav('messageStatusNewReadHandled') }] },
 ];
 
 // القسم والفرعي الحاليان من عنوان الصفحة (أول قسم وأول فرعي افتراضيًا).

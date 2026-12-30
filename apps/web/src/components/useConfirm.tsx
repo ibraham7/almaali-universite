@@ -1,3 +1,4 @@
+import { tc } from '../i18n';
 import { useCallback, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 
@@ -11,7 +12,7 @@ export function useConfirm() {
     <Dialog open onClose={() => done(false)} fullWidth maxWidth="xs">
       <DialogTitle sx={{ fontWeight: 800 }}>{ask.title}</DialogTitle>
       {ask.text && <DialogContent><DialogContentText>{ask.text}</DialogContentText></DialogContent>}
-      <DialogActions><Button onClick={() => done(false)}>إلغاء</Button><Button autoFocus variant="contained" color={ask.danger ? 'error' : 'primary'} onClick={() => done(true)}>{ask.label}</Button></DialogActions>
+      <DialogActions><Button onClick={() => done(false)}>{tc('cancel')}</Button><Button autoFocus variant="contained" color={ask.danger ? 'error' : 'primary'} onClick={() => done(true)}>{ask.label}</Button></DialogActions>
     </Dialog>
   );
   return { sure, node };
