@@ -45,7 +45,7 @@ export default function EmployeesTab({ o, can, openId, onOpen }: { o: HrOptions;
         {!data && loading ? <Busy /> : (
           <Grid heads={[tr('number'), tr('name'), tr('category'), tr('classificationAndJobTitle'), tr('workplace'), tr('status'), tr('loginAccount'), '']} count={data?.rows.length ?? 0} empty={tr('noEmployeesMatchTheseConditions')}>
             {data?.rows.map((e) => (
-              <tr key={e.id}><td>{e.number}</td><td><b>{e.fullName}</b></td><td>{CATEGORY[e.category]}</td><td>{[e.classification, e.jobTitle ?? e.rank].filter(Boolean).join(' — ') || '—'}</td><td>{[e.college ?? e.unit, e.department].filter(Boolean).join(' — ') || '—'}</td>
+              <tr key={e.id}><td>{e.number}</td><td><b>{e.fullName}</b></td><td>{CATEGORY[e.category]}</td><td>{[tTerm(e.classification), tTerm(e.jobTitle) ?? tTerm(e.rank)].filter(Boolean).join(' — ') || '—'}</td><td>{[e.college ?? tTerm(e.unit), tTerm(e.department)].filter(Boolean).join(' — ') || '—'}</td>
                 <td><Chip size="small" label={tTerm(e.status) ?? '—'} color={EFFECT_TINT[e.effect]} /></td><td>{e.account === 'ACTIVE' ? tr('active2') : e.account === 'STOPPED' ? tr('suspended') : tr('noAccount')}</td><td><Button size="small" onClick={() => onOpen(e.id)}>{tr('openTheFile')}</Button></td></tr>
             ))}
           </Grid>

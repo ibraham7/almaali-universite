@@ -42,7 +42,7 @@ export default function StudentExamCardPage() {
                     <TableRow key={`${c.code}-${c.section}`}>
                       <TableCell>{c.name} {shownCode(c.code) && <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({c.code})</Typography>}</TableCell>
                       <TableCell>{c.section}</TableCell><TableCell>{tTerm(c.semester)}</TableCell>
-                      <TableCell>{c.exam ? `${c.exam.title}: ${new Date(c.exam.date).toLocaleDateString(locale('ar'))} ${c.exam.startTime}–${c.exam.endTime}` : tr('notPublishedYet')}</TableCell>
+                      <TableCell>{c.exam ? `${tTerm(c.exam.title)}: ${new Date(c.exam.date).toLocaleDateString(locale('ar'))} ${c.exam.startTime}–${c.exam.endTime}` : tr('notPublishedYet')}</TableCell>
                       <TableCell>{c.exam?.room ? `${c.exam.room} / ${c.exam.seat}` : '—'}</TableCell>
                       <TableCell>
                         <Chip size="small" label={c.allowed ? tr('allowed') : tr('notAllowed')} sx={{ fontWeight: 700, bgcolor: c.allowed ? TONES.green.soft : TONES.red.soft, color: c.allowed ? TONES.green.main : TONES.red.main }} />

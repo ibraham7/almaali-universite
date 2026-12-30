@@ -37,3 +37,18 @@
 | مستودع | Warehouse |
 | إعارة | Loan |
 | سجل التدقيق | Audit log |
+| التقدير | Rating |
+| العلامة | Grade |
+| رقم الاكتتاب | Subscription number |
+| مقرر | Course |
+| المدرّس | Instructor |
+| لجنة الرصد | Grade recording committee |
+| حرمان | Barring / Barred |
+| النصاب | Required load / Teaching load |
+| كشف رواتب | Payroll sheet |
+| سند | Voucher |
+| الصندوق | Cashbox |
+| جرد | Stocktake |
+| معيار / محور / متطلب | Standard / Area / Requirement |
+| تقييم (جودة) | Assessment |
+| دليل (جودة / مساعدة) | Evidence / Guide |

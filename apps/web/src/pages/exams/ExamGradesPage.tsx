@@ -151,7 +151,7 @@ export default function ExamGradesPage() {
         <Box sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: 'center' } }}>
             <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => { setLoading(true); setData(null); setSemesterId(e.target.value); }} sx={{ minWidth: { sm: 360 } }}>
-              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
             </TextField>
             {data?.canManage && missing > 0 && (
               <Button variant="contained" onClick={() => { setErr(''); examsApi.bulk(semesterId).then((r) => { setMsg(tr('i0SheetCreated', { count: r.created, v1: r.skipped ? ` ${tr('couldNotBeCreated', { skipped: r.skipped })}` : '' })); reload(); }).catch((e) => setErr(accessError(e))); }}>{tr('createSheetsForAllSections', { missing })}</Button>

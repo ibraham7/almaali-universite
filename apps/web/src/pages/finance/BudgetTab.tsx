@@ -23,7 +23,7 @@ function Side({ title, rows, planned, actual, expense, locked, onDelete, onEdit 
         <thead><tr><th>{tr('unit')}</th><th>{tr('item')}</th><th>{tr('planned')}</th>{expense && <th>{tr('ceiling')}</th>}<th>{tr('actual')}</th><th>{tr('remaining')}</th><th>{tr('percentage')}</th>{expense && <th>{tr('status')}</th>}<th /></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={`${tTerm(r.category)}|${r.unitId}`}><td>{r.unitName}</td><td>{tTerm(r.category)}{r.note ? <Typography component="span" color="text.secondary" sx={{ fontSize: 12 }}> — {r.note}</Typography> : null}</td><td>{fmt(r.planned)}</td>{expense && <td>{r.id ? fmt(r.ceiling) : '—'}</td>}<td>{fmt(r.actual)}</td><td style={{ color: r.remaining < 0 ? '#c62828' : undefined }}>{fmt(r.remaining)}</td><td>{pctText(r)}</td>
+            <tr key={`${tTerm(r.category)}|${r.unitId}`}><td>{tTerm(r.unitName)}</td><td>{tTerm(r.category)}{r.note ? <Typography component="span" color="text.secondary" sx={{ fontSize: 12 }}> — {r.note}</Typography> : null}</td><td>{fmt(r.planned)}</td>{expense && <td>{r.id ? fmt(r.ceiling) : '—'}</td>}<td>{fmt(r.actual)}</td><td style={{ color: r.remaining < 0 ? '#c62828' : undefined }}>{fmt(r.remaining)}</td><td>{pctText(r)}</td>
               {expense && <td>{r.id ? <Chip size="small" label={HEALTH[r.health][0]} color={HEALTH[r.health][1]} /> : '—'}</td>}
               <td>{r.id && !locked && <><Button size="small" onClick={() => onEdit(r)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => onDelete(r.id as string)}>{tc('delete')}</Button></>}</td></tr>
           ))}
@@ -104,7 +104,7 @@ export default function BudgetTab() {
         <Card sx={{ p: 2, overflowX: 'auto' }}>
           <Typography sx={{ fontWeight: 800, mb: 1 }}>{tr('itemsOverOrCloseToTheir')}</Typography>
           <Box component="table" sx={TH}><thead><tr><th>{tr('unit')}</th><th>{tr('item')}</th><th>{tr('planned')}</th><th>{tr('ceiling')}</th><th>{tr('actual')}</th><th>{tr('remaining')}</th><th>{tr('percentage')}</th><th>{tr('status')}</th></tr></thead>
-            <tbody>{flagged.map((r) => <tr key={`${tTerm(r.category)}|${r.unitId}`}><td>{r.unitName}</td><td>{tTerm(r.category)}</td><td>{fmt(r.planned)}</td><td>{fmt(r.ceiling)}</td><td>{fmt(r.actual)}</td><td style={{ color: r.remaining < 0 ? '#c62828' : undefined }}>{fmt(r.remaining)}</td><td>{pctText(r)}</td><td><Chip size="small" label={HEALTH[r.health][0]} color={HEALTH[r.health][1]} /></td></tr>)}{!flagged.length && <tr><td colSpan={8}>{tr('noItemsAreOverOrClose')}</td></tr>}</tbody></Box>
+            <tbody>{flagged.map((r) => <tr key={`${tTerm(r.category)}|${r.unitId}`}><td>{tTerm(r.unitName)}</td><td>{tTerm(r.category)}</td><td>{fmt(r.planned)}</td><td>{fmt(r.ceiling)}</td><td>{fmt(r.actual)}</td><td style={{ color: r.remaining < 0 ? '#c62828' : undefined }}>{fmt(r.remaining)}</td><td>{pctText(r)}</td><td><Chip size="small" label={HEALTH[r.health][0]} color={HEALTH[r.health][1]} /></td></tr>)}{!flagged.length && <tr><td colSpan={8}>{tr('noItemsAreOverOrClose')}</td></tr>}</tbody></Box>
         </Card>
       )}
       {view === 'FLOW' && flow && (

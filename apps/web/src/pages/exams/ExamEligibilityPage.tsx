@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, tc } from '../../i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -63,7 +63,7 @@ export default function ExamEligibilityPage() {
         <Box sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
             <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: { sm: 340 } }}>
-              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
             </TextField>
             <TextField select size="small" label={tr('section')} value={sectionId} onChange={(e) => { setData(null); setSectionId(e.target.value); }} sx={{ minWidth: { sm: 300 } }}>
               {sections.map((r) => <MenuItem key={r.sectionId} value={r.sectionId}>{tr('section2', { courseName: r.courseName, sectionNumber: r.sectionNumber })}</MenuItem>)}

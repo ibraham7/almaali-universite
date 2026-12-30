@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useApi } from '../../api/useApi';
 import { apiClient } from '../../api/client';
@@ -70,7 +71,7 @@ export const useGet = <T,>(url: string | null) => useApi<T>(url === null ? null 
 
 // بحث عن الموظفين لحقول الاختيار.
 export interface Hit { id: string; name: string; hint?: string | null }
-export const findEmployees = async (q: string): Promise<Hit[]> => (await apiClient.get<Paged<EmployeeRow>>(`/hr/employees${query({ search: q })}`)).data.rows.map((e) => ({ id: e.id, name: e.fullName, hint: [e.number, e.jobTitle ?? e.classification, e.department ?? e.college ?? e.unit].filter(Boolean).join(' — ') }));
+export const findEmployees = async (q: string): Promise<Hit[]> => (await apiClient.get<Paged<EmployeeRow>>(`/hr/employees${query({ search: q })}`)).data.rows.map((e) => ({ id: e.id, name: e.fullName, hint: [e.number, tTerm(e.jobTitle ?? e.classification), tTerm(e.department ?? e.college ?? e.unit)].filter(Boolean).join(' — ') }));
 
 /* ---------- التسميات ---------- */
 export type Tint = 'default' | 'success' | 'warning' | 'error' | 'info';
@@ -90,8 +91,8 @@ export const hm = (m: number) => (m ? `${Math.floor(m / 60)}:${String(m % 60).pa
 // i18n-data: السجلات القديمة حُفظت بكلمة «فارغ».
 export const isBlank = (x: string) => !x || x === 'فارغ';
 
-export const changeText = (c: Change) => { const v = (x: string) => (x && isBlank(x) ? tr('notSpecified') : x); return tr('fromTo', { from: v(c.from), to: v(c.to) }); };
+export const changeText = (c: Change) => { const v = (x: string) => (x && isBlank(x) ? tr('notSpecified') : tTerm(x)); return tr('fromTo', { from: v(c.from), to: v(c.to) }); };
 // الساعات بصيغة ساعة:دقيقة في كل الشاشات (6:20 وليس 6.33).
 export const hh = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 export const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const active = (o: HrOptions, kind: string, keep?: unknown): Array<[string, string]> => o.lookups.filter((l) => l.kind === kind && (l.isActive || l.id === keep)).map((l) => [l.id, l.nameAr]);
+export const active = (o: HrOptions, kind: string, keep?: unknown): Array<[string, string]> => o.lookups.filter((l) => l.kind === kind && (l.isActive || l.id === keep)).map((l) => [l.id, tTerm(l.nameAr)]);

@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Card, Chip, TextField, Typography } from '@mui/material';
@@ -41,7 +41,7 @@ export default function AssessmentView({ id, onBack, backLabel }: { id: string; 
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       {fb.node}{question}
-      <Block title={`${d.unit} — ${d.cycle.title}`} action={<Button size="small" onClick={() => void back()}>{backLabel}</Button>}>
+      <Block title={`${tTerm(d.unit)} — ${d.cycle.title}`} action={<Button size="small" onClick={() => void back()}>{backLabel}</Button>}>
         <Bar><Tag of={d.status} map={STATE} />{d.cycle.status === 'CLOSED' && <Chip size="small" label={tr('theCycleIsClosed')} />}<Note>{d.cycle.number}</Note></Bar>
         <Info items={[[tr('deadline'), <Due key="d" day={d.dueOn} late={d.late} />], [tr('assessmentPeriod'), tr('to', { periodFrom: showDay(d.cycle.periodFrom), periodTo: showDay(d.cycle.periodTo) })], [tr('qualityOfficer'), d.officer], [tr('unitManager'), d.manager], [tr('completed'), tr('of', { ready, items: d.items.length })], [tr('reviewedBy'), d.reviewedBy && `${d.reviewedBy} — ${showDay(d.reviewedOn)}`], [tr('approvedBy'), d.approvedBy && `${d.approvedBy} — ${showDay(d.approvedOn)}`], [d.status === 'APPROVED' ? tr('result') : tr('initialResult'), pct(d.score ?? d.draftScore)]]} />
         {d.note && ['OPEN', 'RETURNED'].includes(d.status) && <Alert inline severity="warning">{tr('returnReason', { note: d.note })}</Alert>}
@@ -55,7 +55,7 @@ export default function AssessmentView({ id, onBack, backLabel }: { id: string; 
           {d.can.rate && <><Button variant="contained" disabled={busy} onClick={() => void go('reviewed', tr('theReviewIsCompleteAndIt'), { title: tr('finishTheReview'), text: tr('theAssessmentIsPassedOnFor'), label: tr('finishTheReview2') })}>{tr('finishTheReview2')}</Button><Button color="error" onClick={() => setAsk({ title: tr('returnToCompleteWhatIsMissing'), note: tr('yourWrittenNotesOnEachRequirement'), fields: [{ key: 'note', label: tr('whatIsMissing'), type: 'area' }, { key: 'dueOn', label: tr('newDate'), type: 'date', help: tr('currentDate', { dueOn: showDay(d.dueOn) }) }], path: 'return', ok: tr('theAssessmentWasReturnedToThe'), label: tr('return') })}>{tr('returnToTheUnit')}</Button></>}
           {d.can.approve && <Button variant="contained" disabled={busy} onClick={() => void go('approve', tr('theAssessmentWasApprovedAndIts'), { title: tr('approveTheAssessment'), text: tr('theResponsesEvidenceAndUnitData'), label: tr('approve') }, {}, false)}>{tr('approve')}</Button>}
           {d.can.unreview && <Button color="error" onClick={() => setAsk({ title: tr('returnToReview'), fields: [{ key: 'note', label: tr('reason'), type: 'area' }], path: 'unreview', ok: tr('returnedToReview'), label: tr('return') })}>{tr('returnToReview')}</Button>}
-          {d.can.extend && <Button onClick={() => setAsk({ title: tr('extendTheDateFor', { unit: d.unit }), note: tr('appliesToThisUnitOnlyAnd'), fields: [{ key: 'dueOn', label: tr('newDate2'), type: 'date', help: tr('currentDate', { dueOn: showDay(d.dueOn) }) }, { key: 'reason', label: tr('extensionReason'), type: 'area' }], path: 'extend', ok: tr('theDateWasExtended'), label: tr('extend') })}>{tr('extendTheDate')}</Button>}
+          {d.can.extend && <Button onClick={() => setAsk({ title: tr('extendTheDateFor', { unit: tTerm(d.unit) }), note: tr('appliesToThisUnitOnlyAnd'), fields: [{ key: 'dueOn', label: tr('newDate2'), type: 'date', help: tr('currentDate', { dueOn: showDay(d.dueOn) }) }, { key: 'reason', label: tr('extensionReason'), type: 'area' }], path: 'extend', ok: tr('theDateWasExtended'), label: tr('extend') })}>{tr('extendTheDate')}</Button>}
         </Bar>
       </Block>
       {d.data.length > 0 && <Block title={tr('unitDataFromTheSystem')}><Note>{d.status === 'APPROVED' ? tr('fixedAsItWasAtThe') : tr('takenAutomaticallyForTheAssessmentPeriod')}</Note><Tiles wide={5}>{d.data.map((x) => <Tile key={x.key} label={x.label} value={x.value === null ? <Box component="span" sx={{ fontSize: 14 }}>{x.empty ?? tr('notEnoughData')}</Box> : val(x.value, x.suffix)} />)}</Tiles></Block>}

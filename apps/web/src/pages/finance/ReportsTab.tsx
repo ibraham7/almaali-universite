@@ -14,7 +14,7 @@ const Dist = ({ title, rows }: { title: string; rows: DistRow[] }) => (
     <Typography sx={{ fontWeight: 800, mb: 1 }}>{title}</Typography>
     <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { p: 0.75, textAlign: start, borderBottom: '1px solid', borderColor: 'divider', fontSize: 13 } }}>
       <thead><tr><th>{tr('name')}</th><th>{tr('due4')}</th><th>{tr('collected')}</th><th>{tr('exemptions')}</th><th>{tr('remaining')}</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.id}><td>{r.name}</td><td>{r.due}</td><td>{r.collected}</td><td>{r.adjusted}</td><td>{r.balance}</td></tr>)}{!rows.length && <tr><td colSpan={5}>{tr('noData')}</td></tr>}</tbody>
+      <tbody>{rows.map((r) => <tr key={r.id}><td>{tTerm(r.name)}</td><td>{r.due}</td><td>{r.collected}</td><td>{r.adjusted}</td><td>{r.balance}</td></tr>)}{!rows.length && <tr><td colSpan={5}>{tr('noData')}</td></tr>}</tbody>
     </Box>
   </Card>
 );

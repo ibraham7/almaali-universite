@@ -1015,5 +1015,16 @@
   "category": "Category {{name}}",
   "shelf": "Shelf {{name}}",
   "stocktake": "Stocktake {{date}}",
-  "metOfTheDayPreferencesAndOf": "Met {{a}} of the day preferences and {{b}} of the time preferences."
+  "metOfTheDayPreferencesAndOf": "Met {{a}} of the day preferences and {{b}} of the time preferences.",
+  "operating": "Operating",
+  "administrative2": "Administrative",
+  "maintenance": "Maintenance",
+  "purchases": "Purchases",
+  "salaries": "Salaries",
+  "supply": "Supply",
+  "rent": "Rent",
+  "consulting": "Consulting",
+  "cooperationOrPartnershipAgreement": "Cooperation or partnership agreement",
+  "theUniversityGeneral": "The university (general)",
+  "deletedUnit": "Deleted unit"
 }

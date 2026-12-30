@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Tab, Tabs, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -37,7 +37,7 @@ export function MemberDialog({ id, onClose, onChange }: { id: string; onClose: (
       <DialogContent sx={{ display: 'grid', gap: 2 }}>
         {fb.node}{node}{err && <Alert inline severity="error">{err}</Alert>}{!m && !err && <Busy />}
         {m && <>
-          <Note>{[MEMBER[m.type], m.no, m.college, m.department, m.phone && tr('phone', { phone: m.phone })].filter(Boolean).join(' — ')}</Note>
+          <Note>{[MEMBER[m.type], m.no, m.college, tTerm(m.department), m.phone && tr('phone', { phone: m.phone })].filter(Boolean).join(' — ')}</Note>
           <Tiles><Tile label={tr('currentLoans')} value={tr('of', { open: m.open, max: m.max })} /><Tile label={tc('overdue')} value={m.late} bad={m.late > 0} /><Tile label={tr('allLoans')} value={m.total} />{m.finesOn && <Tile label={tr('unpaidFines')} value={m.unpaid} bad={m.unpaid > 0} />}</Tiles>
           <Bar><Fit reasons={m.reasons} /><Box sx={{ flex: 1 }} />{m.block ? <Button size="small" variant="outlined" onClick={() => void (async () => { if (await sure({ title: tr('endTheSuspension'), text: m.block?.reason, label: tr('endTheSuspension2') }) && (await fb.run(() => call('post', `${url}/unblock`), tr('theSuspensionWasEnded')))) done(); })()}>{tr('endTheSuspension2')}</Button> : <Button size="small" color="error" onClick={() => setForm('block')}>{tr('suspendFromBorrowing')}</Button>}</Bar>
           {head(tr('borrowingHistory'))}<Grid heads={[tr('book'), tr('loan3'), tr('returnDate'), tr('status')]} count={m.loans.length} empty={tr('thereAreNoLoans')}>{m.loans.map((l) => <tr key={l.id}><td><b>{l.title}</b>{l.copy && <Note>{tr('copy3', { copy: l.copy })}</Note>}</td><td>{l.loanedOn}</td><td>{l.dueOn}</td><td><Tag of={stateOf(l)} map={LOAN_STATE} />{l.closedOn && <Note>{l.closedOn}</Note>}</td></tr>)}</Grid>{m.total > m.loans.length && <Note>{tr('showingTheLastLoans', { loans: m.loans.length })}</Note>}

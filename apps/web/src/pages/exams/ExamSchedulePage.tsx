@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, joinList, tc } from '../../i18n';
+import { end, joinList, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -105,7 +105,7 @@ export default function ExamSchedulePage() {
       <Panel title={tr('semester2')}>
         <Box sx={{ p: 2 }}>
           <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => { setData(null); setSemesterId(e.target.value); }} sx={{ minWidth: { sm: 360 }, mb: 2 }}>
-            {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+            {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
           </TextField>
           {!data && !err ? <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={28} /></Box> : data && (
             <>
@@ -115,7 +115,7 @@ export default function ExamSchedulePage() {
                   <TableBody>
                     {data.sessions.map((s) => (
                       <TableRow key={s.id} hover>
-                        <TableCell>{s.courseName}</TableCell><TableCell>{joinList(s.teachers) || '—'}</TableCell><TableCell>{s.title}</TableCell><TableCell>{fmtDate(s.date)}</TableCell><TableCell sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.startTime} - {s.endTime}</TableCell>
+                        <TableCell>{s.courseName}</TableCell><TableCell>{joinList(s.teachers) || '—'}</TableCell><TableCell>{tTerm(s.title)}</TableCell><TableCell>{fmtDate(s.date)}</TableCell><TableCell sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.startTime} - {s.endTime}</TableCell>
                         <TableCell>{joinList(s.rooms.map((r) => r.name))}</TableCell>
                         <TableCell>{s.students} / {s.seated}</TableCell>
                         <TableCell><Chip size="small" label={SESSION_LABELS[s.status]} sx={{ fontWeight: 700, bgcolor: tone(s).soft, color: tone(s).main }} /></TableCell>
@@ -172,7 +172,7 @@ export default function ExamSchedulePage() {
       </Dialog>
 
       <Dialog open={Boolean(seating)} onClose={() => setSeating(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{tr('seating2', { title: seating?.title })}</DialogTitle>
+        <DialogTitle>{tr('seating2', { title: tTerm(seating?.title) })}</DialogTitle>
         <DialogContent>
           <Table size="small">
             <TableHead><TableRow><TableCell>{tr('room')}</TableCell><TableCell>{tr('seat')}</TableCell><TableCell>{tr('number')}</TableCell><TableCell>{tc('student')}</TableCell></TableRow></TableHead>

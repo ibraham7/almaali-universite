@@ -25,6 +25,8 @@ const READ_ONLY = /^\/(central(\/(modules|reports|quality))?(\/|$)|insights|acce
 // تقرير مولّد الجداول وخيارات الموارد البشرية: كل ما تحت هذه الحقول تسميات.
 const LABEL_TREES = /^(criteria|hard|relaxed|unplaced|kinds|categories|recordKinds)$/;
 const HAS_TREES = /^\/(scheduling|hr\/options)/;
+// تفصيل الراتب (غياب، تأخير، بدلات): يحسبه الخادم ولا يعود إليه.
+const PAY_DETAILS = /^\/hr\/(payroll|me\/slips)(\/|$)/;
 // قيم أدخلها مستخدم ويعدّلها في مكانها.
 const UNTOUCHED = /^\/(grade-scales|surveys|site(\/|$)|help(-center)?\/(guides|mine|versions))/;
 // أسماء الأشخاص وما كتبوه لا يُترجم ولو طابق القاموس.
@@ -51,6 +53,7 @@ export function translateResponse(value: unknown, path: string): unknown {
   if (UNTOUCHED.test(path)) return value;
   const readOnly = READ_ONLY.test(path);
   const trees = HAS_TREES.test(path);
+  const pay = PAY_DETAILS.test(path);
   // label: القيمة تسمية. tree: كل ما تحتها تسميات.
   const walk = (node: unknown, label: boolean, tree: boolean): unknown => {
     if (typeof node === 'string') return label || tree ? translateLabel(node) : node;
@@ -60,7 +63,7 @@ export function translateResponse(value: unknown, path: string): unknown {
     const permission = 'moduleLabel' in node || 'sensitive' in node;
     return Object.fromEntries(Object.entries(node).map(([field, item]) => {
       const fixed = LABEL_FIELDS.has(field) || (permission && (field === 'nameAr' || field === 'description'));
-      return [field, walk(item, fixed || (readOnly && !PERSONAL.test(field)), tree || (trees && LABEL_TREES.test(field)))];
+      return [field, walk(item, fixed || (readOnly && !PERSONAL.test(field)), tree || (trees && LABEL_TREES.test(field)) || (pay && field === 'details'))];
     }));
   };
   return walk(value, false, false);

@@ -97,7 +97,7 @@
   "everyRegisteredUserCanDownloadIt": "Every registered user can download it.",
   "add2": "Add",
   "leaveItEmptyToUseThe": "Leave it empty to use the item's shelf",
-  "i0CopyWasAdded_one": "@i 0 {{count}} copy was added.{{v1}}",
+  "i0CopyWasAdded_one": "{{count}} copy was added.{{v1}}",
   "i0CopyWasAdded_other": "{{count}} copies were added.{{v1}}",
   "someWereKeptForReservations": "Some were kept for reservations: {{offered}}.",
   "copy": "Copy {{no}}",

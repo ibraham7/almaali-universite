@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
@@ -21,14 +21,14 @@ export default function PlanTab({ o }: { o: Options }) {
   const suited = (v: Record<string, unknown>) => { const u = o.units.find((x) => x.id === v.unitId); return o.metrics.filter((m) => u && (m.for === 'COLLEGE' ? u.collegeId : u.moduleKey)).map((m) => [m.key, m.label] as [string, string]); };
   const kpis = (rows: Kpi[]) => rows.length > 0 && (
     <Grid heads={[tr('indicator'), tr('latestValue'), tr('target'), tr('achieved'), '']} count={rows.length}>{rows.map((k) => [
-      <tr key={k.id}><td><b>{k.title}</b><Note>{[k.unit, k.metricLabel ? tr('automatic', { metricLabel: k.metricLabel }) : tr('enteredManually'), !k.isActive && tr('stopped')].filter(Boolean).join(' — ')}</Note></td><td>{val(k.value, k.suffix)}{k.month && <Note>{showMonth(k.month)}</Note>}</td><td>{k.direction === 'DOWN' ? `${tr('noMoreThan')} ` : `${tr('noLessThan')} `}{val(k.target, k.suffix)}</td><td><Tag of={k.state} map={KPI_STATE} />{k.percent !== null && <Note>{k.percent}%</Note>}</td>
+      <tr key={k.id}><td><b>{k.title}</b><Note>{[tTerm(k.unit), k.metricLabel ? tr('automatic', { metricLabel: k.metricLabel }) : tr('enteredManually'), !k.isActive && tr('stopped')].filter(Boolean).join(' — ')}</Note></td><td>{val(k.value, k.suffix)}{k.month && <Note>{showMonth(k.month)}</Note>}</td><td>{k.direction === 'DOWN' ? `${tr('noMoreThan')} ` : `${tr('noLessThan')} `}{val(k.target, k.suffix)}</td><td><Tag of={k.state} map={KPI_STATE} />{k.percent !== null && <Note>{k.percent}%</Note>}</td>
         <td><Bar><Button size="small" onClick={() => setOpen(open === k.id ? null : k.id)}>{open === k.id ? tr('hideTheMeasurements') : tr('measurements')}</Button>{manage && !k.metric && k.isActive && <Button size="small" variant="outlined" onClick={() => setForm({ what: 'reading', row: k })}>{tr('recordAMeasurement')}</Button>}{manage && <><Button size="small" onClick={() => setForm({ what: 'kpi', row: k })}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => void drop(`kpis/${k.id}`, k.title)}>{tc('delete')}</Button></>}</Bar></td></tr>,
       open === k.id && <tr key={`${k.id}r`}><td colSpan={5}><Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>{!k.readings.length && <Note>{tr('thereAreNoMeasurementsYet')}</Note>}{k.readings.map((r) => <Box key={r.id} sx={{ px: 1.25, py: 0.75, border: `1px solid ${C.border}`, borderRadius: 2 }}><Note>{showMonth(r.month)}{r.auto ? ` ${tr('automatic2')}` : r.by ? ` — ${r.by}` : ''}</Note><b>{val(r.value, k.suffix)}</b>{r.note && <Note>{r.note}</Note>}</Box>)}</Box></td></tr>,
     ])}</Grid>
   );
   const goal = (g: Goal, sub = false) => (
     <Box key={g.id} sx={{ p: 1.5, border: `1px solid ${C.border}`, borderRadius: 2, borderInlineStart: `4px solid ${sub ? '#A9BBD1' : C.blue}`, display: 'grid', gap: 1.25, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      <Bar><Box sx={{ flex: 1, minWidth: 180 }}><Typography sx={{ fontWeight: 800, fontSize: sub ? 14 : 15 }}>{g.title}</Typography><Note>{[sub ? tr('operationalGoal') : tr('strategicGoal'), g.unit, tr('to2', { startsOn: showDay(g.startsOn), endsOn: showDay(g.endsOn) })].filter(Boolean).join(' — ')}</Note></Box><Tag of={g.status} map={GOAL_STATE} />
+      <Bar><Box sx={{ flex: 1, minWidth: 180 }}><Typography sx={{ fontWeight: 800, fontSize: sub ? 14 : 15 }}>{g.title}</Typography><Note>{[sub ? tr('operationalGoal') : tr('strategicGoal'), tTerm(g.unit), tr('to2', { startsOn: showDay(g.startsOn), endsOn: showDay(g.endsOn) })].filter(Boolean).join(' — ')}</Note></Box><Tag of={g.status} map={GOAL_STATE} />
         {manage && <>{!sub && <Button size="small" onClick={() => setForm({ what: 'goal', kind: 'OPERATIONAL', parentId: g.id })}>{tr('operationalGoal')}</Button>}<Button size="small" onClick={() => setForm({ what: 'kpi', goalId: g.id, unitId: g.unitId })}>{tr('indicator2')}</Button><Button size="small" onClick={() => setForm({ what: 'goal', row: g, kind: g.kind })}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => void drop(`goals/${g.id}`, g.title)}>{tc('delete')}</Button></>}</Bar>
       {g.description && <Note>{g.description}</Note>}{g.percent !== null && <Meter label={tr('achievementOfTheIndicators')} value={g.percent} />}{kpis(p.kpis.filter((k) => k.goalId === g.id))}{p.goals.filter((x) => x.parentId === g.id).map((x) => goal(x, true))}
     </Box>

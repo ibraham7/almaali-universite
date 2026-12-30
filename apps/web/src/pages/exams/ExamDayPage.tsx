@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, tc } from '../../i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
@@ -37,7 +37,7 @@ export function ExamDayMinePage() {
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={`${r.sessionId}-${r.classroomId}`}>
-                  <TableCell>{r.course}</TableCell><TableCell>{r.title}</TableCell><TableCell>{fmtDate(r.date)}</TableCell><TableCell sx={{ whiteSpace: 'nowrap' }}>{r.startTime} - {r.endTime}</TableCell>
+                  <TableCell>{r.course}</TableCell><TableCell>{tTerm(r.title)}</TableCell><TableCell>{fmtDate(r.date)}</TableCell><TableCell sx={{ whiteSpace: 'nowrap' }}>{r.startTime} - {r.endTime}</TableCell>
                   <TableCell>{r.room}{r.role === 'HEAD' && <Chip size="small" label={tr('head')} sx={{ marginInlineStart: 1 }} />}</TableCell>
                   <TableCell align={end}><Button size="small" component={RouterLink} to={`/exams/exam-day/${r.sessionId}/${r.classroomId}`}>{tr('open')}</Button></TableCell>
                 </TableRow>
@@ -90,7 +90,7 @@ export default function ExamDayRoomPage() {
   return (
     <Box>
       <PageHeader icon={<FactCheckRoundedIcon />} tone="navy">
-        <Box><Typography variant="h5">{data.room} — {data.session.title}</Typography><Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>{fmtDate(data.session.date)} · {data.session.startTime} - {data.session.endTime}</Typography></Box>
+        <Box><Typography variant="h5">{data.room} — {tTerm(data.session.title)}</Typography><Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>{fmtDate(data.session.date)} · {data.session.startTime} - {data.session.endTime}</Typography></Box>
         <Button component={RouterLink} to="/exams/exam-day">{tr('myInvigilation')}</Button>
       </PageHeader>
       {err && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErr('')}>{err}</Alert>}

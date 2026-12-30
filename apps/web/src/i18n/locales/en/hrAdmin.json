@@ -11,7 +11,7 @@
   "absenceRecordedForEmployee_one": "Absence recorded for {{count}} employee.",
   "absenceRecordedForEmployee_other": "Absence recorded for {{count}} employees.",
   "thereIsNoOneToMark": "There is no one to mark as absent.",
-  "i0RecordWasImported_one": "@i 0 {{count}} record was imported{{v1}}.",
+  "i0RecordWasImported_one": "{{count}} record was imported{{v1}}.",
   "i0RecordWasImported_other": "{{count}} records were imported{{v1}}.",
   "andManualRecordsWereLeftAs": ", and {{kept}} manual records were left as they are",
   "day": "Day",
@@ -300,7 +300,7 @@
   "editAQualification": "Edit a qualification",
   "editARecord": "Edit a record",
   "collegeOrAdministration": "College or administration",
-  "i0FileWasCreatedNo_one": "@i 0 {{count}} file was created{{v1}}. No login account was created.",
+  "i0FileWasCreatedNo_one": "{{count}} file was created{{v1}}. No login account was created.",
   "i0FileWasCreatedNo_other": "{{count}} files were created{{v1}}. No login accounts were created.",
   "andWereLinkedToExistingFiles": "and {{linked}} were linked to existing files",
   "inTheSystemWithoutAnEmployment": "In the system without an employment file",
@@ -725,5 +725,6 @@
   "days2_one": "{{count}} day",
   "days2_other": "{{count}} days",
   "fromTo": "From \"{{from}}\" to \"{{to}}\"",
-  "workbookXmlnsXmlnsRSheetsSheet": "{{HEAD}}<workbook xmlns=\"{{MAIN}}\" xmlns:r=\"{{REL}}\"><sheets><sheet name=\"Data\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+  "workbookXmlnsXmlnsRSheetsSheet": "{{HEAD}}<workbook xmlns=\"{{MAIN}}\" xmlns:r=\"{{REL}}\"><sheets><sheet name=\"Data\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+  "recordTitle": "Title"
 }

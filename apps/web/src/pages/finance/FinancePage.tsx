@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start, tc } from '../../i18n';
+import { start, tc, tTerm } from '../../i18n';
 import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Box, Button, Card, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
@@ -45,7 +45,7 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
   const [plan, setPlan] = useState<Installment[]>(DEFAULT_PLAN);
   const [picked, setPicked] = useState<string[]>([]);
   const [programId, setProgramId] = useState('');
-  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, [x.collegeName, x.departmentName, x.programName].filter(Boolean).join(" — ")])).entries()], [semesters]);
+  const programs = useMemo(() => [...new Map(semesters.filter((x) => x.programId).map((x) => [x.programId as string, [x.collegeName, x.departmentName, tTerm(x.programName)].filter(Boolean).join(" — ")])).entries()], [semesters]);
   const shown = useMemo(() => (programId ? semesters.filter((x) => x.programId === programId) : semesters), [semesters, programId]);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const loadFrom = async (id: string) => {

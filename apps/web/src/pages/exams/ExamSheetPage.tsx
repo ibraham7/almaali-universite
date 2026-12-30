@@ -118,7 +118,7 @@ export default function ExamSheetPage() {
         <Box>
           <Typography variant="h5">{tr('section3', { name: data.course.name, sectionNumber: data.course.sectionNumber })}</Typography>
           <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>
-            {tr('instructor3', { v0: shownCode(data.course.code) && `${data.course.code} · `, v1: tTerm(data.programName) ?? '', semesterLabel: data.semesterLabel, v3: data.teacherName ?? '—' })}
+            {tr('instructor3', { v0: shownCode(data.course.code) && `${data.course.code} · `, v1: tTerm(data.programName) ?? '', semesterLabel: tTerm(data.semesterLabel), v3: data.teacherName ?? '—' })}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

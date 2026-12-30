@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Autocomplete, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
@@ -42,7 +42,7 @@ export default function OrdersTab() {
               <Typography sx={{ fontWeight: 800 }}>{o.kindLabel} — {o.partyName} — {o.amount} <Typography component="span" variant="caption" color="text.secondary">({o.number})</Typography></Typography>
               <Chip size="small" color={ORDER_STATUS[o.status][1]} label={ORDER_STATUS[o.status][0]} />
             </Box>
-            <Typography variant="body2" color="text.secondary">{o.reason}{o.decisionNote ? ` — ${o.decisionNote}` : ''}{o.voucherNumber ? ` ${tr('paymentVoucher2', { voucherNumber: o.voucherNumber })}` : ''}</Typography>
+            <Typography variant="body2" color="text.secondary">{tTerm(o.reason)}{o.decisionNote ? ` — ${o.decisionNote}` : ''}{o.voucherNumber ? ` ${tr('paymentVoucher2', { voucherNumber: o.voucherNumber })}` : ''}</Typography>
             <Box sx={{ display: 'flex', gap: 1, mt: 0.7, flexWrap: 'wrap' }}>
               {o.status === 'PENDING' && <><Button size="small" variant="contained" color="success" onClick={() => void run(() => orderApi.activate(o.id), tr('theOrderWasActivated'))}>{tr('activateManagementApproval')}</Button><Button size="small" color="error" onClick={() => { setNote({ o, act: 'reject' }); setNoteText(''); }}>{tr('reject')}</Button></>}
               {o.status === 'ACTIVATED' && <Button size="small" variant="contained" onClick={() => { setPay(o); setPayF({ cashboxId: '', method: 'CASH' }); }}>{tr('payOut')}</Button>}

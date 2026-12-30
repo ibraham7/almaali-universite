@@ -23,21 +23,21 @@ export function ProfileInfo({ p }: { p: Profile }) {
   return (
     <>
       <Block title={tr('personalData')}><Info items={[[tr('fathersName'), s(p.fatherName)], [tr('mothersName'), s(p.motherName)], [tr('nationalIdNumber'), s(p.nationalId)], [tr('nationality'), s(p.nationality)], [tr('gender'), GENDER[p.gender ?? '']], [tr('maritalStatus'), MARITAL[String(p.maritalStatus)]], [tr('dateOfBirth'), p.birthDate], [tr('placeOfBirth'), s(p.birthPlace)], [tr('phone'), s(p.phone)], [tr('email'), s(p.email)], [tr('address'), s(p.address)], [tr('forEmergencies'), s(p.emergencyContact)]]} /></Block>
-      <Block title={tr('jobDetails')}><Info items={[[tr('employeeNumber'), p.number], [tr('category'), CATEGORY[p.category]], [tr('classification'), p.names.classification], [tr('jobTitle'), p.names.jobTitle], [tr('college'), p.college?.nameAr], [tr('department'), p.department?.nameAr], [tr('administration'), p.names.unit], [tr('directManager'), p.manager?.fullName], [tr('appointmentDate'), p.hireDate], [tr('startOfWorkDate'), p.startDate], [tr('endOfServiceDate'), p.endDate], [tr('workingHoursSchedule'), p.schedule?.nameAr ?? tr('basedOnTheirCategory')]]} /></Block>
+      <Block title={tr('jobDetails')}><Info items={[[tr('employeeNumber'), p.number], [tr('category'), CATEGORY[p.category]], [tr('classification'), tTerm(p.names.classification)], [tr('jobTitle'), tTerm(p.names.jobTitle)], [tr('college'), p.college?.nameAr], [tr('department'), p.department?.nameAr], [tr('administration'), tTerm(p.names.unit)], [tr('directManager'), p.manager?.fullName], [tr('appointmentDate'), p.hireDate], [tr('startOfWorkDate'), p.startDate], [tr('endOfServiceDate'), p.endDate], [tr('workingHoursSchedule'), p.schedule?.nameAr ?? tr('basedOnTheirCategory')]]} /></Block>
     </>
   );
 }
 export function ProfileAcademic({ p, edit }: { p: Profile; edit?: { q: (x: Qualification | null) => void; r: (x: CareerRecord | null) => void; delQ: (x: Qualification) => void; delR: (x: CareerRecord) => void } }) {
   return (
     <>
-      {p.category === 'ACADEMIC' && <Block title={tr('rankAndSpecialization')}><Info items={[[tr('academicRank'), p.names.rank], [tr('generalSpecialization'), p.generalSpecialty], [tr('exactSpecialization'), p.fineSpecialty], [tr('ownTeachingLoad'), p.quotaHours === null ? tr('basedOnTheRank') : tr('hour', { count: p.quotaHours })]]} /></Block>}
+      {p.category === 'ACADEMIC' && <Block title={tr('rankAndSpecialization')}><Info items={[[tr('academicRank'), tTerm(p.names.rank)], [tr('generalSpecialization'), p.generalSpecialty], [tr('exactSpecialization'), p.fineSpecialty], [tr('ownTeachingLoad'), p.quotaHours === null ? tr('basedOnTheRank') : tr('hour', { count: p.quotaHours })]]} /></Block>}
       <Block title={tr('qualificationsAndCertificates')} action={edit && <Button size="small" variant="outlined" onClick={() => edit.q(null)}>{tr('addAQualification')}</Button>}>
         <Grid heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating'), ...(edit ? [''] : [])]} count={p.qualifications.length} empty={tr('thereAreNoRecordedQualifications')}>
           {p.qualifications.map((q) => <tr key={q.id}><td>{tTerm(q.degree) ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{joinList([q.institution, q.country].filter(Boolean)) || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{tTerm(q.grade) ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>{tc('delete')}</Button></td>}</tr>)}
         </Grid>
       </Block>
       <Block title={tr('experienceSkillsResearchAndCourses')} action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>{tr('addARecord')}</Button>}>
-        <Grid heads={[tr('type'), tr('address'), tr('organization'), tr('from'), tr('to'), tr('details2'), ...(edit ? [''] : [])]} count={p.records.length} empty={tr('thereAreNoRecords')}>
+        <Grid heads={[tr('type'), tr('recordTitle'), tr('organization'), tr('from'), tr('to'), tr('details2'), ...(edit ? [''] : [])]} count={p.records.length} empty={tr('thereAreNoRecords')}>
           {p.records.map((r) => <tr key={r.id}><td>{r.kindLabel}</td><td>{r.title}</td><td>{r.organization ?? '—'}</td><td>{r.fromDate ?? '—'}</td><td>{r.toDate ?? (r.fromDate ? tr('ongoing') : '—')}</td><td>{r.details ?? ''}</td>{edit && <td><Button size="small" onClick={() => edit.r(r)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => edit.delR(r)}>{tc('delete')}</Button></td>}</tr>)}
         </Grid>
       </Block>
@@ -54,7 +54,7 @@ export default function EmployeeProfile({ id, o, can, onBack, onOpen }: { id: st
   const act = async (fn: () => Promise<unknown>, done: string) => { if (await fb.run(fn, done)) reload(); };
   const tabs: Array<[string, string]> = [['info', tr('data')], ['academic', tr('qualificationsAndExperience')], ...(can('hr.contracts.view') ? [['jobs', tr('decisionsAndContracts')] as [string, string]] : []), ...(can('hr.leaves.view') ? [['leaves', tr('leaveBalances')] as [string, string]] : []), ['files', tr('attachments')], ['account', tr('loginAccount')], ...(can('hr.audit.view') ? [['log', tr('fileLog')] as [string, string]] : [])];
   const qFields: Field[] = [{ key: 'degreeId', label: tr('qualification'), type: 'select', options: active(o, 'DEGREE', form?.kind === 'q' ? form.row?.degreeId : null) }, { key: 'title', label: tr('certificateName'), help: tr('examplePhdInSoftwareEngineering') }, { key: 'generalSpecialty', label: tr('generalSpecialization') }, { key: 'fineSpecialty', label: tr('exactSpecialization') }, { key: 'institution', label: tr('universityOrAwardingBody') }, { key: 'country', label: tr('country') }, { key: 'grantedAt', label: tr('dateAwarded'), type: 'date' }, { key: 'grade', label: tr('rating') }, { key: 'note', label: tr('notes'), type: 'area' }];
-  const rFields: Field[] = [{ key: 'kind', label: tr('type'), type: 'select', options: Object.entries(o.recordKinds), none: null }, { key: 'title', label: tr('address') }, { key: 'organization', label: tr('organization'), full: true }, { key: 'fromDate', label: tr('from'), type: 'date' }, { key: 'toDate', label: tr('to'), type: 'date' }, { key: 'details', label: tr('details2'), type: 'area' }];
+  const rFields: Field[] = [{ key: 'kind', label: tr('type'), type: 'select', options: Object.entries(o.recordKinds), none: null }, { key: 'title', label: tr('recordTitle') }, { key: 'organization', label: tr('organization'), full: true }, { key: 'fromDate', label: tr('from'), type: 'date' }, { key: 'toDate', label: tr('to'), type: 'date' }, { key: 'details', label: tr('details2'), type: 'area' }];
   const isAdmin = user?.role === 'SYSTEM_ADMIN' || user?.role === 'SUPER_ADMIN';
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
@@ -62,7 +62,7 @@ export default function EmployeeProfile({ id, o, can, onBack, onOpen }: { id: st
       <Block>
         <Bar>
           <Button onClick={onBack}>{tr('backToTheList')}</Button>
-          <Typography component="h2" sx={{ fontWeight: 800, fontSize: 19 }}>{p.fullName}</Typography><Chip size="small" label={tTerm(p.names.status) ?? '—'} color={EFFECT_TINT[p.effect]} /><Note>{[p.number, CATEGORY[p.category], p.names.jobTitle ?? p.names.classification].filter(Boolean).join(' — ')}</Note>
+          <Typography component="h2" sx={{ fontWeight: 800, fontSize: 19 }}>{p.fullName}</Typography><Chip size="small" label={tTerm(p.names.status) ?? '—'} color={EFFECT_TINT[p.effect]} /><Note>{[p.number, CATEGORY[p.category], tTerm(p.names.jobTitle) ?? tTerm(p.names.classification)].filter(Boolean).join(' — ')}</Note>
           <Box sx={{ flex: 1 }} />{p.manager && <Button size="small" onClick={() => onOpen(p.manager!.id)}>{tr('directManagersFile')}</Button>}{manage && <Button variant="contained" onClick={() => setForm({ kind: 'edit' })}>{tr('editTheFile')}</Button>}
         </Bar>
         <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>{tabs.map(([k, l]) => <Tab key={k} value={k} label={l} />)}</Tabs>

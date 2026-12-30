@@ -1015,5 +1015,16 @@
   "category": "تصنيف {{name}}",
   "shelf": "الرف {{name}}",
   "stocktake": "جرد {{date}}",
-  "metOfTheDayPreferencesAndOf": "تحقق {{a}} من تفضيلات الأيام و{{b}} من تفضيلات الأوقات."
+  "metOfTheDayPreferencesAndOf": "تحقق {{a}} من تفضيلات الأيام و{{b}} من تفضيلات الأوقات.",
+  "operating": "تشغيلية",
+  "administrative2": "إدارية",
+  "maintenance": "صيانة",
+  "purchases": "مشتريات",
+  "salaries": "رواتب",
+  "supply": "توريد",
+  "rent": "إيجار",
+  "consulting": "استشارات",
+  "cooperationOrPartnershipAgreement": "اتفاقية تعاون/شراكة",
+  "theUniversityGeneral": "الجامعة (عام)",
+  "deletedUnit": "وحدة محذوفة"
 }

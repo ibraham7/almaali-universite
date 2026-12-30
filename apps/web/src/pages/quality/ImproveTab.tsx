@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Card, LinearProgress, Typography } from '@mui/material';
@@ -35,7 +35,7 @@ export function FindingList({ rows, reload, empty }: { rows: Finding[]; reload: 
       {fb.node}{question}{!rows.length && <Note>{empty}</Note>}
       {rows.map((f) => (
         <Card key={f.id} variant="outlined" sx={{ p: 1.5, display: 'grid', gap: 1.25, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-          <Bar><Box sx={{ flex: 1, minWidth: 200 }}><Typography sx={{ fontWeight: 800, fontSize: 14.5 }}>{f.title}</Typography><Note>{f.number} — {FINDING_KIND[f.kind]} — {f.unit} — {showDay(f.on)}{f.status === 'CLOSED' ? ` ${tr('closed5', { closedOn: showDay(f.closedOn) })}` : ''}</Note></Box><Tag of={f.severity} map={SEVERITY} />
+          <Bar><Box sx={{ flex: 1, minWidth: 200 }}><Typography sx={{ fontWeight: 800, fontSize: 14.5 }}>{f.title}</Typography><Note>{f.number} — {FINDING_KIND[f.kind]} — {tTerm(f.unit)} — {showDay(f.on)}{f.status === 'CLOSED' ? ` ${tr('closed5', { closedOn: showDay(f.closedOn) })}` : ''}</Note></Box><Tag of={f.severity} map={SEVERITY} />
             {f.can.plan && <Button size="small" variant="outlined" onClick={() => setForm({ what: 'action', f })}>{tr('addAnAction')}</Button>}{f.can.edit && <Button size="small" onClick={() => setForm({ what: 'finding', f })}>{tr('edit')}</Button>}{f.can.close && <Button size="small" onClick={() => setForm({ what: 'close', f })}>{tc('close')}</Button>}</Bar>
           {f.description && <Typography sx={{ fontSize: 13.5, whiteSpace: 'pre-wrap' }}>{f.description}</Typography>}{!f.actions.length && f.status === 'OPEN' && <Note>{tr('noImprovementPlanHasBeenSet')}</Note>}
           {f.actions.map((a) => <Box key={a.id} sx={{ p: 1.25, borderRadius: 2, bgcolor: '#F6F8FB', border: `1px solid ${C.border}`, display: 'grid', gap: 0.75, gridTemplateColumns: 'minmax(0, 1fr)' }}>

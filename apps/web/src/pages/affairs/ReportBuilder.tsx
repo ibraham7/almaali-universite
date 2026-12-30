@@ -57,7 +57,7 @@ export default function ReportBuilder() {
         <Stack spacing={2}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
             <TextField select size="small" label={tr('source')} value={sourceId} onChange={(e) => changeSource(e.target.value)}>
-              {catalog.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+              {catalog.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
             </TextField>
             <TextField select size="small" label={tr('groupByOptional')} value={groupBy} onChange={(e) => setGroupBy(e.target.value)} helperText={groupBy ? tr('theCountIsShownForEach') : tr('withoutGroupingTheRowsThemselvesAre')}>
               <MenuItem value="">{tr('noGroupingList')}</MenuItem>

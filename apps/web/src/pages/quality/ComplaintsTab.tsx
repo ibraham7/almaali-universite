@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Typography } from '@mui/material';
@@ -23,7 +23,7 @@ export default function ComplaintsTab({ o, id, onOpen }: { o: Options; id: strin
     <Block title={tr('complaintsAndSuggestions')}>
       <Bar><Search label={tr('searchBySubjectOrNumber')} onChange={(q) => { if (q !== f.q) set({ q }); }} /><Pick label={tr('status')} value={f.status} onChange={(status) => set({ status })} options={[['OPEN', tr('allOpen')], ...pairs(COMPLAINT_STATE)]} /><Pick label={tr('type')} value={f.kind} onChange={(kind) => set({ kind })} options={pairs(COMPLAINT_KIND)} /><Pick label={tr('classification')} value={f.category} onChange={(category) => set({ category })} options={pairs(COMPLAINT_CATEGORY)} /></Bar>
       {err && <Alert inline severity="error">{err}</Alert>}{!data && !err && <Busy />}
-      {data && <><Grid heads={[tr('subject'), tr('classification'), tr('sender'), tr('date'), tr('priority'), tr('status'), '']} count={data.rows.length} empty={tr('nothingMatchesThisFilter')}>{data.rows.map((c) => <tr key={c.id}><td><b>{c.subject}</b><Note>{c.number} — {COMPLAINT_KIND[c.kind]}</Note></td><td>{COMPLAINT_CATEGORY[c.category]}</td><td>{c.anonymous ? tr('anonymous') : c.from}</td><td>{showDay(c.on)}</td><td><Tag of={c.priority} map={PRIORITY} /></td><td><Tag of={c.status} map={COMPLAINT_STATE} />{c.unit && <Note>{c.unit}</Note>}</td><td><Button size="small" onClick={() => onOpen(c.id)}>{tr('open')}</Button></td></tr>)}</Grid><Pager page={data.page} pages={data.pages} total={data.total} onChange={(page) => setF((x) => ({ ...x, page }))} /></>}
+      {data && <><Grid heads={[tr('subject'), tr('classification'), tr('sender'), tr('date'), tr('priority'), tr('status'), '']} count={data.rows.length} empty={tr('nothingMatchesThisFilter')}>{data.rows.map((c) => <tr key={c.id}><td><b>{c.subject}</b><Note>{c.number} — {COMPLAINT_KIND[c.kind]}</Note></td><td>{COMPLAINT_CATEGORY[c.category]}</td><td>{c.anonymous ? tr('anonymous') : c.from}</td><td>{showDay(c.on)}</td><td><Tag of={c.priority} map={PRIORITY} /></td><td><Tag of={c.status} map={COMPLAINT_STATE} />{c.unit && <Note>{tTerm(c.unit)}</Note>}</td><td><Button size="small" onClick={() => onOpen(c.id)}>{tr('open')}</Button></td></tr>)}</Grid><Pager page={data.page} pages={data.pages} total={data.total} onChange={(page) => setF((x) => ({ ...x, page }))} /></>}
     </Block>
   );
 }

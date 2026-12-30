@@ -76,7 +76,7 @@ export default function ExpensesTab() {
         <Card sx={{ p: 2, overflowX: 'auto' }}>
           <Box component="table" sx={TH}><thead><tr><th>{tr('number')}</th><th>{tr('type')}</th><th>{tr('classification')}</th><th>{tr('unit')}</th><th>{tr('beneficiary')}</th><th>{tr('total')}</th><th>{tr('spent')}</th><th>{tr('remaining')}</th><th>{tr('due2')}</th><th>{tr('status')}</th><th /></tr></thead>
             <tbody>{data.rows.map((r) => (
-              <tr key={r.id}><td>{r.number}</td><td>{r.typeLabel}</td><td>{tTerm(r.category)}</td><td>{r.unitName}</td><td>{r.beneficiaryName}</td><td>{fmt(r.amount)}</td><td>{fmt(r.paidAmount)}</td><td>{fmt(r.remaining)}</td><td>{r.dueDate?.slice(0, 10) ?? '—'} {r.overdue && <Chip size="small" color="error" label={tc('overdue')} />}</td><td><Chip size="small" color={STATUS[r.status][1]} label={r.status === 'APPROVED' && r.paidAmount > 0 ? tr('partlyPaid') : STATUS[r.status][0]} /></td><td><Button size="small" onClick={() => void open(r.id)}>{tr('open2')}</Button></td></tr>
+              <tr key={r.id}><td>{r.number}</td><td>{r.typeLabel}</td><td>{tTerm(r.category)}</td><td>{tTerm(r.unitName)}</td><td>{r.beneficiaryName}</td><td>{fmt(r.amount)}</td><td>{fmt(r.paidAmount)}</td><td>{fmt(r.remaining)}</td><td>{r.dueDate?.slice(0, 10) ?? '—'} {r.overdue && <Chip size="small" color="error" label={tc('overdue')} />}</td><td><Chip size="small" color={STATUS[r.status][1]} label={r.status === 'APPROVED' && r.paidAmount > 0 ? tr('partlyPaid') : STATUS[r.status][0]} /></td><td><Button size="small" onClick={() => void open(r.id)}>{tr('open2')}</Button></td></tr>
             ))}{!data.rows.length && <tr><td colSpan={11}>{tr('thereAreNoExpenses')}</td></tr>}</tbody></Box>
           <Box sx={{ display: 'flex', gap: 1, mt: 1, alignItems: 'center' }}><Button size="small" disabled={page === 0} onClick={() => setPage(page - 1)}>{tr('previous')}</Button><Typography sx={{ fontSize: 13 }}>{tr('expensesPage', { total: data.total, v1: page + 1 })}</Typography><Button size="small" disabled={(page + 1) * 25 >= data.total} onClick={() => setPage(page + 1)}>{tr('next')}</Button></Box>
         </Card>
@@ -115,7 +115,7 @@ export default function ExpensesTab() {
           <>
             <DialogTitle>{det.number} — {det.typeLabel} <Chip size="small" color={STATUS[det.status][1]} label={STATUS[det.status][0]} /> {det.overdue && <Chip size="small" color="error" label={tc('overdue')} />}</DialogTitle>
             <DialogContent sx={{ display: 'grid', gap: 1.5, pt: '12px !important' }}>
-              <Typography>{tr('beneficiary2')} <b>{det.beneficiaryName}</b> {tr('classificationUnit', { category: tTerm(det.category), unitName: det.unitName })}</Typography>
+              <Typography>{tr('beneficiary2')} <b>{det.beneficiaryName}</b> {tr('classificationUnit', { category: tTerm(det.category), unitName: tTerm(det.unitName) })}</Typography>
               <Typography>{tr('totalPaidRemaining', { amount: fmt(det.amount), paidAmount: fmt(det.paidAmount) })} <b>{fmt(det.remaining)}</b></Typography>
               <Typography color="text.secondary" sx={{ fontSize: 13 }}>{tr('dateDueInvoice', { v0: det.expenseDate.slice(0, 10), v1: det.dueDate?.slice(0, 10) ?? '—', v2: det.invoiceNo ?? '—' })}</Typography>
               <Typography>{det.description}</Typography>

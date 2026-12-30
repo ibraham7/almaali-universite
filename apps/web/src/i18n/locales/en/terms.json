@@ -280,5 +280,17 @@
   "weak": "Weak",
   "cash": "Cash",
   "bankTransfer": "Bank transfer",
-  "officialHoliday": "Official holiday"
+  "officialHoliday": "Official holiday",
+  "holidayBonus": "Holiday bonus",
+  "bonus": "Bonus",
+  "workloadGrant": "Workload grant",
+  "newbornGrant": "Newborn grant",
+  "cashCustody": "Cash custody",
+  "purchaseCustody": "Purchase custody",
+  "salariesAndWages": "Salaries and wages",
+  "salaries": "Salaries",
+  "maintenance": "Maintenance",
+  "operating": "Operating",
+  "administrative2": "Administrative",
+  "advance": "Advance"
 }

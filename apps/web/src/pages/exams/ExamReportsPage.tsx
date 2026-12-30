@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import { tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, MenuItem, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -41,7 +42,7 @@ export default function ExamReportsPage() {
       </PageHeader>
       <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField select size="small" label={tr('semester2')} value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 260 }}>
-          {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+          {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
         </TextField>
         <Button variant="outlined" startIcon={<DownloadRoundedIcon />} disabled={!semesterId}
           onClick={() => tab === 0

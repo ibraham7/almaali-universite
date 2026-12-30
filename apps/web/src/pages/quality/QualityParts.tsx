@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, tc } from '../../i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useRef, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -43,7 +43,7 @@ export function DocDialog({ id, onClose, onChanged }: { id: string; onClose: () 
       <DialogTitle sx={{ fontWeight: 800 }}>{d?.title ?? tr('document')}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
         {fb.node}{question}{err && <Alert inline severity="error">{err}</Alert>}{!d && !err && <Busy />}
-        {d && <><Bar><Tag of={d.status} map={DOC_STATE} /><Note>{[d.number, DOC_CATEGORY[d.category], d.unit].filter(Boolean).join(' — ')}</Note></Bar>
+        {d && <><Bar><Tag of={d.status} map={DOC_STATE} /><Note>{[d.number, DOC_CATEGORY[d.category], tTerm(d.unit)].filter(Boolean).join(' — ')}</Note></Bar>
           {d.versions.map((v) => <Box key={v.id} sx={{ p: 1.25, border: '1px solid', borderColor: 'divider', borderRadius: 2, display: 'grid', gap: 0.5 }}>
             <Bar><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{tr('version3', { version: v.version })}</Typography><Tag of={v.status} map={DOC_STATE} /><Box sx={{ flex: 1 }} /><Button size="small" onClick={() => void fb.run(() => download(`/quality/documents/files/${v.id}`, v.fileName))}>{tr('download')}</Button></Bar>
             <Note>{tr('uploadedByOn', { fileName: v.fileName, sizeBytes: kb(v.sizeBytes), v2: v.by ?? tr('employee'), on: showDay(v.on), v4: v.note ? ` — ${v.note}` : '' })}</Note>

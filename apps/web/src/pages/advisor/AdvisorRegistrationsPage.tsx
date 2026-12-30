@@ -271,10 +271,10 @@ export default function AdvisorRegistrationsPage() {
 
             const academicDetails = [
               { label: tr('college'), value: student.college?.nameAr },
-              { label: tr('specialization'), value: student.program?.nameAr ?? student.department?.nameAr },
-              { label: tr('studyPlan'), value: student.studyPlan?.nameAr },
-              { label: tr('yearLevel'), value: student.academicYear?.nameAr },
-              { label: tr('semester'), value: student.semester?.nameAr },
+              { label: tr('specialization'), value: tTerm(student.program?.nameAr ?? student.department?.nameAr) },
+              { label: tr('studyPlan'), value: tTerm(student.studyPlan?.nameAr) },
+              { label: tr('yearLevel'), value: tTerm(student.academicYear?.nameAr) },
+              { label: tr('semester'), value: tTerm(student.semester?.nameAr) },
             ].filter((item) => Boolean(item.value));
 
             return (

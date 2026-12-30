@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, tc } from '../../i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -54,17 +54,17 @@ export default function ExamInvigilationPage() {
         <Box sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
             <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: { sm: 340 } }}>
-              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>)}
+              {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.label)}</MenuItem>)}
             </TextField>
             <TextField select size="small" label={tr('exam')} value={sessionId} onChange={(e) => { setView(null); setSummary(null); setSessionId(e.target.value); }} sx={{ minWidth: { sm: 340 } }}>
-              {sessions.map((s) => <MenuItem key={s.id} value={s.id}>{s.courseName} — {s.title} — {fmtDate(s.date)} {s.startTime}</MenuItem>)}
+              {sessions.map((s) => <MenuItem key={s.id} value={s.id}>{s.courseName} — {tTerm(s.title)} — {fmtDate(s.date)} {s.startTime}</MenuItem>)}
             </TextField>
           </Stack>
           {sessionId && !view && !err && <Box sx={{ py: 3, textAlign: 'center' }}><CircularProgress size={26} /></Box>}
           {view && (
             <>
               <Alert severity={view.session.status === 'PUBLISHED' ? 'success' : 'info'} sx={{ mb: 2 }}>
-                {tr('theSuggestedNumberOfInvigilatorsIs', { course: view.session.course, title: view.session.title, date: fmtDate(view.session.date), startTime: view.session.startTime, endTime: view.session.endTime, v5: SESSION_LABELS[view.session.status] })}
+                {tr('theSuggestedNumberOfInvigilatorsIs', { course: view.session.course, title: tTerm(view.session.title), date: fmtDate(view.session.date), startTime: view.session.startTime, endTime: view.session.endTime, v5: SESSION_LABELS[view.session.status] })}
               </Alert>
               <Table size="small">
                 <TableHead><TableRow><TableCell>{tr('room')}</TableCell><TableCell>{tr('students')}</TableCell><TableCell>{tr('invigilators')}</TableCell><TableCell /></TableRow></TableHead>

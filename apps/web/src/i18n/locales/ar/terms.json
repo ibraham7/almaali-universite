@@ -280,5 +280,17 @@
   "weak": "ضعيف",
   "cash": "نقداً",
   "bankTransfer": "حوالة مصرفية",
-  "officialHoliday": "عطلة رسمية"
+  "officialHoliday": "عطلة رسمية",
+  "holidayBonus": "عيدية",
+  "bonus": "مكافأة",
+  "workloadGrant": "منحة عن عبء أعمال",
+  "newbornGrant": "منحة مولود جديد",
+  "cashCustody": "عهدة نقدية",
+  "purchaseCustody": "عهدة مشتريات",
+  "salariesAndWages": "رواتب وأجور",
+  "salaries": "رواتب",
+  "maintenance": "صيانة",
+  "operating": "تشغيلية",
+  "administrative2": "إدارية",
+  "advance": "سلفة"
 }

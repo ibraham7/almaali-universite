@@ -1,4 +1,4 @@
-import { tApi } from '../i18n';
+import { ARROW, tApi, tTerm } from '../i18n';
 import { apiClient } from './client';
 
 export type CourseRequirement =
@@ -39,7 +39,7 @@ export function cohortShortLabel(from?: number | null, to?: number | null) {
 // "الكلية ← القسم ← البرنامج" for a plan's program (used to pick a program in a drop-down).
 export function studyPlanProgramLabel(plan: StudyPlan) {
   const college = plan.program?.college?.nameAr ?? plan.program?.department?.college?.nameAr;
-  return [college, plan.program?.department?.nameAr, plan.program?.nameAr].filter(Boolean).join(' ← ');
+  return [college, plan.program?.department?.nameAr, tTerm(plan.program?.nameAr)].filter(Boolean).join(` ${ARROW} `);
 }
 
 // Imported plans share the same name, so the program and college are needed to tell them apart.

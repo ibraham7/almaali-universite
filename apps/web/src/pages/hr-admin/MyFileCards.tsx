@@ -121,13 +121,13 @@ export function PersonalCard({ p }: { p: Profile }) {
 export function JobCard({ p }: { p: Profile }) {
   return (
     <Section title={tr('jobDetails')} icon={<BusinessCenterRoundedIcon />}>
-      <Info items={[[tr('employeeNumber'), p.number], [tr('employmentStatus'), p.names.status], [tr('category'), CATEGORY[p.category]], [tr('classification'), p.names.classification], [tr('jobTitle'), p.names.jobTitle], [tr('college'), p.college?.nameAr], [tr('department'), p.department?.nameAr], [tr('administration'), p.names.unit], [tr('directManager'), p.manager?.fullName], [tr('appointmentDate'), dmy(p.hireDate)], [tr('startOfWorkDate'), dmy(p.startDate)], ...(p.endDate ? [[tr('endOfServiceDate'), dmy(p.endDate)] as [string, ReactNode]] : []), [tr('workingHoursSchedule'), p.schedule?.nameAr ?? tr('basedOnTheirCategory')],
-        ...(p.category === 'ACADEMIC' ? [[tr('academicRank'), p.names.rank], [tr('generalSpecialization'), p.generalSpecialty], [tr('exactSpecialization'), p.fineSpecialty], [tr('ownTeachingLoad'), p.quotaHours === null ? tr('basedOnTheRank') : tr('hour', { count: p.quotaHours })]] as Array<[string, ReactNode]> : [])]} />
+      <Info items={[[tr('employeeNumber'), p.number], [tr('employmentStatus'), tTerm(p.names.status)], [tr('category'), CATEGORY[p.category]], [tr('classification'), tTerm(p.names.classification)], [tr('jobTitle'), tTerm(p.names.jobTitle)], [tr('college'), p.college?.nameAr], [tr('department'), p.department?.nameAr], [tr('administration'), tTerm(p.names.unit)], [tr('directManager'), p.manager?.fullName], [tr('appointmentDate'), dmy(p.hireDate)], [tr('startOfWorkDate'), dmy(p.startDate)], ...(p.endDate ? [[tr('endOfServiceDate'), dmy(p.endDate)] as [string, ReactNode]] : []), [tr('workingHoursSchedule'), p.schedule?.nameAr ?? tr('basedOnTheirCategory')],
+        ...(p.category === 'ACADEMIC' ? [[tr('academicRank'), tTerm(p.names.rank)], [tr('generalSpecialization'), p.generalSpecialty], [tr('exactSpecialization'), p.fineSpecialty], [tr('ownTeachingLoad'), p.quotaHours === null ? tr('basedOnTheRank') : tr('hour', { count: p.quotaHours })]] as Array<[string, ReactNode]> : [])]} />
     </Section>
   );
 }
 export function DegreesCard({ p }: { p: Profile }) {
-  return <Section title={tr('qualificationsAndCertificates')} icon={<SchoolRoundedIcon />}><Sheet heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating')]} empty={tr('thereAreNoRecordedQualificationsYet')} rows={p.qualifications.map((q) => ({ id: q.id, cells: [q.degree, q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), joinList([q.institution, q.country].filter(Boolean)), dmy(q.grantedAt), q.grade] }))} /></Section>;
+  return <Section title={tr('qualificationsAndCertificates')} icon={<SchoolRoundedIcon />}><Sheet heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating')]} empty={tr('thereAreNoRecordedQualificationsYet')} rows={p.qualifications.map((q) => ({ id: q.id, cells: [tTerm(q.degree), q.title, [q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / '), joinList([q.institution, q.country].filter(Boolean)), dmy(q.grantedAt), q.grade] }))} /></Section>;
 }
 export function JobsCard({ p, brief, onAll }: { p: Profile; brief?: boolean; onAll?: () => void }) {
   const jobs = jobsOf(p); const shown = brief ? jobs.slice(0, 4) : jobs;
@@ -140,7 +140,7 @@ export function JobsCard({ p, brief, onAll }: { p: Profile; brief?: boolean; onA
 }
 export function RecordsCard({ p, kinds, title, icon, always }: { p: Profile; kinds: string[]; title: string; icon: ReactNode; always?: boolean }) {
   const rows = p.records.filter((r) => kinds.includes(r.kind)); if (!rows.length && !always) return null; const skill = kinds[0] === 'SKILL';
-  return <Section title={title} icon={icon}><Sheet heads={skill ? [tr('skill'), tr('organization'), tr('details2')] : [...(kinds.length > 1 ? [tr('type')] : []), tr('address'), tr('organization'), tr('from'), tr('to'), tr('details2')]} empty={tr('nothingIsRecordedYet')} rows={rows.map((r) => ({ id: r.id, cells: skill ? [r.title, r.organization, r.details] : [...(kinds.length > 1 ? [r.kindLabel] : []), r.title, r.organization, dmy(r.fromDate), dmy(r.toDate), r.details] }))} /></Section>;
+  return <Section title={title} icon={icon}><Sheet heads={skill ? [tr('skill'), tr('organization'), tr('details2')] : [...(kinds.length > 1 ? [tr('type')] : []), tr('recordTitle'), tr('organization'), tr('from'), tr('to'), tr('details2')]} empty={tr('nothingIsRecordedYet')} rows={rows.map((r) => ({ id: r.id, cells: skill ? [r.title, r.organization, r.details] : [...(kinds.length > 1 ? [r.kindLabel] : []), r.title, r.organization, dmy(r.fromDate), dmy(r.toDate), r.details] }))} /></Section>;
 }
 
 /* ---------- أحدث التحديثات ---------- */

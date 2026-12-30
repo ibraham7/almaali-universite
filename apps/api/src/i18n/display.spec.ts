@@ -21,4 +21,9 @@ describe('تسميات الخادم بالإنجليزية', () => {
     expect(translateResponse([{ key: 'k', moduleLabel: 'المكتبة', nameAr: 'إدارة المقررات' }], '/access/permissions')).toEqual([{ key: 'k', moduleLabel: 'Library', nameAr: 'Manage courses' }]);
     expect(translateResponse({ items: [{ status: 'مفتوح', name: 'مفتوح', at: new Date(0) }] }, '/central/modules/letters/records')).toEqual({ items: [{ status: 'Open', name: 'مفتوح', at: new Date(0) }] });
   });
+
+  it('تترجم تفصيل الراتب المحسوب دون ملاحظات السجل الوظيفي', () => {
+    expect(translateResponse({ calc: { details: [{ name: 'غياب 2 يوم' }] } }, '/hr/payroll/preview')).toEqual({ calc: { details: [{ name: 'Absence of 2 days' }] } });
+    expect(translateResponse({ details: 'مكافأة' }, '/hr/me')).toEqual({ details: 'مكافأة' });
+  });
 });

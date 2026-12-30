@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button } from '@mui/material';
@@ -26,7 +27,7 @@ export default function ReportsTab() {
           <Tiles wide={4}><Tile label={tr('averageResults')} value={pct(r.score)} color={PALETTE.blue} sub={cmp ? <Note>{tr('was2', { before: pct(r.before) })}</Note> : undefined} /><Tile label={tr('meetingDeadlines')} value={pct(r.commitment)} color={PALETTE.green} /><Tile label={tr('approvedAssessments')} value={tr('of2', { approved: r.approved, units: r.units.length })} color={PALETTE.violet} /><Tile label={tr('gaps2')} value={r.units.reduce((a, u) => a + u.gaps, 0)} color={PALETTE.gold} sub={<Note>{tr('open3', { v0: r.units.reduce((a, u) => a + u.openGaps, 0) })}</Note>} /></Tiles></>}
       </Block>
       {r && <Block title={tr('resultsByStandard')}>{r.standards.map((s) => <Meter key={s.title} label={s.title} value={s.score} before={cmp ? s.before : undefined} />)}</Block>}
-      {r && <Block title={tr('resultsByUnit')}><Grid heads={[tr('unit'), tr('status'), tr('result'), tr('onTime2'), tr('extensions'), tr('gaps'), tr('openGaps')]} count={r.units.length}>{r.units.map((u) => <tr key={u.id}><td><b>{u.unit}</b></td><td><Tag of={u.status} map={STATE} /></td><td>{pct(u.score)}{cmp && <Note>{tr('was2', { before: pct(u.before) })}</Note>}</td><td>{u.onTime === null ? '—' : u.onTime ? tr('yes') : tr('no')}</td><td>{u.extensions}</td><td>{u.gaps}</td><td>{u.openGaps}</td></tr>)}</Grid></Block>}
+      {r && <Block title={tr('resultsByUnit')}><Grid heads={[tr('unit'), tr('status'), tr('result'), tr('onTime2'), tr('extensions'), tr('gaps'), tr('openGaps')]} count={r.units.length}>{r.units.map((u) => <tr key={u.id}><td><b>{tTerm(u.unit)}</b></td><td><Tag of={u.status} map={STATE} /></td><td>{pct(u.score)}{cmp && <Note>{tr('was2', { before: pct(u.before) })}</Note>}</td><td>{u.onTime === null ? '—' : u.onTime ? tr('yes') : tr('no')}</td><td>{u.extensions}</td><td>{u.gaps}</td><td>{u.openGaps}</td></tr>)}</Grid></Block>}
     </Box>
   );
 }
