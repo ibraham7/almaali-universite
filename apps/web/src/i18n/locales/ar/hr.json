@@ -70,5 +70,19 @@
   "cancelled": "ملغى",
   "amount": "— المبلغ {{amount}}",
   "humanResources": "الموارد البشرية",
-  "financialAffairs": "الشؤون المالية"
+  "financialAffairs": "الشؤون المالية",
+  "approvedRecordedAsDueAndPaidBy": "معتمد — سُجّل مستحقاً ويُصرف بسند دفع",
+  "waitingForSignature": "بانتظار التوقيع",
+  "lumpSum": "المبلغ المقطوع",
+  "notApprovedYet": "غير معتمد بعد",
+  "employeesSignature": "توقيع الموظف",
+  "orderStatus": "حالة الأمر",
+  "requestNumber": "رقم الطلب",
+  "beneficiary": "المستفيد",
+  "execution": "التنفيذ",
+  "notes": "ملاحظات",
+  "paymentOrder": "أمر صرف",
+  "approved2": "موافَق",
+  "employee": "الموظف",
+  "amount2": "المبلغ"
 }

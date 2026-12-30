@@ -32,5 +32,18 @@
   "sessionType": "نوع الدورة",
   "thereAreNoCoursesInYour": "لا توجد مقررات مؤهلة لهذا الطلب في سجلك.",
   "notesOptional": "ملاحظات (اختياري)",
-  "submit": "تقديم"
+  "submit": "تقديم",
+  "universityStamp": "ختم الجامعة: ..........",
+  "waitingForSignature": "بانتظار التوقيع",
+  "studentsNotes": "ملاحظات الطالب",
+  "submissionDate": "تاريخ التقديم",
+  "universityId": "الرقم الجامعي",
+  "studentName": "اسم الطالب",
+  "examSessionType": "نوع الدورة",
+  "requestNumber": "رقم الطلب",
+  "specialization": "الاختصاص",
+  "courses": "المقررات",
+  "execution": "التنفيذ",
+  "approved2": "موافَق",
+  "rejected": "مرفوض"
 }

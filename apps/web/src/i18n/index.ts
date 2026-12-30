@@ -31,6 +31,8 @@ export const dir = isRtl ? 'rtl' : 'ltr';
 // بداية السطر ونهايته كاتجاه فيزيائي، لما لا يقبل القيم المنطقية (MUI anchor، عناصر dir="ltr").
 export const start = isRtl ? 'right' : 'left';
 export const end = isRtl ? 'left' : 'right';
+// سمات <html> لصفحات الطباعة التي تُكتب في نافذة مستقلة.
+export const HTML_LANG = `dir="${dir}" lang="${language}"`;
 
 document.documentElement.lang = language;
 document.documentElement.dir = dir;

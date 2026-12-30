@@ -70,5 +70,19 @@
   "cancelled": "Cancelled",
   "amount": "— Amount {{amount}}",
   "humanResources": "Human Resources",
-  "financialAffairs": "Financial Affairs"
+  "financialAffairs": "Financial Affairs",
+  "approvedRecordedAsDueAndPaidBy": "Approved — recorded as due and paid by a payment voucher",
+  "waitingForSignature": "Waiting for signature",
+  "lumpSum": "Lump sum",
+  "notApprovedYet": "Not approved yet",
+  "employeesSignature": "Employee's signature",
+  "orderStatus": "Order status",
+  "requestNumber": "Request number",
+  "beneficiary": "Beneficiary",
+  "execution": "Execution",
+  "notes": "Notes",
+  "paymentOrder": "Payment order",
+  "approved2": "Approved",
+  "employee": "Employee",
+  "amount2": "Amount"
 }

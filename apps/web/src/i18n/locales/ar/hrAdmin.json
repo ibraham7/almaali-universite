@@ -716,6 +716,6 @@
   "hours3": "{{count}} ساعة",
   "days2": "{{count}} يوم",
   "fromTo": "من «{{from}}» إلى «{{to}}»",
-  "workbookXmlnsXmlnsRSheetsSheet": "{{HEAD}}<workbook xmlns=\"{{MAIN}}\" xmlns:r=\"{{REL}}\"><sheets><sheet name=\"البيانات\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
-  "recordTitle": "العنوان"
+  "recordTitle": "العنوان",
+  "sheetName": "البيانات"
 }

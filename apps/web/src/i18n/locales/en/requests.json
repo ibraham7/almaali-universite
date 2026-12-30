@@ -32,5 +32,18 @@
   "sessionType": "Session type",
   "thereAreNoCoursesInYour": "There are no courses in your record eligible for this request.",
   "notesOptional": "Notes (optional)",
-  "submit": "Submit"
+  "submit": "Submit",
+  "universityStamp": "University stamp: ..........",
+  "waitingForSignature": "Waiting for signature",
+  "studentsNotes": "Student's notes",
+  "submissionDate": "Submission date",
+  "universityId": "University ID",
+  "studentName": "Student name",
+  "examSessionType": "Exam session type",
+  "requestNumber": "Request number",
+  "specialization": "Specialization",
+  "courses": "Courses",
+  "execution": "Execution",
+  "approved2": "Approved",
+  "rejected": "Rejected"
 }

@@ -725,6 +725,6 @@
   "days2_one": "{{count}} day",
   "days2_other": "{{count}} days",
   "fromTo": "From \"{{from}}\" to \"{{to}}\"",
-  "workbookXmlnsXmlnsRSheetsSheet": "{{HEAD}}<workbook xmlns=\"{{MAIN}}\" xmlns:r=\"{{REL}}\"><sheets><sheet name=\"Data\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
-  "recordTitle": "Title"
+  "recordTitle": "Title",
+  "sheetName": "Data"
 }
