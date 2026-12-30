@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, TextField } from '@mui/material';
@@ -17,7 +17,7 @@ export default function SurveyEditor({ draft, colleges, onBack, onSaved }: { dra
       <Box><Button onClick={onBack}>{tc('back')}</Button></Box>
       <Block title={d.id ? tr('editTheSurvey') : tr('newSurvey')}>
         <TextField size="small" label={tr('title')} value={d.title} onChange={(e) => set({ title: e.target.value })} /><TextField size="small" label={tr('introductionShownToParticipants')} multiline minRows={2} value={d.intro} onChange={(e) => set({ intro: e.target.value })} />
-        <Bar><Pick label={tr('type')} all={null} width={230} value={d.kind} onChange={(kind) => set({ kind, ...(kind === 'COURSE' ? { audience: 'STUDENTS' } : {}) })} options={Object.entries(KIND)} />{d.kind === 'GENERAL' && <Pick label={tr('for')} all={null} value={d.audience} onChange={(audience) => set({ audience, ...(audience === 'STUDENTS' ? {} : { collegeId: '' }) })} options={Object.entries(AUDIENCE)} />}{d.audience === 'STUDENTS' && <Pick label={tr('college')} all={tr('allColleges')} width={220} value={d.collegeId} onChange={(collegeId) => set({ collegeId })} options={colleges.map((c) => [c.id, c.nameAr])} />}<DateInput label={tr('from2')} value={d.opensOn} onChange={(opensOn) => set({ opensOn })} /><DateInput label={tr('to')} value={d.closesOn} onChange={(closesOn) => set({ closesOn })} /></Bar>
+        <Bar><Pick label={tr('type')} all={null} width={230} value={d.kind} onChange={(kind) => set({ kind, ...(kind === 'COURSE' ? { audience: 'STUDENTS' } : {}) })} options={Object.entries(KIND)} />{d.kind === 'GENERAL' && <Pick label={tr('for')} all={null} value={d.audience} onChange={(audience) => set({ audience, ...(audience === 'STUDENTS' ? {} : { collegeId: '' }) })} options={Object.entries(AUDIENCE)} />}{d.audience === 'STUDENTS' && <Pick label={tr('college')} all={tr('allColleges')} width={220} value={d.collegeId} onChange={(collegeId) => set({ collegeId })} options={colleges.map((c) => [c.id, tTerm(c.nameAr)])} />}<DateInput label={tr('from2')} value={d.opensOn} onChange={(opensOn) => set({ opensOn })} /><DateInput label={tr('to')} value={d.closesOn} onChange={(closesOn) => set({ closesOn })} /></Bar>
         {d.kind === 'COURSE' && <Note>{tr('eachStudentEvaluatesTheCoursesOf')}</Note>}
       </Block>
       {d.questions.map((x, i) => (

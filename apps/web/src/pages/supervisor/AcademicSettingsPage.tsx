@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { locale, tc } from '../../i18n';
+import { locale, tc, tTerm } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
@@ -230,7 +230,7 @@ function EditDialog({ def, colleges, departments, programs, initialScope, initia
           {error && <Alert severity="error">{error}</Alert>}
           {def.type === 'boolean'
             ? <FormControlLabel control={<Switch checked={Boolean(value)} onChange={(e) => setValue(e.target.checked)} />} label={value ? tr('yes') : tr('no')} />
-            : <TextField label={tr('value', { v0: def.unit ? ` (${def.unit})` : '' })} type="number" value={value as string} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { min: def.min, max: def.max, step: def.type === 'decimal' ? 'any' : 1 } }} helperText={tr('fromTo', { v0: def.min ?? 0, v1: def.max ?? 1000 })} />}
+            : <TextField label={tr('value', { v0: def.unit ? ` (${tTerm(def.unit)})` : '' })} type="number" value={value as string} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { min: def.min, max: def.max, step: def.type === 'decimal' ? 'any' : 1 } }} helperText={tr('fromTo', { v0: def.min ?? 0, v1: def.max ?? 1000 })} />}
           <ScopePicker colleges={colleges} departments={departments} programs={programs} scope={scope} scopeId={scopeId} onChange={(nextScope, nextId) => { setScope(nextScope); setScopeId(nextId); }} />
           {def.termAware && (
             <TextField select label={tr('semester')} value={editTerm} onChange={(e) => setEditTerm(e.target.value as AcademicTerm)} helperText={tr('mandatorySemesterChooseTheFirstOr')}>

@@ -68,7 +68,7 @@ for (const file of list(src)) {
   };
   visit(source);
 }
-for (const key of keys) if (!key.startsWith('terms:') && !used.has(key)) problems.push(`مفتاح غير مستعمل: ${key}`);
+for (const key of keys) if (!/^(terms|labels):/.test(key) && !used.has(key)) problems.push(`مفتاح غير مستعمل: ${key}`);
 
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`ترجمة الخادم سليمة (${keys.size} نصاً).`);

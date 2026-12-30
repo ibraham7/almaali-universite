@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { LIST_SEPARATOR, joinList, tc } from '../../i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -106,7 +106,7 @@ export default function AdvisorStudentRegistrationPage() {
     {catalog && <>
       <Card sx={{ mb: 2 }}><CardContent>
         <Typography variant="h6">{catalog.student.name}</Typography>
-        <Typography color="text.secondary">{catalog.student.universityId} · {catalog.plan.collegeName} · {catalog.plan.departmentName} · {catalog.plan.programName} · {catalog.plan.nameAr}</Typography>
+        <Typography color="text.secondary">{catalog.student.universityId} · {catalog.plan.collegeName} · {catalog.plan.departmentName} · {tTerm(catalog.plan.programName)} · {tTerm(catalog.plan.nameAr)}</Typography>
       </CardContent></Card>
       {catalog.courses.map((placement) => {
         const availableSections = placement.course.sections.filter((section) => section.status === 'OPEN' && section.enrolledCount < section.maxCapacity);
@@ -127,7 +127,7 @@ export default function AdvisorStudentRegistrationPage() {
             }} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ fontWeight: 700 }}>{courseLabel(placement.course.code, placement.course.nameAr, ' · ')}</Typography>
-              <Typography variant="caption" color="text.secondary">{tr('hour3', { nameAr: placement.academicYear.nameAr, nameAr1: placement.semester.nameAr, count: placement.course.credits })}</Typography>
+              <Typography variant="caption" color="text.secondary">{tr('hour3', { nameAr: tTerm(placement.academicYear.nameAr), nameAr1: tTerm(placement.semester.nameAr), count: placement.course.credits })}</Typography>
             </Box>
             <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 220 } }} disabled={!checked}>
               <InputLabel>{tr('section')}</InputLabel>

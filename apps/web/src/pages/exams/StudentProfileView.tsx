@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { locale } from '../../i18n';
+import { locale, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Chip, IconButton, LinearProgress, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
@@ -83,8 +83,8 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
         <Panel title={tr('academicDetails')} icon={<SchoolRoundedIcon />} variant="navy">
           <Row label={tr('universityId')}><span dir="ltr">{a.universityId}</span></Row>
           <Row label={tr('college')}>{c.college || '—'}</Row>
-          <Row label={tr('department')}>{c.department || '—'}</Row>
-          <Row label={tr('academicProgram')}>{c.program || '—'}</Row>
+          <Row label={tr('department')}>{tTerm(c.department) || '—'}</Row>
+          <Row label={tr('academicProgram')}>{tTerm(c.program) || '—'}</Row>
           <Row label={tr('studyPlan')}>{c.plan || '—'}</Row>
           <Row label={tr('studyLevel')}>{c.level || '—'}</Row>
           <Row label={tr('admissionDate')}>{day(c.admissionDate) || '—'}</Row>

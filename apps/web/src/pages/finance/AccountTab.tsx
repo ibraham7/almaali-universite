@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start, tc } from '../../i18n';
+import { start, tc, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -27,7 +27,7 @@ export function AccountView({ account, staff, reload, setErr, setOk }: { account
       {account.semesters.map((s) => (
         <Card key={s.semesterId} sx={{ p: 2, display: 'grid', gap: 1 }}>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Typography sx={{ fontWeight: 800 }}>{s.semester}</Typography>
+            <Typography sx={{ fontWeight: 800 }}>{tTerm(s.semester)}</Typography>
             <Chip size="small" label={tr('fees2', { due: s.due })} /><Chip size="small" color="info" label={tr('exemptionReduction', { adjusted: s.adjusted })} /><Chip size="small" color="success" label={tr('paid2', { paid: s.paid })} />
             <Chip size="small" color={s.balance > 0 ? 'error' : 'default'} label={tr('balance', { balance: s.balance })} />
             {staff && <Button size="small" onClick={() => run(async () => { const r = await financeFileApi.tuition(account.student.id, s.semesterId); if (r.unchanged) throw new Error(tr('theFeesWereAlreadyCalculatedWith')); }, tr('theHourFeesWereCalculated'))}>{tr('calculateTheHourFees')}</Button>}
@@ -40,14 +40,14 @@ export function AccountView({ account, staff, reload, setErr, setOk }: { account
               {s.charges.map((c) => <tr key={c.id} style={{ opacity: c.status === 'VOIDED' ? 0.5 : 1 }}><td>{tr('due')}</td><td>{c.description}{c.status === 'VOIDED' ? ` ${tr('cancelled', { v0: c.voidReason ?? '' })}` : ''}</td><td>{new Date(c.createdAt).toLocaleDateString('en-GB')}</td><td>{c.amount}</td>
                 <td>{staff && c.status === 'ACTIVE' && <Button size="small" color="error" onClick={() => { const r = window.prompt(tr('reasonForCancellingTheDueAmount')); if (r) void run(() => financeFileApi.voidCharge(c.id, r), tr('theDueAmountWasCancelled')); }}>{tc('cancel')}</Button>}</td></tr>)}
               {s.adjustments.map((a) => <tr key={a.id} style={{ opacity: a.status === 'APPLIED' ? 1 : 0.6 }}><td>{ADJ_TYPES[a.type]}</td><td>{a.reason} — {a.approvedByBody}{a.approvalRef ? ` (${a.approvalRef})` : ''} — {ADJ_STATUS[a.status]}</td><td>{a.approvedAt}</td><td>-{a.amount}</td><td /></tr>)}
-              {s.payments.map((p) => <tr key={p.id} style={{ opacity: p.status === 'VOIDED' ? 0.5 : 1 }}><td>{tr('payment2')}</td><td>{p.installmentNo ? tr('payment3', { installmentNo: p.installmentNo }) : tr('onAccount')} — {p.method}{p.receiptNo ? ` ${tr('receipt', { receiptNo: p.receiptNo })}` : ''}{p.late ? ` ${tr('late')}` : ''}{p.status === 'VOIDED' ? ` ${tr('cancelled2', { v0: p.voidReason ?? '' })}` : ''}</td><td>{new Date(p.paidAt).toLocaleDateString('en-GB')}</td><td>-{p.amount}</td><td /></tr>)}
+              {s.payments.map((p) => <tr key={p.id} style={{ opacity: p.status === 'VOIDED' ? 0.5 : 1 }}><td>{tr('payment2')}</td><td>{p.installmentNo ? tr('payment3', { installmentNo: p.installmentNo }) : tr('onAccount')} — {tTerm(p.method)}{p.receiptNo ? ` ${tr('receipt', { receiptNo: p.receiptNo })}` : ''}{p.late ? ` ${tr('late')}` : ''}{p.status === 'VOIDED' ? ` ${tr('cancelled2', { v0: p.voidReason ?? '' })}` : ''}</td><td>{new Date(p.paidAt).toLocaleDateString('en-GB')}</td><td>-{p.amount}</td><td /></tr>)}
             </tbody>
           </Box>
         </Card>
       ))}
       {!account.semesters.length && <Alert severity="info">{tr('thereAreNoFinancialTransactionsFor')}</Alert>}
       <Dialog open={Boolean(charge)} onClose={() => setCharge(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{tr('addAFee2', { semester: charge?.semester })}</DialogTitle>
+        <DialogTitle>{tr('addAFee2', { semester: tTerm(charge?.semester) })}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
           <TextField label={tr('feeDescriptionExampleRegistrationFees')} value={cf.description} onChange={(e) => setCf({ ...cf, description: e.target.value })} autoFocus />
           <TextField type="number" label={tr('amount')} value={cf.amount} onChange={(e) => setCf({ ...cf, amount: e.target.value })} />
@@ -55,7 +55,7 @@ export function AccountView({ account, staff, reload, setErr, setOk }: { account
         <DialogActions><Button onClick={() => setCharge(null)}>{tc('cancel')}</Button><Button variant="contained" disabled={!cf.description || !cf.amount} onClick={() => { const sem = charge!; setCharge(null); void run(() => financeFileApi.addCharge({ studentId: account.student.id, semesterId: sem.semesterId, kind: 'FEE', description: cf.description, amount: Number(cf.amount) }), tr('theFeeWasAdded')); }}>{tr('add')}</Button></DialogActions>
       </Dialog>
       <Dialog open={Boolean(adj)} onClose={() => setAdj(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{tr('recordAnExemptionReduction2', { semester: adj?.semester })}</DialogTitle>
+        <DialogTitle>{tr('recordAnExemptionReduction2', { semester: tTerm(adj?.semester) })}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
           <Alert severity="info">{tr('recordItHereAfterTheOfficial')}</Alert>
           <TextField select label={tr('type')} value={af.type} onChange={(e) => setAf({ ...af, type: e.target.value })}>{Object.entries(ADJ_TYPES).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}</TextField>

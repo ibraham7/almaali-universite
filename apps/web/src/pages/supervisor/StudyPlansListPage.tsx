@@ -1,6 +1,6 @@
 import { tr } from './i18n';
 import { isDeleteWord } from '../../components/deleteWord';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
@@ -75,7 +75,7 @@ export default function StudyPlansListPage() {
     setDeleteBusy(true); setDeleteError('');
     try {
       const result = await apiClient.delete<{ unlinkedStudents: number }>(`/study-plans/${deleting.id}`, { data: { confirm: deleteWord } });
-      setNotice(tr('thePlanWasDeleted', { nameAr: deleting.nameAr, v1: result.data.unlinkedStudents ? ` ${tr('andStudentWasUnlinkedFromIt', { count: result.data.unlinkedStudents })}` : '' }));
+      setNotice(tr('thePlanWasDeleted', { nameAr: tTerm(deleting.nameAr), v1: result.data.unlinkedStudents ? ` ${tr('andStudentWasUnlinkedFromIt', { count: result.data.unlinkedStudents })}` : '' }));
       setDeleting(null); setDeleteWord(''); await load();
     } catch (cause) { setDeleteError(errorText(cause)); } finally { setDeleteBusy(false); }
   }
@@ -95,14 +95,14 @@ export default function StudyPlansListPage() {
 
   async function act(kind: 'approve' | 'version', plan: PlanRow) {
     const ask = kind === 'approve'
-      ? tr('approveThePlanVersionItBecomes', { nameAr: plan.nameAr, versionNumber: plan.versionNumber })
-      : tr('createANewVersionOfThe2', { nameAr: plan.nameAr });
+      ? tr('approveThePlanVersionItBecomes', { nameAr: tTerm(plan.nameAr), versionNumber: plan.versionNumber })
+      : tr('createANewVersionOfThe2', { nameAr: tTerm(plan.nameAr) });
     if (!window.confirm(ask)) return;
     try {
       setError('');
       if (kind === 'approve') await approveStudyPlan(plan.id);
       else { const created = await createStudyPlanVersion(plan.id); navigate(`/supervisor/study-plan/${created.id}/edit`); return; }
-      setNotice(tr('thePlanWasApproved3', { nameAr: plan.nameAr }));
+      setNotice(tr('thePlanWasApproved3', { nameAr: tTerm(plan.nameAr) }));
       await load();
     } catch (cause) { setError(errorText(cause)); }
   }
@@ -143,10 +143,10 @@ export default function StudyPlansListPage() {
             <TableBody>
               {rows.map((plan) => (
                 <TableRow key={plan.id} hover sx={{ opacity: plan.status === 'SUPERSEDED' ? 0.65 : 1 }}>
-                  <TableCell sx={{ fontWeight: 700 }}>{plan.nameAr}</TableCell>
-                  <TableCell>{plan.program?.college?.nameAr ?? plan.program?.department?.college?.nameAr ?? '—'}</TableCell>
-                  <TableCell>{plan.program?.department?.nameAr ?? '—'}</TableCell>
-                  <TableCell>{plan.program?.nameAr ?? '—'}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{tTerm(plan.nameAr)}</TableCell>
+                  <TableCell>{tTerm(plan.program?.college?.nameAr) ?? tTerm(plan.program?.department?.college?.nameAr) ?? '—'}</TableCell>
+                  <TableCell>{tTerm(plan.program?.department?.nameAr) ?? '—'}</TableCell>
+                  <TableCell>{tTerm(plan.program?.nameAr) ?? '—'}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{cohortShortLabel(plan.cohortYear, plan.cohortToYear)}</TableCell>
                   <TableCell>{plan.versionNumber}</TableCell>
                   <TableCell><Chip size="small" color={STATUS_COLOR[plan.status]} label={STUDY_PLAN_STATUS_LABEL[plan.status]} /></TableCell>
@@ -176,7 +176,7 @@ export default function StudyPlansListPage() {
         <DialogTitle>{tr('deleteThePlanTrialStage')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <Alert severity="warning">{tr('versionWillBePermanentlyDeletedWith', { nameAr: deleting?.nameAr, versionNumber: deleting?.versionNumber, v2: deleting?.studentsCount ?? 0 })}</Alert>
+            <Alert severity="warning">{tr('versionWillBePermanentlyDeletedWith', { nameAr: tTerm(deleting?.nameAr), versionNumber: deleting?.versionNumber, v2: deleting?.studentsCount ?? 0 })}</Alert>
             {deleteError && <Alert severity="error">{deleteError}</Alert>}
             <TextField label={tr('typeTheWordDeleteToConfirm')} value={deleteWord} onChange={(event) => setDeleteWord(event.target.value)} autoFocus />
           </Stack>
@@ -185,7 +185,7 @@ export default function StudyPlansListPage() {
       </Dialog>
 
       <Dialog open={Boolean(viewing)} onClose={() => setViewing(null)} fullWidth maxWidth="lg">
-        <DialogTitle>{viewing ? tr('version5', { nameAr: viewing.nameAr, versionNumber: viewing.versionNumber }) : ''}</DialogTitle>
+        <DialogTitle>{viewing ? tr('version5', { nameAr: tTerm(viewing.nameAr), versionNumber: viewing.versionNumber }) : ''}</DialogTitle>
         <DialogContent dividers>
           {viewLoading && <Box sx={{ p: 4, textAlign: 'center' }}><CircularProgress /></Box>}
           {structure && (

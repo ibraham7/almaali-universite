@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -54,7 +54,7 @@ export default function MyHrRequestsPage() {
   const leaveCard = (r: LeaveRow) => (
     <Card key={r.id} sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-        <Typography sx={{ fontWeight: 800 }}>{r.type} <Typography component="span" variant="caption" color="text.secondary">({r.number} — {new Date(r.createdAt).toLocaleDateString('en-GB')})</Typography></Typography>
+        <Typography sx={{ fontWeight: 800 }}>{tTerm(r.type)} <Typography component="span" variant="caption" color="text.secondary">({r.number} — {new Date(r.createdAt).toLocaleDateString('en-GB')})</Typography></Typography>
         <StateChip state={stateOf(r.status)} />
       </Box>
       <Typography variant="body2" sx={{ my: 0.5 }}>{tr('duration', { r: periodText(r), v1: amountText(r.amount, r.unit) })}</Typography>

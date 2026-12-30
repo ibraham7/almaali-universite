@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -75,7 +75,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
         <TextField size="small" label={tr('searchRequestNumberUniversityIdStudent')} value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1 }} />
         <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setPage(1); }} sx={{ minWidth: 200 }}>
           <MenuItem value="">{tr('allServices')}</MenuItem>
-          {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
+          {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
         </TextField>
         <TextField select size="small" label={tr('source')} value={channel} onChange={(e) => { setChannel(e.target.value); setPage(1); }} sx={{ minWidth: 140 }}>
           <MenuItem value="">{tc('all')}</MenuItem>
@@ -111,7 +111,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
                 <TableRow key={row.id} hover sx={{ cursor: 'pointer' }} onClick={() => setOpenId(row.id)}>
                   <TableCell sx={{ fontWeight: 700 }}>{row.number}</TableCell>
                   <TableCell>{row.student.name}<Box component="span" sx={{ color: 'text.secondary', display: 'block', fontSize: 12 }}>{row.student.universityId}</Box></TableCell>
-                  <TableCell>{row.service.nameAr}</TableCell>
+                  <TableCell>{tTerm(row.service.nameAr)}</TableCell>
                   <TableCell>{CHANNEL_LABEL[row.channel]}</TableCell>
                   <TableCell><StatusChip status={row.status} /></TableCell>
                   <TableCell>{row.assignedStaff?.name ?? '—'}</TableCell>

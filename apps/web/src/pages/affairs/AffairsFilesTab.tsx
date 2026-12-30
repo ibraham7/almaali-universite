@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -35,7 +36,7 @@ export default function AffairsFilesTab() {
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField size="small" label={tr('searchByNameUniversityIdCurrent')} value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: '3 1 300px' }} />
         <TextField select size="small" label={tr('status')} value={status in STUDENT_STATUS_LABEL ? status : ''} onChange={(e) => put('status', e.target.value)} sx={{ flex: '1 1 150px' }}><MenuItem value="">{tr('allStatuses')}</MenuItem>{Object.entries(STUDENT_STATUS_LABEL).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
-        <TextField select size="small" label={tr('college')} value={collegeId === 'none' || colleges.some((c) => c.id === collegeId) ? collegeId : ''} onChange={(e) => put('collegeId', e.target.value)} sx={{ flex: '1 1 170px' }}><MenuItem value="">{tr('allColleges')}</MenuItem>{colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}<MenuItem value="none">{tr('noCollege')}</MenuItem></TextField>
+        <TextField select size="small" label={tr('college')} value={collegeId === 'none' || colleges.some((c) => c.id === collegeId) ? collegeId : ''} onChange={(e) => put('collegeId', e.target.value)} sx={{ flex: '1 1 170px' }}><MenuItem value="">{tr('allColleges')}</MenuItem>{colleges.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}<MenuItem value="none">{tr('noCollege')}</MenuItem></TextField>
         {transferred && <Chip label={tr('transferredBetweenColleges')} color="primary" onDelete={() => put('transferred', '')} />}
         <Chip variant="outlined" label={tr('count', { total })} />
       </Stack>

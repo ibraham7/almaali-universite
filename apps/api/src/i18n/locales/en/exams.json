@@ -131,7 +131,7 @@
   "theSheetStatusChangedDuringTheOperation": "The sheet status changed during the operation. Refresh the page.",
   "youCannotSubmitThisSheetWithIts": "You cannot submit this sheet with its current status or your current permissions.",
   "studentsWithIncompleteGradesIncompleteCompleteThe": "Students with incomplete grades: {{incomplete}}. Complete the entry or set a special status.",
-  "studentsWhoAreNotEligibleToSit": "Students who are not eligible to sit the exam (deprived or barred) but have regular grades: {{denied}}. Use \"Apply deprivation\" or exempt them from the eligibility page.",
+  "studentsWhoAreNotEligibleToSit": "Students who are not eligible to sit the exam (barred for absence or by decision) but have regular grades: {{denied}}. Use \"Apply barring\" or exempt them from the eligibility page.",
   "theUniversityHasNoActiveGradingScale": "The university has no active grading scale.",
   "gradesThatDoNotMatchTheGrading": "Grades that do not match the grading scale: {{v0}}.",
   "theSheetIsNotAtAnApproval": "The sheet is not at an approval stage.",

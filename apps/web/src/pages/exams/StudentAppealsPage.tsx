@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, tc } from '../../i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -56,7 +56,7 @@ export default function StudentAppealsPage() {
                 <TableBody>
                   {data.results.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell>{r.courseName}</TableCell><TableCell>{r.semester}</TableCell><TableCell sx={{ fontWeight: 700 }}>{r.score}</TableCell><TableCell>{r.gradeLabel}</TableCell>
+                      <TableCell>{r.courseName}</TableCell><TableCell>{tTerm(r.semester)}</TableCell><TableCell sx={{ fontWeight: 700 }}>{r.score}</TableCell><TableCell>{tTerm(r.gradeLabel)}</TableCell>
                       <TableCell>{fmtDate(r.deadline)}</TableCell>
                       <TableCell align={end}>{r.canAppeal ? <Button size="small" variant="outlined" onClick={() => setTarget(r)}>{tr('appeal')}</Button> : <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{r.openAppealId ? tr('underReview') : '—'}</Typography>}</TableCell>
                     </TableRow>
@@ -89,7 +89,7 @@ export default function StudentAppealsPage() {
       <Dialog open={Boolean(target)} onClose={() => setTarget(null)} fullWidth maxWidth="sm">
         <DialogTitle>{tr('appealOn', { courseName: target?.courseName })}</DialogTitle>
         <DialogContent>
-          <Alert severity="info" sx={{ my: 1 }}>{tr('yourCurrentGradeIsYouCannot', { score: target?.score, gradeLabel: target?.gradeLabel })}</Alert>
+          <Alert severity="info" sx={{ my: 1 }}>{tr('yourCurrentGradeIsYouCannot', { score: target?.score, gradeLabel: tTerm(target?.gradeLabel) })}</Alert>
           <TextField fullWidth multiline minRows={4} label={tr('appealReason')} value={reason} onChange={(e) => setReason(e.target.value)} helperText={tr('n1000AtLeast10Characters', { count: reason.trim().length })} />
         </DialogContent>
         <DialogActions><Button onClick={() => setTarget(null)}>{tc('cancel')}</Button><Button variant="contained" disabled={busy || reason.trim().length < 10} onClick={submit}>{tr('submitTheAppeal')}</Button></DialogActions>

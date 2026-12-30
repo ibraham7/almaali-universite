@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
@@ -89,13 +90,13 @@ export default function StudentAcademicStatusPage() {
                 </TableRow></TableHead>
                 <TableBody>{courses.map((course) => (
                   <TableRow key={course.id} hover>
-                    <TableCell>{course.academicYear || levelLabels[course.levelNumber] || course.levelNumber}</TableCell>
-                    <TableCell>{course.semester}</TableCell>
+                    <TableCell>{tTerm(course.academicYear) || levelLabels[course.levelNumber] || course.levelNumber}</TableCell>
+                    <TableCell>{tTerm(course.semester)}</TableCell>
                     <TableCell>{shownCode(course.code) || '—'}</TableCell>
-                    <TableCell><Stack><Typography variant="body2">{course.nameAr}</Typography>{course.nameEn && <Typography variant="caption" color="text.secondary">{course.nameEn}</Typography>}</Stack></TableCell>
+                    <TableCell><Stack><Typography variant="body2">{tTerm(course.nameAr)}</Typography>{course.nameEn && <Typography variant="caption" color="text.secondary">{course.nameEn}</Typography>}</Stack></TableCell>
                     <TableCell>{course.credits}</TableCell>
                     <TableCell><Chip size="small" color={statusColors[course.status]} label={statusLabels[course.status]} /></TableCell>
-                    <TableCell>{course.gradeLabel ?? (course.score == null ? '—' : `${course.score}`)}</TableCell>
+                    <TableCell>{tTerm(course.gradeLabel) ?? (course.score == null ? '—' : `${course.score}`)}</TableCell>
                   </TableRow>
                 ))}</TableBody>
               </Table>

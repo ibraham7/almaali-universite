@@ -1,4 +1,4 @@
-import { dir, locale, start } from '../../i18n';
+import { dir, locale, start, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import ForumRoundedIcon from '@mui/icons-material/ForumRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
@@ -166,7 +166,7 @@ export default function SupportTicketsPage() {
       <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', minWidth: isStaff ? 720 : 540, '& th, & td': { p: 1.5, textAlign: start, borderBottom: '1px solid', borderColor: 'divider' } }}>
         <thead><tr>{isStaff && <th>{tr('submittedBy')}</th>}<th>{tr('title')}</th><th>{tr('type')}</th><th>{tr('status')}</th><th>{tr('date')}</th></tr></thead>
         <tbody>{tickets.map((ticket) => <tr key={ticket.id} role="button" tabIndex={0} aria-expanded={selected?.id === ticket.id} onClick={() => toggle(ticket.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(ticket.id); } }} style={{ cursor: 'pointer', background: selected?.id === ticket.id ? 'rgba(25, 118, 210, 0.08)' : undefined }}>
-          {isStaff && <td><strong>{ticket.author?.name ?? tr('student')}</strong><br /><small>{ticket.author?.universityId ?? '—'}{ticket.author?.programName ? ` · ${ticket.author.programName}` : ''}</small></td>}
+          {isStaff && <td><strong>{ticket.author?.name ?? tr('student')}</strong><br /><small>{ticket.author?.universityId ?? '—'}{ticket.author?.programName ? ` · ${tTerm(ticket.author.programName)}` : ''}</small></td>}
           <td><strong>{ticket.title}</strong></td><td>{categories[ticket.category] ?? safeLabel(ticket.category)}</td>
           <td><Chip size="small" color={['ANSWERED', 'RESOLVED'].includes(ticket.status) ? 'success' : ticket.status === 'NEW' ? 'default' : 'info'} label={statuses[ticket.status] ?? safeLabel(ticket.status)} /></td>
           <td>{new Date(ticket.createdAt).toLocaleDateString(locale('ar'))}</td>
@@ -184,7 +184,7 @@ export default function SupportTicketsPage() {
         <Chip size="small" color={['ANSWERED', 'RESOLVED'].includes(selected.status) ? 'success' : 'info'} label={statuses[selected.status] ?? safeLabel(selected.status)} />
       </Stack>
       {isStaff && selected.author && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-        <strong>{tr('submittedBy2')}</strong> {tr('universityId', { name: selected.author.name, v1: selected.author.universityId ?? '—', v2: selected.author.collegeName ?? '—', v3: selected.author.departmentName ?? '—', v4: selected.author.programName ?? '—' })}
+        <strong>{tr('submittedBy2')}</strong> {tr('universityId', { name: selected.author.name, v1: selected.author.universityId ?? '—', v2: selected.author.collegeName ?? '—', v3: selected.author.departmentName ?? '—', v4: tTerm(selected.author.programName) ?? '—' })}
       </Typography>}
       <Button size="small" onClick={closeDetails} sx={{ mt: 1 }}>{tr('closeTheDetails')}</Button>
       <Typography variant="subtitle2" sx={{ mt: 2 }}>{tr('description')}</Typography>

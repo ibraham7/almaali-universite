@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, locale, tc } from '../../i18n';
+import { joinList, locale, tc, tTerm } from '../../i18n';
 import { Link as RouterLink } from 'react-router-dom';
 import DateRangeRoundedIcon from '@mui/icons-material/DateRangeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
@@ -528,7 +528,7 @@ export default function RegistrationPeriodsPage() {
                     key={level.id}
                     value={level.id}
                   >
-                    {level.nameAr}
+                    {tTerm(level.nameAr)}
                   </MenuItem>
                 ))}
               </Select>
@@ -553,7 +553,7 @@ export default function RegistrationPeriodsPage() {
                     key={semester.id}
                     value={semester.id}
                   >
-                    {semester.nameAr}
+                    {tTerm(semester.nameAr)}
                   </MenuItem>
                 ))}
               </Select>

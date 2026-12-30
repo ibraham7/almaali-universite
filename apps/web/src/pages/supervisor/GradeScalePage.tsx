@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { dir, joinList, tc } from '../../i18n';
+import { dir, joinList, tc, tTerm } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Checkbox, CircularProgress, Divider, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -474,7 +474,7 @@ export default function GradeScalePage() {
                   }
                 >
                   {
-                    university.nameAr
+                    tTerm(university.nameAr)
                   }
                 </MenuItem>
               ),

@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Card, Chip, Typography } from '@mui/material';
@@ -20,7 +21,7 @@ export default function StudentPaymentsPage() {
       <PageHeader icon={<PaymentsRoundedIcon />} tone="gold">
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: 25, md: 30 }, mb: 0.7 }}>{tr('myPayments')}</Typography>
-          <Typography color="text.secondary" sx={{ fontSize: 14 }}>{data?.semester ?? tr('paymentStatusOfTheSemesterPayments')}</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: 14 }}>{tTerm(data?.semester) ?? tr('paymentStatusOfTheSemesterPayments')}</Typography>
         </Box>
       </PageHeader>
       {err && <Alert severity="error">{err}</Alert>}

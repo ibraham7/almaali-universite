@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -67,7 +67,7 @@ export default function TransferCollegeDialog({ open, student, onClose, onDone }
         </Alert>
         <TextField select required label={tr('newCollege')} value={collegeId} onChange={(event) => setCollegeId(event.target.value)}>
           {colleges.filter((college) => college.id !== student?.collegeId).map((college) => (
-            <MenuItem key={college.id} value={college.id}>{college.nameAr}{college.code ? ` ${tr('code2', { code: college.code })}` : ` ${tr('noCode2')}`}</MenuItem>
+            <MenuItem key={college.id} value={college.id}>{tTerm(college.nameAr)}{college.code ? ` ${tr('code2', { code: college.code })}` : ` ${tr('noCode2')}`}</MenuItem>
           ))}
         </TextField>
         {target && !target.code && <Alert severity="warning">{tr('thisCollegeHasNoCodeAdd')}</Alert>}

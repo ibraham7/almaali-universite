@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Autocomplete, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -59,7 +59,7 @@ export default function TemplateDialog({ type, title, shared, sources, onUpload,
 
   return (
     <Dialog open onClose={busy ? undefined : () => void close()} fullWidth maxWidth="md">
-      <DialogTitle>{title ?? tr('approvedTemplate2', { nameAr: type.nameAr })}</DialogTitle>
+      <DialogTitle>{title ?? tr('approvedTemplate2', { nameAr: tTerm(type.nameAr) })}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -139,7 +139,7 @@ export default function TemplateDialog({ type, title, shared, sources, onUpload,
         {tpl && !old && <Button variant={tpl.status === 'ACTIVE' ? 'contained' : 'outlined'} disabled={busy || !dirty || (tpl.status === 'ACTIVE' && left > 0)} onClick={() => void save()}>{tpl.status === 'ACTIVE' ? tr('saveANewVersion') : tc('save')}</Button>}
         {tpl && tpl.status !== 'ACTIVE' && <Button variant="contained" disabled={busy || left > 0} onClick={() => void activate()}>{old ? tr('useThisVersion') : tr('approveTheTemplate')}</Button>}
       </DialogActions>
-      {preview && tpl && <DocxPreview title={tr('preview3', { nameAr: type.nameAr })} name={tr('previewDocx')} load={() => previewTemplate(tpl.id, { ...body, ...(student.trim() ? { universityId: student.trim() } : {}) })} onClose={() => setPreview(false)} />}
+      {preview && tpl && <DocxPreview title={tr('preview3', { nameAr: tTerm(type.nameAr) })} name={tr('previewDocx')} load={() => previewTemplate(tpl.id, { ...body, ...(student.trim() ? { universityId: student.trim() } : {}) })} onClose={() => setPreview(false)} />}
     </Dialog>
   );
 }

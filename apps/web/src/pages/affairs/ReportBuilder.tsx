@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -72,7 +72,7 @@ export default function ReportBuilder() {
             {sourceId === 'requests' && (
               <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
                 <MenuItem value="">{tr('allServices')}</MenuItem>
-                {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
+                {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
               </TextField>
             )}
             {sourceId === 'requests' && (

@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start, tc } from '../../i18n';
+import { start, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Card, Chip, MenuItem, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -31,7 +31,7 @@ export default function AdjustmentsTab() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td>{r.studentName}<br /><small>{r.universityId}</small></td><td>{r.semester}</td><td>{ADJ_TYPES[r.type]}</td><td><b>{r.amount}</b>{r.percent ? ` (${r.percent}%)` : ''}</td>
+                <td>{r.studentName}<br /><small>{r.universityId}</small></td><td>{tTerm(r.semester)}</td><td>{ADJ_TYPES[r.type]}</td><td><b>{r.amount}</b>{r.percent ? ` (${r.percent}%)` : ''}</td>
                 <td>{r.reason}<br /><small>{r.approvedByBody}{r.approvalRef ? ` — ${r.approvalRef}` : ''} — {r.approvedAt}</small></td><td>{r.requestedBy}</td>
                 <td><Chip size="small" color={r.status === 'APPLIED' ? 'success' : r.status === 'PENDING' ? 'warning' : 'default'} label={ADJ_STATUS[r.status]} />{r.decidedBy ? <><br /><small>{r.decidedBy}</small></> : null}</td>
                 <td>{r.status === 'PENDING' && <><Button size="small" color="success" onClick={() => decide(r, true)}>{tr('approve')}</Button><Button size="small" color="error" onClick={() => decide(r, false)}>{tr('reject')}</Button></>}</td>

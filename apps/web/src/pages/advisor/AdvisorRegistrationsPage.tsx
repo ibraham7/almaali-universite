@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -464,7 +464,7 @@ export default function AdvisorRegistrationsPage() {
                 >
                   {availableCourses.map((course) => (
                     <MenuItem key={course.id} value={course.id}>
-                      {courseLabel(course.code, course.nameAr)} — {course.academicYear.nameAr} — {course.semester.nameAr}
+                      {courseLabel(course.code, course.nameAr)} — {tTerm(course.academicYear.nameAr)} — {tTerm(course.semester.nameAr)}
                     </MenuItem>
                   ))}
                 </Select>
@@ -487,7 +487,7 @@ export default function AdvisorRegistrationsPage() {
 
               {selectedAvailableCourse && (
                 <Alert severity="info">
-                  {tr('hour2', { nameAr: selectedAvailableCourse.academicYear.nameAr, nameAr1: selectedAvailableCourse.semester.nameAr, count: selectedAvailableCourse.credits })}
+                  {tr('hour2', { nameAr: tTerm(selectedAvailableCourse.academicYear.nameAr), nameAr1: tTerm(selectedAvailableCourse.semester.nameAr), count: selectedAvailableCourse.credits })}
                 </Alert>
               )}
             </Stack>

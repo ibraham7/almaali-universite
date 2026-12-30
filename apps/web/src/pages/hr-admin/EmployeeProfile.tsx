@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Tab, Tabs, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -33,7 +33,7 @@ export function ProfileAcademic({ p, edit }: { p: Profile; edit?: { q: (x: Quali
       {p.category === 'ACADEMIC' && <Block title={tr('rankAndSpecialization')}><Info items={[[tr('academicRank'), p.names.rank], [tr('generalSpecialization'), p.generalSpecialty], [tr('exactSpecialization'), p.fineSpecialty], [tr('ownTeachingLoad'), p.quotaHours === null ? tr('basedOnTheRank') : tr('hour', { count: p.quotaHours })]]} /></Block>}
       <Block title={tr('qualificationsAndCertificates')} action={edit && <Button size="small" variant="outlined" onClick={() => edit.q(null)}>{tr('addAQualification')}</Button>}>
         <Grid heads={[tr('qualification'), tr('certificate'), tr('specialization'), tr('awardedBy'), tr('dateAwarded'), tr('rating'), ...(edit ? [''] : [])]} count={p.qualifications.length} empty={tr('thereAreNoRecordedQualifications')}>
-          {p.qualifications.map((q) => <tr key={q.id}><td>{q.degree ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{joinList([q.institution, q.country].filter(Boolean)) || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{q.grade ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>{tc('delete')}</Button></td>}</tr>)}
+          {p.qualifications.map((q) => <tr key={q.id}><td>{tTerm(q.degree) ?? '—'}</td><td>{q.title}</td><td>{[q.generalSpecialty, q.fineSpecialty].filter(Boolean).join(' / ') || '—'}</td><td>{joinList([q.institution, q.country].filter(Boolean)) || '—'}</td><td>{q.grantedAt ?? '—'}</td><td>{tTerm(q.grade) ?? '—'}</td>{edit && <td><Button size="small" onClick={() => edit.q(q)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => edit.delQ(q)}>{tc('delete')}</Button></td>}</tr>)}
         </Grid>
       </Block>
       <Block title={tr('experienceSkillsResearchAndCourses')} action={edit && <Button size="small" variant="outlined" onClick={() => edit.r(null)}>{tr('addARecord')}</Button>}>
@@ -62,7 +62,7 @@ export default function EmployeeProfile({ id, o, can, onBack, onOpen }: { id: st
       <Block>
         <Bar>
           <Button onClick={onBack}>{tr('backToTheList')}</Button>
-          <Typography component="h2" sx={{ fontWeight: 800, fontSize: 19 }}>{p.fullName}</Typography><Chip size="small" label={p.names.status ?? '—'} color={EFFECT_TINT[p.effect]} /><Note>{[p.number, CATEGORY[p.category], p.names.jobTitle ?? p.names.classification].filter(Boolean).join(' — ')}</Note>
+          <Typography component="h2" sx={{ fontWeight: 800, fontSize: 19 }}>{p.fullName}</Typography><Chip size="small" label={tTerm(p.names.status) ?? '—'} color={EFFECT_TINT[p.effect]} /><Note>{[p.number, CATEGORY[p.category], p.names.jobTitle ?? p.names.classification].filter(Boolean).join(' — ')}</Note>
           <Box sx={{ flex: 1 }} />{p.manager && <Button size="small" onClick={() => onOpen(p.manager!.id)}>{tr('directManagersFile')}</Button>}{manage && <Button variant="contained" onClick={() => setForm({ kind: 'edit' })}>{tr('editTheFile')}</Button>}
         </Bar>
         <Tabs value={tab} onChange={(_, v: string) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>{tabs.map(([k, l]) => <Tab key={k} value={k} label={l} />)}</Tabs>

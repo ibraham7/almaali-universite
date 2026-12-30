@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { LIST_SEPARATOR, joinList, tc } from '../../i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputAdornment, InputLabel, MenuItem, Select, Stack, TablePagination, TextField, Typography } from '@mui/material';
@@ -512,7 +512,7 @@ export default function CoursesPage() {
                 onChange={(event) => { setCollegeFilter(event.target.value); setPage(0); }}
               >
                 <MenuItem value="">{tr('allColleges')}</MenuItem>
-                {colleges.map((college) => <MenuItem key={college.id} value={college.id}>{college.nameAr}</MenuItem>)}
+                {colleges.map((college) => <MenuItem key={college.id} value={college.id}>{tTerm(college.nameAr)}</MenuItem>)}
               </Select>
             </FormControl>
 
@@ -573,7 +573,7 @@ export default function CoursesPage() {
                         {shownCode(course.code) && <Chip label={course.code} size="small" />}
                         <Chip label={statusLabel(course.status)} size="small" color={course.status === 'ACTIVE' ? 'success' : 'default'} />
                       </Stack>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{course.nameAr}</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{tTerm(course.nameAr)}</Typography>
                       {course.nameEn && <Typography color="text.secondary" sx={{ fontSize: 12 }}>{course.nameEn}</Typography>}
                     </Box>
 
@@ -597,14 +597,14 @@ export default function CoursesPage() {
                       <Stack spacing={0.75}>
                         {placements.map((placement) => (
                           <Typography key={placement.id} color="text.secondary" sx={{ fontSize: 12.5 }}>
-                            {placement.studyPlan.program.college?.nameAr ?? placement.studyPlan.program.department?.college.nameAr ?? tr('collegeNotSpecified')}
-                            {placement.studyPlan.program.department?.nameAr ? ` • ${placement.studyPlan.program.department.nameAr}` : ''}
+                            {tTerm(placement.studyPlan.program.college?.nameAr) ?? tTerm(placement.studyPlan.program.department?.college.nameAr) ?? tr('collegeNotSpecified')}
+                            {placement.studyPlan.program.department?.nameAr ? ` • ${tTerm(placement.studyPlan.program.department.nameAr)}` : ''}
                             {' • '}
-                            {placement.studyPlan.program.nameAr}
+                            {tTerm(placement.studyPlan.program.nameAr)}
                             {' • '}
-                            {placement.academicYear.nameAr}
+                            {tTerm(placement.academicYear.nameAr)}
                             {' • '}
-                            {placement.semester.nameAr}
+                            {tTerm(placement.semester.nameAr)}
                           </Typography>
                         ))}
                       </Stack>
@@ -699,7 +699,7 @@ export default function CoursesPage() {
                       }
                     >
                       {selectableColleges.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -722,7 +722,7 @@ export default function CoursesPage() {
                     >
                       <MenuItem value="">{tr('noDepartment')}</MenuItem>
                       {visibleDepartments.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -743,7 +743,7 @@ export default function CoursesPage() {
                       }
                     >
                       {visiblePrograms.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -763,7 +763,7 @@ export default function CoursesPage() {
                       }
                     >
                       {visiblePlans.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -782,7 +782,7 @@ export default function CoursesPage() {
                       }
                     >
                       {visibleLevels.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -797,7 +797,7 @@ export default function CoursesPage() {
                       }
                     >
                       {visibleSemesters.map((item) => (
-                        <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>
+                        <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -981,7 +981,7 @@ export default function CoursesPage() {
                         <Box>
                           {shownCode(relation.prerequisite.code) && <Typography sx={{ fontWeight: 700 }}>{relation.prerequisite.code}</Typography>}
                           <Typography color="text.secondary" sx={{ fontSize: 12 }}>
-                            {relation.prerequisite.nameAr}
+                            {tTerm(relation.prerequisite.nameAr)}
                           </Typography>
                         </Box>
 

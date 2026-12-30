@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Checkbox, Chip, Typography } from '@mui/material';
@@ -52,7 +52,7 @@ export default function ReceivablesTab({ semesters, canRemind }: { semesters: Fi
               {data.rows.map((r) => (
                 <tr key={`${r.studentId}${r.semesterId}`}>
                   {canRemind && <td>{r.days > 0 && <Checkbox size="small" disabled={!r.hasAccount} checked={picked.has(r.studentId)} onChange={() => toggle(r.studentId)} slotProps={{ input: { 'aria-label': tr('select', { name: r.name }) } }} />}</td>}
-                  <td><b>{r.name}</b><Note>{[r.universityId, r.phone, r.hasAccount ? '' : tr('noLoginAccount')].filter(Boolean).join(' · ')}</Note></td><td>{r.program}<Note>{r.semester}</Note></td>
+                  <td><b>{r.name}</b><Note>{[r.universityId, r.phone, r.hasAccount ? '' : tr('noLoginAccount')].filter(Boolean).join(' · ')}</Note></td><td>{tTerm(r.program)}<Note>{tTerm(r.semester)}</Note></td>
                   <td>{money(r.due)}</td><td>{money(r.adjusted)}</td><td>{money(r.collected)}</td><td><b>{money(r.balance)}</b></td>
                   <td>{r.days ? <Chip size="small" color={r.days > 60 ? 'error' : 'warning'} label={tr('daysPayment', { days: r.days, v1: r.missing.join(` ${tr('and')}`) })} /> : tr('notDueYet')}</td>
                 </tr>

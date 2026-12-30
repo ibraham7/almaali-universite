@@ -36,7 +36,7 @@
   "absenceRate": "Absence rate %",
   "absenceRate2": "Absence rate",
   "thereAreNoStudentsRegisteredIn": "There are no students registered in the section.",
-  "theRateIsTheUnexcusedAbsence": "The rate is the unexcused absence out of the recorded lectures. Lateness counts as attendance. No one is deprived automatically: the exams officer approves the rates from the \"Exam Eligibility\" page.",
+  "theRateIsTheUnexcusedAbsence": "The rate is the unexcused absence out of the recorded lectures. Lateness counts as attendance. No one is barred automatically: the exams officer approves the rates from the \"Exam Eligibility\" page.",
   "recordedLectures": "Recorded lectures ({{history}})",
   "date2": "Date",
   "time": "Time",

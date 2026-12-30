@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, joinList, tc } from '../../i18n';
+import { end, joinList, tc, tTerm } from '../../i18n';
 import { NextChevronIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -59,7 +59,7 @@ function NewTermDialog({ open, options, onClose, onCreated }: { open: boolean; o
               {options?.terms.map((t) => <MenuItem key={t.id} value={t.id}>{t.label}</MenuItem>)}
             </TextField>
           </Stack>
-          <TextField label={tr('nameOptional')} value={form.nameAr} onChange={(e) => set('nameAr', e.target.value)} placeholder={`${termLabel} ${form.yearLabel}`} fullWidth />
+          <TextField label={tr('nameOptional')} value={form.nameAr} onChange={(e) => set('nameAr', e.target.value)} placeholder={`${termLabel} ${tTerm(form.yearLabel)}`} fullWidth />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField type="date" label={tr('termStart')} value={form.startDate} onChange={(e) => set('startDate', e.target.value)} slotProps={{ inputLabel: { shrink: true } }} fullWidth />
             <TextField type="date" label={tr('termEnd')} value={form.endDate} onChange={(e) => set('endDate', e.target.value)} slotProps={{ inputLabel: { shrink: true } }} fullWidth />
@@ -103,7 +103,7 @@ function TermsTab({ canManage, options }: { canManage: boolean; options: Calenda
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/academic-calendar/${r.id}`)}>
-                  <TableCell sx={{ fontWeight: 700 }}>{r.nameAr}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{tTerm(r.nameAr)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmtDate(r.startDate)} — {fmtDate(r.endDate)}</TableCell>
                   <TableCell><StatusChip status={r.status} label={r.statusLabel} /></TableCell>
                   <TableCell align="center">{r.semesters}</TableCell>
@@ -243,7 +243,7 @@ function PoliciesTab({ canManage, options }: { canManage: boolean; options: Cale
   const [busy, setBusy] = useState(false);
   useEffect(() => { calendarApi.policies().then(setRows).catch((e) => setMsg({ ok: false, text: accessError(e) })); }, []);
   const roles = useMemo(() => options?.jobRoles ?? [], [options]);
-  const roleName = useMemo(() => new Map(roles.map((r) => [r.id, r.nameAr])), [roles]);
+  const roleName = useMemo(() => new Map(roles.map((r) => [r.id, tTerm(r.nameAr)])), [roles]);
   const setCell = (type: string, key: (typeof ACTIONS)[number]['key'], ids: string[]) => setRows((rs) => rs?.map((r) => (r.type === type ? { ...r, [key]: ids } : r)) ?? null);
   const save = async () => {
     if (!rows) return;
@@ -278,7 +278,7 @@ function PoliciesTab({ canManage, options }: { canManage: boolean; options: Cale
                           value={r[a.key]}
                           onChange={(e) => setCell(r.type, a.key, typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}
                         >
-                          {roles.map((role) => <MenuItem key={role.id} value={role.id}><Checkbox size="small" checked={r[a.key].includes(role.id)} />{role.nameAr}</MenuItem>)}
+                          {roles.map((role) => <MenuItem key={role.id} value={role.id}><Checkbox size="small" checked={r[a.key].includes(role.id)} />{tTerm(role.nameAr)}</MenuItem>)}
                         </TextField>
                       ) : (
                         <Typography variant="body2">{r[a.key].length ? joinList(r[a.key].map((id) => roleName.get(id) ?? '').filter(Boolean)) : tr('everyoneWithThePermission')}</Typography>
@@ -298,7 +298,7 @@ function PoliciesTab({ canManage, options }: { canManage: boolean; options: Cale
 /* ---------- صلاحيات المراحل والاعتماد ---------- */
 
 function RolesSelect({ value, roles, onChange, disabled, emptyText }: { value: string[]; roles: Array<{ id: string; nameAr: string }>; onChange: (ids: string[]) => void; disabled?: boolean; emptyText: string }) {
-  const roleName = new Map(roles.map((r) => [r.id, r.nameAr]));
+  const roleName = new Map(roles.map((r) => [r.id, tTerm(r.nameAr)]));
   return (
     <TextField
       select size="small" fullWidth disabled={disabled}
@@ -306,7 +306,7 @@ function RolesSelect({ value, roles, onChange, disabled, emptyText }: { value: s
       value={value}
       onChange={(e) => onChange(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}
     >
-      {roles.map((role) => <MenuItem key={role.id} value={role.id}><Checkbox size="small" checked={value.includes(role.id)} />{role.nameAr}</MenuItem>)}
+      {roles.map((role) => <MenuItem key={role.id} value={role.id}><Checkbox size="small" checked={value.includes(role.id)} />{tTerm(role.nameAr)}</MenuItem>)}
     </TextField>
   );
 }

@@ -1,4 +1,4 @@
-import { tr } from '../i18n/index.js';
+import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AccessScopeType, DelegationKind, OverrideEffect } from '../generated/prisma/client.js';
@@ -95,17 +95,17 @@ export class AccessControlService implements OnModuleInit {
     const base = await this.prisma.jobRole.findUnique({ where: { legacyRole: user.role.code }, include: { permissions: { include: { permission: true } } } });
     if (base?.isActive) {
       const keys = isAdminAccount(user.role.code) ? perms.map((p) => p.key) : base.permissions.map((rp) => rp.permission.key);
-      keys.forEach((key) => raws.push({ key, type: 'BASE', label: tr('system:primaryRoleNamear', { nameAr: base.nameAr }), ...uni, until: null }));
+      keys.forEach((key) => raws.push({ key, type: 'BASE', label: tr('system:primaryRoleNamear', { nameAr: trTerm(base.nameAr) }), ...uni, until: null }));
     }
     // 2) الأدوار المسندة
     const assignments = await this.prisma.roleAssignment.findMany({ where: { userId, isActive: true, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }], jobRole: { isActive: true } }, include: { jobRole: { include: { permissions: { include: { permission: true } } } } } });
-    for (const a of assignments) a.jobRole.permissions.forEach((rp) => raws.push({ key: rp.permission.key, type: 'ROLE', label: tr('system:roleNamear', { nameAr: a.jobRole.nameAr }), scopeType: a.scopeType, scopeId: a.scopeId, until: a.endsAt }));
+    for (const a of assignments) a.jobRole.permissions.forEach((rp) => raws.push({ key: rp.permission.key, type: 'ROLE', label: tr('system:roleNamear', { nameAr: trTerm(a.jobRole.nameAr) }), scopeType: a.scopeType, scopeId: a.scopeId, until: a.endsAt }));
     // 3) التفويضات السارية
     const delegations = await this.prisma.delegation.findMany({ where: { toUserId: userId, status: 'ACTIVE', startsAt: { lte: now }, endsAt: { gt: now } }, include: { permission: true, jobRole: { include: { permissions: { include: { permission: true } } } }, fromUser: { select: { displayName: true, username: true } } } });
     for (const g of delegations) {
       const from = g.fromUser.displayName ?? g.fromUser.username ?? '—';
       if (g.kind === 'PERMISSION' && g.permission) raws.push({ key: g.permission.key, type: 'DELEGATION', label: tr('system:delegationFromFrom', { from }), scopeType: g.scopeType, scopeId: g.scopeId, until: g.endsAt });
-      if (g.kind === 'ROLE' && g.jobRole?.isActive) g.jobRole.permissions.forEach((rp) => raws.push({ key: rp.permission.key, type: 'DELEGATION', label: tr('system:delegationOfTheRoleNamearFromFrom', { nameAr: g.jobRole!.nameAr, from }), scopeType: g.scopeType, scopeId: g.scopeId, until: g.endsAt }));
+      if (g.kind === 'ROLE' && g.jobRole?.isActive) g.jobRole.permissions.forEach((rp) => raws.push({ key: rp.permission.key, type: 'DELEGATION', label: tr('system:delegationOfTheRoleNamearFromFrom', { nameAr: trTerm(g.jobRole!.nameAr), from }), scopeType: g.scopeType, scopeId: g.scopeId, until: g.endsAt }));
     }
     // 4) المنح والسحب المباشر
     const overrides = await this.prisma.userPermissionOverride.findMany({ where: { userId, isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, include: { permission: true } });

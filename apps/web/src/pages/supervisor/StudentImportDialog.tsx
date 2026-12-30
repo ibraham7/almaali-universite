@@ -218,7 +218,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
               <TextField select size="small" label={tr('college')} value={batchCollegeId} sx={{ minWidth: 260 }}
                 onChange={(event) => setBatchCollegeId(event.target.value)}>
                 <MenuItem value="">{tr('none2')}</MenuItem>
-                {catalog?.colleges.map((college) => <MenuItem key={college.id} value={college.id}>{college.nameAr}{college.code ? ` ${tr('code2', { code: college.code })}` : ` ${tr('noCode2')}`}</MenuItem>)}
+                {catalog?.colleges.map((college) => <MenuItem key={college.id} value={college.id}>{tTerm(college.nameAr)}{college.code ? ` ${tr('code2', { code: college.code })}` : ` ${tr('noCode2')}`}</MenuItem>)}
               </TextField>
               {/^\d{4}$/.test(batchYear) && catalog?.colleges.find((college) => college.id === batchCollegeId)?.code && (
                 <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center' }}>
@@ -270,7 +270,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
                 <TextField size="small" label={tr('admissionYear')} value={idSource.year ?? ''} sx={{ width: 150 }}
                   slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
                   onChange={(event) => setIdSource((current) => ({ ...current, year: Number(event.target.value.replace(/\D/g, '').slice(0, 4)) || undefined }))} />
-                {selectField(tr('college'), 'collegeId', (catalog?.colleges ?? []).map((item) => ({ id: item.id, label: item.nameAr })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+                {selectField(tr('college'), 'collegeId', (catalog?.colleges ?? []).map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
               </>}
               {idSource.mode === 'generate' && <>
                 <TextField size="small" label={tr('universityIdPrefix')} value={idSource.prefix ?? ''} sx={{ width: 200 }}
@@ -313,12 +313,12 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
               {tr('appliedToNewStudentsWhoseFile')}
             </Typography>
             {catalog && placement ? <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
-              {selectField(tr('college'), 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: item.nameAr })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
-              {selectField(tr('departmentSpecialty'), 'departmentId', placement.departments.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.collegeId, ['programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
-              {selectField(tr('program'), 'programId', placement.programs.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.departmentId, ['studyPlanId', 'academicYearId', 'semesterId'])}
+              {selectField(tr('college'), 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+              {selectField(tr('departmentSpecialty'), 'departmentId', placement.departments.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.collegeId, ['programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+              {selectField(tr('program'), 'programId', placement.programs.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.departmentId, ['studyPlanId', 'academicYearId', 'semesterId'])}
               {selectField(tr('studyPlan2'), 'studyPlanId', placement.plans.map((item) => ({ id: item.id, label: studyPlanLabel(item) })), !defaults.programId, ['academicYearId', 'semesterId'])}
-              {selectField(tr('academicLevel'), 'academicYearId', placement.years.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.studyPlanId, ['semesterId'])}
-              {selectField(tr('semester4'), 'semesterId', placement.semesters.map((item) => ({ id: item.id, label: item.nameAr })), !defaults.academicYearId, [])}
+              {selectField(tr('academicLevel'), 'academicYearId', placement.years.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.studyPlanId, ['semesterId'])}
+              {selectField(tr('semester4'), 'semesterId', placement.semesters.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !defaults.academicYearId, [])}
             </Box> : <CircularProgress size={22} />}
           </Box>
         </>}
@@ -353,7 +353,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: {
           {preview.rows.length > 0 && <Box sx={{ maxHeight: 260, overflow: 'auto' }}>
             <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>{tr('previewOfTheValidRows')}</Typography>
             <Table size="small"><TableHead><TableRow><TableCell>{tr('row2')}</TableCell><TableCell>{tr('operation')}</TableCell><TableCell>{tr('universityId')}</TableCell><TableCell>{tr('name')}</TableCell><TableCell>{tr('college')}</TableCell><TableCell>{tr('program')}</TableCell><TableCell>{tr('changesBeforeAfter')}</TableCell></TableRow></TableHead>
-              <TableBody>{[...preview.rows].sort((a, b) => Number(a.action === UNCHANGED) - Number(b.action === UNCHANGED)).slice(0, 30).map((item) => <TableRow key={item.rowNumber}><TableCell>{item.rowNumber}</TableCell><TableCell>{tTerm(item.action)}</TableCell><TableCell>{item.universityId}</TableCell><TableCell>{item.name}</TableCell><TableCell>{item.college || '—'}</TableCell><TableCell>{item.program || '—'}</TableCell><TableCell>{item.changes.length ? item.changes.map((change) => <Typography key={change.field} variant="caption" sx={{ display: 'block' }}>{change.label}: {change.before} {ARROW} {change.after}</Typography>) : '—'}</TableCell></TableRow>)}</TableBody>
+              <TableBody>{[...preview.rows].sort((a, b) => Number(a.action === UNCHANGED) - Number(b.action === UNCHANGED)).slice(0, 30).map((item) => <TableRow key={item.rowNumber}><TableCell>{item.rowNumber}</TableCell><TableCell>{tTerm(item.action)}</TableCell><TableCell>{item.universityId}</TableCell><TableCell>{item.name}</TableCell><TableCell>{item.college || '—'}</TableCell><TableCell>{tTerm(item.program) || '—'}</TableCell><TableCell>{item.changes.length ? item.changes.map((change) => <Typography key={change.field} variant="caption" sx={{ display: 'block' }}>{change.label}: {change.before} {ARROW} {change.after}</Typography>) : '—'}</TableCell></TableRow>)}</TableBody>
             </Table>
             {preview.rows.length > 30 && <Typography variant="caption">{tr('theFirst30ResultsOfAre', { rows: preview.rows.length })}</Typography>}
           </Box>}

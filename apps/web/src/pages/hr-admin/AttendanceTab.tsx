@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useRef, useState } from 'react';
 import { Box, Button, Checkbox, TextField } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -10,7 +10,7 @@ import { DAY_STATE, hh, hm, localDay, query, send, uploadTo, useGet, WEEK, type 
 type Draft = { checkIn: string; checkOut: string; absent: boolean; excused: boolean; note: string };
 const SOURCE: Record<string, string> = { MANUAL: tr('manual'), IMPORT: tr('fromAFile'), DEVICE: tr('fromTheFingerprintDevice') };
 const Filters = ({ o, f, set }: { o: HrOptions; f: Record<'category' | 'collegeId' | 'unitId' | 'search', string>; set: (k: 'category' | 'collegeId' | 'unitId' | 'search') => (v: string) => void }) => (
-  <><Pick label={tr('category')} value={f.category} onChange={set('category')} options={Object.entries(o.categories)} /><Pick label={tr('college')} value={f.collegeId} onChange={set('collegeId')} options={o.colleges.map((c) => [c.id, c.nameAr])} /><Pick label={tr('administration')} value={f.unitId} onChange={set('unitId')} options={o.lookups.filter((l) => l.kind === 'UNIT').map((l) => [l.id, l.nameAr])} /><Search onChange={set('search')} /></>
+  <><Pick label={tr('category')} value={f.category} onChange={set('category')} options={Object.entries(o.categories)} /><Pick label={tr('college')} value={f.collegeId} onChange={set('collegeId')} options={o.colleges.map((c) => [c.id, tTerm(c.nameAr)])} /><Pick label={tr('administration')} value={f.unitId} onChange={set('unitId')} options={o.lookups.filter((l) => l.kind === 'UNIT').map((l) => [l.id, tTerm(l.nameAr)])} /><Search onChange={set('search')} /></>
 );
 const EMPTY = { category: '', collegeId: '', unitId: '', search: '' };
 

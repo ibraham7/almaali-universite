@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -117,8 +117,8 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
                   <TableRow key={row.studentId}>
                     <TableCell>{row.universityId} — {row.name}</TableCell>
                     <TableCell>{row.admissionYear ?? '—'}</TableCell>
-                    <TableCell>{row.plan ? tr('version2', { nameAr: row.plan.nameAr, versionNumber: row.plan.versionNumber, v2: row.plan.cohortYear ? ` (${cohortRangeLabel(row.plan.cohortYear, row.plan.cohortToYear)})` : ` ${tr('general')}` }) : <Typography component="span" color="warning.main">{row.reason}</Typography>}</TableCell>
-                    <TableCell>{row.plan ? `${row.level} / ${row.semester}` : '—'}</TableCell>
+                    <TableCell>{row.plan ? tr('version2', { nameAr: tTerm(row.plan.nameAr), versionNumber: row.plan.versionNumber, v2: row.plan.cohortYear ? ` (${cohortRangeLabel(row.plan.cohortYear, row.plan.cohortToYear)})` : ` ${tr('general')}` }) : <Typography component="span" color="warning.main">{row.reason}</Typography>}</TableCell>
+                    <TableCell>{row.plan ? `${row.level} / ${tTerm(row.semester)}` : '—'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -133,12 +133,12 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
           {joinList(students.slice(0, 5).map((student) => `${student.universityId} — ${student.name}`))}{students.length > 5 ? ` ${tr('andOthers', { v0: students.length - 5 })}` : ''}
         </Typography>}
         {mode === 'manual' && catalog ? <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
-          {choose(tr('college'), 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: item.nameAr })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
-          {choose(tr('departmentSpecialty'), 'departmentId', catalog.departments.filter((item) => item.collegeId === placement.collegeId).map((item) => ({ id: item.id, label: item.nameAr })), !placement.collegeId, ['programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
-          {choose(tr('program'), 'programId', catalog.programs.filter((item) => item.departmentId === placement.departmentId).map((item) => ({ id: item.id, label: item.nameAr })), !placement.departmentId, ['studyPlanId', 'academicYearId', 'semesterId'])}
+          {choose(tr('college'), 'collegeId', catalog.colleges.map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), false, ['departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+          {choose(tr('departmentSpecialty'), 'departmentId', catalog.departments.filter((item) => item.collegeId === placement.collegeId).map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !placement.collegeId, ['programId', 'studyPlanId', 'academicYearId', 'semesterId'])}
+          {choose(tr('program'), 'programId', catalog.programs.filter((item) => item.departmentId === placement.departmentId).map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !placement.departmentId, ['studyPlanId', 'academicYearId', 'semesterId'])}
           {choose(tr('studyPlan2'), 'studyPlanId', catalog.plans.filter((item) => item.programId === placement.programId).map((item) => ({ id: item.id, label: studyPlanLabel(item) })), !placement.programId, ['academicYearId', 'semesterId'])}
-          {choose(tr('academicLevel'), 'academicYearId', catalog.years.filter((item) => item.studyPlanId === placement.studyPlanId).map((item) => ({ id: item.id, label: item.nameAr })), !placement.studyPlanId, ['semesterId'])}
-          {choose(tr('semester4'), 'semesterId', catalog.semesters.filter((item) => item.academicYearId === placement.academicYearId).map((item) => ({ id: item.id, label: item.nameAr })), !placement.academicYearId, [])}
+          {choose(tr('academicLevel'), 'academicYearId', catalog.years.filter((item) => item.studyPlanId === placement.studyPlanId).map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !placement.studyPlanId, ['semesterId'])}
+          {choose(tr('semester4'), 'semesterId', catalog.semesters.filter((item) => item.academicYearId === placement.academicYearId).map((item) => ({ id: item.id, label: tTerm(item.nameAr) })), !placement.academicYearId, [])}
         </Box> : mode === 'manual' ? <CircularProgress size={22} /> : null}
         {mode === 'manual' && skipped.length > 0 && <Alert severity="warning">
           {tr('skipped3', { v0: joinList(skipped.slice(0, 10).map((item) => `${item.universityId || tr('text')} (${item.reason})`)), v1: skipped.length > 10 ? ` ${tr('andOthers', { v0: skipped.length - 10 })}` : '' })}

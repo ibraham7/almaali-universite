@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, tc } from '../../i18n';
+import { end, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -38,7 +38,7 @@ function ExamTypesDialog({ open, onClose }: { open: boolean; onClose: () => void
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.id}>
-                <TableCell>{r.nameAr}</TableCell>
+                <TableCell>{tTerm(r.nameAr)}</TableCell>
                 <TableCell>
                   <TextField size="small" type="number" sx={{ width: 90 }} defaultValue={r.defaultMax ?? ''} onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== r.defaultMax) run(examsApi.updateType(r.id, { defaultMax: v })); }} />
                 </TableCell>

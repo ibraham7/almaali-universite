@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { locale } from '../../i18n';
+import { locale, tTerm } from '../../i18n';
 import { Box, Chip, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
@@ -14,7 +14,7 @@ export default function TranscriptView({ t }: { t: Transcript }) {
     <Box>
       <Panel title={`${t.student.name} — ${t.student.universityId}`}>
         <Box sx={{ p: 2, display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Typography>{tr('program')} <b>{t.student.program ?? '—'}</b></Typography>
+          <Typography>{tr('program')} <b>{tTerm(t.student.program) ?? '—'}</b></Typography>
           <Typography>{tr('cumulativeGpa2')} <b>{fmt(t.cumGpa)}</b></Typography>
           <Typography>{tr('completedHours2')} <b>{t.earnedCredits}</b></Typography>
           <Chip size="small" label={STANDING_LABELS[t.standing]} sx={{ fontWeight: 700, bgcolor: tone.soft, color: tone.main }} />

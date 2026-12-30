@@ -52,7 +52,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
           <Typography>{tr('addressTaxNumber', { v0: s.address ?? '—', v1: s.taxNo ?? '—' })}</Typography>
           {s.note && <Typography color="text.secondary">{s.note}</Typography>}
           <Typography sx={{ fontWeight: 800, mt: 1 }}>{tr('linkedContracts')}</Typography>
-          {d.contracts.map((c) => <Typography key={c.id} sx={{ fontSize: 13 }}>{tr('until2', { number: c.number, title: c.title, endDate: c.endDate, value: fmt(c.value), status: c.status })}</Typography>)}
+          {d.contracts.map((c) => <Typography key={c.id} sx={{ fontSize: 13 }}>{tr('until2', { number: c.number, title: c.title, endDate: c.endDate, value: fmt(c.value), status: tTerm(c.status) })}</Typography>)}
           {!d.contracts.length && <Typography color="text.secondary" sx={{ fontSize: 13 }}>{tr('thereAreNoContracts')}</Typography>}
         </Card>
       )}

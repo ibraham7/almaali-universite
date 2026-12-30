@@ -176,7 +176,7 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
         return next;
       })}>
       {!required && <MenuItem value="">{tr('notSpecified')}</MenuItem>}
-      {options.map((option) => <MenuItem key={option.id} value={option.id}>{option.nameAr ?? option.email}</MenuItem>)}
+      {options.map((option) => <MenuItem key={option.id} value={option.id}>{tTerm(option.nameAr) ?? option.email}</MenuItem>)}
     </TextField>;
   }
 

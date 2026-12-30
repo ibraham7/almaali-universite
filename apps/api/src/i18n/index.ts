@@ -25,7 +25,8 @@ export function requestLanguage(request: { headers?: Record<string, string | str
 }
 
 const TABLES: Record<Language, Record<string, Record<string, string>>> = { ar: AR, en: EN };
-const TERMS = new Map(Object.entries(AR.terms).map(([key, arabic]) => [arabic as string, (EN.terms as Record<string, string>)[key]]));
+const pairs = (arabic: Record<string, string>, english: Record<string, string>) => Object.entries(arabic).map(([key, text]) => [text, english[key]] as const);
+const TERMS = new Map([...pairs(AR.labels, EN.labels), ...pairs(AR.terms, EN.terms)]);
 
 function lookup(key: string, language: Language): string {
   const at = key.indexOf(':');

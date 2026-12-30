@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
@@ -100,7 +100,7 @@ export default function ReferralPanel({ data, onChanged }: { data: RequestDetail
           {toCollege && (
             <>
               <TextField select size="small" label={tr('collegeRequired')} value={form.collegeId} onChange={(e) => setForm({ ...form, collegeId: e.target.value, advisorUserId: '' })}>
-                {colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}
+                {colleges.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}
               </TextField>
               <TextField select size="small" label={tr('supervisorOptional')} value={form.advisorUserId} disabled={!form.collegeId} onChange={(e) => setForm({ ...form, advisorUserId: e.target.value })}
                 helperText={form.collegeId ? (advisors.length ? tr('leaveItEmptyToSendThe') : tr('noSupervisorsAreAssignedToThis')) : undefined}>

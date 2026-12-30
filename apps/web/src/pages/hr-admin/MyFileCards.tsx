@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { end, joinList, start, tc } from '../../i18n';
+import { end, joinList, start, tc, tTerm } from '../../i18n';
 import { NextArrowIcon } from '../../components/directionIcons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
@@ -32,7 +32,7 @@ const CARD = { bgcolor: '#FFFFFF', border: '1px solid #DCE6F2', borderRadius: '1
 export function FileTiles({ p, onOpen }: { p: Profile; onOpen: (tab: string) => void }) {
   const years = yearsOf(jobsOf(p)); const courses = p.records.filter((r) => r.kind === 'TRAINING').length; const degrees = p.qualifications.length;
   const tiles: Array<{ tab: string; label: string; icon: ReactNode; color: string; bg: string; n?: number; text: string }> = [
-    { tab: 'job', label: tr('jobDetails'), icon: <BusinessCenterRoundedIcon />, color: '#1C7A5A', bg: '#E2F4ED', text: p.names.jobTitle ?? p.names.classification ?? CATEGORY[p.category] ?? '—' },
+    { tab: 'job', label: tr('jobDetails'), icon: <BusinessCenterRoundedIcon />, color: '#1C7A5A', bg: '#E2F4ED', text: tTerm(p.names.jobTitle) ?? tTerm(p.names.classification) ?? CATEGORY[p.category] ?? '—' },
     { tab: 'degrees', label: tr('qualificationsAndCertificates'), icon: <WorkspacePremiumRoundedIcon />, color: '#2F7FD6', bg: '#E2EEFC', n: degrees, text: counted(degrees, tr('certificate2'), tr('certificates')) },
     { tab: 'experience', label: tr('workExperience'), icon: <MilitaryTechRoundedIcon />, color: '#B8860B', bg: '#FCF1DA', n: years, text: counted(years, tr('year2'), tr('years')) },
     { tab: 'courses', label: tr('trainingCourses'), icon: <SchoolRoundedIcon />, color: '#5B3FA8', bg: '#EDE8FA', n: courses, text: counted(courses, tr('course'), tr('courses2')) },

@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start, tc } from '../../i18n';
+import { start, tc, tTerm } from '../../i18n';
 import { NextArrowIcon } from '../../components/directionIcons';
 import type { ReactNode } from 'react';
 import { Badge, Box, Button, Typography } from '@mui/material';
@@ -45,7 +45,7 @@ export default function SelfServiceHome({ unread, rows, onOpen }: HomeProps) {
         {rows && rows.length > 0 && <Box sx={{ overflowX: 'auto' }}><Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& th, & td': { p: 1.1, fontSize: 13.5, textAlign: start, px: { xs: 0.75, md: 1.1 } }, // على الجوال: النوع والحالة وتاريخ التقديم فقط، والباقي في «طلباتي».
           '& :is(th, td):nth-of-type(2), & :is(th, td):nth-of-type(5)': { display: { xs: 'none', sm: 'table-cell' } }, '& th': { bgcolor: '#E6EFFB', color: C.navyDark, fontWeight: 800, whiteSpace: 'nowrap' }, '& tbody tr + tr td': { borderTop: `1px solid ${C.border}` } }}>
           <thead><tr>{[tr('requestType'), tr('responsibleParty'), tr('status'), tr('submissionDate'), tr('lastUpdated')].map((h) => <th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{rows.slice(0, 5).map((r) => <tr key={r.id}><td>{r.type}</td><td>{r.place}</td><td><StateChip state={r.state} /></td><td>{day(r.createdAt)}</td><td><Box component="span" sx={{ whiteSpace: 'nowrap' }}>{dayTime(r.updatedAt)}</Box></td></tr>)}</tbody>
+          <tbody>{rows.slice(0, 5).map((r) => <tr key={r.id}><td>{tTerm(r.type)}</td><td>{r.place}</td><td><StateChip state={r.state} /></td><td>{day(r.createdAt)}</td><td><Box component="span" sx={{ whiteSpace: 'nowrap' }}>{dayTime(r.updatedAt)}</Box></td></tr>)}</tbody>
         </Box></Box>}
       </Box>
     </>

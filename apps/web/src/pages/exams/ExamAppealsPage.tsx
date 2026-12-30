@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, end, tc } from '../../i18n';
+import { ARROW, end, tc, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -65,7 +65,7 @@ export default function ExamAppealsPage() {
                 {rows?.map((a) => (
                   <TableRow key={a.id} hover>
                     <TableCell>{a.studentName}<Typography sx={{ fontSize: 11, color: universityColors.textSecondary }}>{a.studentId}</Typography></TableCell>
-                    <TableCell>{a.courseName}<Typography sx={{ fontSize: 11, color: universityColors.textSecondary }}>{a.semester}</Typography></TableCell>
+                    <TableCell>{a.courseName}<Typography sx={{ fontSize: 11, color: universityColors.textSecondary }}>{tTerm(a.semester)}</Typography></TableCell>
                     <TableCell>{a.oldScore}{a.newScore != null ? ` ${ARROW} ${a.newScore}` : ''}</TableCell>
                     <TableCell sx={{ maxWidth: 280 }}>{a.reason}{a.response && <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('reply', { response: a.response })}</Typography>}</TableCell>
                     <TableCell>{fmtDate(a.createdAt)}</TableCell>

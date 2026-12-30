@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { LIST_SEPARATOR, joinList, locale, tc } from '../../i18n';
+import { LIST_SEPARATOR, joinList, locale, tc, tTerm } from '../../i18n';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -435,7 +435,7 @@ export default function StudentRegistrationPage() {
         return;
       }
 
-      setSuccess(tr('wasAddedToYourRegistrationRequest', { nameAr: course.nameAr }));
+      setSuccess(tr('wasAddedToYourRegistrationRequest', { nameAr: tTerm(course.nameAr) }));
 
       await loadRegistration();
     } catch (requestError) {
@@ -593,16 +593,16 @@ export default function StudentRegistrationPage() {
             color="text.secondary"
             sx={{ fontSize: 14 }}
           >
-            {registration.studyPlan
-              ?.nameAr ??
+            {tTerm(registration.studyPlan
+              ?.nameAr) ??
               tr('studyPlan')}
             {' • '}
-            {registration.academicYear
-              ?.nameAr ??
+            {tTerm(registration.academicYear
+              ?.nameAr) ??
               tr('level')}
             {' • '}
-            {registration.semester
-              ?.nameAr ??
+            {tTerm(registration.semester
+              ?.nameAr) ??
               tr('semester')}
           </Typography>
         </Box>
@@ -702,7 +702,7 @@ export default function StudentRegistrationPage() {
             <Button size="small" variant={selectedLevelNumber === null ? 'contained' : 'outlined'} onClick={() => setSelectedLevelNumber(null)}>{tr('allYears')}</Button>
             {availableLevels.map((level) => (
               <Button key={level.id} size="small" variant={selectedLevelNumber === level.levelNumber ? 'contained' : 'outlined'} onClick={() => setSelectedLevelNumber(level.levelNumber)}>
-                {level.nameAr}
+                {tTerm(level.nameAr)}
               </Button>
             ))}
           </Stack>
@@ -849,8 +849,8 @@ export default function StudentRegistrationPage() {
                 <Typography
                   sx={{ fontWeight: 600 }}
                 >
-                  {registration.academicYear
-                    ?.nameAr ??
+                  {tTerm(registration.academicYear
+                    ?.nameAr) ??
                     tr('level2', { currentLevelNumber: registration.registrationSettings.currentLevelNumber })}
                 </Typography>
               </Box>
@@ -1045,9 +1045,9 @@ export default function StudentRegistrationPage() {
                             fontWeight: 700,
                           }}
                         >
-                          {group.academicYear.nameAr}
+                          {tTerm(group.academicYear.nameAr)}
                           {' • '}
-                          {group.semester.nameAr}
+                          {tTerm(group.semester.nameAr)}
                         </Typography>
 
                         <Typography
@@ -1147,9 +1147,9 @@ export default function StudentRegistrationPage() {
                                       <Chip
                                         size="small"
                                         label={
-                                          planCourse
+                                          tTerm(planCourse
                                             .academicYear
-                                            .nameAr
+                                            .nameAr)
                                         }
                                         variant="outlined"
                                       />
@@ -1157,9 +1157,9 @@ export default function StudentRegistrationPage() {
                                       <Chip
                                         size="small"
                                         label={
-                                          planCourse
+                                          tTerm(planCourse
                                             .semester
-                                            .nameAr
+                                            .nameAr)
                                         }
                                         variant="outlined"
                                       />
@@ -1222,7 +1222,7 @@ export default function StudentRegistrationPage() {
                                       variant="h6"
                                       sx={{ mb: 0.5 }}
                                     >
-                                      {course.nameAr}
+                                      {tTerm(course.nameAr)}
                                     </Typography>
 
                                     {course.nameEn && (
@@ -1278,9 +1278,9 @@ export default function StudentRegistrationPage() {
                                     {course.sections
                                       .length === 0 ? (
                                       <Alert severity="warning">
-                                        {tr('thereAreNoSectionsAvailableFor', { nameAr: planCourse
+                                        {tr('thereAreNoSectionsAvailableFor', { nameAr: tTerm(planCourse
                                             .semester
-                                            .nameAr })}
+                                            .nameAr) })}
                                       </Alert>
                                     ) : (
                                       <Stack spacing={1.5}>
@@ -1624,9 +1624,9 @@ export default function StudentRegistrationPage() {
                             }}
                           >
                             {
-                              item
+                              tTerm(item
                                 .course
-                                .nameAr
+                                .nameAr)
                             }
                           </Typography>
 

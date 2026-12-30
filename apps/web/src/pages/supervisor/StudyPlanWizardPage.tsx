@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, LIST_SEPARATOR, joinList, tc } from '../../i18n';
+import { ARROW, LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -141,7 +141,7 @@ export default function StudyPlanWizardPage() {
     if (!planId || !structure) return;
     for (const [index, level] of structure.levels.entries()) {
       const rows = semesters[index] ?? [];
-      if (rows.length === 0) throw new Error(tr('addAtLeastOneSemesterTo', { nameAr: level.nameAr }));
+      if (rows.length === 0) throw new Error(tr('addAtLeastOneSemesterTo', { nameAr: tTerm(level.nameAr) }));
       if (rows.some((row) => !row.nameAr.trim())) throw new Error(tr('enterANameForEachSemester'));
       for (const [position, row] of rows.entries()) {
         const nameAr = row.nameAr.trim();
@@ -196,7 +196,7 @@ export default function StudyPlanWizardPage() {
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 800 }}>{planId ? tr('continueCreatingTheStudyPlan') : tr('createANewStudyPlan')}</Typography>
           <Typography color="text.secondary">
-            {structure ? tr('version3', { nameAr: structure.nameAr, versionNumber: structure.versionNumber, v2: structure.status === 'DRAFT' ? tr('draft') : structure.status === 'APPROVED' ? tr('approved3') : tr('oldVersion') }) : tr('eachStepIsSavedInA')}
+            {structure ? tr('version3', { nameAr: tTerm(structure.nameAr), versionNumber: structure.versionNumber, v2: structure.status === 'DRAFT' ? tr('draft') : structure.status === 'APPROVED' ? tr('approved3') : tr('oldVersion') }) : tr('eachStepIsSavedInA')}
           </Typography>
         </Box>
         <Button onClick={() => navigate('/supervisor/study-plan')}>{tr('exit')}</Button>
@@ -237,15 +237,15 @@ export default function StudyPlanWizardPage() {
               <Box sx={FIELD_GRID}>
                 <TextField fullWidth select required label={tr('college')} value={info.collegeId} disabled={Boolean(planId)}
                   onChange={(event) => setInfo({ ...info, collegeId: event.target.value, departmentId: '', programId: '' })}>
-                  {open.colleges.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                  {open.colleges.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                 </TextField>
                 <TextField fullWidth select required label={tr('departmentSpecialty')} value={info.departmentId} disabled={Boolean(planId) || !info.collegeId}
                   onChange={(event) => setInfo({ ...info, departmentId: event.target.value, programId: '' })}>
-                  {departmentOptions.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                  {departmentOptions.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                 </TextField>
                 <TextField fullWidth select required label={tr('programBachelorsDiploma')} value={info.programId} disabled={Boolean(planId) || !info.departmentId}
                   onChange={(event) => setInfo({ ...info, programId: event.target.value })}>
-                  {programOptions.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                  {programOptions.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                 </TextField>
               </Box>
             </Box>
@@ -297,7 +297,7 @@ export default function StudyPlanWizardPage() {
             <Typography color="text.secondary">{tr('setTheSemestersOfEachLevel')}</Typography>
             {structure.levels.map((level, index) => (
               <Box key={level.id}>
-                <Typography sx={{ fontWeight: 700, mb: 1 }}>{level.nameAr}</Typography>
+                <Typography sx={{ fontWeight: 700, mb: 1 }}>{tTerm(level.nameAr)}</Typography>
                 <Stack spacing={1} sx={{ maxWidth: 560 }}>
                   {(semesters[index] ?? []).map((row, position) => (
                     <Stack key={row.id ?? `n-${position}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -408,7 +408,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
     <Stack spacing={2}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         <TextField select size="small" label={tr('levelSemester')} value={semesterId} onChange={(event) => setSemesterId(event.target.value)} sx={{ minWidth: 280 }}>
-          {semesterOptions.map(({ level, semester }) => <MenuItem key={semester.id} value={semester.id}>{level.nameAr} {ARROW} {semester.nameAr}</MenuItem>)}
+          {semesterOptions.map(({ level, semester }) => <MenuItem key={semester.id} value={semester.id}>{tTerm(level.nameAr)} {ARROW} {tTerm(semester.nameAr)}</MenuItem>)}
         </TextField>
         {current && <Typography color="text.secondary">{tr('coursesCreditHours', { courses: current.semester.courses.length, credits: current.semester.credits })}</Typography>}
         <Box sx={{ flex: 1 }} />
@@ -421,7 +421,7 @@ function CoursesStep({ planId, structure, locked, onChanged, onError }: {
             {current?.semester.courses.map((course) => (
               <TableRow key={course.id}>
                 <TableCell>{shownCode(course.code) || '—'}</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>{course.nameAr}</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>{tTerm(course.nameAr)}</TableCell>
                 <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : <Chip size="small" color="warning" label={tr('notSpecified')} />}</TableCell>
                 <TableCell>{course.requirement === 'MANDATORY' ? tr('mandatory') : tr('elective')}</TableCell>
                 <TableCell>{course.credits}{course.creditsInPlan !== null && course.creditsInPlan !== course.courseCredits ? ` ${tr('course4', { courseCredits: course.courseCredits })}` : ''}</TableCell>
@@ -516,8 +516,8 @@ function ReviewStep({ structure }: { structure: PlanStructure }) {
   const problems: string[] = [];
   if (structure.levels.length === 0) problems.push(tr('thereAreNoLevels'));
   for (const level of structure.levels) {
-    if (level.semesters.length === 0) problems.push(tr('theLevelHasNoSemesters', { nameAr: level.nameAr }));
-    for (const semester of level.semesters) if (semester.courses.length === 0) problems.push(tr('theSemesterHasNoCourses', { nameAr: semester.nameAr, nameAr1: level.nameAr }));
+    if (level.semesters.length === 0) problems.push(tr('theLevelHasNoSemesters', { nameAr: tTerm(level.nameAr) }));
+    for (const semester of level.semesters) if (semester.courses.length === 0) problems.push(tr('theSemesterHasNoCourses', { nameAr: tTerm(semester.nameAr), nameAr1: tTerm(level.nameAr) }));
   }
   if (structure.totals.byCategory.UNSPECIFIED > 0) problems.push(tr('someCoursesHaveNoRequirementType'));
   if (structure.graduationCredits && structure.totals.credits !== structure.graduationCredits) problems.push(tr('theTotalPlanHoursAreDifferent', { credits: structure.totals.credits, graduationCredits: structure.graduationCredits }));

@@ -1041,7 +1041,7 @@ export default function AcademicStructurePage() {
                         <StructureCard
                             key={college.id}
                             title={
-                                college.nameAr
+                                tTerm(college.nameAr)
                             }
                             subtitle={
                                 [college.nameEn, college.code ? tr('collegeCode', { code: college.code }) : tr('noCode'), college.type === 'THEORETICAL' ? tr('theoretical') : college.type === 'APPLIED' ? tr('applied') : tr('notClassified')].filter(Boolean).join(' • ')
@@ -1091,7 +1091,7 @@ export default function AcademicStructurePage() {
                                 department.id
                             }
                             title={
-                                department.nameAr
+                                tTerm(department.nameAr)
                             }
                             subtitle={
                                 department.nameEn
@@ -1137,7 +1137,7 @@ export default function AcademicStructurePage() {
                         <StructureCard
                             key={program.id}
                             title={
-                                program.nameAr
+                                tTerm(program.nameAr)
                             }
                             subtitle={
                                 program.nameEn
@@ -1184,7 +1184,7 @@ export default function AcademicStructurePage() {
                     (plan) => (
                         <StructureCard
                             key={plan.id}
-                            title={plan.nameAr}
+                            title={tTerm(plan.nameAr)}
                             subtitle={
                                 [
                                     plan.versionNumber ? tr('version', { versionNumber: plan.versionNumber }) : null,
@@ -1237,7 +1237,7 @@ export default function AcademicStructurePage() {
                         <StructureCard
                             key={level.id}
                             title={
-                                level.nameAr
+                                tTerm(level.nameAr)
                             }
                             subtitle={tr('level2', { levelNumber: level.levelNumber })}
                             selected={
@@ -1281,7 +1281,7 @@ export default function AcademicStructurePage() {
                                 semester.id
                             }
                             title={
-                                semester.nameAr
+                                tTerm(semester.nameAr)
                             }
                             subtitle={tr('semester3', { semesterNumber: semester.semesterNumber, v1: semester.requireMandatoryCourses
                                     ? ` ${tr('mandatoryCoursesAreRequired')}`

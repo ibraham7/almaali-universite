@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, end, tc } from '../../i18n';
+import { ARROW, end, tc, tTerm } from '../../i18n';
 import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -140,7 +140,7 @@ function EventDialog({ term, options, event, onClose, onSaved }: { term: TermDet
               </TextField>
               {form.scope !== 'UNIVERSITY' && (
                 <TextField select label={tr('choose')} value={form.scopeId} onChange={(e) => setForm({ ...form, scopeId: e.target.value })} fullWidth>
-                  {scopeChoices.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}
+                  {scopeChoices.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}
                 </TextField>
               )}
             </Stack>
@@ -309,7 +309,7 @@ function SemestersTab({ term, options, reload, notify }: { term: TermDetail; opt
               return (
                 <ListItemButton key={s.id} disabled={Boolean(other)} onClick={() => setPicked((p) => { const n = new Set(p); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}>
                   <ListItemIcon sx={{ minWidth: 36 }}><Checkbox edge="start" size="small" checked={picked.has(s.id)} tabIndex={-1} disableRipple /></ListItemIcon>
-                  <ListItemText primary={s.label} secondary={other ? tr('currentlyLinkedTo', { nameAr: other.nameAr }) : s.superseded ? tr('earlierVersionOfThePlan') : undefined} />
+                  <ListItemText primary={s.label} secondary={other ? tr('currentlyLinkedTo', { nameAr: tTerm(other.nameAr) }) : s.superseded ? tr('earlierVersionOfThePlan') : undefined} />
                 </ListItemButton>
               );
             })}
@@ -380,9 +380,9 @@ function ArchiveTab({ term }: { term: TermDetail }) {
   const sections = data.sections.filter((r) => !term_ || shownCode(r.courseCode).includes(term_) || r.courseName.includes(term_) || r.teacher.includes(term_));
   const enrollments = (data.enrollments ?? []).filter((r) => !term_ || r.universityId.includes(term_) || r.studentName.includes(term_) || r.courses.includes(term_));
   const exportView = () => {
-    if (view === 'results') downloadCsv(tr('resultsOf', { nameAr: data.term.nameAr }), [tr('term'), tr('universityId'), tc('student'), tr('courseCode'), tr('course'), tr('hours'), tr('grade'), tr('rating'), tr('points'), tr('result')], results.map((r) => [r.semester, r.universityId, r.studentName, shownCode(r.courseCode), r.courseName, r.credits, r.score, r.gradeLabel, r.gradePoint, r.passed ? tr('sent') : tr('failed2')]));
-    else if (view === 'sections') downloadCsv(tr('sectionsOf', { nameAr: data.term.nameAr }), [tr('term'), tr('courseCode'), tr('course'), tr('section'), tr('instructor'), tr('students'), tr('capacity'), tr('gradeSheet')], sections.map((r) => [r.semester, shownCode(r.courseCode), r.courseName, r.section, r.teacher, r.students, r.capacity, SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? '']));
-    else downloadCsv(tr('registrationOf', { nameAr: data.term.nameAr }), [tr('term'), tr('universityId'), tc('student'), tr('registrationStatus'), tr('courses'), tr('hours')], enrollments.map((r) => [r.semester, r.universityId, r.studentName, ENROLL_LABEL[r.status] ?? '', r.courses, r.credits]));
+    if (view === 'results') downloadCsv(tr('resultsOf', { nameAr: tTerm(data.term.nameAr) }), [tr('term'), tr('universityId'), tc('student'), tr('courseCode'), tr('course'), tr('hours'), tr('grade'), tr('rating'), tr('points'), tr('result')], results.map((r) => [r.semester, r.universityId, r.studentName, shownCode(r.courseCode), r.courseName, r.credits, r.score, r.gradeLabel, r.gradePoint, r.passed ? tr('sent') : tr('failed2')]));
+    else if (view === 'sections') downloadCsv(tr('sectionsOf', { nameAr: tTerm(data.term.nameAr) }), [tr('term'), tr('courseCode'), tr('course'), tr('section'), tr('instructor'), tr('students'), tr('capacity'), tr('gradeSheet')], sections.map((r) => [r.semester, shownCode(r.courseCode), r.courseName, r.section, r.teacher, r.students, r.capacity, SHEET_LABEL[r.sheetStatus ?? 'NONE'] ?? '']));
+    else downloadCsv(tr('registrationOf', { nameAr: tTerm(data.term.nameAr) }), [tr('term'), tr('universityId'), tc('student'), tr('registrationStatus'), tr('courses'), tr('hours')], enrollments.map((r) => [r.semester, r.universityId, r.studentName, ENROLL_LABEL[r.status] ?? '', r.courses, r.credits]));
   };
   return (
     <CalPanel title={tr('termArchive')} icon={<Inventory2RoundedIcon />}>
@@ -407,7 +407,7 @@ function ArchiveTab({ term }: { term: TermDetail }) {
             <TableHead><TableRow><TableCell>{tr('universityId')}</TableCell><TableCell>{tc('student')}</TableCell><TableCell>{tr('course')}</TableCell><TableCell align="center">{tr('grade')}</TableCell><TableCell align="center">{tr('rating')}</TableCell><TableCell align="center">{tr('result')}</TableCell></TableRow></TableHead>
             <TableBody>
               {results.slice(0, 500).map((r, i) => (
-                <TableRow key={i}><TableCell><bdi dir="ltr">{r.universityId}</bdi></TableCell><TableCell>{r.studentName}</TableCell><TableCell>{courseLabel(r.courseCode, r.courseName)}</TableCell><TableCell align="center">{r.score}</TableCell><TableCell align="center">{r.gradeLabel}</TableCell><TableCell align="center">{r.passed ? tr('sent') : tr('failed2')}</TableCell></TableRow>
+                <TableRow key={i}><TableCell><bdi dir="ltr">{r.universityId}</bdi></TableCell><TableCell>{r.studentName}</TableCell><TableCell>{courseLabel(r.courseCode, r.courseName)}</TableCell><TableCell align="center">{r.score}</TableCell><TableCell align="center">{tTerm(r.gradeLabel)}</TableCell><TableCell align="center">{r.passed ? tr('sent') : tr('failed2')}</TableCell></TableRow>
               ))}
               {results.length === 0 && <TableRow><TableCell colSpan={6}><PanelEmpty text={tr('thereAreNoResults')} /></TableCell></TableRow>}
             </TableBody>
@@ -583,7 +583,7 @@ export default function TermDetailPage() {
       <Button startIcon={<PreviousArrowIcon />} onClick={() => navigate('/academic-calendar')} sx={{ mb: 1 }}>{tr('universityCalendar')}</Button>
       <PageHeader icon={<EventNoteRoundedIcon />}>
         <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Typography variant="h5" sx={{ fontWeight: 800 }}>{term.nameAr}</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>{tTerm(term.nameAr)}</Typography>
           <StatusChip status={term.status} label={term.statusLabel} />
           {term.can.manage && <IconButton size="small" onClick={() => setEditing(true)} aria-label={tr('editTheTermDetails')}><EditRoundedIcon fontSize="small" /></IconButton>}
         </Stack>

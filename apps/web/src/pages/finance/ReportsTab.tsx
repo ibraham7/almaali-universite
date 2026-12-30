@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start, tc } from '../../i18n';
+import { start, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Card, Chip, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -66,13 +66,13 @@ export default function ReportsTab({ semesters }: { semesters: FinSemester[] }) 
       <Card sx={{ p: 1.5 }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
           <Typography sx={{ fontWeight: 800 }}>{tr('collectionReport')}</Typography>
-          {col && <><Chip size="small" color="success" label={tr('payments2', { count: col.count, total: col.total })} />{col.byMethod.map((m) => <Chip key={m.method} size="small" variant="outlined" label={`${m.method}: ${m.total}`} />)}{col.voided > 0 && <Chip size="small" label={tr('cancelled7', { voided: col.voided })} />}</>}
+          {col && <><Chip size="small" color="success" label={tr('payments2', { count: col.count, total: col.total })} />{col.byMethod.map((m) => <Chip key={m.method} size="small" variant="outlined" label={`${tTerm(m.method)}: ${m.total}`} />)}{col.voided > 0 && <Chip size="small" label={tr('cancelled7', { voided: col.voided })} />}</>}
           {col && <Button size="small" onClick={() => csv('collection.csv', [tr('receipt2'), tr('date'), tr('universityId'), tc('student'), tr('semester'), tr('payment4'), tr('amount'), tr('method'), tr('cashbox'), tr('status')], col.rows.map((r) => [r.receiptNo ?? '', r.paidAt.slice(0, 10), r.universityId, r.studentName, r.semester, r.installmentNo || tr('onAccount'), r.amount, r.method, r.cashbox, r.status === 'ACTIVE' ? tr('active2') : tr('cancelled3')]))}>{tr('exportCsv')}</Button>}
         </Box>
         <Box sx={{ maxHeight: 320, overflow: 'auto' }}>
           <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { p: 0.75, textAlign: start, borderBottom: '1px solid', borderColor: 'divider', fontSize: 13 } }}>
             <thead><tr><th>{tr('receipt2')}</th><th>{tr('date')}</th><th>{tc('student')}</th><th>{tr('payment4')}</th><th>{tr('amount')}</th><th>{tr('method')}</th><th>{tr('cashbox')}</th></tr></thead>
-            <tbody>{col?.rows.map((r) => <tr key={r.id} style={{ opacity: r.status === 'ACTIVE' ? 1 : 0.5 }}><td>{r.receiptNo}</td><td>{r.paidAt.slice(0, 10)}</td><td>{r.studentName} ({r.universityId})</td><td>{r.installmentNo || tr('onAccount')}</td><td>{r.amount}</td><td>{r.method}</td><td>{r.cashbox}</td></tr>)}</tbody>
+            <tbody>{col?.rows.map((r) => <tr key={r.id} style={{ opacity: r.status === 'ACTIVE' ? 1 : 0.5 }}><td>{r.receiptNo}</td><td>{r.paidAt.slice(0, 10)}</td><td>{r.studentName} ({r.universityId})</td><td>{r.installmentNo || tr('onAccount')}</td><td>{r.amount}</td><td>{tTerm(r.method)}</td><td>{r.cashbox}</td></tr>)}</tbody>
           </Box>
         </Box>
       </Card>

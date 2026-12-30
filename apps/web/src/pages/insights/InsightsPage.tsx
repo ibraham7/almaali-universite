@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Checkbox, Chip, Tab, Tabs, TextField, Typography } from '@mui/material';
 import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
@@ -80,7 +80,7 @@ function WarningsTab({ filter }: { filter: { collegeId: string; programId: strin
           {shown.map((r) => (
             <tr key={r.studentId}>
               {data.canNotify && <td><Checkbox size="small" checked={picked.has(r.studentId)} onChange={() => setPicked((o) => { const n = new Set(o); if (!n.delete(r.studentId)) n.add(r.studentId); return n; })} slotProps={{ input: { 'aria-label': tr('select', { name: r.name }) } }} /></td>}
-              <td><b>{r.name}</b><Note>{r.universityId}{r.hasAccount ? '' : ` ${tr('noLoginAccount')}`}</Note></td><td>{r.program}</td>
+              <td><b>{r.name}</b><Note>{r.universityId}{r.hasAccount ? '' : ` ${tr('noLoginAccount')}`}</Note></td><td>{tTerm(r.program)}</td>
               <td><Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>{r.risks.map((x) => <Chip key={x.text} size="small" color={x.high ? 'error' : 'warning'} variant={x.high ? 'filled' : 'outlined'} label={x.text} sx={{ height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 } }} />)}</Box></td><td>{r.lastSent ?? '—'}</td>
             </tr>
           ))}

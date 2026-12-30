@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { locale, tc } from '../../i18n';
+import { locale, tc, tTerm } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState } from 'react';
 import { Box, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -69,7 +69,7 @@ export default function RegistrationMonitorPage() {
                 <TableRow key={row.id} hover>
                   <TableCell>{row.universityId}</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>{row.studentName}</TableCell>
-                  <TableCell>{row.semester}</TableCell>
+                  <TableCell>{tTerm(row.semester)}</TableCell>
                   <TableCell><Chip size="small" color={STATUS[row.status].color} label={STATUS[row.status].label} /></TableCell>
                   <TableCell>{row.activeItems}</TableCell>
                   <TableCell>{row.droppedItems}</TableCell>

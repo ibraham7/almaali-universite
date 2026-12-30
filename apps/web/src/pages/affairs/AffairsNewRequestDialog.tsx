@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
@@ -56,7 +56,7 @@ export default function AffairsNewRequestDialog({ onClose, onCreated }: { onClos
             renderInput={(params) => <TextField {...params} label={tr('studentUniversityIdOrName')} />}
           />
           <TextField select label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setFields({}); }}>
-            {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
+            {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
           </TextField>
           {form && <ServiceFormFields fields={form.fields} values={fields} onChange={setFields} />}
           <TextField label={tr('subject')} value={subject} onChange={(e) => setSubject(e.target.value)} />

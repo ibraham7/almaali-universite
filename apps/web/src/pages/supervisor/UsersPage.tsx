@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, locale, tc } from '../../i18n';
+import { joinList, locale, tc, tTerm } from '../../i18n';
 import { PageHeader, StatRow, StatTile } from '../../components/dashboard/DashboardKit';
 import UsersListView from './UsersListView';
 import DeleteUsersDialog from './DeleteUsersDialog';
@@ -702,7 +702,7 @@ export default function UsersPage() {
                                 <InputLabel id="staff-job-label">{tr('jobRoleOptional')}</InputLabel>
                                 <Select labelId="staff-job-label" label={tr('jobRoleOptional')} value={staffJobRoleId} onChange={(event) => { const role = jobRoleOptions.find((r) => r.id === event.target.value); setStaffJobRoleId(event.target.value); setStaffScope({ scopeType: defaultScopeOf(role?.code), scopeId: '' }); }}>
                                     <MenuItem value="">{tr('none3')}</MenuItem>
-                                    {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
+                                    {jobRoleOptions.map((r) => <MenuItem key={r.id} value={r.id}>{tTerm(r.nameAr)}</MenuItem>)}
                                 </Select>
                                 <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{tr('theEmployeesWorkIsSetBy')}</Typography>
                             </FormControl>
@@ -839,7 +839,7 @@ export default function UsersPage() {
                                 {jobRoles.userId === selectedUser.id && jobRoles.items === null && <Typography sx={{ fontSize: 13 }}>{tr('loading')}</Typography>}
                                 {jobRoles.userId === selectedUser.id && jobRoles.items?.length === 0 && <Typography color="text.secondary" sx={{ fontSize: 13 }}>{tr('noJobRolesAssigned')}</Typography>}
                                 <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap' }}>
-                                    {jobRoles.userId === selectedUser.id && jobRoles.items?.map((a) => <Chip key={a.id} size="small" label={`${a.roleName} · ${a.scopeLabel}`} />)}
+                                    {jobRoles.userId === selectedUser.id && jobRoles.items?.map((a) => <Chip key={a.id} size="small" label={`${tTerm(a.roleName)} · ${a.scopeLabel}`} />)}
                                 </Stack>
                                 <Button size="small" sx={{ mt: 1 }} onClick={() => navigate(`/access/users/${selectedUser.id}`)}>{tr('manageJobRoles')}</Button>
                             </Box>
@@ -972,7 +972,7 @@ export default function UsersPage() {
                                 {colleges.map((college) => (
                                     <MenuItem key={college.id} value={college.id}>
                                         <Checkbox checked={selectedCollegeIds.includes(college.id)} />
-                                        <ListItemText primary={college.nameAr} />
+                                        <ListItemText primary={tTerm(college.nameAr)} />
                                     </MenuItem>
                                 ))}
                             </Select>
@@ -990,7 +990,7 @@ export default function UsersPage() {
                                 {programs.map((program) => (
                                     <MenuItem key={program.id} value={program.id}>
                                         <Checkbox checked={selectedProgramIds.includes(program.id)} />
-                                        <ListItemText primary={program.department?.nameAr ? `${program.department.nameAr} — ${program.nameAr}` : program.nameAr} secondary={program.college?.nameAr ?? program.department?.college?.nameAr ?? tr('collegeNotSpecified')} />
+                                        <ListItemText primary={program.department?.nameAr ? `${tTerm(program.department.nameAr)} — ${tTerm(program.nameAr)}` : tTerm(program.nameAr)} secondary={tTerm(program.college?.nameAr) ?? tTerm(program.department?.college?.nameAr) ?? tr('collegeNotSpecified')} />
                                     </MenuItem>
                                 ))}
                             </Select>

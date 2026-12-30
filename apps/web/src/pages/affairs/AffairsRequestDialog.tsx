@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
@@ -73,7 +73,7 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
           <Stack spacing={2}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
               <Typography variant="body2"><b>{tr('student2')}</b> {data.student.name} ({data.student.universityId}){onOpenStudent && <Button size="small" onClick={() => onOpenStudent(data.student.id)}>{tr('studentFile')}</Button>}</Typography>
-              <Typography variant="body2"><b>{tr('service2')}</b> {data.service.nameAr}</Typography>
+              <Typography variant="body2"><b>{tr('service2')}</b> {tTerm(data.service.nameAr)}</Typography>
               <Typography variant="body2"><b>{tr('requestSource2')}</b> {CHANNEL_LABEL[data.channel]}</Typography>
               <Typography variant="body2"><b>{tr('lastUpdated')}</b> {formatDate(data.updatedAt, true)}</Typography>
               <Typography variant="body2"><b>{tr('mainOwnerResponsibleUntilClosing')}</b> {data.assignedStaff?.name ?? tr('notAssigned')}</Typography>
@@ -89,7 +89,7 @@ export default function AffairsRequestDialog({ requestId, role, onClose, onChang
             )}
             <FormAnswers items={data.form} />
             {data.canPreviewForm && !data.canIssueDocument && !data.documents.some((d) => d.status === 'ACTIVE') && <Box><Button variant="outlined" size="small" onClick={() => setPreview(true)}>{tr('previewTheFilledForm')}</Button></Box>}
-            {preview && <DocxPreview title={tr('formForReview', { nameAr: data.service.nameAr })} name={`${data.number}.docx`} load={() => previewIssue(data.id, {})} onClose={() => setPreview(false)} />}
+            {preview && <DocxPreview title={tr('formForReview', { nameAr: tTerm(data.service.nameAr) })} name={`${data.number}.docx`} load={() => previewIssue(data.id, {})} onClose={() => setPreview(false)} />}
             {data.decisionReason && <Alert severity="info">{tr('reason', { decisionReason: data.decisionReason })}</Alert>}
             {(data.delayReason || data.overdue || data.canNoteDelay) && (
               <Box sx={{ border: 1, borderColor: data.overdue && !data.delayReason ? 'warning.main' : 'divider', borderRadius: 1, p: 1.5 }}>

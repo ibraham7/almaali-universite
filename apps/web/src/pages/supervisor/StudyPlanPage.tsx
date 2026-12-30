@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, LIST_SEPARATOR, joinList, tc } from '../../i18n';
+import { ARROW, LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -152,7 +152,7 @@ export default function StudyPlanPage() {
           id: plan.programId,
           college: plan.program?.college?.nameAr ?? plan.program?.department?.college?.nameAr ?? '—',
           department: plan.program?.department?.nameAr ?? '—',
-          label: plan.program?.nameAr || studyPlanProgramLabel(plan) || plan.nameAr,
+          label: tTerm(plan.program?.nameAr) || studyPlanProgramLabel(plan) || tTerm(plan.nameAr),
         });
       }
     }
@@ -794,7 +794,7 @@ export default function StudyPlanPage() {
                       key={plan.id}
                       value={plan.id}
                     >
-                      {plan.nameAr}
+                      {tTerm(plan.nameAr)}
                     </MenuItem>
                   ),
                 )}
@@ -826,7 +826,7 @@ export default function StudyPlanPage() {
                       key={level.id}
                       value={level.id}
                     >
-                      {level.nameAr}
+                      {tTerm(level.nameAr)}
                     </MenuItem>
                   ),
                 )}
@@ -861,7 +861,7 @@ export default function StudyPlanPage() {
                       }
                     >
                       {
-                        semester.nameAr
+                        tTerm(semester.nameAr)
                       }
                     </MenuItem>
                   ),
@@ -884,7 +884,7 @@ export default function StudyPlanPage() {
               {selectedPlan && (
                 <Chip
                   label={
-                    selectedPlan.nameAr
+                    tTerm(selectedPlan.nameAr)
                   }
                   variant="outlined"
                 />
@@ -893,7 +893,7 @@ export default function StudyPlanPage() {
               {selectedLevel && (
                 <Chip
                   label={
-                    selectedLevel.nameAr
+                    tTerm(selectedLevel.nameAr)
                   }
                   variant="outlined"
                 />
@@ -902,7 +902,7 @@ export default function StudyPlanPage() {
               {selectedSemester && (
                 <Chip
                   label={
-                    selectedSemester.nameAr
+                    tTerm(selectedSemester.nameAr)
                   }
                   variant="outlined"
                 />
@@ -1154,8 +1154,8 @@ export default function StudyPlanPage() {
                           }}
                         >
                           {
-                            item.course
-                              .nameAr
+                            tTerm(item.course
+                              .nameAr)
                           }
                         </Typography>
 
@@ -1204,7 +1204,7 @@ export default function StudyPlanPage() {
                                   key={entry.prerequisiteId}
                                   size="small"
                                   variant="outlined"
-                                  label={`${entry.prerequisite.code} — ${entry.prerequisite.nameAr}`}
+                                  label={`${entry.prerequisite.code} — ${tTerm(entry.prerequisite.nameAr)}`}
                                 />
                               ),
                             )
@@ -1544,7 +1544,7 @@ export default function StudyPlanPage() {
                       (entry) => (
                         <Chip
                           key={entry.prerequisiteId}
-                          label={`${entry.prerequisite.code} — ${entry.prerequisite.nameAr}`}
+                          label={`${entry.prerequisite.code} — ${tTerm(entry.prerequisite.nameAr)}`}
                           variant="outlined"
                         />
                       ),

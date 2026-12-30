@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import RowActions from '../../components/RowActions';
@@ -52,7 +52,7 @@ function ReferralDialog({ id, onClose, onChanged }: { id: string; onClose: () =>
           <Stack spacing={2.5}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
               <Typography variant="body2"><b>{tr('student')}</b> {data.request.student.name} ({data.request.student.universityId}) <Button size="small" onClick={() => setFileId(data.request.student.id)}>{tr('studentFile')}</Button></Typography>
-              <Typography variant="body2"><b>{tr('collegeProgram')}</b> {data.request.student.college ?? '—'} / {data.request.student.program ?? '—'}</Typography>
+              <Typography variant="body2"><b>{tr('collegeProgram')}</b> {data.request.student.college ?? '—'} / {tTerm(data.request.student.program) ?? '—'}</Typography>
               <Typography variant="body2"><b>{tr('transactionStatus')}</b> <StatusChip status={data.request.status} /></Typography>
               <Typography variant="body2"><b>{tr('responsibleAffairsOfficer')}</b> {data.request.owner ?? '—'}</Typography>
               <Typography variant="body2"><b>{tr('submissionDate')}</b> {formatDate(data.request.createdAt, true)}</Typography>
@@ -75,7 +75,7 @@ function ReferralDialog({ id, onClose, onChanged }: { id: string; onClose: () =>
             {data.request.timeline.length > 0 && (
               <Box>
                 <Typography sx={{ fontWeight: 700, mb: 0.5 }}>{tr('transactionHistory')}</Typography>
-                {data.request.timeline.map((e) => <Typography key={e.id} variant="body2" color="text.secondary">{formatDate(e.createdAt, true)} — {e.toStatus ? STATUS_LABEL[e.toStatus] : e.type}{e.note ? `: ${e.note}` : ''}</Typography>)}
+                {data.request.timeline.map((e) => <Typography key={e.id} variant="body2" color="text.secondary">{formatDate(e.createdAt, true)} — {e.toStatus ? STATUS_LABEL[e.toStatus] : tTerm(e.type)}{e.note ? `: ${e.note}` : ''}</Typography>)}
               </Box>
             )}
             {data.request.otherReferrals.length > 0 && (

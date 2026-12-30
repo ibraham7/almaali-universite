@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
@@ -55,7 +55,7 @@ export default function SectionAttendance({ id, onBack }: { id: string; onBack: 
   const del = async (lid: string, label: string) => { if (window.confirm(tr('deleteTheAttendanceOfLectureThe', { label })) && (await fb.run(() => call('delete', `/teaching/lectures/${lid}`), tr('theLectureWasDeleted')))) reload(); };
   return (
     <Box>
-      <PageHeader icon={<FactCheckRoundedIcon />}><Box><Typography variant="h5">{s ? tr('section', { course: s.course, sectionNumber: s.sectionNumber }) : tr('section2')}</Typography><Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{s ? `${s.program} · ${s.semester}${s.teacher ? ` · ${s.teacher}` : ''}` : ''}</Typography></Box><Button onClick={onBack}>{tr('allSections')}</Button></PageHeader>
+      <PageHeader icon={<FactCheckRoundedIcon />}><Box><Typography variant="h5">{s ? tr('section', { course: s.course, sectionNumber: s.sectionNumber }) : tr('section2')}</Typography><Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{s ? `${tTerm(s.program)} · ${tTerm(s.semester)}${s.teacher ? ` · ${s.teacher}` : ''}` : ''}</Typography></Box><Button onClick={onBack}>{tr('allSections')}</Button></PageHeader>
       <Box sx={{ display: 'grid', gap: 2 }}>
         {err && <Alert inline severity="error">{err}</Alert>}{!s && !err && <Busy />}{fb.node}
         {s?.locked && <Alert inline severity="info">{tr('theResultsOfThisSectionHave')}</Alert>}

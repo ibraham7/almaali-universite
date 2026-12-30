@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useRef, useState } from 'react';
 import axios from 'axios';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -111,7 +111,7 @@ export default function CourseImportDialog({ onClose, onImported }: { onClose: (
                   <TableBody>
                     {preview?.rows.map((row) => (
                       <TableRow key={row.rowNumber}>
-                        <TableCell>{row.rowNumber}</TableCell><TableCell sx={{ fontWeight: 700 }}>{row.code}</TableCell><TableCell>{row.nameAr}</TableCell>
+                        <TableCell>{row.rowNumber}</TableCell><TableCell sx={{ fontWeight: 700 }}>{row.code}</TableCell><TableCell>{tTerm(row.nameAr)}</TableCell>
                         <TableCell><Chip size="small" color={ACTION_COLOR[row.action]} label={ACTION_LABEL[row.action]} /></TableCell>
                         <TableCell sx={{ maxWidth: 320 }}>{row.changes.length ? joinList(row.changes) : ''}{row.prerequisites.length ? <Box component="div" sx={{ fontSize: 12, color: 'text.secondary' }}>{tr('prerequisites', { prerequisites: joinList(row.prerequisites) })}</Box> : null}</TableCell>
                       </TableRow>

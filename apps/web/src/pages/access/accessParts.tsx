@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Autocomplete, MenuItem, Stack, TextField } from '@mui/material';
@@ -32,7 +33,7 @@ export function ScopePicker({ value, onChange }: { value: ScopeValue; onChange: 
       </TextField>
       {value.scopeType !== 'UNIVERSITY' && (
         <TextField size="small" select label={SCOPE_LABELS[value.scopeType]} value={value.scopeId} onChange={(e) => onChange({ ...value, scopeId: e.target.value })} fullWidth>
-          {list.map((o) => <MenuItem key={o.id} value={o.id}>{o.nameAr}</MenuItem>)}
+          {list.map((o) => <MenuItem key={o.id} value={o.id}>{tTerm(o.nameAr)}</MenuItem>)}
         </TextField>
       )}
     </Stack>

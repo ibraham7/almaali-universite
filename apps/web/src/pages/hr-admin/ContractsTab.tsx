@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Dialog, DialogContent, DialogTitle } from '@mui/material';
@@ -29,7 +29,7 @@ export function ContractsPanel({ o, can, employee }: { o: HrOptions; can: (k: st
         {manage && <Button variant="contained" onClick={() => setForm({ mode: 'new' })}>{tr('newContract')}</Button>}
       </Bar>
       {!data && !err ? <Busy /> : <Grid heads={[tr('contractNumber'), ...(employee ? [] : [tr('employee')]), tr('type'), tr('start'), tr('end'), tr('state'), tr('recordedStatus'), '']} count={data?.length ?? 0} empty={tr('thereAreNoContracts')}>
-        {data?.map((c) => <tr key={c.id}><td>{c.number}{c.renewedFrom && <Box sx={{ fontSize: 11.5, color: 'text.secondary' }}>{tr('renewalOfContract', { renewedFrom: c.renewedFrom })}</Box>}</td>{!employee && <td><b>{c.employee}</b></td>}<td>{c.type}</td><td>{c.startDate}</td><td>{c.endDate ?? tr('open')}<Box sx={{ fontSize: 11.5, color: 'text.secondary' }}>{left(c)}</Box></td><td><Tag of={c.state} map={CONTRACT_STATE} /></td><td>{c.status}</td>
+        {data?.map((c) => <tr key={c.id}><td>{c.number}{c.renewedFrom && <Box sx={{ fontSize: 11.5, color: 'text.secondary' }}>{tr('renewalOfContract', { renewedFrom: c.renewedFrom })}</Box>}</td>{!employee && <td><b>{c.employee}</b></td>}<td>{tTerm(c.type)}</td><td>{c.startDate}</td><td>{c.endDate ?? tr('open')}<Box sx={{ fontSize: 11.5, color: 'text.secondary' }}>{left(c)}</Box></td><td><Tag of={c.state} map={CONTRACT_STATE} /></td><td>{tTerm(c.status)}</td>
           <td><Button size="small" onClick={() => setFiles(c)}>{tr('attachments')}</Button>{manage && c.state !== 'RENEWED' && <><Button size="small" onClick={() => setForm({ mode: 'edit', row: c })}>{tr('edit')}</Button>{c.state !== 'DRAFT' && <Button size="small" onClick={() => setForm({ mode: 'renew', row: c })}>{tr('renew')}</Button>}</>}</td></tr>)}
       </Grid>}
       {form && <FormDialog title={renew ? tr('renewContract', { number: r?.number }) : r ? tr('editContract', { number: r.number }) : tr('newContract')} note={renew ? tr('aNewContractLinkedToThe') : undefined} fields={fields} initial={initial} saveLabel={renew ? tr('renew') : tc('save')} onClose={() => setForm(null)}

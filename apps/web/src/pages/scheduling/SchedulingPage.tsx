@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -88,7 +88,7 @@ function Exams() {
       <Panel>
         <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
           <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 220 }}>
-            {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr} — {s.academicYear.nameAr}</MenuItem>)}
+            {semesters.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)} — {tTerm(s.academicYear.nameAr)}</MenuItem>)}
           </TextField>
           <TextField size="small" label={tr('examName')} value={title} onChange={(e) => setTitle(e.target.value)} sx={{ width: 120 }} />
           <TextField size="small" type="date" label={tr('firstExamDay')} value={start} onChange={(e) => setStart(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />

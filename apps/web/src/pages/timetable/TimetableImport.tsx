@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, start } from '../../i18n';
+import { joinList, start, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -63,11 +63,11 @@ export default function TimetableImport({ onDone }: { onDone: () => void }) {
                     <Box><Typography sx={{ fontWeight: 700 }}>{g.label}</Typography><Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{tr('lectureYears', { count: g.lectures, years: joinList(g.years) })}</Typography></Box>
                     <TextField select size="small" label={tr('college')} value={m.collegeId ?? ''} onChange={(e) => setMappings((c) => ({ ...c, [g.label]: { collegeId: e.target.value || null, departmentId: null } }))}>
                       <MenuItem value="">{tr('notLinked')}</MenuItem>
-                      {preview.colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}
+                      {preview.colleges.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}
                     </TextField>
                     <TextField select size="small" label={tr('departmentOptional')} value={m.departmentId ?? ''} disabled={!m.collegeId} onChange={(e) => setMappings((c) => ({ ...c, [g.label]: { ...c[g.label], departmentId: e.target.value || null } }))}>
                       <MenuItem value="">{tr('allDepartmentsOfTheCollege')}</MenuItem>
-                      {depts.map((d) => <MenuItem key={d.id} value={d.id}>{d.nameAr}</MenuItem>)}
+                      {depts.map((d) => <MenuItem key={d.id} value={d.id}>{tTerm(d.nameAr)}</MenuItem>)}
                     </TextField>
                   </Box>
                 );

@@ -1,6 +1,6 @@
 import { tr } from './i18n';
 import { isDeleteWord } from '../../components/deleteWord';
-import { joinList, locale, tc } from '../../i18n';
+import { joinList, locale, tc, tTerm } from '../../i18n';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -511,18 +511,18 @@ export default function StudentsPage() {
                             <TextField select label={tr('college')} value={collegeId}
                                 onChange={(event) => { setCollegeId(event.target.value); setDepartmentId(''); setProgramId(''); }}>
                                 <MenuItem value="">{tr('allColleges2')}</MenuItem>
-                                {colleges.map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                                {colleges.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                             </TextField>
                         )}
                         <TextField select label={tr('departmentMajor')} value={departmentId} disabled={!isAdvisor && !collegeId}
                             onChange={(event) => { setDepartmentId(event.target.value); setProgramId(''); }}>
                             <MenuItem value="">{tr('allDepartments')}</MenuItem>
-                            {departments.filter((item) => (isAdvisor ? students.some((student) => student.collegeId === item.collegeId) : item.collegeId === collegeId)).map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                            {departments.filter((item) => (isAdvisor ? students.some((student) => student.collegeId === item.collegeId) : item.collegeId === collegeId)).map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                         </TextField>
                         <TextField select label={tr('programBachelorsDiploma')} value={programId} disabled={!departmentId}
                             onChange={(event) => setProgramId(event.target.value)}>
                             <MenuItem value="">{tr('allPrograms')}</MenuItem>
-                            {programs.filter((item) => item.departmentId === departmentId).map((item) => <MenuItem key={item.id} value={item.id}>{item.nameAr}</MenuItem>)}
+                            {programs.filter((item) => item.departmentId === departmentId).map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                         </TextField>
                     </Box>
                 </CardContent>
@@ -1163,9 +1163,9 @@ export default function StudentsPage() {
                                                                                 }}
                                                                             >
                                                                                 {
-                                                                                    item
+                                                                                    tTerm(item
                                                                                         .course
-                                                                                        .nameAr
+                                                                                        .nameAr)
                                                                                 }
                                                                             </Typography>
 

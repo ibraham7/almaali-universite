@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -68,7 +68,7 @@ export default function AffairsServicesTab({ role }: { role: string }) {
           <TableBody>
             {items.map((item) => { const templates = typeOf(item)?.templates ?? []; const active = templates.find((t) => t.status === 'ACTIVE'); return (
               <TableRow key={item.id}>
-                <TableCell sx={{ fontWeight: 700 }}>{item.nameAr}{item.missing && item.missing.length > 0 && <Chip size="small" color="warning" label={tr('incomplete')} title={tr('missing', { missing: joinList(item.missing) })} sx={{ marginInlineStart: 1 }} />}</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>{tTerm(item.nameAr)}{item.missing && item.missing.length > 0 && <Chip size="small" color="warning" label={tr('incomplete')} title={tr('missing', { missing: joinList(item.missing) })} sx={{ marginInlineStart: 1 }} />}</TableCell>
                 <TableCell>{item.code}</TableCell>
                 <TableCell>{SERVICE_CHANNEL_LABEL[item.channel]}</TableCell>
                 <TableCell>{OUTCOME_SERVICE_LABEL[item.outcome]}</TableCell>
@@ -81,7 +81,7 @@ export default function AffairsServicesTab({ role }: { role: string }) {
                   {templates.some((t) => t.status === 'DRAFT') && <Chip size="small" color="warning" variant="outlined" label={tr('waitingForApproval')} />}
                 </TableCell>
                 <TableCell>
-                  <Switch checked={item.isActive} disabled={!canEdit} onChange={() => void toggle(item)} slotProps={{ input: { 'aria-label': tr('activate', { nameAr: item.nameAr }) } }} />
+                  <Switch checked={item.isActive} disabled={!canEdit} onChange={() => void toggle(item)} slotProps={{ input: { 'aria-label': tr('activate', { nameAr: tTerm(item.nameAr) }) } }} />
                   <Chip size="small" label={item.isActive ? tr('active2') : tr('stopped')} color={item.isActive ? 'success' : 'default'} />
                 </TableCell>
                 <TableCell>{canEdit && <RowActions slots={[
@@ -116,7 +116,7 @@ export default function AffairsServicesTab({ role }: { role: string }) {
               <TextField required label={tr('feesExampleNoFeesOrThe')} value={form.feeNote} onChange={(e) => setForm({ ...form, feeNote: e.target.value })} />
               <TextField select label={tr('documentIssuedByTheService')} disabled={Boolean(file)} value={form.documentTypeId} onChange={(e) => setForm({ ...form, documentTypeId: e.target.value })} helperText={file ? tr('theTemplateYouChoseBelowWill') : tr('chooseAnExistingDocumentOrUpload')}>
                 <MenuItem value="">{tr('nothing')}</MenuItem>
-                {(setup?.types ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.nameAr}</MenuItem>)}
+                {(setup?.types ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{tTerm(t.nameAr)}</MenuItem>)}
               </TextField>
               {canTemplate && !form.documentTypeId && (
                 <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
@@ -139,7 +139,7 @@ export default function AffairsServicesTab({ role }: { role: string }) {
           <Button variant="contained" onClick={save} disabled={busy || !form?.nameAr.trim() || (!form?.id && !form?.code.trim()) || !form?.specialization.trim() || !form?.attachmentsNote.trim() || !form?.feeNote.trim()}>{tc('save')}</Button>
         </DialogActions>
       </Dialog>
-      {service && setup && <TemplateDialog key={service.id} title={tr('serviceTemplate2', { nameAr: service.nameAr })} type={typeOf(service) ?? { id: '', nameAr: service.nameAr, templates: [] }} shared={items.filter((x) => x.id !== service.id && x.documentTypeId && x.documentTypeId === service.documentTypeId).map((x) => x.nameAr)} sources={setup.sources} onUpload={(f) => uploadServiceTemplate(service.id, f)} onClose={() => setOpen(null)} onChanged={load} />}
+      {service && setup && <TemplateDialog key={service.id} title={tr('serviceTemplate2', { nameAr: tTerm(service.nameAr) })} type={typeOf(service) ?? { id: '', nameAr: service.nameAr, templates: [] }} shared={items.filter((x) => x.id !== service.id && x.documentTypeId && x.documentTypeId === service.documentTypeId).map((x) => x.nameAr)} sources={setup.sources} onUpload={(f) => uploadServiceTemplate(service.id, f)} onClose={() => setOpen(null)} onChanged={load} />}
     </Stack>
   );
 }

@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState } from 'react';
@@ -94,7 +94,7 @@ export default function StudentRequestsPage() {
             {rows.map((r) => (
               <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => void open(r.id)}>
                 <TableCell sx={{ fontWeight: 700 }}>{r.number}</TableCell>
-                <TableCell>{r.service.nameAr}</TableCell>
+                <TableCell>{tTerm(r.service.nameAr)}</TableCell>
                 <TableCell>{r.subject ?? '—'}</TableCell>
                 <TableCell><StatusChip status={r.status} /></TableCell>
                 <TableCell>{formatDate(r.createdAt)}</TableCell>
@@ -112,7 +112,7 @@ export default function StudentRequestsPage() {
             {dialogError && <Alert severity="error">{dialogError}</Alert>}
             <TextField select label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setFields({}); }}
               helperText={selectedService ? tr('expectedTimeDays', { expectedDays: selectedService.expectedDays, v1: selectedService.description ? ' — ' + selectedService.description : '' }) : undefined}>
-              {services.map((s) => <MenuItem key={s.id} value={s.id}>{s.nameAr}</MenuItem>)}
+              {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
             </TextField>
             {selectedService?.form && <ServiceFormFields fields={selectedService.form.fields} values={fields} onChange={setFields} />}
             <TextField label={tr('subject')} value={subject} onChange={(e) => setSubject(e.target.value)} />
@@ -154,7 +154,7 @@ export default function StudentRequestsPage() {
           {detail && (
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2"><b>{tr('service2')}</b> {detail.service.nameAr}</Typography>
+                <Typography variant="body2"><b>{tr('service2')}</b> {tTerm(detail.service.nameAr)}</Typography>
                 <Typography variant="body2"><b>{tr('expectedDate')}</b> {formatDate(detail.dueAt)}</Typography>
                 {detail.subject && <Typography sx={{ fontWeight: 700, mt: 1 }}>{detail.subject}</Typography>}
                 {detail.details && <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{detail.details}</Typography>}

@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { LIST_SEPARATOR, joinList, tc } from '../../i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -355,12 +355,12 @@ export default function StudentSchedulePage() {
                         color="text.secondary"
                         sx={{ fontSize: 14 }}
                     >
-                        {registration.academicYear
-                            ?.nameAr ??
+                        {tTerm(registration.academicYear
+                            ?.nameAr) ??
                             tr('level')}
                         {' • '}
-                        {registration.semester
-                            ?.nameAr ??
+                        {tTerm(registration.semester
+                            ?.nameAr) ??
                             tr('semester2')}
                     </Typography>
                 </Box>
@@ -756,10 +756,10 @@ export default function StudentSchedulePage() {
                                                                     }}
                                                                 >
                                                                     {
-                                                                        entry
+                                                                        tTerm(entry
                                                                             .item
                                                                             .course
-                                                                            .nameAr
+                                                                            .nameAr)
                                                                     }
                                                                 </Typography>
 
@@ -909,8 +909,8 @@ export default function StudentSchedulePage() {
                                                 }}
                                             >
                                                 {
-                                                    item.course
-                                                        .nameAr
+                                                    tTerm(item.course
+                                                        .nameAr)
                                                 }
                                             </Typography>
 

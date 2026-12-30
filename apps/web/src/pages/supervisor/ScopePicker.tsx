@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useMemo, useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
@@ -51,13 +52,13 @@ export default function ScopePicker({ colleges, departments, programs, scope, sc
       {(scope === 'COLLEGE' || scope === 'PROGRAM') && (
         <TextField select size={size} label={tr('college')} value={collegeId} sx={minWidth ? { minWidth } : undefined}
           onChange={(e) => { setCollegeId(e.target.value); setDepartmentId(null); onChange(scope, scope === 'COLLEGE' ? e.target.value : ''); }}>
-          {colleges.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}
+          {colleges.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}
         </TextField>
       )}
       {showDepartment && (
         <TextField select size={size} label={tr('department')} value={departmentId} sx={minWidth ? { minWidth } : undefined}
           onChange={(e) => { setDepartmentId(e.target.value); onChange('PROGRAM', ''); }}>
-          {collegeDepartments.map((d) => <MenuItem key={d.id} value={d.id}>{d.nameAr}</MenuItem>)}
+          {collegeDepartments.map((d) => <MenuItem key={d.id} value={d.id}>{tTerm(d.nameAr)}</MenuItem>)}
           {hasDirect && <MenuItem value={DIRECT}>{tr('programsDirectlyUnderTheCollegeNo')}</MenuItem>}
         </TextField>
       )}

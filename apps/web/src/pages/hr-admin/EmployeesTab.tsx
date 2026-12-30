@@ -1,3 +1,4 @@
+import { tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, Chip } from '@mui/material';
@@ -32,8 +33,8 @@ export default function EmployeesTab({ o, can, openId, onOpen }: { o: HrOptions;
         <Bar>
           <Search onChange={set('search')} label={tr('searchByNameNumberOrPhone')} />
           <Pick label={tr('category')} value={f.category} onChange={(v) => { setF((x) => ({ ...x, category: v, classificationId: '' })); setPage(1); setAllRows(null); }} options={Object.entries(o.categories)} />
-          <Pick label={tr('classification')} value={f.classificationId} onChange={set('classificationId')} options={o.lookups.filter((l) => l.kind === 'CLASSIFICATION' && (!f.category || l.meta.category === f.category)).map((l) => [l.id, l.nameAr])} />
-          <Pick label={tr('college')} value={f.collegeId} onChange={set('collegeId')} options={o.colleges.map((c) => [c.id, c.nameAr])} />
+          <Pick label={tr('classification')} value={f.classificationId} onChange={set('classificationId')} options={o.lookups.filter((l) => l.kind === 'CLASSIFICATION' && (!f.category || l.meta.category === f.category)).map((l) => [l.id, tTerm(l.nameAr)])} />
+          <Pick label={tr('college')} value={f.collegeId} onChange={set('collegeId')} options={o.colleges.map((c) => [c.id, tTerm(c.nameAr)])} />
           <Pick label={tr('administration')} value={f.unitId} onChange={set('unitId')} options={active(o, 'UNIT')} />
           <Pick label={tr('status')} value={f.statusId} onChange={set('statusId')} options={active(o, 'STATUS')} />
           <Pick label={tr('loginAccount')} value={f.account} onChange={set('account')} options={[['yes', tr('hasAnAccount')], ['no', tr('noAccount')]]} width={130} />
@@ -45,7 +46,7 @@ export default function EmployeesTab({ o, can, openId, onOpen }: { o: HrOptions;
           <Grid heads={[tr('number'), tr('name'), tr('category'), tr('classificationAndJobTitle'), tr('workplace'), tr('status'), tr('loginAccount'), '']} count={data?.rows.length ?? 0} empty={tr('noEmployeesMatchTheseConditions')}>
             {data?.rows.map((e) => (
               <tr key={e.id}><td>{e.number}</td><td><b>{e.fullName}</b></td><td>{CATEGORY[e.category]}</td><td>{[e.classification, e.jobTitle ?? e.rank].filter(Boolean).join(' — ') || '—'}</td><td>{[e.college ?? e.unit, e.department].filter(Boolean).join(' — ') || '—'}</td>
-                <td><Chip size="small" label={e.status ?? '—'} color={EFFECT_TINT[e.effect]} /></td><td>{e.account === 'ACTIVE' ? tr('active2') : e.account === 'STOPPED' ? tr('suspended') : tr('noAccount')}</td><td><Button size="small" onClick={() => onOpen(e.id)}>{tr('openTheFile')}</Button></td></tr>
+                <td><Chip size="small" label={tTerm(e.status) ?? '—'} color={EFFECT_TINT[e.effect]} /></td><td>{e.account === 'ACTIVE' ? tr('active2') : e.account === 'STOPPED' ? tr('suspended') : tr('noAccount')}</td><td><Button size="small" onClick={() => onOpen(e.id)}>{tr('openTheFile')}</Button></td></tr>
             ))}
           </Grid>
         )}

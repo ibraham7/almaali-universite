@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { dir, joinList, tc } from '../../i18n';
+import { dir, joinList, tc, tTerm } from '../../i18n';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -503,7 +503,7 @@ export default function ResultsImportPage() {
                       semester.id
                     }
                   >
-                    {tr('linkedLevel', { nameAr: semester.nameAr, academicYearId: semester.academicYearId })}
+                    {tr('linkedLevel', { nameAr: tTerm(semester.nameAr), academicYearId: semester.academicYearId })}
                   </MenuItem>
                 ),
               )}
@@ -729,7 +729,7 @@ export default function ResultsImportPage() {
                     </Typography>
 
                     <Typography>
-                      {tr('rating2', { gradeLabel: result.gradeLabel })}
+                      {tr('rating2', { gradeLabel: tTerm(result.gradeLabel) })}
                     </Typography>
 
                     <Typography

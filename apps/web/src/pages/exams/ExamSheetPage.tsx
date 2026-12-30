@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, joinList, tc } from '../../i18n';
+import { ARROW, joinList, tc, tTerm } from '../../i18n';
 import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
@@ -118,7 +118,7 @@ export default function ExamSheetPage() {
         <Box>
           <Typography variant="h5">{tr('section3', { name: data.course.name, sectionNumber: data.course.sectionNumber })}</Typography>
           <Typography sx={{ color: universityColors.textSecondary, fontSize: 13 }}>
-            {tr('instructor3', { v0: shownCode(data.course.code) && `${data.course.code} · `, v1: data.programName ?? '', semesterLabel: data.semesterLabel, v3: data.teacherName ?? '—' })}
+            {tr('instructor3', { v0: shownCode(data.course.code) && `${data.course.code} · `, v1: tTerm(data.programName) ?? '', semesterLabel: data.semesterLabel, v3: data.teacherName ?? '—' })}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -167,7 +167,7 @@ export default function ExamSheetPage() {
               <TableRow>
                 <TableCell>{tr('universityId')}</TableCell><TableCell>{tc('student')}</TableCell>
                 <TableCell>{tr('status')}</TableCell>
-                {data.components.map((c) => <TableCell key={c.id}>{c.nameAr} <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 11 }}>/{c.maxScore}</Typography></TableCell>)}
+                {data.components.map((c) => <TableCell key={c.id}>{tTerm(c.nameAr)} <Typography component="span" sx={{ color: universityColors.textSecondary, fontSize: 11 }}>/{c.maxScore}</Typography></TableCell>)}
                 <TableCell>{tr('total')}</TableCell>
               </TableRow>
             </TableHead>
@@ -234,7 +234,7 @@ export default function ExamSheetPage() {
         <DialogContent>
           <Alert severity="info" sx={{ my: 1 }}>{tr('anOfficialResultIsIssuedFor')}</Alert>
           <Stack spacing={1.5} sx={{ mt: 1 }}>
-            {data.components.map((c) => <TextField key={c.id} size="small" type="number" label={tr('outOf', { nameAr: c.nameAr, maxScore: c.maxScore })} value={rScores[c.id] ?? ''} onChange={(ev) => setRScores({ ...rScores, [c.id]: ev.target.value })} slotProps={{ htmlInput: { min: 0, max: c.maxScore, step: 0.25 } }} />)}
+            {data.components.map((c) => <TextField key={c.id} size="small" type="number" label={tr('outOf', { nameAr: tTerm(c.nameAr), maxScore: c.maxScore })} value={rScores[c.id] ?? ''} onChange={(ev) => setRScores({ ...rScores, [c.id]: ev.target.value })} slotProps={{ htmlInput: { min: 0, max: c.maxScore, step: 0.25 } }} />)}
             <TextField multiline minRows={2} label={tr('reasonForExampleMakeUpExam')} value={rNote} onChange={(ev) => setRNote(ev.target.value)} />
           </Stack>
         </DialogContent>

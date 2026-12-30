@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, joinList, tc } from '../../i18n';
+import { ARROW, joinList, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Card, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
@@ -76,7 +76,7 @@ export default function StudentRequestsPage() {
           <Stack spacing={1.5} sx={{ pt: 1 }}>
             <Typography variant="body2" color="text.secondary">{sel?.help}</Typography>
             {sel?.kinds && <TextField select label={tr('sessionType')} value={kind} onChange={(e) => setKind(e.target.value)}>{sel.kinds.map((k) => <MenuItem key={k.value} value={k.value}>{k.label}</MenuItem>)}</TextField>}
-            {sel?.needsCourses && (list.length ? <Box>{list.map((c) => <FormControlLabel key={c.id} sx={{ display: 'flex' }} control={<Checkbox checked={courseIds.includes(c.id)} onChange={(e) => setCourseIds(e.target.checked ? [...courseIds, c.id] : courseIds.filter((x) => x !== c.id))} />} label={`${courseLabel(c.code, c.name)} (${c.semester}${c.score != null ? ` — ${c.score}` : ''})`} />)}</Box> : <Alert severity="info">{tr('thereAreNoCoursesInYour')}</Alert>)}
+            {sel?.needsCourses && (list.length ? <Box>{list.map((c) => <FormControlLabel key={c.id} sx={{ display: 'flex' }} control={<Checkbox checked={courseIds.includes(c.id)} onChange={(e) => setCourseIds(e.target.checked ? [...courseIds, c.id] : courseIds.filter((x) => x !== c.id))} />} label={`${courseLabel(c.code, c.name)} (${tTerm(c.semester)}${c.score != null ? ` — ${c.score}` : ''})`} />)}</Box> : <Alert severity="info">{tr('thereAreNoCoursesInYour')}</Alert>)}
             <TextField label={tr('notesOptional')} value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} />
           </Stack>
         </DialogContent>

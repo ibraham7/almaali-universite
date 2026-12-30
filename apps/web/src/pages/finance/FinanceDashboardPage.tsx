@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start } from '../../i18n';
+import { start, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Alert, Box, Chip, CircularProgress, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
@@ -166,7 +166,7 @@ export default function FinanceDashboardPage({ access }: { access: FinanceAccess
                   <tbody>
                     {d.latest.map((r) => (
                       <tr key={r.id}>
-                        <td dir="ltr" style={{ textAlign: start }}>{r.date.slice(0, 10)}</td><td>{r.type}</td>
+                        <td dir="ltr" style={{ textAlign: start }}>{r.date.slice(0, 10)}</td><td>{tTerm(r.type)}</td>
                         <td style={{ whiteSpace: 'normal', minWidth: 160 }}>{r.statement}</td>
                         <td dir="ltr" style={{ textAlign: start, fontWeight: 700 }}>{fmt(r.amount)}</td>
                         <td><Chip size="small" label={r.status === 'ACTIVE' ? tr('active') : tr('cancelled5')} color={r.status === 'ACTIVE' ? 'success' : 'default'} variant="outlined" /></td>

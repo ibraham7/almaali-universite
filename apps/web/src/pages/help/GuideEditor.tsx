@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -31,10 +31,10 @@ export function GuideDialog({ initial, options, onClose, onSaved }: { initial: G
         <TextField size="small" label={tr('guideTitle')} value={v.title} onChange={(e) => set({ title: e.target.value })} />
         <TextField size="small" label={tr('shortDescription')} multiline minRows={2} value={v.summary} onChange={(e) => set({ summary: e.target.value })} />
         <TextField select size="small" label={tr('dashboard')} value={options.panels.some((p) => p.key === v.panelKey) ? v.panelKey : ''} onChange={(e) => set({ panelKey: e.target.value })}>{options.panels.map((p) => <MenuItem key={p.key} value={p.key}>{p.label}</MenuItem>)}</TextField>
-        <TextField select size="small" label={tr('classification')} value={v.categoryId} onChange={(e) => set({ categoryId: e.target.value })}><MenuItem value="">{tr('noCategory')}</MenuItem>{options.categories.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}</TextField>
+        <TextField select size="small" label={tr('classification')} value={v.categoryId} onChange={(e) => set({ categoryId: e.target.value })}><MenuItem value="">{tr('noCategory')}</MenuItem>{options.categories.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}</TextField>
         <TextField select size="small" label={tr('whoCanSeeIt')} value={v.audience} onChange={(e) => set({ audience: e.target.value as unknown as string[] })} helperText={tr('nothingChosenItAppearsAutomaticallyTo')}
           slotProps={{ inputLabel: { shrink: true }, select: { multiple: true, displayEmpty: true, renderValue: (x) => { const codes = x as string[]; return codes.length ? joinList(options.roles.filter((r) => codes.includes(r.code)).map((r) => r.nameAr)) : tr('automaticBasedOnTheDashboard'); } } }}>
-          {options.roles.map((r) => <MenuItem key={r.code} value={r.code}><Checkbox size="small" checked={v.audience.includes(r.code)} /><ListItemText primary={r.nameAr} /></MenuItem>)}
+          {options.roles.map((r) => <MenuItem key={r.code} value={r.code}><Checkbox size="small" checked={v.audience.includes(r.code)} /><ListItemText primary={tTerm(r.nameAr)} /></MenuItem>)}
         </TextField>
         {err && <Alert inline severity="error">{err}</Alert>}
       </DialogContent>

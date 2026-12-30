@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { start, tc } from '../../i18n';
+import { start, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -37,7 +37,7 @@ export default function PricesTab() {
           </TextField>
           {f.scopeType !== 'UNIVERSITY' && (
             <TextField select size="small" label={SCOPE_LABEL[f.scopeType]} value={f.scopeId} onChange={(e) => setF({ ...f, scopeId: e.target.value })} sx={{ minWidth: 240 }}>
-              {choices.map((c) => <MenuItem key={c.id} value={c.id}>{c.nameAr}</MenuItem>)}
+              {choices.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}
             </TextField>
           )}
           <TextField size="small" type="number" label={tr('academicLevelOptional')} value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} sx={{ width: 190 }} />

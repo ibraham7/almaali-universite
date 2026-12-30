@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { start, tc } from '../../i18n';
 import { tr } from './i18n';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -82,7 +82,7 @@ export default function SiteHome() {
         <Panel title={tr('quickAccess')} icon={<BoltRoundedIcon />}>
           <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
             {quick.map(([title, hint, icon, tone, onClick]) => (
-              <ButtonBase key={title} onClick={onClick} sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 1.5, p: 1.75, justifyContent: { md: 'flex-start' }, textAlign: { xs: 'center', md: 'right' }, borderRadius: '14px', border: `1px solid ${TONES[tone].line}`, bgcolor: '#FFFFFF', fontFamily: 'inherit', '&:hover': { bgcolor: TONES[tone].soft } }}>
+              <ButtonBase key={title} onClick={onClick} sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 1.5, p: 1.75, justifyContent: { md: 'flex-start' }, textAlign: { xs: 'center', md: start }, borderRadius: '14px', border: `1px solid ${TONES[tone].line}`, bgcolor: '#FFFFFF', fontFamily: 'inherit', '&:hover': { bgcolor: TONES[tone].soft } }}>
                 <Box sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: '12px', display: 'grid', placeItems: 'center', bgcolor: TONES[tone].soft, color: TONES[tone].main, '& svg': { fontSize: 28 } }}>{icon}</Box>
                 <Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 800, fontSize: 14.5, color: C.navyDark }}>{title}</Typography><Typography sx={{ fontSize: 12, color: C.textSecondary }}>{hint}</Typography></Box>
               </ButtonBase>

@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import RowActions, { type RowActionSlot } from '../../components/RowActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -178,7 +178,7 @@ function ProfileRow({ node, kind, images, depth, onSaved, onError, children }: {
     <Box sx={{ marginInlineStart: depth * 3, mb: 1 }}>
       <Paper variant="outlined" sx={{ p: 1.5 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
-          <Typography sx={{ fontWeight: depth === 0 ? 800 : 600, flex: 1, minWidth: 160 }}>{node.nameAr}</Typography>
+          <Typography sx={{ fontWeight: depth === 0 ? 800 : 600, flex: 1, minWidth: 160 }}>{tTerm(node.nameAr)}</Typography>
           <FormControlLabel control={<Switch checked={form.isVisible} onChange={(event) => setForm({ ...form, isVisible: event.target.checked })} />} label={hideLabel} />
           <Button size="small" onClick={() => setOpen(!open)}>{open ? tc('close') : tr('aboutImageAndOrder')}</Button>
           <Button size="small" variant="contained" disabled={busy || !dirty} onClick={() => void save()}>{tc('save')}</Button>
@@ -246,7 +246,7 @@ async function loadMediaUsage(): Promise<Map<string, string[]>> {
   settings?.defs.filter((def) => def.kind === 'media').forEach((def) => add(settings.values[def.key], def.label.replace(/ \(.*$/, '')));
   news.forEach((row) => add(row.coverMediaId, `${row.type === 'ANNOUNCEMENT' ? tr('announcement') : tr('newsItem')}: ${row.title}`));
   entryLists.forEach((list, index) => list.forEach((row) => { const kindLabel = ENTRY_KIND_LABEL[(['EVENT', 'RESEARCH', 'GRADUATE_STORY', 'GRADUATE_NEWS', 'CAMPUS'] as EntryKind[])[index]]; add(row.coverMediaId, `${kindLabel}: ${row.title}`); row.galleryIds.forEach((id) => add(id, tr('gallery', { kindLabel, title: row.title }))); }));
-  academic.forEach((college) => add(college.mediaId, tr('college', { nameAr: college.nameAr })));
+  academic.forEach((college) => add(college.mediaId, tr('college', { nameAr: tTerm(college.nameAr) })));
   return usage;
 }
 

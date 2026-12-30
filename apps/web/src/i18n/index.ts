@@ -70,7 +70,9 @@ if (!isRtl) {
   const [arabic, english] = await Promise.all([load('ar', 'terms'), load('en', 'terms')]);
   for (const [key, value] of Object.entries(arabic)) TERMS.set(value, english[key]);
 }
-export const tTerm = (value: string) => TERMS.get(value) ?? value;
+// الأسماء المركّبة من قيم ثابتة («السنة الأولى - الفصل الأول»، «الفصل الأول 2026/2027») تُترجَم أجزاؤها.
+const termParts = (value: string) => value.split(/( [-—·•] |، | \(|\)| (?=\d))/).map((part) => TERMS.get(part) ?? (part === '، ' ? LIST_SEPARATOR : part)).join('');
+export const tTerm = <T extends string | null | undefined>(value: T): T => (isRtl || !value ? value : (TERMS.get(value) ?? termParts(value)) as T);
 
 // لوحدة لها ملف مستقل: export const tr = await loadModule<typeof import('./locales/ar/finance.json')>('finance');
 export async function loadModule<Keys>(ns: string): Promise<Translate<Keys>> {

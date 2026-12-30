@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { dir, joinList, tc } from '../../i18n';
+import { dir, joinList, tc, tTerm } from '../../i18n';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, FormControlLabel, Switch, Typography } from '@mui/material';
@@ -32,7 +32,7 @@ function Guides({ options, go, start }: { options: Options; go: Go; start: strin
       <Bar><Search label={tr('searchByGuideOrDashboardName')} onChange={setQ} /><Pick label={tr('dashboard')} value={panel} onChange={setPanel} options={options.panels.map((p) => [p.key, p.label])} /><Pick label={tr('status')} all={tr('allCurrentGuides')} value={status} onChange={setStatus} options={[['PUBLISHED', tr('published')], ['DRAFT', tr('draft')], ['CHANGES', tr('hasUnpublishedChanges')], ['ARCHIVED', tr('archived')]]} /></Bar>
       {err && <Alert inline severity="error">{err}</Alert>}{!data && !err ? <Busy /> : (
         <Grid heads={[tr('guide2'), tr('dashboard'), tr('classification'), tr('topics2'), tr('status'), tr('version'), tr('lastChange'), '']} count={rows.length}>
-          {rows.map((g) => <tr key={g.id}><td><b>{g.title}</b></td><td>{g.panelLabel}</td><td>{g.category?.nameAr ?? '—'}</td><td>{g.topics.length}</td><td><Tag of={g.status} map={GUIDE_STATUS} />{g.hasChanges && g.version > 0 && <Note>{tr('unpublishedChanges')}</Note>}</td><td>{g.version || '—'}</td><td>{when(g.updatedAt)}<Note>{g.updatedByName ?? tr('system')}</Note></td><td><Button size="small" variant="outlined" onClick={() => go({ tab: 'guides', id: g.id })}>{tr('open')}</Button></td></tr>)}
+          {rows.map((g) => <tr key={g.id}><td><b>{g.title}</b></td><td>{g.panelLabel}</td><td>{tTerm(g.category?.nameAr) ?? '—'}</td><td>{g.topics.length}</td><td><Tag of={g.status} map={GUIDE_STATUS} />{g.hasChanges && g.version > 0 && <Note>{tr('unpublishedChanges')}</Note>}</td><td>{g.version || '—'}</td><td>{when(g.updatedAt)}<Note>{g.updatedByName ?? tr('system')}</Note></td><td><Button size="small" variant="outlined" onClick={() => go({ tab: 'guides', id: g.id })}>{tr('open')}</Button></td></tr>)}
         </Grid>
       )}
       {draft && <GuideDialog options={options} initial={draft} onClose={() => setDraft(null)} onSaved={(id) => go({ tab: 'guides', id })} />}
@@ -61,10 +61,10 @@ function Categories({ options, reload }: { options: Options; reload: () => void 
     <Block title={tr('guideCategories')} action={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setEdit({ nameAr: '', sortOrder: options.categories.length })}>{tr('newCategory')}</Button>}>
       {fb.node}
       <Grid heads={[tr('classification'), tr('order'), tr('guides2'), '']} count={options.categories.length}>
-        {options.categories.map((c) => { const n = data?.filter((g) => g.categoryId === c.id).length ?? 0; return <tr key={c.id}><td><b>{c.nameAr}</b></td><td>{c.sortOrder + 1}</td><td>{n}</td><td><Button size="small" onClick={() => setEdit({ id: c.id, nameAr: c.nameAr, sortOrder: c.sortOrder })}>{tr('edit')}</Button><Button size="small" color="error" disabled={!data || n > 0} onClick={() => setDrop(c)}>{tc('delete')}</Button></td></tr>; })}
+        {options.categories.map((c) => { const n = data?.filter((g) => g.categoryId === c.id).length ?? 0; return <tr key={c.id}><td><b>{tTerm(c.nameAr)}</b></td><td>{c.sortOrder + 1}</td><td>{n}</td><td><Button size="small" onClick={() => setEdit({ id: c.id, nameAr: c.nameAr, sortOrder: c.sortOrder })}>{tr('edit')}</Button><Button size="small" color="error" disabled={!data || n > 0} onClick={() => setDrop(c)}>{tc('delete')}</Button></td></tr>; })}
       </Grid>
       {edit && <FormDialog title={edit.id ? tr('editTheCategory') : tr('newCategory')} fields={[{ key: 'nameAr', label: tr('categoryName') }, { key: 'order', label: tr('order'), type: 'number' }]} initial={{ nameAr: edit.nameAr, order: edit.sortOrder + 1 }} onClose={() => setEdit(null)} onSave={async (v) => { const body = { nameAr: v.nameAr, sortOrder: Math.max(0, Number(v.order ?? 1) - 1) }; if (edit.id) await call('put', `/help-center/categories/${edit.id}`, body); else await call('post', '/help-center/categories', body); fb.setOk(tr('theCategoryWasSaved')); reload(); }} />}
-      {drop && <FormDialog title={tr('deleteTheCategory')} note={tr('theCategoryIsDeletedItHas', { nameAr: drop.nameAr })} fields={[]} initial={{}} saveLabel={tc('delete')} onClose={() => setDrop(null)} onSave={async () => { await call('delete', `/help-center/categories/${drop.id}`); fb.setOk(tr('theCategoryWasDeleted')); reload(); }} />}
+      {drop && <FormDialog title={tr('deleteTheCategory')} note={tr('theCategoryIsDeletedItHas', { nameAr: tTerm(drop.nameAr) })} fields={[]} initial={{}} saveLabel={tc('delete')} onClose={() => setDrop(null)} onSave={async () => { await call('delete', `/help-center/categories/${drop.id}`); fb.setOk(tr('theCategoryWasDeleted')); reload(); }} />}
     </Block>
   );
 }

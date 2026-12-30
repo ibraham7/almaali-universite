@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { dir, tc } from '../../i18n';
+import { dir, tc, tTerm } from '../../i18n';
 import { PreviousArrowIcon } from '../../components/directionIcons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
@@ -78,7 +78,7 @@ export default function AccessUserProfilePage() {
           <Panel title={userName(profile.user)} icon={<PersonRoundedIcon />}>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               <Chip size="small" label={profile.user.email} variant="outlined" />
-              <Chip size="small" label={tr('accountType2', { roleName: profile.user.roleName })} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />
+              <Chip size="small" label={tr('accountType2', { roleName: tTerm(profile.user.roleName) })} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main }} />
               <Chip size="small" label={profile.user.status === 'ACTIVE' ? tr('active') : tr('inactive')} sx={{ bgcolor: profile.user.status === 'ACTIVE' ? TONES.green.soft : '#F1F3F5', color: profile.user.status === 'ACTIVE' ? TONES.green.main : universityColors.textSecondary }} />
               <Chip size="small" label={tr('lastSignIn', { v0: profile.user.lastLoginAt ? fmtDateTime(profile.user.lastLoginAt) : '—' })} variant="outlined" />
             </Stack>
@@ -100,7 +100,7 @@ export default function AccessUserProfilePage() {
                   <TableBody>
                     {effective.map((e) => (
                       <TableRow key={e.key}>
-                        <TableCell><Typography sx={{ fontWeight: 700, fontSize: 13 }}>{e.nameAr}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{e.moduleLabel}</Typography></TableCell>
+                        <TableCell><Typography sx={{ fontWeight: 700, fontSize: 13 }}>{tTerm(e.nameAr)}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{e.moduleLabel}</Typography></TableCell>
                         <TableCell sx={{ fontSize: 12 }}>{e.sources.map((s, i) => <Box key={i}>{SOURCE_LABELS[s.type]}: {s.label} · {s.scopeLabel}{s.until ? ` ${tr('until2', { until: fmtDate(s.until) })}` : ''}</Box>)}</TableCell>
                         <TableCell>{e.denied ? <Chip size="small" label={tr('blocked')} sx={{ bgcolor: TONES.red.soft, color: TONES.red.main, fontWeight: 700 }} /> : <Chip size="small" label={tr('active2')} sx={{ bgcolor: TONES.green.soft, color: TONES.green.main, fontWeight: 700 }} />}</TableCell>
                       </TableRow>
@@ -115,7 +115,7 @@ export default function AccessUserProfilePage() {
               <Stack spacing={1}>
                 {profile.assignments.map((a) => (
                   <Box key={a.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.25, border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
-                    <Box sx={{ flex: 1 }}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{a.roleName}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('scopeFrom', { scopeLabel: a.scopeLabel, startsAt: fmtDate(a.startsAt), v2: a.endsAt ? ` ${tr('until3', { endsAt: fmtDate(a.endsAt) })}` : '' })}</Typography></Box>
+                    <Box sx={{ flex: 1 }}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{tTerm(a.roleName)}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('scopeFrom', { scopeLabel: a.scopeLabel, startsAt: fmtDate(a.startsAt), v2: a.endsAt ? ` ${tr('until3', { endsAt: fmtDate(a.endsAt) })}` : '' })}</Typography></Box>
                     <Chip size="small" label={a.active ? tr('active') : tr('notInEffect')} />
                     <Button size="small" color="error" disabled={busy} onClick={() => void run(() => accessApi.unassign(a.id), tr('theAssignmentWasWithdrawn'))}>{tr('withdraw')}</Button>
                   </Box>
@@ -187,7 +187,7 @@ export default function AccessUserProfilePage() {
         <DialogTitle>{tr('directException')}</DialogTitle>
         <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
           <TextField size="small" select label={tr('type')} value={ov.effect} onChange={(e) => setOv({ ...ov, effect: e.target.value as 'GRANT' | 'DENY' })} fullWidth><MenuItem value="GRANT">{tc('permissionGranted')}</MenuItem><MenuItem value="DENY">{tr('blockAPermission')}</MenuItem></TextField>
-          <TextField size="small" select label={tr('permission')} value={ov.permissionKey} onChange={(e) => setOv({ ...ov, permissionKey: e.target.value })} fullWidth>{perms.map((p) => <MenuItem key={p.key} value={p.key}>{p.moduleLabel} — {p.nameAr}</MenuItem>)}</TextField>
+          <TextField size="small" select label={tr('permission')} value={ov.permissionKey} onChange={(e) => setOv({ ...ov, permissionKey: e.target.value })} fullWidth>{perms.map((p) => <MenuItem key={p.key} value={p.key}>{p.moduleLabel} — {tTerm(p.nameAr)}</MenuItem>)}</TextField>
           {ov.effect === 'GRANT' ? <ScopePicker value={scope} onChange={setScope} /> : <Alert severity="info" sx={{ fontSize: 12.5 }}>{tr('theBlockAppliesToTheWhole')}</Alert>}
           <TextField size="small" type="date" label={tr('endsOnOptional')} value={ov.expiresAt} onChange={(e) => setOv({ ...ov, expiresAt: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
           <TextField size="small" label={tr('reason')} value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} fullWidth />

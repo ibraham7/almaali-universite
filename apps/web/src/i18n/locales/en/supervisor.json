@@ -1252,7 +1252,7 @@
   "studentService": "Student service",
   "gradingScale2": "Grading scale",
   "registrationPeriod": "Registration period",
-  "academicTerm": "Academic term",
+  "academicTerm": "Academic semester",
   "calendarDate": "Calendar date",
   "datePermissions": "Date permissions",
   "notificationRule": "Notification rule",

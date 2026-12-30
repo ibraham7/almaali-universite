@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -69,13 +69,13 @@ export default function DocumentTypes() {
               const active = t.templates.find((x) => x.status === 'ACTIVE'); const draft = t.templates.find((x) => x.status === 'DRAFT');
               return (
                 <TableRow key={t.id}>
-                  <TableCell sx={{ fontWeight: 700 }}>{t.nameAr}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{tTerm(t.nameAr)}</TableCell>
                   <TableCell>
                     {active ? <Typography variant="body2" dir="auto">{active.fileName}</Typography> : t.bodyTemplate.trim() ? tr('theWebsitesStandardTemplate') : <Chip size="small" color="warning" label={tr('noTemplate')} />}
                     {draft && <Chip size="small" color="warning" variant="outlined" label={tr('templateWaitingForApproval')} sx={{ mt: 0.5 }} />}
                   </TableCell>
                   <TableCell>{t.issuingBody}</TableCell>
-                  <TableCell>{edit && <Switch checked={t.isActive} onChange={() => void toggle(t)} slotProps={{ input: { 'aria-label': tr('activate', { nameAr: t.nameAr }) } }} />}<Chip size="small" label={t.isActive ? tr('active3') : tr('paused')} color={t.isActive ? 'success' : 'default'} /></TableCell>
+                  <TableCell>{edit && <Switch checked={t.isActive} onChange={() => void toggle(t)} slotProps={{ input: { 'aria-label': tr('activate', { nameAr: tTerm(t.nameAr) }) } }} />}<Chip size="small" label={t.isActive ? tr('active3') : tr('paused')} color={t.isActive ? 'success' : 'default'} /></TableCell>
                   {edit && (
                     <TableCell>
                       <RowActions slots={[

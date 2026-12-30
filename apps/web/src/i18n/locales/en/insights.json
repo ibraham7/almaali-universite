@@ -11,7 +11,7 @@
   "program": "Program",
   "allPrograms": "All programs",
   "absenceAlertFrom": "Absence alert from (%)",
-  "theAcademicWarningLimitOrThe": "The academic warning limit or the deprivation rate is not set for some programs in \"Academic Settings\", so their warnings are not fully calculated.",
+  "theAcademicWarningLimitOrThe": "The academic warning limit or the barring rate is not set for some programs in \"Academic Settings\", so their warnings are not fully calculated.",
   "indicators": "Indicators",
   "earlyWarnings": "Early warnings{{v0}}",
   "continuingStudents": "Continuing students",
@@ -61,5 +61,5 @@
   "noStudentsNeedFollowUpBy": "No students need follow-up by these criteria.",
   "select": "Select {{name}}",
   "noLoginAccount": "· no login account",
-  "thisAlertIsForFollowUp": "This alert is for follow-up only and leads to no deprivation or decision. Absence is calculated after at least 3 recorded lectures."
+  "thisAlertIsForFollowUp": "This alert is for follow-up only and leads to no barring or decision. Absence is calculated after at least 3 recorded lectures."
 }

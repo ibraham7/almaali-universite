@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { locale } from '../../i18n';
+import { locale, tTerm } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Chip, CircularProgress, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -41,7 +41,7 @@ export default function StudentExamCardPage() {
                   {card.courses.map((c) => (
                     <TableRow key={`${c.code}-${c.section}`}>
                       <TableCell>{c.name} {shownCode(c.code) && <Typography component="span" sx={{ fontSize: 12, color: universityColors.textSecondary }}>({c.code})</Typography>}</TableCell>
-                      <TableCell>{c.section}</TableCell><TableCell>{c.semester}</TableCell>
+                      <TableCell>{c.section}</TableCell><TableCell>{tTerm(c.semester)}</TableCell>
                       <TableCell>{c.exam ? `${c.exam.title}: ${new Date(c.exam.date).toLocaleDateString(locale('ar'))} ${c.exam.startTime}–${c.exam.endTime}` : tr('notPublishedYet')}</TableCell>
                       <TableCell>{c.exam?.room ? `${c.exam.room} / ${c.exam.seat}` : '—'}</TableCell>
                       <TableCell>

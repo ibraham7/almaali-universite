@@ -1,4 +1,4 @@
-import { LANGUAGE_OPEN_TO_ALL, dir, tAccount, tc } from '../i18n';
+import { LANGUAGE_OPEN_TO_ALL, dir, tAccount, tc, tTerm } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Chip, CircularProgress, Stack, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
@@ -71,7 +71,7 @@ export default function AccountPage() {
             <Stack spacing={1}>
               {profile.assignments.map((a) => (
                 <Box key={a.id} sx={{ p: 1.25, border: `1px solid ${universityColors.border}`, borderRadius: '12px' }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{a.roleName}</Typography>
+                  <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{tTerm(a.roleName)}</Typography>
                   <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tAccount('scope')} {a.scopeLabel}{a.endsAt ? ` ${tAccount('until', { endsAt: fmtDate(a.endsAt) })}` : ''}</Typography>
                 </Box>
               ))}
@@ -91,7 +91,7 @@ export default function AccountPage() {
               <TableBody>
                 {effective.filter((e) => !e.denied).map((e) => (
                   <TableRow key={e.key}>
-                    <TableCell><Typography sx={{ fontWeight: 700, fontSize: 13 }}>{e.nameAr}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{e.moduleLabel}</Typography></TableCell>
+                    <TableCell><Typography sx={{ fontWeight: 700, fontSize: 13 }}>{tTerm(e.nameAr)}</Typography><Typography sx={{ fontSize: 11.5, color: universityColors.textSecondary }}>{e.moduleLabel}</Typography></TableCell>
                     <TableCell sx={{ fontSize: 12 }}>{e.sources.map((s, i) => <Box key={i}>{SOURCE_LABELS[s.type]}: {s.label} · {s.scopeLabel}{s.until ? ` ${tAccount('until2', { until: fmtDate(s.until) })}` : ''}</Box>)}</TableCell>
                   </TableRow>
                 ))}

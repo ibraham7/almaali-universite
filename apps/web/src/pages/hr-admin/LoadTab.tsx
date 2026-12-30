@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { joinList, tc } from '../../i18n';
+import { joinList, tc, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
@@ -13,7 +13,7 @@ export function LoadDetails({ row, onHours, onEdit, onDelete }: { row: LoadRow; 
   return (
     <Grid heads={[tr('courseOrAssignment'), tr('source'), tr('hours'), ...(edit ? [''] : [])]} count={row.sections.length + row.manual.length} empty={tr('thereAreNoSectionsOrAssignments')}>
       {row.sections.map((s) => <tr key={s.id}><td>{s.title}</td><td>{s.overridden ? tr('editedManuallyAutomaticCalculation', { auto: fmt(s.auto) }) : s.basis === 'SLOTS' ? tr('fromLectureTimes') : tr('fromCreditHoursNoTimesYet')}{s.shared && <> <Chip size="small" label={tr('jointLectureCountedOnce')} /></>}</td><td><b>{fmt(s.hours)}</b></td>{edit && <td><Button size="small" onClick={() => onHours?.(s)}>{tr('editTheHours')}</Button></td>}</tr>)}
-      {row.manual.map((m) => <tr key={m.id}><td>{m.title}</td><td>{m.fromTimetable ? tr('fromTheWeeklySchedule') : m.type ?? tr('extraAssignment')}{!m.fromTimetable && m.note ? ` — ${m.note}` : ''}</td><td><b>{fmt(m.hours)}</b></td>{edit && <td><Button size="small" onClick={() => onEdit?.(m)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => onDelete?.(m)}>{tc('delete')}</Button></td>}</tr>)}
+      {row.manual.map((m) => <tr key={m.id}><td>{m.title}</td><td>{m.fromTimetable ? tr('fromTheWeeklySchedule') : tTerm(m.type) ?? tr('extraAssignment')}{!m.fromTimetable && m.note ? ` — ${m.note}` : ''}</td><td><b>{fmt(m.hours)}</b></td>{edit && <td><Button size="small" onClick={() => onEdit?.(m)}>{tr('edit')}</Button><Button size="small" color="error" onClick={() => onDelete?.(m)}>{tc('delete')}</Button></td>}</tr>)}
     </Grid>
   );
 }
@@ -32,7 +32,7 @@ export default function LoadTab({ o, can }: { o: HrOptions; can: (k: string) => 
       <Block>
         <Bar>
           <Pick label={tr('semester')} value={termId || term?.id || ''} onChange={(v) => { setTermId(v); setOpenId(null); }} options={o.terms.map((t) => [t.id, `${termName(t)}${t.status === 'ARCHIVED' ? ` ${tr('archived')}` : ''}`])} all={null} width={220} />
-          <Pick label={tr('college')} value={collegeId} onChange={setCollegeId} options={o.colleges.map((c) => [c.id, c.nameAr])} /><Pick label={tr('loadState')} value={state} onChange={setState} options={Object.entries(LOAD_STATE).map(([k, v]) => [k, v[0]])} /><Search onChange={setSearch} />
+          <Pick label={tr('college')} value={collegeId} onChange={setCollegeId} options={o.colleges.map((c) => [c.id, tTerm(c.nameAr)])} /><Pick label={tr('loadState')} value={state} onChange={setState} options={Object.entries(LOAD_STATE).map(([k, v]) => [k, v[0]])} /><Search onChange={setSearch} />
           <Box sx={{ flex: 1 }} />{data && <Export title={tr('teachingLoad2', { v0: term ? ` — ${termName(term)}` : '' })} heads={[tr('name'), tr('rank'), tr('college'), tr('requiredLoad'), tr('hours'), tr('difference'), tr('state'), tr('courses')]} rows={() => rows.map((r) => [r.fullName, r.rank ?? '', r.college ?? '', r.quota ?? '', r.total, diff(r), LOAD_STATE[r.state][0], joinList([...r.sections, ...r.manual].map((x) => `${x.title} (${fmt(x.hours)})`))])} />}
           {manage && data?.timetable && <Button variant="outlined" onClick={() => void pull()}>{tr('copyFromTheWeeklySchedule')}</Button>}
         </Bar>
@@ -50,7 +50,7 @@ export default function LoadTab({ o, can }: { o: HrOptions; can: (k: string) => 
       )}
       <Block>
         {!data && !err ? <Busy /> : <Grid heads={[tr('name'), tr('rank'), tr('collegeAndDepartment'), tr('numberOfAssignments'), tr('requiredLoad'), tr('hours'), tr('difference'), tr('state'), '']} count={rows.length} empty={tr('noAcademicStaffMatchTheseConditions')}>
-          {rows.map((r) => <tr key={r.employeeId}><td><b>{r.fullName}</b></td><td>{r.rank ?? '—'}</td><td>{[r.college, r.department].filter(Boolean).join(' — ') || '—'}</td><td>{r.sections.length + r.manual.length}</td><td>{fmt(r.quota)}</td><td><b>{fmt(r.total)}</b></td><td>{diff(r)}</td><td><Tag of={r.state} map={LOAD_STATE} /></td><td><Button size="small" onClick={() => { setOpenId(r.employeeId); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{tr('details3')}</Button></td></tr>)}
+          {rows.map((r) => <tr key={r.employeeId}><td><b>{r.fullName}</b></td><td>{tTerm(r.rank) ?? '—'}</td><td>{[r.college, r.department].filter(Boolean).join(' — ') || '—'}</td><td>{r.sections.length + r.manual.length}</td><td>{fmt(r.quota)}</td><td><b>{fmt(r.total)}</b></td><td>{diff(r)}</td><td><Tag of={r.state} map={LOAD_STATE} /></td><td><Button size="small" onClick={() => { setOpenId(r.employeeId); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{tr('details3')}</Button></td></tr>)}
         </Grid>}
         {rows.length > 0 && <Typography sx={{ fontSize: 13 }}>{tr('totalHours2')} <b>{fmt(rows.reduce((a, r) => a + r.total, 0))}</b></Typography>}
       </Block>

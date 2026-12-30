@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { dir, tc } from '../../i18n';
+import { dir, isRtl, tc, tTerm } from '../../i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Checkbox, Chip, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
@@ -181,7 +181,7 @@ export default function AccessRolesPage() {
                   <TableBody>
                     {visibleRoles.map((r) => (
                       <TableRow key={r.id} hover selected={r.id === selected} onClick={() => setSelected(r.id)} sx={{ cursor: 'pointer' }}>
-                        <TableCell sx={{ fontWeight: 700, color: universityColors.navyDark }}>{r.nameAr}{r.isSystem && <Chip size="small" label={isAccountTypeRole(r) ? tr('accountType') : tr('system')} sx={{ ms: 0.75, height: 18, fontSize: 10.5 }} />}</TableCell>
+                        <TableCell sx={{ fontWeight: 700, color: universityColors.navyDark }}>{tTerm(r.nameAr)}{r.isSystem && <Chip size="small" label={isAccountTypeRole(r) ? tr('accountType') : tr('system')} sx={{ ms: 0.75, height: 18, fontSize: 10.5 }} />}</TableCell>
                         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.permissionsCount}</TableCell>
                         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.usersCount}</TableCell>
                         <TableCell><StatusChip active={r.isActive} /></TableCell>
@@ -194,7 +194,7 @@ export default function AccessRolesPage() {
               <Typography sx={{ mt: 1.5, fontSize: 12, color: universityColors.textSecondary }}>{tr('showingOfRoles', { count: visibleRoles.length, count1: roles.length })}</Typography>
             </Panel>
 
-            <Panel title={detail ? tr('roleDetails', { nameAr: detail.nameAr }) : tr('roleDetails2')} icon={<AdminPanelSettingsRoundedIcon />}>
+            <Panel title={detail ? tr('roleDetails', { nameAr: tTerm(detail.nameAr) }) : tr('roleDetails2')} icon={<AdminPanelSettingsRoundedIcon />}>
               {!detail ? <Typography sx={{ color: universityColors.textSecondary }}>{tr('chooseARoleFromTheList')}</Typography> : (
                 <Stack spacing={1.5}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -215,7 +215,7 @@ export default function AccessRolesPage() {
                       return (
                         <Box key={module} sx={{ borderBottom: `1px solid ${universityColors.border}`, '&:last-child': { borderBottom: 0 } }}>
                           <Box onClick={() => setOpen(isOpen && !permQ.trim() ? null : module)} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F7F9FC' } }}>
-                            <ExpandMoreRoundedIcon sx={{ fontSize: 20, transform: isOpen ? 'none' : 'rotate(90deg)', transition: '.2s', color: universityColors.textSecondary }} />
+                            <ExpandMoreRoundedIcon sx={{ fontSize: 20, transform: isOpen ? 'none' : isRtl ? 'rotate(90deg)' : 'rotate(-90deg)', transition: '.2s', color: universityColors.textSecondary }} />
                             <Typography sx={{ flex: 1, fontWeight: 700, fontSize: 13.5 }}>{module}</Typography>
                             <Chip size="small" label={`${count}/${items.length}`} sx={{ bgcolor: TONES.blue.soft, color: TONES.blue.main, fontWeight: 700 }} />
                           </Box>
@@ -224,7 +224,7 @@ export default function AccessRolesPage() {
                               {items.map((i) => (
                                 <Tooltip key={i.key} title={`${i.description} — ${i.key}`} placement="top-start">
                                   <FormControlLabel sx={{ display: 'flex', marginInlineStart: 0 }} control={<Checkbox size="small" checked={draft.has(i.key)} disabled={locked || busy} onChange={() => toggle(i.key)} />}
-                                    label={<Typography component="span" sx={{ fontSize: 13 }}>{i.nameAr}
+                                    label={<Typography component="span" sx={{ fontSize: 13 }}>{tTerm(i.nameAr)}
                                       {i.sensitive && <Chip size="small" label={tr('sensitive')} sx={{ ms: 0.75, height: 18, fontSize: 10.5, bgcolor: TONES.red.soft, color: TONES.red.main, fontWeight: 700 }} />}
                                       {i.enforced && <Chip size="small" label={tr('enforced')} sx={{ ms: 0.75, height: 18, fontSize: 10.5, bgcolor: TONES.green.soft, color: TONES.green.main, fontWeight: 700 }} />}
                                     </Typography>} />
@@ -256,13 +256,13 @@ export default function AccessRolesPage() {
                 <UserPicker value={asgUser} onChange={(u) => { setAsgUser(u); setAsgProfile(null); }} />
                 {asgProfile?.assignments.map((a) => (
                   <Paper key={a.id} elevation={0} sx={{ p: 1.25, border: `1px solid ${universityColors.border}`, borderRadius: '12px', display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ flex: 1 }}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{a.roleName}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('scope', { scopeLabel: a.scopeLabel, v1: a.endsAt ? ` ${tr('until', { endsAt: fmtDate(a.endsAt) })}` : '' })}</Typography></Box>
+                    <Box sx={{ flex: 1 }}><Typography sx={{ fontWeight: 700, fontSize: 14 }}>{tTerm(a.roleName)}</Typography><Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('scope', { scopeLabel: a.scopeLabel, v1: a.endsAt ? ` ${tr('until', { endsAt: fmtDate(a.endsAt) })}` : '' })}</Typography></Box>
                     <Button size="small" color="error" disabled={busy} onClick={() => void run(() => accessApi.unassign(a.id), tr('theAssignmentWasWithdrawn'))}>{tr('withdraw')}</Button>
                   </Paper>
                 ))}
                 {asgUser && asgProfile && !asgProfile.assignments.length && <Typography sx={{ fontSize: 12.5, color: universityColors.textSecondary }}>{tr('noRolesAreAssignedToThis')}</Typography>}
                 <TextField size="small" select label={tr('role')} value={asgRole} onChange={(e) => setAsgRole(e.target.value)} fullWidth helperText={assignable.length ? undefined : tr('createAJobRoleFirstAccount')}>
-                  {assignable.map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}
+                  {assignable.map((r) => <MenuItem key={r.id} value={r.id}>{tTerm(r.nameAr)}</MenuItem>)}
                 </TextField>
                 <ScopePicker value={asgScope} onChange={setAsgScope} />
                 <TextField size="small" type="date" label={tr('endsOnOptional')} value={asgEnd} onChange={(e) => setAsgEnd(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
@@ -316,7 +316,7 @@ export default function AccessRolesPage() {
 
             <Panel title={tr('permissionConflicts')} icon={<VerifiedUserRoundedIcon />}>
               <Stack spacing={1.25}>
-                {conflicts?.roleConflicts.map((c, i) => <Alert key={`r${i}`} severity="warning" sx={{ fontSize: 13 }}>{tr('inRoleUsers', { label: c.label, roleName: c.roleName, usersCount: c.usersCount })}</Alert>)}
+                {conflicts?.roleConflicts.map((c, i) => <Alert key={`r${i}`} severity="warning" sx={{ fontSize: 13 }}>{tr('inRoleUsers', { label: c.label, roleName: tTerm(c.roleName), usersCount: c.usersCount })}</Alert>)}
                 {conflicts?.userConflicts.map((c, i) => <Alert key={`u${i}`} severity="warning" sx={{ fontSize: 13 }} action={<Button size="small" color="inherit" component={RouterLink} to={`/access/users/${c.userId}`}>{tr('review')}</Button>}>{c.label} — {c.userName}</Alert>)}
                 {conflicts && !conflicts.total && <Alert severity="success" sx={{ fontSize: 13 }}>{tr('thereAreNoConflictsAtPresent')}</Alert>}
               </Stack>
@@ -341,8 +341,8 @@ export default function AccessRolesPage() {
         <DialogContent>{preview && (
           <Stack spacing={1.5} sx={{ pt: 1 }}>
             <Alert severity="warning" sx={{ fontSize: 13 }}>{tr('theChangeWillApplyToUsers', { affectedCount: preview.affectedCount })}</Alert>
-            {preview.added.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13, color: TONES.green.main }}>{tr('toBeAdded', { added: preview.added.length })}</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.added.map((p) => <Chip key={p.key} size="small" label={p.nameAr} sx={{ bgcolor: TONES.green.soft, color: TONES.green.main }} />)}</Stack></Box>}
-            {preview.removed.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13, color: TONES.red.main }}>{tr('toBeWithdrawn', { removed: preview.removed.length })}</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.removed.map((p) => <Chip key={p.key} size="small" label={p.nameAr} sx={{ bgcolor: TONES.red.soft, color: TONES.red.main }} />)}</Stack></Box>}
+            {preview.added.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13, color: TONES.green.main }}>{tr('toBeAdded', { added: preview.added.length })}</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.added.map((p) => <Chip key={p.key} size="small" label={tTerm(p.nameAr)} sx={{ bgcolor: TONES.green.soft, color: TONES.green.main }} />)}</Stack></Box>}
+            {preview.removed.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13, color: TONES.red.main }}>{tr('toBeWithdrawn', { removed: preview.removed.length })}</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.removed.map((p) => <Chip key={p.key} size="small" label={tTerm(p.nameAr)} sx={{ bgcolor: TONES.red.soft, color: TONES.red.main }} />)}</Stack></Box>}
             {preview.affectedUsers.length > 0 && <Box><Typography sx={{ fontWeight: 800, fontSize: 13 }}>{tr('affectedUsers')}</Typography><Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{preview.affectedUsers.map((u) => <Chip key={u.id} size="small" label={userName(u)} variant="outlined" />)}</Stack></Box>}
           </Stack>
         )}</DialogContent>
@@ -355,8 +355,8 @@ export default function AccessRolesPage() {
           <UserPicker value={delUser} onChange={setDelUser} label={tr('delegate')} />
           <TextField size="small" select label={tr('delegationType')} value={del.kind} onChange={(e) => setDel({ ...del, kind: e.target.value })} fullWidth><MenuItem value="PERMISSION">{tr('specificPermission')}</MenuItem><MenuItem value="ROLE">{tr('allTasksOfARole')}</MenuItem></TextField>
           {del.kind === 'PERMISSION'
-            ? <TextField size="small" select label={tr('permission')} value={del.permissionKey} onChange={(e) => setDel({ ...del, permissionKey: e.target.value })} fullWidth>{perms.map((p) => <MenuItem key={p.key} value={p.key}>{p.moduleLabel} — {p.nameAr}</MenuItem>)}</TextField>
-            : <TextField size="small" select label={tr('role')} value={del.jobRoleId} onChange={(e) => setDel({ ...del, jobRoleId: e.target.value })} fullWidth>{roles.filter((r) => r.isActive).map((r) => <MenuItem key={r.id} value={r.id}>{r.nameAr}</MenuItem>)}</TextField>}
+            ? <TextField size="small" select label={tr('permission')} value={del.permissionKey} onChange={(e) => setDel({ ...del, permissionKey: e.target.value })} fullWidth>{perms.map((p) => <MenuItem key={p.key} value={p.key}>{p.moduleLabel} — {tTerm(p.nameAr)}</MenuItem>)}</TextField>
+            : <TextField size="small" select label={tr('role')} value={del.jobRoleId} onChange={(e) => setDel({ ...del, jobRoleId: e.target.value })} fullWidth>{roles.filter((r) => r.isActive).map((r) => <MenuItem key={r.id} value={r.id}>{tTerm(r.nameAr)}</MenuItem>)}</TextField>}
           <ScopePicker value={delScope} onChange={setDelScope} />
           <TextField size="small" type="date" label={tr('endsOn')} value={del.endsAt} onChange={(e) => setDel({ ...del, endsAt: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} helperText={tr('aDelegationCanLastAYear')} />
           <TextField size="small" label={tr('delegationReason')} value={del.reason} onChange={(e) => setDel({ ...del, reason: e.target.value })} fullWidth />

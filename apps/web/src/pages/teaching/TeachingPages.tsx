@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useState } from 'react';
 import { Box, Button, TextField, Typography } from '@mui/material';
@@ -34,7 +34,7 @@ function SectionsTable({ rows, onOpen, showTeacher, canRecord }: { rows: Section
     <Grid heads={[tr('course'), tr('section2'), ...(showTeacher ? [tr('instructor')] : []), tr('programAndSemester'), tr('students2'), tr('recordedLectures2'), tr('lastLecture'), '']} count={rows.length} empty={tr('thereAreNoSections')}>
       {rows.map((r) => (
         <tr key={r.id}>
-          <td><b>{r.course}</b></td><td>{r.sectionNumber}</td>{showTeacher && <td>{r.teacher ?? '—'}</td>}<td>{r.program}<Note>{r.semester}</Note></td><td>{r.students}</td><td>{r.lectures}</td><td>{r.lastLecture ?? '—'}</td>
+          <td><b>{r.course}</b></td><td>{r.sectionNumber}</td>{showTeacher && <td>{r.teacher ?? '—'}</td>}<td>{tTerm(r.program)}<Note>{tTerm(r.semester)}</Note></td><td>{r.students}</td><td>{r.lectures}</td><td>{r.lastLecture ?? '—'}</td>
           <td><Button size="small" variant="outlined" onClick={() => onOpen(r.id)}>{canRecord ? tr('studentsAndAttendance') : tc('view')}</Button></td>
         </tr>
       ))}

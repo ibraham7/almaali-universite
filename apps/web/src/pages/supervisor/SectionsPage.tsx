@@ -662,7 +662,7 @@ export default function SectionsPage() {
                     key={level.id}
                     value={level.id}
                   >
-                    {level.nameAr}
+                    {tTerm(level.nameAr)}
                   </MenuItem>
                 ))}
               </Select>
@@ -690,7 +690,7 @@ export default function SectionsPage() {
                       key={semester.id}
                       value={semester.id}
                     >
-                      {semester.nameAr}
+                      {tTerm(semester.nameAr)}
                     </MenuItem>
                   ),
                 )}

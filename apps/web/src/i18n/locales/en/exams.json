@@ -134,7 +134,7 @@
   "approvedTemplate": "Approved template",
   "assignmentLetters": "Assignment Letters",
   "issueTheLettersAssigningInstructorsTo": "Issue the letters assigning instructors to prepare exam questions from the system data, send them to the dean's office and follow them up.",
-  "thereIsNoUniversityTermYet": "There is no university term yet. Terms are created from \"University Calendar\".",
+  "thereIsNoUniversityTermYet": "There is no university semester yet. Semesters are created from \"University Calendar\".",
   "resultReports": "Result Reports",
   "courseStatisticsAndTheAcademicStanding": "Course statistics and the academic standing of students (from published results only).",
   "semester2": "Semester",

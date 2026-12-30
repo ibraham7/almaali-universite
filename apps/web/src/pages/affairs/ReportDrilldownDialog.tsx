@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Pagination, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
@@ -34,7 +34,7 @@ export default function ReportDrilldownDialog({ title, params, role, onClose }: 
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => setOpenId(r.id)}>
-                  <TableCell sx={{ fontWeight: 700 }}>{r.number}</TableCell><TableCell>{r.student.name}</TableCell><TableCell>{r.service.nameAr}</TableCell><TableCell>{CHANNEL_LABEL[r.channel]}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{r.number}</TableCell><TableCell>{r.student.name}</TableCell><TableCell>{tTerm(r.service.nameAr)}</TableCell><TableCell>{CHANNEL_LABEL[r.channel]}</TableCell>
                   <TableCell><StatusChip status={r.status} /></TableCell><TableCell>{r.assignedStaff?.name ?? '—'}</TableCell><TableCell>{formatDate(r.createdAt)}</TableCell>
                 </TableRow>
               ))}
