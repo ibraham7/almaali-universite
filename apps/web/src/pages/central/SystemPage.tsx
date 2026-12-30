@@ -19,6 +19,9 @@ interface Day { day: string; availability: number | null; responseMs: number | n
 interface Sys { days: number; startedAt: string; databaseBytes: number; summary: { availability: number | null; responseMs: number | null; since: string | null }; requests: number; errors: number; errorRate: number | null; users: { locked: number; lockEvents: number; accounts: number; active: number }; auditEntries: number; rows: Day[] }
 const when = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Damascus' });
 
+// المدة الحقيقية للقياس: 30 يوماً، أو منذ بدئه إن كان أحدث.
+const measured = (since: string | null) => (!since ? 'بدأ القياس الآن' : Date.now() - +new Date(since) >= 29 * 86_400_000 ? 'آخر 30 يوماً' : `القياس منذ ${when.format(new Date(since))}`);
+
 export default function SystemPage() {
   const [days, setDays] = useState(30); const navigate = useNavigate(); const { user } = useAuth(); const { data: d, err } = useApi<Sys>(`/central/system?days=${days}`); const go = user?.accountType === 'SUPER_ADMIN';
   const bars = (pick: (r: Day) => number | null, unit: string) => (d?.rows ?? []).map((r) => ({ key: r.day, label: showDay(r.day), tick: `${Number(r.day.slice(8))}/${Number(r.day.slice(5, 7))}`, parts: [pick(r)], tip: `${showDay(r.day)}: ${show(pick(r))}${pick(r) === null ? '' : unit}` }));
@@ -28,8 +31,8 @@ export default function SystemPage() {
       {err && <Alert inline severity="error">{err}</Alert>}
       {!d ? !err && <Skeleton variant="rounded" height={420} /> : <>
         <Tiles>
-          <Tile label="توفر النظام (30 يوماً)" value={show(d.summary.availability, '%')} color={PALETTE.green} sub={<Typography sx={{ fontSize: 11.5 }} color="text.secondary">{d.summary.since ? `القياس منذ ${when.format(new Date(d.summary.since))}` : 'بدأ القياس الآن'}</Typography>} />
-          <Tile label="متوسط زمن الرد" value={d.summary.responseMs === null ? '—' : `${(d.summary.responseMs / 1000).toFixed(2)} ثانية`} color={PALETTE.blue} />
+          <Tile label="توفر النظام" value={show(d.summary.availability, '%')} color={PALETTE.green} sub={<Typography sx={{ fontSize: 11.5 }} color="text.secondary">{measured(d.summary.since)}</Typography>} />
+          <Tile label="متوسط زمن الرد" value={d.summary.responseMs === null ? '—' : `${(d.summary.responseMs / 1000).toFixed(2)} ثانية`} color={PALETTE.blue} sub={<Typography sx={{ fontSize: 11.5 }} color="text.secondary">{measured(d.summary.since)}</Typography>} />
           <Tile label="أخطاء الخادم" value={show(d.errors)} color={d.errors ? PALETTE.red : PALETTE.green} sub={<Typography sx={{ fontSize: 11.5 }} color="text.secondary">من {nf.format(d.requests)} طلب{d.errorRate ? ` (${d.errorRate}%)` : ''}</Typography>} />
           <Tile label="حجم قاعدة البيانات" value={size(d.databaseBytes)} color={PALETTE.teal} sub={<Typography sx={{ fontSize: 11.5 }} color="text.secondary">{nf.format(d.auditEntries)} سطر في سجل التدقيق</Typography>} />
           <Tile label="دخلوا خلال 24 ساعة" value={show(d.users.active)} color={PALETTE.violet} onClick={go ? () => navigate('/users') : undefined} sub={<Typography sx={{ fontSize: 11.5 }} color="text.secondary">من {nf.format(d.users.accounts)} حساب مفعّل</Typography>} />
