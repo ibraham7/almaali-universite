@@ -1,9 +1,9 @@
 import { tr } from './i18n';
-import { ARROW, LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
+import { joinList, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, ButtonBase, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Chip, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -13,24 +13,28 @@ import {
   type College, type Department, type Program,
 } from '../../api/academicStructure';
 import {
-  PLAN_CATEGORY_LABEL, addCourseToPlan, getCourses, getPlanStructure, removePlanCourse, updatePlanCourse,
-  type Course, type PlanCategory, type PlanStructure, type PlanStructureCourse,
+  getPlanStructure, type PlanStructure,
   cohortRangeLabel,
 } from '../../api/studyPlan';
 import { useAuth } from '../../auth/AuthContext';
 import PlanStructureTables from './PlanStructureTables';
-import { courseLabel, shownCode } from '../../api/courseCode';
+import { PlanCoursesStep, PlanDistributionStep } from './PlanCoursesStep';
 
 // كل حقول النموذج بنفس العرض والارتفاع: ثلاثة أعمدة متساوية على الشاشات الواسعة، وعمود واحد على الصغيرة.
 const FIELD_GRID = { display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' } as const;
-const STEPS = [tr('planDetails'), tr('levels'), tr('semesters'), tr('courses2'), tr('reviewAndApproval')];
+// المقررات أولاً ثم المستويات والفصول ثم التوزيع: الجامعة تعتمد قائمة المقررات وساعاتها قبل ترتيبها على الفصول.
+const STEPS = [tr('planDetails'), tr('courses2'), tr('levelsAndSemesters'), tr('courseDistribution'), tr('reviewAndApproval')];
+// i18n-data: أسماء مقترحة تُحفظ في القاعدة ويمكن تعديلها.
+const LEVEL_NAMES = ['المستوى الأول', 'المستوى الثاني', 'المستوى الثالث', 'المستوى الرابع', 'المستوى الخامس', 'المستوى السادس'];
+// i18n-data: أسماء مقترحة تُحفظ في القاعدة ويمكن تعديلها.
+const SEMESTER_NAMES = ['الفصل الأول', 'الفصل الثاني', 'الفصل الصيفي'];
 
 function errorText(error: unknown, fallback = tr('theOperationCouldNotBeCompleted')) {
   if (axios.isAxiosError(error)) {
     const message: unknown = error.response?.data?.message;
     if (Array.isArray(message)) return joinList(message);
     if (typeof message === 'string') return message;
-  }
+  } else if (error instanceof Error && error.message) return error.message;
   return fallback;
 }
 
@@ -58,16 +62,16 @@ export default function StudyPlanWizardPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [info, setInfo] = useState<Info>(EMPTY_INFO);
   const [structure, setStructure] = useState<PlanStructure | null>(null);
-  // i18n-data: اسم يُحفظ في القاعدة.
-  const [levels, setLevels] = useState<LevelRow[]>([{ nameAr: 'المستوى الأول' }]);
-  const [semesters, setSemesters] = useState<Record<number, SemesterRow[]>>({});
+  const [levels, setLevels] = useState<LevelRow[]>([{ nameAr: LEVEL_NAMES[0] }]);
+  const [semesters, setSemesters] = useState<Record<number, SemesterRow[]>>({ 0: SEMESTER_NAMES.slice(0, 2).map((nameAr) => ({ nameAr })) });
 
   const locked = structure !== null && structure.status !== 'DRAFT';
 
   const loadStructure = useCallback(async (id: string) => {
     const data = await getPlanStructure(id);
     setStructure(data);
-    if (data.levels.length) setLevels(data.levels.map((level) => ({ id: level.id, nameAr: level.nameAr })));
+    if (data.levels.length === 0) return data;
+    setLevels(data.levels.map((level) => ({ id: level.id, nameAr: level.nameAr })));
     setSemesters(Object.fromEntries(data.levels.map((level, index) => [index, level.semesters.map((semester) => ({ id: semester.id, nameAr: semester.nameAr }))])));
     return data;
   }, []);
@@ -99,7 +103,9 @@ export default function StudyPlanWizardPage() {
 
   const open = useMemo(() => selectableStructure(colleges, departments, programs, [info.collegeId, info.departmentId, info.programId]), [colleges, departments, programs, info.collegeId, info.departmentId, info.programId]);
   const departmentOptions = open.departments.filter((item) => item.collegeId === info.collegeId);
-  const programOptions = open.programs.filter((item) => (info.departmentId ? item.departmentId === info.departmentId : false));
+  const programOptions = open.programs.filter((item) => (info.departmentId ? item.departmentId === info.departmentId : !item.departmentId && Boolean(info.collegeId) && item.collegeId === info.collegeId));
+  // كلية بلا أقسام: برامجها تتبع الكلية مباشرة، فلا يُطلب القسم.
+  const noDepartments = Boolean(info.collegeId) && departmentOptions.length === 0;
 
   async function run(work: () => Promise<void>) {
     setBusy(true); setError(''); setNotice('');
@@ -122,35 +128,25 @@ export default function StudyPlanWizardPage() {
     navigate(`/supervisor/study-plan/${created.id}/edit`, { replace: true });
   }
 
+  // المستويات وفصولها في خطوة واحدة. التحقق كله قبل أول حفظ حتى لا يُحفظ نصف التعديل.
   async function saveLevels() {
     if (!planId) return;
-    if (levels.some((level) => !level.nameAr.trim())) throw new Error(tr('enterANameForEachLevel'));
     for (const [index, level] of levels.entries()) {
-      const nameAr = level.nameAr.trim();
-      if (level.id) {
-        const current = structure?.levels.find((item) => item.id === level.id);
-        if (current && current.nameAr !== nameAr) await updateAcademicLevel(level.id, { nameAr });
-      } else {
-        await createAcademicLevel({ studyPlanId: planId, nameAr, levelNumber: index + 1 });
-      }
-    }
-    await loadStructure(planId);
-  }
-
-  async function saveSemesters() {
-    if (!planId || !structure) return;
-    for (const [index, level] of structure.levels.entries()) {
+      if (!level.nameAr.trim()) throw new Error(tr('enterANameForEachLevel'));
       const rows = semesters[index] ?? [];
       if (rows.length === 0) throw new Error(tr('addAtLeastOneSemesterTo', { nameAr: tTerm(level.nameAr) }));
       if (rows.some((row) => !row.nameAr.trim())) throw new Error(tr('enterANameForEachSemester'));
-      for (const [position, row] of rows.entries()) {
-        const nameAr = row.nameAr.trim();
-        if (row.id) {
-          const current = level.semesters.find((item) => item.id === row.id);
-          if (current && current.nameAr !== nameAr) await updateSemester(row.id, { nameAr });
-        } else {
-          await createSemester({ academicYearId: level.id, nameAr, semesterNumber: position + 1 });
-        }
+    }
+    for (const [index, level] of levels.entries()) {
+      const nameAr = level.nameAr.trim();
+      const current = structure?.levels.find((item) => item.id === level.id);
+      let levelId = level.id;
+      if (!levelId) levelId = (await createAcademicLevel({ studyPlanId: planId, nameAr, levelNumber: index + 1 })).id;
+      else if (current && current.nameAr !== nameAr) await updateAcademicLevel(levelId, { nameAr });
+      for (const [position, row] of (semesters[index] ?? []).entries()) {
+        const semesterName = row.nameAr.trim();
+        if (!row.id) await createSemester({ academicYearId: levelId, nameAr: semesterName, semesterNumber: position + 1 });
+        else if (current?.semesters.find((item) => item.id === row.id)?.nameAr !== semesterName) await updateSemester(row.id, { nameAr: semesterName });
       }
     }
     await loadStructure(planId);
@@ -158,15 +154,28 @@ export default function StudyPlanWizardPage() {
 
   async function next() {
     await run(async () => {
-      if (step === 0) await saveInfo();
-      if (step === 1) {
-        await saveLevels();
-        // المستويات الجديدة تحتاج صفوف فصول فارغة في الخطوة التالية
-        setSemesters((current) => Object.fromEntries(Array.from({ length: levels.length }, (_, index) => [index, current[index] ?? []])));
-      }
-      if (step === 2) await saveSemesters();
+      if (!locked && step === 0) { await saveInfo(); if (planId) await loadStructure(planId); }
+      if (!locked && step === 2) await saveLevels();
       setStep((current) => Math.min(current + 1, STEPS.length - 1));
     });
+  }
+
+  const refresh = useCallback(async () => { if (planId) await loadStructure(planId); }, [planId, loadStructure]);
+
+  function editSemesters(index: number, change: (rows: SemesterRow[]) => SemesterRow[]) {
+    setSemesters((current) => ({ ...current, [index]: change(current[index] ?? []) }));
+  }
+
+  // المستوى الجديد يأخذ فصول المستوى الذي قبله، فلا يُعاد كتابتها لكل سنة.
+  function addLevel() {
+    const index = levels.length;
+    setLevels((current) => [...current, { nameAr: LEVEL_NAMES[index] ?? '' }]);
+    setSemesters((current) => ({ ...current, [index]: (current[index - 1] ?? []).map((row) => ({ nameAr: row.nameAr })) }));
+  }
+
+  function removeLevel(index: number) {
+    setLevels((current) => current.filter((_, position) => position !== index));
+    setSemesters((current) => Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== index)));
   }
 
   function back() { setError(''); setStep((current) => Math.max(current - 1, 0)); }
@@ -186,7 +195,7 @@ export default function StudyPlanWizardPage() {
     });
   }
 
-  const nextDisabled = busy || loading || locked && step < 3 || (step === 0 && !infoValid) || (step === 1 && levels.length === 0);
+  const nextDisabled = busy || loading || (step === 0 && !infoValid) || (step === 2 && levels.length === 0);
 
   if (loading) return <Box sx={{ p: 6, textAlign: 'center' }}><CircularProgress /></Box>;
 
@@ -239,11 +248,11 @@ export default function StudyPlanWizardPage() {
                   onChange={(event) => setInfo({ ...info, collegeId: event.target.value, departmentId: '', programId: '' })}>
                   {open.colleges.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                 </TextField>
-                <TextField fullWidth select required label={tr('departmentSpecialty')} value={info.departmentId} disabled={Boolean(planId) || !info.collegeId}
+                <TextField fullWidth select required={!noDepartments} label={tr('departmentSpecialty')} value={info.departmentId} disabled={Boolean(planId) || !info.collegeId || noDepartments}
                   onChange={(event) => setInfo({ ...info, departmentId: event.target.value, programId: '' })}>
                   {departmentOptions.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                 </TextField>
-                <TextField fullWidth select required label={tr('programBachelorsDiploma')} value={info.programId} disabled={Boolean(planId) || !info.departmentId}
+                <TextField fullWidth select required label={tr('programBachelorsDiploma')} value={info.programId} disabled={Boolean(planId) || programOptions.length === 0}
                   onChange={(event) => setInfo({ ...info, programId: event.target.value })}>
                   {programOptions.map((item) => <MenuItem key={item.id} value={item.id}>{tTerm(item.nameAr)}</MenuItem>)}
                 </TextField>
@@ -276,50 +285,42 @@ export default function StudyPlanWizardPage() {
           </Stack>
         )}
 
-        {step === 1 && (
-          <Stack spacing={1.5} sx={{ maxWidth: 560 }}>
-            <Typography color="text.secondary">{tr('addThePlanLevelsAndName')}</Typography>
+        {step === 1 && structure && planId && (
+          <Stack spacing={2}>
+            <PlanCoursesStep planId={planId} structure={structure} locked={locked} onChanged={refresh} onError={setError} />
+            <DistributionNotice structure={structure} />
+          </Stack>
+        )}
+
+        {step === 2 && (
+          <Stack spacing={2.5}>
+            <Typography color="text.secondary">{tr('levelsAndSemestersHint')}</Typography>
             {levels.map((level, index) => (
-              <Stack key={level.id ?? `new-${index}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <Chip label={tr('level4', { v0: index + 1 })} />
-                <TextField fullWidth size="small" label={tr('levelName')} value={level.nameAr} disabled={locked}
-                  onChange={(event) => setLevels((current) => current.map((row, position) => (position === index ? { ...row, nameAr: event.target.value } : row)))} />
-                {!level.id && !locked && <Button color="warning" size="small" onClick={() => setLevels((current) => current.filter((_, position) => position !== index))}>{tr('remove')}</Button>}
-              </Stack>
+              <Paper key={level.id ?? `new-${index}`} variant="outlined" sx={{ p: 2 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+                  <Chip color="primary" label={tr('level4', { v0: index + 1 })} />
+                  <TextField size="small" label={tr('levelName')} value={level.nameAr} disabled={locked} sx={{ flex: 1, maxWidth: 420 }}
+                    onChange={(event) => setLevels((current) => current.map((row, position) => (position === index ? { ...row, nameAr: event.target.value } : row)))} />
+                  {!level.id && !locked && index === levels.length - 1 && levels.length > 1 && <Button color="warning" size="small" onClick={() => removeLevel(index)}>{tr('remove')}</Button>}
+                </Stack>
+                <Box sx={FIELD_GRID}>
+                  {(semesters[index] ?? []).map((row, position) => (
+                    <Stack key={row.id ?? `n-${position}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <TextField fullWidth size="small" label={tr('semester5', { v0: position + 1 })} value={row.nameAr} disabled={locked}
+                        onChange={(event) => editSemesters(index, (rows) => rows.map((item, at) => (at === position ? { ...item, nameAr: event.target.value } : item)))} />
+                      {!row.id && !locked && position === (semesters[index] ?? []).length - 1 && <Button color="warning" size="small" onClick={() => editSemesters(index, (rows) => rows.slice(0, -1))}>{tr('remove')}</Button>}
+                    </Stack>
+                  ))}
+                  {!locked && <Box><Button variant="outlined" onClick={() => editSemesters(index, (rows) => [...rows, { nameAr: SEMESTER_NAMES[rows.length] ?? '' }])}>{tr('addASemester')}</Button></Box>}
+                </Box>
+              </Paper>
             ))}
-            {!locked && <Box><Button variant="outlined" onClick={() => setLevels((current) => [...current, { nameAr: '' }])}>{tr('addALevel')}</Button></Box>}
+            {!locked && <Box><Button variant="outlined" onClick={addLevel}>{tr('addALevel')}</Button></Box>}
             <Typography variant="caption" color="text.secondary">{tr('aSavedLevelCannotBeDeleted')}</Typography>
           </Stack>
         )}
 
-        {step === 2 && structure && (
-          <Stack spacing={3}>
-            <Typography color="text.secondary">{tr('setTheSemestersOfEachLevel')}</Typography>
-            {structure.levels.map((level, index) => (
-              <Box key={level.id}>
-                <Typography sx={{ fontWeight: 700, mb: 1 }}>{tTerm(level.nameAr)}</Typography>
-                <Stack spacing={1} sx={{ maxWidth: 560 }}>
-                  {(semesters[index] ?? []).map((row, position) => (
-                    <Stack key={row.id ?? `n-${position}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <Chip size="small" label={tr('semester5', { v0: position + 1 })} />
-                      <TextField fullWidth size="small" label={tr('semesterName')} value={row.nameAr} disabled={locked}
-                        onChange={(event) => setSemesters((current) => ({ ...current, [index]: (current[index] ?? []).map((item, at) => (at === position ? { ...item, nameAr: event.target.value } : item)) }))} />
-                      {!row.id && !locked && <Button color="warning" size="small" onClick={() => setSemesters((current) => ({ ...current, [index]: (current[index] ?? []).filter((_, at) => at !== position) }))}>{tr('remove')}</Button>}
-                    </Stack>
-                  ))}
-                  {!locked && <Box><Button size="small" variant="outlined" onClick={() => setSemesters((current) => ({ ...current, [index]: [...(current[index] ?? []), { nameAr: '' }] }))}>{tr('addASemester')}</Button></Box>}
-                </Stack>
-              </Box>
-            ))}
-          </Stack>
-        )}
-
-        {step === 3 && structure && planId && (
-          <Stack spacing={2}>
-            <DistributionNotice structure={structure} />
-            <CoursesStep planId={planId} structure={structure} locked={locked} onChanged={() => loadStructure(planId).then(() => undefined)} onError={setError} />
-          </Stack>
-        )}
+        {step === 3 && structure && planId && <PlanDistributionStep planId={planId} structure={structure} locked={locked} onChanged={refresh} onError={setError} />}
 
         {step === 4 && structure && <ReviewStep structure={structure} />}
       </Paper>
@@ -330,169 +331,11 @@ export default function StudyPlanWizardPage() {
           {step < STEPS.length - 1 && <Button variant="contained" onClick={() => void next()} disabled={Boolean(nextDisabled)}>{busy ? <CircularProgress size={20} color="inherit" /> : step === 0 && !planId ? tr('saveAsADraftAndContinue') : tr('next')}</Button>}
           {step === STEPS.length - 1 && (<>
             <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan')}>{tr('saveAsADraftAndExit')}</Button>
-            {canApprove && !locked && <Button variant="contained" color="success" disabled={busy} onClick={() => void approve()}>{tr('approveThePlan')}</Button>}
+            {canApprove && !locked && <Button variant="contained" color="success" disabled={busy || Boolean(structure?.checks.blocking.length)} onClick={() => void approve()}>{tr('approveThePlan')}</Button>}
           </>)}
         </Stack>
       </Stack>
     </Box>
-  );
-}
-
-type CourseForm = { courseId: string; requirement: 'MANDATORY' | 'ELECTIVE'; category: PlanCategory | ''; credits: string; prerequisiteIds: string[] };
-
-function CoursesStep({ planId, structure, locked, onChanged, onError }: {
-  planId: string; structure: PlanStructure; locked: boolean; onChanged: () => Promise<void>; onError: (message: string) => void;
-}) {
-  const semesterOptions = structure.levels.flatMap((level) => level.semesters.map((semester) => ({ level, semester })));
-  const [semesterId, setSemesterId] = useState(semesterOptions[0]?.semester.id ?? '');
-  const [catalog, setCatalog] = useState<Course[]>([]);
-  const [dialog, setDialog] = useState<{ editing: PlanStructureCourse | null; form: CourseForm } | null>(null);
-  const [removing, setRemoving] = useState<PlanStructureCourse | null>(null);
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [dialogError, setDialogError] = useState('');
-
-  useEffect(() => { getCourses().then(setCatalog).catch(() => onError(tr('theCoursesCouldNotBeLoaded'))); }, [onError]);
-
-  const current = semesterOptions.find((item) => item.semester.id === semesterId);
-  const used = new Set(structure.levels.flatMap((level) => level.semesters.flatMap((semester) => semester.courses.map((course) => course.courseId))));
-
-  // المتطلب السابق: مقرر من الخطة في فصل أبكر (نفس شرط الخادم)
-  const earlier = (courseId: string | undefined) => {
-    if (!current) return [] as PlanStructureCourse[];
-    return structure.levels.flatMap((level) => level.semesters.filter((semester) => level.levelNumber < current.level.levelNumber
-      || (level.levelNumber === current.level.levelNumber && semester.semesterNumber < current.semester.semesterNumber)).flatMap((semester) => semester.courses))
-      .filter((course) => course.courseId !== courseId);
-  };
-
-  function openAdd() {
-    setDialogError('');
-    setDialog({ editing: null, form: { courseId: '', requirement: 'MANDATORY', category: '', credits: '', prerequisiteIds: [] } });
-  }
-
-  function openEdit(course: PlanStructureCourse) {
-    setDialogError('');
-    setDialog({ editing: course, form: { courseId: course.courseId, requirement: course.requirement as 'MANDATORY' | 'ELECTIVE', category: course.category ?? '', credits: course.creditsInPlan !== null ? String(course.creditsInPlan) : '', prerequisiteIds: course.prerequisites.map((item) => item.courseId) } });
-  }
-
-  async function save() {
-    if (!dialog || !current) return;
-    const { form, editing } = dialog;
-    if (!form.category) { setDialogError(tr('chooseTheRequirementTypeUniversityCollege')); return; }
-    setBusy(true); setDialogError('');
-    try {
-      const creditsInPlan = form.credits.trim() ? Number(form.credits) : undefined;
-      if (editing) {
-        await updatePlanCourse(editing.id, { requirement: form.requirement, category: form.category, creditsInPlan: creditsInPlan ?? null, prerequisiteCourseIds: form.prerequisiteIds });
-      } else {
-        const priority = Math.max(0, ...current.semester.courses.map((course) => course.priority)) + 1;
-        const result = await addCourseToPlan({ studyPlanId: planId, academicYearId: current.level.id, semesterId: current.semester.id, courseId: form.courseId, priority, requirement: form.requirement, category: form.category, creditsInPlan, prerequisiteCourseIds: form.prerequisiteIds });
-        if (!result.success) throw new Error((result as { errors?: string[] }).errors?.join(LIST_SEPARATOR) ?? tr('theCourseCouldNotBeAdded'));
-      }
-      setDialog(null);
-      await onChanged();
-    } catch (cause) { setDialogError(cause instanceof Error && !axios.isAxiosError(cause) ? cause.message : errorText(cause)); } finally { setBusy(false); }
-  }
-
-  async function remove() {
-    if (!removing) return;
-    setBusy(true);
-    try { await removePlanCourse(removing.id, reason.trim()); setRemoving(null); setReason(''); await onChanged(); } catch (cause) { onError(errorText(cause)); } finally { setBusy(false); }
-  }
-
-  if (semesterOptions.length === 0) return <Alert severity="info">{tr('addSemestersToTheLevelsFirst')}</Alert>;
-
-  const selectedCourse = catalog.find((course) => course.id === dialog?.form.courseId);
-
-  return (
-    <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-        <TextField select size="small" label={tr('levelSemester')} value={semesterId} onChange={(event) => setSemesterId(event.target.value)} sx={{ minWidth: 280 }}>
-          {semesterOptions.map(({ level, semester }) => <MenuItem key={semester.id} value={semester.id}>{tTerm(level.nameAr)} {ARROW} {tTerm(semester.nameAr)}</MenuItem>)}
-        </TextField>
-        {current && <Typography color="text.secondary">{tr('coursesCreditHours', { courses: current.semester.courses.length, credits: current.semester.credits })}</Typography>}
-        <Box sx={{ flex: 1 }} />
-        {!locked && <Button variant="contained" onClick={openAdd}>{tr('addACourse')}</Button>}
-      </Stack>
-      <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label={tr('semesterCourses')}>
-          <TableHead><TableRow><TableCell>{tr('code')}</TableCell><TableCell>{tr('course2')}</TableCell><TableCell>{tr('requirementType')}</TableCell><TableCell>{tr('mandatoryElective')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('prerequisites2')}</TableCell><TableCell /></TableRow></TableHead>
-          <TableBody>
-            {current?.semester.courses.map((course) => (
-              <TableRow key={course.id}>
-                <TableCell>{shownCode(course.code) || '—'}</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>{tTerm(course.nameAr)}</TableCell>
-                <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : <Chip size="small" color="warning" label={tr('notSpecified')} />}</TableCell>
-                <TableCell>{course.requirement === 'MANDATORY' ? tr('mandatory') : tr('elective')}</TableCell>
-                <TableCell>{course.credits}{course.creditsInPlan !== null && course.creditsInPlan !== course.courseCredits ? ` ${tr('course4', { courseCredits: course.courseCredits })}` : ''}</TableCell>
-                <TableCell>{course.prerequisites.length ? joinList(course.prerequisites.map((item) => item.nameAr)) : '—'}</TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  {!locked && <Button size="small" onClick={() => openEdit(course)}>{tr('edit')}</Button>}
-                  {!locked && <Button size="small" color="warning" onClick={() => { setReason(''); setRemoving(course); }}>{tr('remove')}</Button>}
-                </TableCell>
-              </TableRow>
-            ))}
-            {current && current.semester.courses.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoCoursesInThis2')}</TableCell></TableRow>}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      <Dialog open={Boolean(dialog)} onClose={busy ? undefined : () => setDialog(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{dialog?.editing ? tr('editACourseInThePlan') : tr('addACourseToTheSemester')}</DialogTitle>
-        <DialogContent>
-          {dialog && (
-            <Stack spacing={2} sx={{ pt: 1 }}>
-              {dialogError && <Alert severity="error">{dialogError}</Alert>}
-              {dialog.editing ? <Typography sx={{ fontWeight: 700 }}>{courseLabel(dialog.editing.code, dialog.editing.nameAr)}</Typography> : (
-                <Autocomplete
-                  options={catalog.filter((course) => course.status === 'ACTIVE' && !used.has(course.id))}
-                  getOptionLabel={(course) => courseLabel(course.code, course.nameAr)}
-                  value={selectedCourse ?? null}
-                  onChange={(_, value) => setDialog({ ...dialog, form: { ...dialog.form, courseId: value?.id ?? '', credits: '' } })}
-                  renderInput={(params) => <TextField {...params} required label={tr('course2')} helperText={tr('coursesAlreadyAddedToAnySemester')} />}
-                  noOptionsText={tr('noCoursesAvailable')}
-                />
-              )}
-              <TextField select required label={tr('requirementType')} value={dialog.form.category} onChange={(event) => setDialog({ ...dialog, form: { ...dialog.form, category: event.target.value as PlanCategory } })}>
-                {(Object.keys(PLAN_CATEGORY_LABEL) as PlanCategory[]).map((key) => <MenuItem key={key} value={key}>{PLAN_CATEGORY_LABEL[key]}</MenuItem>)}
-              </TextField>
-              <TextField select label={tr('mandatoryElective2')} value={dialog.form.requirement} onChange={(event) => setDialog({ ...dialog, form: { ...dialog.form, requirement: event.target.value as 'MANDATORY' | 'ELECTIVE' } })}>
-                <MenuItem value="MANDATORY">{tr('mandatory')}</MenuItem><MenuItem value="ELECTIVE">{tr('elective')}</MenuItem>
-              </TextField>
-              <TextField label={tr('creditHoursInThePlan')} value={dialog.form.credits} onChange={(event) => setDialog({ ...dialog, form: { ...dialog.form, credits: event.target.value.replace(/\D/g, '').slice(0, 2) } })}
-                helperText={(dialog.editing ? dialog.editing.courseCredits : selectedCourse?.credits) !== undefined ? tr('leaveItEmptyToUseThe', { v0: dialog.editing ? dialog.editing.courseCredits : selectedCourse?.credits }) : tr('leaveItEmptyToUseThe2')} />
-              <Autocomplete
-                multiple
-                options={earlier(dialog.editing?.courseId ?? dialog.form.courseId)}
-                getOptionLabel={(course) => courseLabel(course.code, course.nameAr)}
-                value={earlier(dialog.editing?.courseId ?? dialog.form.courseId).filter((course) => dialog.form.prerequisiteIds.includes(course.courseId))}
-                onChange={(_, value) => setDialog({ ...dialog, form: { ...dialog.form, prerequisiteIds: value.map((course) => course.courseId) } })}
-                renderInput={(params) => <TextField {...params} label={tr('prerequisitesOptional')} helperText={tr('coursesOfThisPlanInEarlier')} />}
-                noOptionsText={tr('thereAreNoCoursesInEarlier')}
-              />
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialog(null)} disabled={busy}>{tc('cancel')}</Button>
-          <Button variant="contained" onClick={() => void save()} disabled={busy || (!dialog?.editing && !dialog?.form.courseId)}>{tc('save')}</Button>
-        </DialogActions>
-      </Dialog>
-
-      <Dialog open={Boolean(removing)} onClose={busy ? undefined : () => setRemoving(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{tr('removeACourseFromThePlan')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <Typography>{removing && courseLabel(removing.code, removing.nameAr)}</Typography>
-            <TextField required label={tr('removalReason')} value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2} />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setRemoving(null)} disabled={busy}>{tc('cancel')}</Button>
-          <Button color="warning" variant="contained" onClick={() => void remove()} disabled={busy || !reason.trim()}>{tr('remove')}</Button>
-        </DialogActions>
-      </Dialog>
-    </Stack>
   );
 }
 
@@ -513,16 +356,10 @@ function DistributionNotice({ structure, hideWarnings }: { structure: PlanStruct
 }
 
 function ReviewStep({ structure }: { structure: PlanStructure }) {
-  const problems: string[] = [];
-  if (structure.levels.length === 0) problems.push(tr('thereAreNoLevels'));
-  for (const level of structure.levels) {
-    if (level.semesters.length === 0) problems.push(tr('theLevelHasNoSemesters', { nameAr: tTerm(level.nameAr) }));
-    for (const semester of level.semesters) if (semester.courses.length === 0) problems.push(tr('theSemesterHasNoCourses', { nameAr: tTerm(semester.nameAr), nameAr1: tTerm(level.nameAr) }));
-  }
-  if (structure.totals.byCategory.UNSPECIFIED > 0) problems.push(tr('someCoursesHaveNoRequirementType'));
-  if (structure.graduationCredits && structure.totals.credits !== structure.graduationCredits) problems.push(tr('theTotalPlanHoursAreDifferent', { credits: structure.totals.credits, graduationCredits: structure.graduationCredits }));
+  const warnings = [...structure.checks.warnings];
+  if (structure.totals.byCategory.UNSPECIFIED > 0) warnings.push(tr('someCoursesHaveNoRequirementType'));
   // i18n-data: تنبيه الخادم نفسه باللغتين.
-  for (const warning of structure.distribution?.warnings ?? []) if (!/بلا نوع متطلب|with no requirement type/.test(warning)) problems.push(warning);
+  for (const warning of structure.distribution?.warnings ?? []) if (!/بلا نوع متطلب|with no requirement type/.test(warning)) warnings.push(warning);
   const category = structure.totals.byCategory;
   return (
     <Stack spacing={2}>
@@ -537,7 +374,9 @@ function ReviewStep({ structure }: { structure: PlanStructure }) {
         {structure.effectiveFrom && <Chip variant="outlined" label={tr('starts', { v0: structure.effectiveFrom.slice(0, 10) })} />}
       </Stack>
       <DistributionNotice structure={structure} hideWarnings />
-      {problems.length > 0 ? <Alert severity="warning">{problems.map((item) => <div key={item}>{item}</div>)}</Alert> : <Alert severity="success">{tr('thePlanIsCompleteAndReady')}</Alert>}
+      {structure.checks.blocking.length > 0 && <Alert inline severity="error"><strong>{tr('fixBeforeApproval')}</strong>{structure.checks.blocking.map((item) => <div key={item}>{item}</div>)}</Alert>}
+      {warnings.length > 0 && <Alert severity="warning">{warnings.map((item) => <div key={item}>{item}</div>)}</Alert>}
+      {structure.checks.blocking.length === 0 && warnings.length === 0 && <Alert inline severity="success">{tr('thePlanIsCompleteAndReady')}</Alert>}
       <PlanStructureTables structure={structure} />
     </Stack>
   );

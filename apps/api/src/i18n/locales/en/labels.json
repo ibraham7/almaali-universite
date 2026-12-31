@@ -1082,7 +1082,7 @@
   "theDepartmentNameToTellApartSimilar": "The department name, to tell apart similar programs in one college.",
   "theProgramNameAsItIsIn": "The program name as it is in the system. Leave it empty if the college or department has only one program.",
   "thePlanNameRequiredOnlyIfThe": "The plan name. Required only if the program has more than one plan. Otherwise the program's draft is used (or the approved plan if there is no draft, without changing it).",
-  "theLevelNumber123Or": "The level number (1, 2, 3...) or its name as it is in the plan.",
+  "theLevelNumber123Or": "The level number (1, 2, 3...) or its name as in the plan. Leave the year and semester empty to add the course to the plan and place it later.",
   "theSemesterNumberWithinTheYear1": "The semester number within the year (1 or 2) or its name as it is in the plan.",
   "universityCollegeOrProgramTheCourseNature": "University, College or Program. The course nature (Mandatory/Elective) in the link row applies to the course within the plan.",
   "repeatingTheCode": "Repeating the code",
@@ -1164,5 +1164,6 @@
   "fileRecordDeleted": "A record in your file was deleted",
   "fileRecordAddedNamed": "{{v0}} added: {{v1}}",
   "fileRecordEditedNamed": "{{v0}} edited: {{v1}}",
-  "fileRecordDeletedNamed": "{{v0}} deleted: {{v1}}"
+  "fileRecordDeletedNamed": "{{v0}} deleted: {{v1}}",
+  "withTheYear": "With the year"
 }

@@ -54,7 +54,7 @@ interface Parsed {
 }
 interface LinkRef { college: string; department: string; program: string; plan: string; year: string; semester: string; category?: Category }
 interface LinkRow { rowNumber: number; code: string; ref: LinkRef; requirement?: 'MANDATORY' | 'ELECTIVE' }
-interface ResolvedLink { row: LinkRow; planId: string; yearId: string; semesterId: string; text: string; existing: boolean }
+interface ResolvedLink { row: LinkRow; planId: string; yearId: string | null; semesterId: string | null; text: string; existing: boolean }
 
 const norm = (value: unknown) => String(value ?? '').toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim();
 const ALIAS_INDEX = new Map<string, Key>(Object.entries(ALIASES).flatMap(([key, list]) => list.map((alias) => [norm(alias), key as Key] as const)));
@@ -171,8 +171,8 @@ export class CourseImportsService {
       }
       const ref: LinkRef = { college: get(cells, 'college'), department: get(cells, 'department'), program: get(cells, 'program'), plan: get(cells, 'plan'), year: get(cells, 'year'), semester: get(cells, 'semester'), category };
       const hasLink = LINK_KEYS.some((k) => k !== 'category' && ref[k as keyof LinkRef]);
-      if (hasLink && !ref.year) fail('year', tr('academic:setTheYearLevelToLinkThe'));
-      if (hasLink && !ref.semester) fail('semester', tr('academic:setTheSemesterToLinkTheCourse'));
+      // المستوى والفصل فارغان معاً = يُضاف المقرر إلى الخطة ويوزَّع لاحقاً. واحد منهما وحده خطأ.
+      if (hasLink && Boolean(ref.year) !== Boolean(ref.semester)) fail(ref.year ? 'semester' : 'year', tr('academic:setBothLevelAndSemester'));
       if (hasLink && !ref.college && !ref.program) fail('college', tr('academic:setTheCollegeOrProgramToLink'));
       if (errors.length === before) {
         if (duplicateOf) duplicateOf.prerequisites = [...new Set([...duplicateOf.prerequisites, ...row.prerequisites])];
@@ -196,6 +196,8 @@ export class CourseImportsService {
       this.prisma.studyPlan.findMany({ where: { status: { in: ['DRAFT', 'APPROVED'] } }, select: { id: true, programId: true, nameAr: true, status: true, versionNumber: true, cohortYear: true, cohortToYear: true, academicYears: { select: { id: true, nameAr: true, levelNumber: true, semesters: { select: { id: true, nameAr: true, semesterNumber: true } } } } } }),
     ]);
     const existing = await this.prisma.studyPlanCourse.findMany({ where: { studyPlanId: { in: plans.map((plan) => plan.id) }, status: 'ACTIVE' }, select: { studyPlanId: true, academicYearId: true, semesterId: true, courseId: true } });
+    // مفتاح بلا فصل: المقرر موجود في الخطة أينما كان مكانه.
+    const anywhere = new Set(existing.map((e) => `${e.studyPlanId}|${e.courseId}`));
     const existingKeys = new Set(existing.map((e) => `${e.studyPlanId}|${e.academicYearId}|${e.semesterId}|${e.courseId}`));
     const seenLinks = new Map<string, number>();
 
@@ -234,23 +236,24 @@ export class CourseImportsService {
       if (chosen.length > 1) { fail('plan', tr('academic:theProgramNamearHasMoreThanOne', { nameAr: program.nameAr })); continue; }
       const plan = chosen[0];
       const wantedYear = normalizeDigits(ref.year);
-      const year = plan.academicYears.find((y) => (/^\d+$/.test(wantedYear) ? y.levelNumber === Number(wantedYear) : norm(y.nameAr) === norm(ref.year)));
-      if (!year) { fail('year', tr('academic:theYearYearDoesNotExistIn', { year: ref.year, nameAr: plan.nameAr })); continue; }
+      const later = !ref.year && !ref.semester;
+      const year = later ? null : plan.academicYears.find((y) => (/^\d+$/.test(wantedYear) ? y.levelNumber === Number(wantedYear) : norm(y.nameAr) === norm(ref.year)));
+      if (year === undefined) { fail('year', tr('academic:theYearYearDoesNotExistIn', { year: ref.year, nameAr: plan.nameAr })); continue; }
       const wantedSemester = normalizeDigits(ref.semester);
-      const semester = year.semesters.find((x) => (/^\d+$/.test(wantedSemester) ? x.semesterNumber === Number(wantedSemester) : norm(x.nameAr) === norm(ref.semester)));
-      if (!semester) { fail('semester', tr('academic:theSemesterSemesterDoesNotExistIn', { semester: ref.semester, nameAr: year.nameAr })); continue; }
+      const semester = year === null ? null : year.semesters.find((x) => (/^\d+$/.test(wantedSemester) ? x.semesterNumber === Number(wantedSemester) : norm(x.nameAr) === norm(ref.semester)));
+      if (semester === undefined) { fail('semester', tr('academic:theSemesterSemesterDoesNotExistIn', { semester: ref.semester, nameAr: year?.nameAr ?? '' })); continue; }
 
       const courseId = existingCourseIds.get(row.code.toLowerCase());
-      const isExisting = !!courseId && existingKeys.has(`${plan.id}|${year.id}|${semester.id}|${courseId}`);
+      const isExisting = !!courseId && (semester ? existingKeys.has(`${plan.id}|${year!.id}|${semester.id}|${courseId}`) : anywhere.has(`${plan.id}|${courseId}`));
       const programCollegeId = program.collegeId ?? program.department?.collegeId ?? null;
       const collegeName = colleges.find((c) => c.id === programCollegeId)?.nameAr;
       const departmentName = departments.find((d) => d.id === program.departmentId)?.nameAr;
-      const text = [collegeName, departmentName, program.nameAr, planLabel(plan), year.nameAr, semester.nameAr].filter(Boolean).join(' › ');
+      const text = [collegeName, departmentName, program.nameAr, planLabel(plan), ...(semester ? [year!.nameAr, semester.nameAr] : [tr('academic:notPlacedYet')])].filter(Boolean).join(' › ');
       if (!isExisting && plan.status !== 'DRAFT') { fail('plan', tr('academic:thePlanNamearIsApprovedAndLocked', { nameAr: plan.nameAr })); continue; }
-      const dedupe = `${row.code.toLowerCase()}|${plan.id}|${year.id}|${semester.id}`;
+      const dedupe = `${row.code.toLowerCase()}|${plan.id}|${semester?.id ?? ''}`;
       if (seenLinks.has(dedupe)) { fail('semester', tr('academic:theSameLinkIsRepeatedInThe', { v0: seenLinks.get(dedupe) })); continue; }
       seenLinks.set(dedupe, row.rowNumber);
-      resolved.push({ row, planId: plan.id, yearId: year.id, semesterId: semester.id, text, existing: isExisting });
+      resolved.push({ row, planId: plan.id, yearId: year?.id ?? null, semesterId: semester?.id ?? null, text, existing: isExisting });
       preview.push({ rowNumber: row.rowNumber, code: row.code, text: `${text}${row.ref.category ? ` (${CATEGORY_LABEL[row.ref.category]})` : ''}`, status: isExisting ? 'EXISTS' : 'NEW' });
     }
     return { errors, resolved, preview };
@@ -375,14 +378,25 @@ export class CourseImportsService {
       for (const link of linkWork) {
         const courseId = codeToId.get(link.row.code.toLowerCase());
         if (!courseId) continue;
-        if (!nextPriority.has(link.semesterId)) {
+        // المقرر مضاف إلى الخطة وينتظر التوزيع: يُنقل إلى الفصل المذكور في الملف بدل أن يتكرر.
+        const active = await tx.studyPlanCourse.findFirst({ where: { studyPlanId: link.planId, courseId, status: 'ACTIVE', ...(link.semesterId ? { semesterId: null } : {}) }, select: { id: true } });
+        if (active && !link.semesterId) continue;
+        const slot = `${link.planId}|${link.semesterId ?? ''}`;
+        if (!nextPriority.has(slot)) {
           const top = await tx.studyPlanCourse.aggregate({ where: { studyPlanId: link.planId, academicYearId: link.yearId, semesterId: link.semesterId, status: 'ACTIVE' }, _max: { priority: true } });
-          nextPriority.set(link.semesterId, top._max.priority ?? 0);
+          nextPriority.set(slot, top._max.priority ?? 0);
         }
-        const priority = (nextPriority.get(link.semesterId) ?? 0) + 1;
-        nextPriority.set(link.semesterId, priority);
+        const priority = (nextPriority.get(slot) ?? 0) + 1;
+        nextPriority.set(slot, priority);
         const requirement = link.row.requirement ?? 'MANDATORY';
         const category = link.row.ref.category ?? null;
+        if (active) {
+          // صف مُزال من الفصل نفسه يحجز مكان المقرر، فيُفرَّغ مكانه ويبقى محفوظاً.
+          await tx.studyPlanCourse.updateMany({ where: { studyPlanId: link.planId, semesterId: link.semesterId, courseId, status: 'REMOVED' }, data: { academicYearId: null, semesterId: null } });
+          await tx.studyPlanCourse.update({ where: { id: active.id }, data: { academicYearId: link.yearId, semesterId: link.semesterId, priority } });
+          linked += 1;
+          continue;
+        }
         const removed = await tx.studyPlanCourse.findFirst({ where: { studyPlanId: link.planId, academicYearId: link.yearId, semesterId: link.semesterId, courseId, status: 'REMOVED' }, select: { id: true } });
         if (removed) await tx.studyPlanCourse.update({ where: { id: removed.id }, data: { status: 'ACTIVE', priority, requirement, category, removedAt: null, removedById: null, removeReason: null } });
         else await tx.studyPlanCourse.create({ data: { studyPlanId: link.planId, academicYearId: link.yearId, semesterId: link.semesterId, courseId, priority, requirement, category, status: 'ACTIVE' } });
@@ -422,7 +436,7 @@ export class CourseImportsService {
       for (const link of course.planCourses) {
         const program = link.studyPlan.program;
         const college = program.college?.nameAr ?? program.department?.college?.nameAr ?? '';
-        rows.push([...base, college, program.department?.nameAr ?? '', program.nameAr, planLabel(link.studyPlan), String(link.academicYear.levelNumber), String(link.semester.semesterNumber), link.category ? CATEGORY_LABEL[link.category] : '', PLAN_STATUS[link.studyPlan.status] ?? '']);
+        rows.push([...base, college, program.department?.nameAr ?? '', program.nameAr, planLabel(link.studyPlan), link.academicYear ? String(link.academicYear.levelNumber) : '', link.semester ? String(link.semester.semesterNumber) : '', link.category ? CATEGORY_LABEL[link.category] : '', PLAN_STATUS[link.studyPlan.status] ?? '']);
       }
       // طبيعة المقرر داخل الخطة (إجباري/اختياري) قد تختلف عن العامة؛ نعرضها في عمود طبيعة المقرر للصف نفسه.
       const start = rows.length - course.planCourses.length;
@@ -462,8 +476,8 @@ export class CourseImportsService {
       ['القسم', 'لا', 'اسم القسم، لتمييز البرامج المتشابهة في كلية واحدة.'],
       ['البرنامج', 'لا', 'اسم البرنامج كما في النظام. اتركه فارغاً إن كان للكلية/القسم برنامج واحد فقط.'],
       ['الخطة', 'لا', 'اسم الخطة. مطلوب فقط إن كان للبرنامج أكثر من خطة؛ وإلا تُستعمل مسودة البرنامج (أو المعتمدة إن لم توجد مسودة، دون تعديلها).'],
-      ['السنة', 'عند الربط', 'رقم المستوى (1، 2، 3...) أو اسمه كما في الخطة.'],
-      ['الفصل', 'عند الربط', 'رقم الفصل داخل السنة (1 أو 2) أو اسمه كما في الخطة.'],
+      ['السنة', 'لا', 'رقم المستوى (1، 2، 3...) أو اسمه كما في الخطة. اترك السنة والفصل فارغين ليُضاف المقرر إلى الخطة ويوزَّع على الفصول لاحقاً.'],
+      ['الفصل', 'مع السنة', 'رقم الفصل داخل السنة (1 أو 2) أو اسمه كما في الخطة.'],
       ['نوع المتطلب', 'لا', 'جامعة أو كلية أو برنامج. وطبيعة المقرر (إجباري/اختياري) في صف الربط تُطبَّق على المقرر داخل الخطة.'],
       ['تكرار الرمز', '', 'لإدراج المقرر نفسه في أكثر من كلية أو خطة: كرر الصف برمز المقرر نفسه وبياناته الأساسية نفسها (الاسم والساعات) وغيّر أعمدة الربط فقط. لا يتكرر تعريف المقرر.'],
     ];

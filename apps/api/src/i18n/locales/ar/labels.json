@@ -1082,7 +1082,7 @@
   "theDepartmentNameToTellApartSimilar": "اسم القسم، لتمييز البرامج المتشابهة في كلية واحدة.",
   "theProgramNameAsItIsIn": "اسم البرنامج كما في النظام. اتركه فارغاً إن كان للكلية/القسم برنامج واحد فقط.",
   "thePlanNameRequiredOnlyIfThe": "اسم الخطة. مطلوب فقط إن كان للبرنامج أكثر من خطة؛ وإلا تُستعمل مسودة البرنامج (أو المعتمدة إن لم توجد مسودة، دون تعديلها).",
-  "theLevelNumber123Or": "رقم المستوى (1، 2، 3...) أو اسمه كما في الخطة.",
+  "theLevelNumber123Or": "رقم المستوى (1، 2، 3...) أو اسمه كما في الخطة. اترك السنة والفصل فارغين ليُضاف المقرر إلى الخطة ويوزَّع على الفصول لاحقاً.",
   "theSemesterNumberWithinTheYear1": "رقم الفصل داخل السنة (1 أو 2) أو اسمه كما في الخطة.",
   "universityCollegeOrProgramTheCourseNature": "جامعة أو كلية أو برنامج. وطبيعة المقرر (إجباري/اختياري) في صف الربط تُطبَّق على المقرر داخل الخطة.",
   "repeatingTheCode": "تكرار الرمز",
@@ -1164,5 +1164,6 @@
   "fileRecordDeleted": "تم حذف سجل في ملفك",
   "fileRecordAddedNamed": "تمت إضافة {{v0}}: {{v1}}",
   "fileRecordEditedNamed": "تم تعديل {{v0}}: {{v1}}",
-  "fileRecordDeletedNamed": "تم حذف {{v0}}: {{v1}}"
+  "fileRecordDeletedNamed": "تم حذف {{v0}}: {{v1}}",
+  "withTheYear": "مع السنة"
 }

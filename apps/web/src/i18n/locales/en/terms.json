@@ -299,5 +299,11 @@
   "semester": "Semester",
   "section": "Section",
   "sectionNumber": "Section",
-  "jobDataUpdatedByDecision": "Your job data was updated by a decision"
+  "jobDataUpdatedByDecision": "Your job data was updated by a decision",
+  "levelNameOne": "Level One",
+  "levelNameTwo": "Level Two",
+  "levelNameThree": "Level Three",
+  "levelNameFour": "Level Four",
+  "levelNameFive": "Level Five",
+  "levelNameSix": "Level Six"
 }

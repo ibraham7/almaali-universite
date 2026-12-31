@@ -4,6 +4,12 @@ export function effectiveCredits(planCourse: { creditsInPlan?: number | null; co
   return planCourse.creditsInPlan ?? planCourse.course.credits;
 }
 
+// المقررات الموزَّعة على فصول فقط. غير الموزَّع موجود في المسودات وحدها، فلا يظهر للطالب ولا في التسجيل.
+export type Placed<T extends { academicYear?: unknown; semester?: unknown }> = T & { academicYearId: string; semesterId: string; academicYear: NonNullable<T['academicYear']>; semester: NonNullable<T['semester']> };
+export function placedOnly<T extends { semesterId: string | null; academicYear?: unknown; semester?: unknown }>(rows: T[]) {
+  return rows.filter((row) => row.semesterId !== null) as Array<Placed<T>>;
+}
+
 export interface PrerequisiteCourse { id: string; code?: string; nameAr: string }
 
 // المتطلبات السابقة للمقرر في الخطة: إن كان للخطة متطلباتها الخاصة (ownPrerequisites) فهي فقط (قد تكون فارغة)،

@@ -39,8 +39,9 @@ export interface Course {
     planCourses?: Array<{
         id: string;
         studyPlanId: string;
-        academicYearId: string;
-        semesterId: string;
+        // فارغة عندما يكون المقرر في الخطة ولم يوزَّع على فصل بعد.
+        academicYearId: string | null;
+        semesterId: string | null;
         priority: number;
         requirement: CourseRequirement;
         academicYear: {
@@ -48,13 +49,13 @@ export interface Course {
             nameAr: string;
             nameEn?: string | null;
             levelNumber: number;
-        };
+        } | null;
         semester: {
             id: string;
             nameAr: string;
             nameEn?: string | null;
             semesterNumber: number;
-        };
+        } | null;
         studyPlan: {
             id: string;
             nameAr: string;

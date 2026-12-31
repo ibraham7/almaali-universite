@@ -10,6 +10,9 @@ function plan(over: Record<string, unknown> = {}) {
   return { id: 'p1', programId: 'prog1', nameAr: 'خطة 2026', nameEn: null, graduationCredits: 132, status: 'DRAFT', planKey: 'k1', versionNumber: 1, cohortYear: 2026, effectiveFrom: null, previousVersionId: null, ...over };
 }
 
+const level = (semesters = 1) => ({ id: 'l1', nameAr: 'المستوى الأول', levelNumber: 1, semesters: Array.from({ length: semesters }, (_, i) => ({ id: `s${i + 1}`, nameAr: `الفصل ${i + 1}`, semesterNumber: i + 1 })) });
+const row = (id: string, semesterId: string | null, over: Record<string, unknown> = {}) => ({ id: `pc-${id}`, courseId: id, semesterId, requirement: 'MANDATORY', creditsInPlan: null, ownPrerequisites: false, prerequisites: [], course: { nameAr: `مقرر ${id}`, credits: 132, prerequisites: [] }, ...over });
+
 function db(found: Record<string, unknown> | null, extra: Record<string, any> = {}) {
   const prisma: any = {
     studyPlan: {
@@ -48,31 +51,40 @@ describe('study plan versions', () => {
   });
 
   it('approving needs levels with semesters and courses, and supersedes the older version without touching it otherwise', async () => {
-    const empty = db(plan({ academicYears: [], _count: { planCourses: 0 } }));
+    const empty = db(plan({ academicYears: [], planCourses: [] }));
     await expect(new StudyPlansService(empty as PrismaService).approve('p1', admin)).rejects.toThrow('مستوى واحدًا');
-    const noSemester = db(plan({ academicYears: [{ id: 'l1', nameAr: 'المستوى الأول', _count: { semesters: 0 } }], _count: { planCourses: 3 } }));
+    const noSemester = db(plan({ academicYears: [level(0)], planCourses: [row('a', null)] }));
     await expect(new StudyPlansService(noSemester as PrismaService).approve('p1', admin)).rejects.toThrow('بلا فصول');
 
-    const ok = db(plan({ versionNumber: 2, academicYears: [{ id: 'l1', nameAr: 'المستوى الأول', _count: { semesters: 2 } }], _count: { planCourses: 5 } }));
+    const ok = db(plan({ versionNumber: 2, academicYears: [level(2)], planCourses: [row('a', 's1')] }));
     await new StudyPlansService(ok as PrismaService).approve('p1', admin);
     expect(ok.studyPlan.updateMany).toHaveBeenCalledWith({ where: { id: 'p1', status: 'DRAFT' }, data: expect.objectContaining({ status: 'APPROVED', approvedById: 'u1' }) });
     expect(ok.studyPlan.updateMany).toHaveBeenCalledWith({ where: { planKey: 'k1', status: 'APPROVED', id: { not: 'p1' } }, data: { status: 'SUPERSEDED' } });
     expect(ok.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: 'STUDY_PLAN_APPROVED' }) });
   });
 
+  it('approval is refused while courses are not placed, a prerequisite is not earlier, or the hours are below graduation', async () => {
+    const attempt = (planCourses: unknown[]) => new StudyPlansService(db(plan({ academicYears: [level(2)], planCourses })) as PrismaService).approve('p1', admin);
+    await expect(attempt([row('a', 's1'), row('b', null)])).rejects.toThrow('لم توزَّع على الفصول بعد: 1');
+    const needsA = { ownPrerequisites: true, prerequisites: [{ isActive: true, prerequisite: { id: 'a', nameAr: 'مقرر a' } }] };
+    await expect(attempt([row('a', 's1'), row('b', 's1', needsA)])).rejects.toThrow('«مقرر a» متطلب سابق لـ«مقرر b»');
+    await expect(attempt([row('a', 's1'), row('b', 's2', needsA)])).resolves.toBeDefined();
+    await expect(attempt([row('a', 's1', { creditsInPlan: 100 })])).rejects.toThrow('(100) أقل من ساعات التخرج (132)');
+  });
+
   it('two different approved plans cannot target the same program and cohort', async () => {
-    const prisma = db(plan({ academicYears: [{ id: 'l1', nameAr: 'م1', _count: { semesters: 1 } }], _count: { planCourses: 1 } }));
+    const prisma = db(plan({ academicYears: [level()], planCourses: [row('a', 's1')] }));
     prisma.studyPlan.findFirst.mockResolvedValue({ nameAr: 'خطة أخرى', versionNumber: 3 });
     await expect(new StudyPlansService(prisma as PrismaService).approve('p1', admin)).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.studyPlan.updateMany).not.toHaveBeenCalled();
   });
 
   it('the overlap check uses the whole cohort range, with an open end meaning still in force', async () => {
-    const levels = [{ id: 'l1', nameAr: 'م1', _count: { semesters: 1 } }];
-    const open = db(plan({ cohortYear: 2026, cohortToYear: null, academicYears: levels, _count: { planCourses: 1 } }));
+    const levels = [level()];
+    const open = db(plan({ cohortYear: 2026, cohortToYear: null, academicYears: levels, planCourses: [row('a', 's1')] }));
     await new StudyPlansService(open as PrismaService).approve('p1', admin);
     expect(open.studyPlan.findFirst.mock.calls[0][0].where.AND).toEqual([{ OR: [{ cohortToYear: null }, { cohortToYear: { gte: 2026 } }] }]);
-    const closed = db(plan({ cohortYear: 2020, cohortToYear: 2022, academicYears: levels, _count: { planCourses: 1 } }));
+    const closed = db(plan({ cohortYear: 2020, cohortToYear: 2022, academicYears: levels, planCourses: [row('a', 's1')] }));
     await new StudyPlansService(closed as PrismaService).approve('p1', admin);
     expect(closed.studyPlan.findFirst.mock.calls[0][0].where.AND).toEqual([{ cohortYear: { lte: 2022 } }, { OR: [{ cohortToYear: null }, { cohortToYear: { gte: 2020 } }] }]);
     closed.studyPlan.findFirst.mockResolvedValue({ nameAr: 'خطة 2023', versionNumber: 1, cohortYear: 2023, cohortToYear: null });

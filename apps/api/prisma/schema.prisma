@@ -507,8 +507,9 @@ model Course {
 model StudyPlanCourse {
   id             String @id @default(uuid())
   studyPlanId    String
-  academicYearId String
-  semesterId     String
+  // فارغان معاً = المقرر مضاف للخطة ولم يوزَّع على فصل بعد (مسودة فقط؛ لا تُعتمد الخطة قبل توزيع كل مقرراتها).
+  academicYearId String?
+  semesterId     String?
   courseId       String
 
   priority         Int
@@ -526,8 +527,8 @@ model StudyPlanCourse {
   removeReason String?
 
   studyPlan     StudyPlan                     @relation(fields: [studyPlanId], references: [id])
-  academicYear  AcademicYear                  @relation(fields: [academicYearId], references: [id])
-  semester      Semester                      @relation(fields: [semesterId], references: [id])
+  academicYear  AcademicYear?                 @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  semester      Semester?                     @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   course        Course                        @relation(fields: [courseId], references: [id])
   prerequisites StudyPlanCoursePrerequisite[]
 

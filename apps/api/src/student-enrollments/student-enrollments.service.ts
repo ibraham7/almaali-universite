@@ -11,7 +11,7 @@ import { DropEnrollmentItemDto } from './dto/drop-enrollment-item.dto.js';
 import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
 import { findSoleAdvisorForStudent, isProgramAllowedForAdvisor } from '../advisors/advisor-scope.js';
 import { advisorStudentWhere } from '../affairs/advisor-scope.js';
-import { effectiveCredits, effectivePrerequisites } from '../study-plans/plan-course-rules.js';
+import { effectiveCredits, effectivePrerequisites, placedOnly } from '../study-plans/plan-course-rules.js';
 import { nameWithCode } from '../courses/course-code.js';
 
 @Injectable()
@@ -95,11 +95,11 @@ export class StudentEnrollmentsService {
     const planCollege = plan.program.college ?? plan.program.department?.college;
     if (!planCollege) throw new ForbiddenException(tr('students:theCollegeLinkedToThePlanDoes'));
     const maxLevel = level.levelNumber + (planCollege.university.allowedFutureYears ?? 0);
-    const courses = await this.prisma.studyPlanCourse.findMany({
+    const courses = placedOnly(await this.prisma.studyPlanCourse.findMany({
       where: { studyPlanId: plan.id, status: 'ACTIVE', academicYear: { levelNumber: { gte: level.levelNumber, lte: maxLevel } }, course: { status: 'ACTIVE' } },
       include: { academicYear: true, semester: true, prerequisites: { where: { isActive: true }, include: { prerequisite: true } }, course: { include: { prerequisites: { include: { prerequisite: true } }, sections: { include: { teacher: true, classroom: true, schedules: true } } } } },
       orderBy: [{ academicYear: { levelNumber: 'asc' } }, { semester: { semesterNumber: 'asc' } }, { priority: 'asc' }],
-    });
+    }));
     // معلومات تُستخدم لتنبيه المشرف فور اختيار المقرر (الحد الأقصى للساعات والمتطلبات السابقة)
     const semesterIds = [...new Set(courses.map((item) => item.semesterId))];
     const now = new Date();
@@ -338,7 +338,7 @@ export class StudentEnrollmentsService {
       university.allowedFutureYears;
 
     const rawPlanCourses =
-      await this.prisma.studyPlanCourse.findMany({
+      placedOnly(await this.prisma.studyPlanCourse.findMany({
         where: {
           status: 'ACTIVE',
           studyPlanId: student.studyPlanId,
@@ -376,7 +376,7 @@ export class StudentEnrollmentsService {
           semester: true,
           prerequisites: { where: { isActive: true }, include: { prerequisite: true } },
         },
-      });
+      }));
 
     const priorCourseIds = rawPlanCourses
       .filter((item) => item.academicYear.levelNumber < academicYear.levelNumber)
