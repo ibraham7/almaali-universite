@@ -6,8 +6,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, ButtonBase, Chip, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import axios from 'axios';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  createStudyPlanVersion,
   approveStudyPlan, createAcademicLevel, createSemester, createStudyPlan, getColleges, getDepartments, getPrograms,
   selectableStructure, updateAcademicLevel, updateSemester, updateStudyPlan,
   type College, type Department, type Program,
@@ -46,12 +47,14 @@ type SemesterRow = { id?: string; nameAr: string };
 // معالج إنشاء خطة دراسية بخطوات. كل خطوة تحفظ في مسودة الخطة على الخادم، فالرجوع للخطوات السابقة وتعديلها لا يضيّع شيئًا.
 export default function StudyPlanWizardPage() {
   const { planId: routePlanId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const canApprove = user?.role === 'SYSTEM_ADMIN';
 
   const [planId, setPlanId] = useState<string | null>(routePlanId ?? null);
-  const [step, setStep] = useState(0);
+  // صفحة الإدارة تفتح المسودة على خطوة التوزيع مباشرة.
+  const [step, setStep] = useState(() => (routePlanId ? Number((location.state as { step?: number } | null)?.step ?? 0) : 0));
   const [loading, setLoading] = useState(Boolean(routePlanId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -195,6 +198,18 @@ export default function StudyPlanWizardPage() {
     });
   }
 
+  // الخطة المعتمدة تُعدَّل بنسخة جديدة منها، من مكانها نفسه.
+  async function newVersion() {
+    if (!planId || !structure || !window.confirm(tr('createANewVersionOfThe2', { nameAr: tTerm(structure.nameAr) }))) return;
+    await run(async () => {
+      const created = await createStudyPlanVersion(planId);
+      await loadStructure(created.id);
+      setPlanId(created.id);
+      setStep(1);
+      navigate(`/supervisor/study-plan/${created.id}/edit`);
+    });
+  }
+
   const nextDisabled = busy || loading || (step === 0 && !infoValid) || (step === 2 && levels.length === 0);
 
   if (loading) return <Box sx={{ p: 6, textAlign: 'center' }}><CircularProgress /></Box>;
@@ -233,7 +248,7 @@ export default function StudyPlanWizardPage() {
         </Box>
       </Paper>
 
-      {locked && <Alert severity="warning" sx={{ mb: 2 }}>{tr('thisPlanIsLockedForEditing2', { v0: structure?.status === 'APPROVED' ? tr('approved3') : tr('oldVersion') })}</Alert>}
+      {locked && <Alert severity="warning" sx={{ mb: 2 }} action={canApprove && structure?.status === 'APPROVED' ? <Button color="inherit" size="small" disabled={busy} onClick={() => void newVersion()}>{tr('newVersionToEdit')}</Button> : undefined}>{tr('thisPlanIsLockedForEditing2', { v0: structure?.status === 'APPROVED' ? tr('approved3') : tr('oldVersion') })}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 

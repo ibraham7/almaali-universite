@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { ARROW, LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
@@ -39,7 +39,9 @@ import {
   type StudyPlan,
 } from '../../api/studyPlan';
 import { useNavigate } from 'react-router-dom';
+import { createStudyPlanVersion } from '../../api/academicStructure';
 import { courseLabel, shownCode } from '../../api/courseCode';
+import { useAuth } from '../../auth/AuthContext';
 
 function getErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -80,6 +82,7 @@ function requirementLabel(
 
 export default function StudyPlanPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [studyPlans, setStudyPlans] =
     useState<StudyPlan[]>([]);
 
@@ -411,6 +414,19 @@ export default function StudyPlanPage() {
     void loadPlanCourses();
   }, [loadPlanCourses]);
 
+  // الخطة المعتمدة أو القديمة مقفلة: لا تُعرض أزرار لا تعمل، بل زر نسخة جديدة للتعديل.
+  const locked = selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT';
+  const canVersion = selectedPlan?.status === 'APPROVED' && user?.role === 'SYSTEM_ADMIN';
+
+  async function newVersion() {
+    if (!selectedPlan || !window.confirm(tr('createANewVersionOfThe2', { nameAr: tTerm(selectedPlan.nameAr) }))) return;
+    try {
+      setActionLoading(true); setError('');
+      const created = await createStudyPlanVersion(selectedPlan.id);
+      navigate(`/supervisor/study-plan/${created.id}/edit`, { state: { step: 1 } });
+    } catch (cause) { setError(getErrorMessage(cause)); } finally { setActionLoading(false); }
+  }
+
   const handleOpenAddDialog = () => {
     setSelectedCourseId(
       availableCourses[0]?.id ?? '',
@@ -685,7 +701,7 @@ export default function StudyPlanPage() {
               actionLoading ||
               availableCourses.length ===
                 0 ||
-              (selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT')
+              locked
             }
             onClick={
               handleOpenAddDialog
@@ -714,9 +730,15 @@ export default function StudyPlanPage() {
         </Alert>
       )}
 
-      {selectedPlan?.status !== undefined && selectedPlan.status !== 'DRAFT' && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          {tr('thisPlanIsLockedForEditing', { v0: selectedPlan.status === 'APPROVED' ? tr('approved3') : tr('oldVersion'), v1: selectedPlan.versionNumber ?? 1, ARROW })}
+      {locked && (
+        <Alert severity="warning" sx={{ mb: 2 }} action={canVersion ? <Button color="inherit" size="small" disabled={actionLoading} onClick={() => void newVersion()}>{tr('newVersionToEdit')}</Button> : undefined}>
+          {tr('thisPlanIsLockedForEditing2', { v0: selectedPlan?.status === 'APPROVED' ? tr('approved3') : tr('oldVersion') })}
+        </Alert>
+      )}
+
+      {selectedPlan && !locked && (
+        <Alert severity="info" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => navigate(`/supervisor/study-plan/${selectedPlan.id}/edit`, { state: { step: 3 } })}>{tr('distributeTheCourses')}</Button>}>
+          {tr('moveCoursesBetweenSemestersHint')}
         </Alert>
       )}
 
@@ -794,7 +816,7 @@ export default function StudyPlanPage() {
                       key={plan.id}
                       value={plan.id}
                     >
-                      {tTerm(plan.nameAr)}
+                      {plan.status ? tr('version3', { nameAr: tTerm(plan.nameAr), versionNumber: plan.versionNumber ?? 1, v2: plan.status === 'DRAFT' ? tr('draft') : plan.status === 'APPROVED' ? tr('approved3') : tr('oldVersion') }) : tTerm(plan.nameAr)}
                     </MenuItem>
                   ),
                 )}
@@ -1204,7 +1226,7 @@ export default function StudyPlanPage() {
                                   key={entry.prerequisiteId}
                                   size="small"
                                   variant="outlined"
-                                  label={`${entry.prerequisite.code} — ${tTerm(entry.prerequisite.nameAr)}`}
+                                  label={courseLabel(entry.prerequisite.code, tTerm(entry.prerequisite.nameAr))}
                                 />
                               ),
                             )
@@ -1213,10 +1235,11 @@ export default function StudyPlanPage() {
                       </Box>
                     </Stack>
 
-                    <Stack
+                    {!locked && <Stack
                       direction="row"
                       sx={{
                         gap: 1,
+                        flexWrap: 'wrap',
                         justifyContent: {
                           xs: 'flex-end',
                           md: 'initial',
@@ -1293,7 +1316,7 @@ export default function StudyPlanPage() {
                         {tr('removeFromThePlan')}
                       </Button>
 
-                    </Stack>
+                    </Stack>}
                   </Box>
                 ),
               )}
@@ -1544,7 +1567,7 @@ export default function StudyPlanPage() {
                       (entry) => (
                         <Chip
                           key={entry.prerequisiteId}
-                          label={`${entry.prerequisite.code} — ${tTerm(entry.prerequisite.nameAr)}`}
+                          label={courseLabel(entry.prerequisite.code, tTerm(entry.prerequisite.nameAr))}
                           variant="outlined"
                         />
                       ),

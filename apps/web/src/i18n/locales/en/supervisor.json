@@ -741,7 +741,6 @@
   "studyPlanManagement": "Study Plan Management",
   "manageThePlanCoursesByLevel": "Manage the plan courses by level, semester and priority order.",
   "createANewPlan": "Create a new plan",
-  "thisPlanIsLockedForEditing": "This plan is locked for editing ({{v0}}, version {{v1}}), so its students are not affected. To edit it, create a new version from \"Academic Structure\" {{ARROW}} the plan card {{ARROW}} \"New version\".",
   "approved3": "Approved",
   "thePriorityHereOnlyOrdersThe": "The priority here only orders the courses inside the plan, and does not mean a course depends on the one before it. Prerequisites are managed separately.",
   "chooseThePlanAndSemester": "Choose the plan and semester",
@@ -786,7 +785,7 @@
   "eachStepIsSavedInA": "Each step is saved in a draft, and you can go back and edit what you entered.",
   "exit": "Exit",
   "stepsToCreateThePlan": "Steps to create the plan",
-  "thisPlanIsLockedForEditing2": "This plan is locked for editing ({{v0}}). To edit it, create a new version from the \"Academic Structure\" page.",
+  "thisPlanIsLockedForEditing2": "This plan is {{v0}} and locked so its students are not affected. To edit it, create a new version: the whole plan is copied as a draft you can edit freely.",
   "academicProgram": "Academic program",
   "theCollegeDepartmentAndDegreeBachelors": "The college, department and degree (bachelor's, diploma, master's, doctorate) the plan belongs to.",
   "plan": "Plan",
@@ -1377,5 +1376,8 @@
   "selectAllCourses": "Select all",
   "allCoursesArePlaced": "All the courses are placed in semesters",
   "fixBeforeApproval": "Fix the following before approval:",
-  "noRequiredPaymentForThisSemester": "Financial Affairs has not set an installment required for registration in this semester, so students can register without paying."
+  "noRequiredPaymentForThisSemester": "Financial Affairs has not set an installment required for registration in this semester, so students can register without paying.",
+  "newVersionToEdit": "Create a new version to edit",
+  "distributeTheCourses": "Distribute the courses",
+  "moveCoursesBetweenSemestersHint": "To move many courses between semesters at once, or edit their hours and type, open the plan wizard. What you entered is saved and will not be lost."
 }
