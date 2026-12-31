@@ -247,6 +247,7 @@
   "theFileHasErrorsCorrectThemAnd": "يوجد أخطاء بالملف. صحّحها وأعد معاينة الملف قبل الاستيراد",
   "notSet": "غير محددة",
   "coursesCannotBeRegisteredForThisStudent": "لا يمكن تسجيل المقررات لهذا الطالب لأن حالته «{{label}}».",
+  "courseRegistrationIsNotAvailableToYou": "حالتك «{{label}}»، لذلك تسجيل المقررات غير متاح لك.",
   "serviceRequestsCannotBeSubmittedBecauseYour": "لا يمكن تقديم طلبات خدمات لأن حالتك «{{label}}». يمكنك الاطلاع على بياناتك فقط. راجع شؤون الطلاب.",
   "thisPlanIsStillADraftApprove": "هذه الخطة ما زالت مسودة. اعتمدها أولاً من صفحة الخطط الدراسية.",
   "thisIsAnOldVersionOfThe": "هذا إصدار قديم من الخطة. اختر الإصدار المعتمد الحالي.",

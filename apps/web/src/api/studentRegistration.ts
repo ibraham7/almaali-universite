@@ -210,6 +210,8 @@ export interface RegistrationContext {
 
   registrationPeriod?: RegistrationPeriod | null;
   registrationOpen?: boolean;
+  // سبب منع التسجيل بسبب حالة الطالب (متخرج، مؤجل...)
+  registrationBlocked?: string | null;
 
   registrationSettings?: RegistrationSettings;
 

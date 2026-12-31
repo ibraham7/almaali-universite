@@ -247,6 +247,7 @@
   "theFileHasErrorsCorrectThemAnd": "The file has errors. Correct them and preview the file again before importing",
   "notSet": "not set",
   "coursesCannotBeRegisteredForThisStudent": "Courses cannot be registered for this student because the student's status is \"{{label}}\".",
+  "courseRegistrationIsNotAvailableToYou": "Your status is \"{{label}}\", so course registration is not available to you.",
   "serviceRequestsCannotBeSubmittedBecauseYour": "Service requests cannot be submitted because your status is \"{{label}}\". You can only view your details. Contact Student Affairs.",
   "thisPlanIsStillADraftApprove": "This plan is still a draft. Approve it first from the Study Plans page.",
   "thisIsAnOldVersionOfThe": "This is an old version of the plan. Choose the current approved version.",

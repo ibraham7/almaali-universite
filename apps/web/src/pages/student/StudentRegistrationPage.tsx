@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import { Link } from 'react-router-dom';
 import { LIST_SEPARATOR, joinList, locale, tc, tTerm } from '../../i18n';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
@@ -572,6 +573,18 @@ export default function StudentRegistrationPage() {
           {error ??
             tr('theRegistrationDataCouldNotBe')}
         </Alert>
+      </Box>
+    );
+  }
+
+  if (registration.registrationBlocked) {
+    return (
+      <Box>
+        <PageHeader icon={<MenuBookRoundedIcon />} tone="blue">
+          <Typography variant="h4">{tr('courseRegistration')}</Typography>
+        </PageHeader>
+        <Alert inline severity="info" sx={{ mb: 2 }}>{registration.registrationBlocked}</Alert>
+        <Button component={Link} to="/student/academic-status" variant="contained">{tr('openMyAcademicRecord')}</Button>
       </Box>
     );
   }

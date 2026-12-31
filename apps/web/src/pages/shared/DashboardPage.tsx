@@ -265,26 +265,27 @@ function StudentDashboard() {
   const registeredCredits = items.reduce((sum, item) => sum + (item.course?.credits ?? 0), 0);
   const status = enrollmentStatusLabel(registration?.enrollment?.status);
   const registrationOpen = registration?.registrationOpen === true;
+  const blocked = registration?.registrationBlocked ?? null;
 
   return (
     <>
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
 
-      <StatRow>
+      {!blocked && <StatRow>
         <StatTile label={tr('registeredCourses')} value={num(registeredCourses)} hint={tr('currentSemester')} icon={<MenuBookRoundedIcon />} tone="blue" />
         <StatTile label={tr('registeredHours')} value={num(registeredCredits)} hint={tr('totalCreditHours')} icon={<AccessTimeRoundedIcon />} tone="gold" />
         <StatTile label={tr('registrationStatus')} value={<Box component="span" sx={{ fontSize: { xs: 17, md: 19 } }}>{status}</Box>} hint={registrationOpen ? tr('theRegistrationPeriodIsOpen') : tr('theRegistrationPeriodIsClosed')} icon={<AssignmentTurnedInRoundedIcon />} tone="green" />
         <StatTile label={tr('cumulativeGpa')} value="—" hint={tr('shownAfterTheResultsAreApproved')} icon={<SchoolRoundedIcon />} tone="blue" />
-      </StatRow>
+      </StatRow>}
 
       <ModuleGrid>
-        <ModuleCard
+        {!blocked && <ModuleCard
           title={tr('academicRegistration')} icon={<MenuBookRoundedIcon />} tone="blue" allTo="/student/registration" allLabel={tr('goToCourseRegistration')}
           links={[
             { label: tr('courseRegistration'), to: '/student/registration', icon: <MenuBookRoundedIcon /> },
             { label: tr('myClassSchedule'), to: '/student/schedule', icon: <CalendarMonthRoundedIcon /> },
           ]}
-        />
+        />}
         <ModuleCard
           title={tr('myAcademicProgress')} icon={<SchoolRoundedIcon />} tone="green" allTo="/student/academic-status"
           links={[
@@ -303,20 +304,20 @@ function StudentDashboard() {
 
       <PanelGrid>
         <Panel title={tr('academicRegistration')} icon={<HowToRegRoundedIcon />}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          {!blocked && <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <CheckCircleRoundedIcon sx={{ fontSize: 20, color: universityColors.navy }} />
             <Typography sx={{ fontSize: 14, fontWeight: 700, flex: 1 }}>{status}</Typography>
             <Chip label={registrationOpen ? tr('registrationIsOpen') : tr('registrationIsClosed')} size="small" color={registrationOpen ? 'success' : 'default'} />
-          </Box>
+          </Box>}
           <Typography sx={{ mt: 1, fontSize: 12.5, color: universityColors.textSecondary }}>
-            {tr('youHaveRegisteredCourseCreditHours', { count: registeredCourses, registeredCredits })}
+            {blocked ?? tr('youHaveRegisteredCourseCreditHours', { count: registeredCourses, registeredCredits })}
           </Typography>
-          <LinearProgress
+          {!blocked && <LinearProgress
             variant="determinate"
             value={registeredCourses > 0 ? 100 : 0}
             sx={{ mt: 2, height: 7, borderRadius: 20, bgcolor: '#E8EDF2', '& .MuiLinearProgress-bar': { borderRadius: 20, bgcolor: universityColors.gold } }}
-          />
-          <Button variant="contained" onClick={() => navigate('/student/registration')} sx={{ mt: 2 }}>{tr('goToCourseRegistration')}</Button>
+          />}
+          <Button variant="contained" onClick={() => navigate(blocked ? '/student/academic-status' : '/student/registration')} sx={{ mt: 2 }}>{blocked ? tr('openMyAcademicRecord') : tr('goToCourseRegistration')}</Button>
         </Panel>
         <AnnouncementsPanel />
       </PanelGrid>

@@ -2,6 +2,7 @@
 //   preview  يعرض ما سيُحذف وما سيُضاف دون أي تغيير.
 //   apply    يحذف كل الحسابات الحالية ويضيف الحسابات والبيانات التجريبية. يلزمه DEMO_PASSWORD و CONFIRM=YES.
 //   quality  يضيف بيانات مكتب الجودة فقط فوق الموجود، بلا حذف ولا تعديل على أي حساب. بلا CONFIRM=YES يعرض فقط.
+//   graduates  يكمل سجل المتخرجين التجريبيين (علامات ومحاولات إعادة) فقط، بلا حذف ولا مساس بأي حساب. بلا CONFIRM=YES يعرض فقط.
 //   remove   يزيل كل البيانات التجريبية. بلا CONFIRM=YES يعرض ما سيُزال فقط.
 // كلمة السر لا تُكتب في المستودع أبداً، بل تُمرَّر وقت التشغيل.
 import 'dotenv/config';
@@ -16,6 +17,7 @@ import { buildHr } from './hr.js';
 import { buildOffice } from './office.js';
 import { buildQuality } from './quality.js';
 import { demoRows, executeRemoval, MARK, planRemoval, Store, type Plan, type Tx } from './lib.js';
+import { completeGraduates } from './graduates.js';
 import { buildPeople, Names, peopleFromDb, type Refs } from './people.js';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -45,7 +47,7 @@ async function seed(tx: Tx, passwordHash: string) {
   const employeeNo = await s.numbers('HrEmployee', 'E', 4); const people = buildPeople(s, refs, programs, passwordHash, employeeNo, names);
   const academic = await buildAcademic(s, tx, programs, people, passwordHash, refs.roles.get('STUDENT')!);
   await buildExams(s, tx, academic, people); await buildAffairs(s, tx, academic, people); const { madeYears } = await buildFinance(s, tx, academic, people); await buildHr(s, tx, academic, people, refs, names, employeeNo); await buildOffice(s, tx, academic, people, refs); await buildQuality(s, tx, people, refs);
-  await s.flush();
+  await s.flush(); await completeGraduates(s, tx); await s.flush();
   await tx.auditLog.create({ data: { action: APPLIED, entity: 'System', details: JSON.stringify({ summary: 'إضافة البيانات التجريبية واستبدال الحسابات', budgetYears: madeYears }) } });
   return { s, people, academic, programs };
 }
@@ -80,6 +82,15 @@ async function run(mode: string) {
       say('لا حذف، ولا تعديل على أي حساب أو دور.'); if (!confirmed) throw new DryRun();
     }, { timeout: 300_000, maxWait: 20_000 });
     say(); say('تمت إضافة بيانات الجودة.');
+  } else if (mode === 'graduates') {
+    await prisma.$transaction(async (tx) => {
+      const s = new Store(tx); await s.init(); await s.resume('StudentEnrollment', 'EnrollmentItem', 'CourseSection', 'CourseResult');
+      const done = await completeGraduates(s, tx); if (!done.length) throw new Error('سجلات المتخرجين التجريبيين مكتملة أصلاً، ولم يتغير شيء.');
+      if (s.has('User', 'Student', 'RoleAssignment', 'UserPermissionOverride')) throw new Error('توقّف: الإضافة تصل إلى الحسابات. لم يتغير شيء.');
+      await s.flush(); say('علامات تُضاف لكل متخرج تجريبي:'); for (const x of done) say(`  - ${x.no}: ${x.added}`);
+      say('لا حذف، ولا تعديل على أي حساب أو طالب حقيقي.'); if (!confirmed) throw new DryRun();
+    }, { timeout: 300_000, maxWait: 20_000 });
+    say(); say('تمت إضافة سجلات المتخرجين.');
   } else if (mode === 'remove') {
     await prisma.$transaction(async (tx) => {
       const rows = await demoRows(tx); if (!rows.User?.length) { say('لا توجد بيانات تجريبية.'); return; }
@@ -98,7 +109,7 @@ async function run(mode: string) {
       for (const year of years) if (!(await tx.budgetLine.count({ where: { year } }))) await tx.budgetYear.deleteMany({ where: { year } });
       await tx.auditLog.create({ data: { action: 'DEMO_DATA_REMOVED', entity: 'System', details: JSON.stringify({ summary: 'إزالة البيانات التجريبية' }) } }); say(); say('تمت الإزالة.');
     }, { timeout: 900_000, maxWait: 20_000 });
-  } else throw new Error('الاستعمال: demo.ts preview | apply | quality | remove');
+  } else throw new Error('الاستعمال: demo.ts preview | apply | quality | graduates | remove');
 }
 
 run(process.argv[2] ?? '').catch((e: unknown) => { if (e instanceof DryRun) { say(); say('هذه معاينة فقط، لم يتغير شيء.'); return; } console.error(e instanceof Error ? e.message : e); process.exitCode = 1; }).finally(() => prisma.$disconnect());

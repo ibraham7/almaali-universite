@@ -155,5 +155,11 @@
   "installmentNeededForRegistration": "Installment {{number}} has not been paid yet; it is due by {{date}}. Pay it first, then register your courses.",
   "installmentOverdueForRegistration": "Installment {{number}} was due on {{date}} and has not been paid. Contact Financial Affairs; registration cannot be completed before payment.",
   "viewOnly": "View only",
-  "viewOnlyHigherLevel": "This course belongs to a year above yours: view only, it cannot be registered now."
+  "viewOnlyHigherLevel": "This course belongs to a year above yours: view only, it cannot be registered now.",
+  "openMyAcademicRecord": "Open my academic record",
+  "myAcademicRecord": "Academic Record",
+  "noMarksInYourRecordYet": "There are no marks in your record yet.",
+  "mark": "Mark",
+  "resultDate": "Mark date",
+  "attemptLine": "Attempt {{number}}: {{mark}} — {{date}}"
 }

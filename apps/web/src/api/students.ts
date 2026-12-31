@@ -140,8 +140,10 @@ export interface StudentDetails
 }
 
 export interface StudentAcademicStatus {
-  student: { universityId: string; currentLevel: string };
+  student: { universityId: string; currentLevel: string; status: string };
   studyPlan: string;
+  // انتهت دراسته: السجل يعرض ما قدّمه فقط
+  recordOnly: boolean;
   courses: Array<{
     id: string;
     courseId: string;
@@ -156,6 +158,8 @@ export interface StudentAcademicStatus {
     gradeLabel?: string | null;
     score?: number | null;
     resultSemester?: string | null;
+    resultDate?: string | null;
+    attempts: Array<{ id: string; score: number; gradeLabel: string; passed: boolean; date: string }>;
   }>;
 }
 

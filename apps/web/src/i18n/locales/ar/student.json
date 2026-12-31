@@ -150,5 +150,11 @@
   "installmentNeededForRegistration": "لم تُسدَّد الدفعة رقم {{number}} بعد، وآخر موعد لها {{date}}. سدّدها أولاً ثم سجّل مقرراتك.",
   "installmentOverdueForRegistration": "انتهى موعد الدفعة رقم {{number}} في {{date}} ولم تُسدَّد. راجع الشؤون المالية، ولا يُستكمل التسجيل قبل السداد.",
   "viewOnly": "للاطلاع فقط",
-  "viewOnlyHigherLevel": "مقرر من سنة أعلى من سنتك: للاطلاع فقط، ولا يمكن تسجيله الآن."
+  "viewOnlyHigherLevel": "مقرر من سنة أعلى من سنتك: للاطلاع فقط، ولا يمكن تسجيله الآن.",
+  "openMyAcademicRecord": "فتح سجلي الدراسي",
+  "myAcademicRecord": "السجل الدراسي",
+  "noMarksInYourRecordYet": "لا توجد علامات في سجلك بعد.",
+  "mark": "العلامة",
+  "resultDate": "تاريخ العلامة",
+  "attemptLine": "المحاولة {{number}}: {{mark}} — {{date}}"
 }

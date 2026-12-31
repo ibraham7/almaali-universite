@@ -17,7 +17,7 @@ import { assertSelectable } from '../academic-structure/active-structure.js';
 import { pickPlanForAdmission } from '../study-plans/plan-selection.js';
 import { admissionYearOf } from './student-admission.js';
 import { advisorStudentWhere } from '../affairs/advisor-scope.js';
-import { STUDENT_STATUS_LABEL, parseStudentStatus, transitionRule, type StudentStatus } from './student-status.js';
+import { STUDENT_STATUS_LABEL, parseStudentStatus, transitionRule, type StudentStatus, studyEnded } from './student-status.js';
 import { digitVariants, isDigitsOnly, isPersonName, isPlaceName, isSyrianMobile, isSyrianNationalId, normalizeDigits, normalizeGender, normalizeText } from './student-data-validation.js';
 import { withRoles, userHasRole } from '../access-control/account-types.js';
 
@@ -546,6 +546,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         universityId: true,
         studyPlanId: true,
         academicYearId: true,
+        status: true,
       },
     });
 
@@ -575,32 +576,57 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       }),
       this.prisma.courseResult.findMany({
         where: { studentId: student.id },
-        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
-        select: { courseId: true, score: true, gradeLabel: true, passed: true, semester: { select: { nameAr: true } } },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true, courseId: true, score: true, gradeLabel: true, passed: true, createdAt: true,
+          course: { select: { code: true, nameAr: true, nameEn: true, credits: true } },
+          semester: { select: { nameAr: true, academicYear: { select: { nameAr: true, levelNumber: true } } } },
+        },
       }),
       this.prisma.studentEnrollment.findMany({
         where: { studentId: student.id },
-        select: { status: true, items: { where: { status: 'ACTIVE' }, select: { courseId: true } } },
+        // مقرر صدرت علامته لم يعد «مسجّلاً»: يظهر ناجحاً أو راسباً.
+        select: { status: true, items: { where: { status: 'ACTIVE', result: null }, select: { courseId: true } } },
       }),
     ]);
     if (!studyPlan) throw new BadRequestException(tr('students:theStudentsStudyPlanDoesNotExist'));
     if (!academicYear || academicYear.studyPlanId !== student.studyPlanId) throw new BadRequestException(tr('students:theStudentsStudyYearIsNotValid'));
 
-    const latestResultByCourse = new Map<string, typeof results[number]>();
-    for (const result of results) {
-      if (!latestResultByCourse.has(result.courseId)) latestResultByCourse.set(result.courseId, result);
-    }
+    // كل محاولات الطالب في المقرر، الأحدث أولاً.
+    const attemptsByCourse = new Map<string, typeof results>();
+    for (const result of results) attemptsByCourse.set(result.courseId, [...(attemptsByCourse.get(result.courseId) ?? []), result]);
+    const resultOf = (courseId: string) => {
+      const attempts = attemptsByCourse.get(courseId) ?? [];
+      const latest = attempts[0];
+      return {
+        gradeLabel: latest?.gradeLabel ?? null,
+        score: latest ? Number(latest.score) : null,
+        resultSemester: latest?.semester.nameAr ?? null,
+        resultDate: latest?.createdAt ?? null,
+        attempts: attempts.map((item) => ({ id: item.id, score: Number(item.score), gradeLabel: item.gradeLabel, passed: item.passed, date: item.createdAt })).reverse(),
+      };
+    };
     const enrolledCourseIds = new Set(
       enrollments
         .filter((enrollment) => ['DRAFT', 'PENDING', 'APPROVED', 'CONFIRMED'].includes(enrollment.status))
         .flatMap((enrollment) => enrollment.items.map((item) => item.courseId)),
     );
 
+    const recordOnly = studyEnded(student.status);
+    const planRows = placedOnly(studyPlan.planCourses);
+    const inPlan = new Set(planRows.map((row) => row.courseId));
+    // ما قدّمه الطالب خارج خطته الحالية (معادلة أو تغيير خطة) يبقى في سجله.
+    const outside = [...attemptsByCourse].filter(([courseId]) => !inPlan.has(courseId)).map(([courseId, [latest]]) => ({
+      id: latest.id, courseId, ...latest.course, academicYear: latest.semester.academicYear.nameAr, levelNumber: latest.semester.academicYear.levelNumber,
+      semester: latest.semester.nameAr, status: latest.passed ? 'PASSED' : enrolledCourseIds.has(courseId) ? 'REGISTERED' : 'FAILED', ...resultOf(courseId),
+    }));
+
     return {
-      student: { universityId: student.universityId, currentLevel: academicYear.nameAr },
+      student: { universityId: student.universityId, currentLevel: academicYear.nameAr, status: student.status },
       studyPlan: studyPlan.nameAr,
-      courses: placedOnly(studyPlan.planCourses).map((planCourse) => {
-        const result = latestResultByCourse.get(planCourse.courseId);
+      recordOnly,
+      courses: [...planRows.filter((row) => !recordOnly || attemptsByCourse.has(row.courseId)).map((planCourse) => {
+        const result = attemptsByCourse.get(planCourse.courseId)?.[0];
         const status = result?.passed
           ? 'PASSED'
           : enrolledCourseIds.has(planCourse.courseId)
@@ -621,11 +647,9 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
           levelNumber: planCourse.academicYear.levelNumber,
           semester: planCourse.semester.nameAr,
           status,
-          gradeLabel: result?.gradeLabel ?? null,
-          score: result?.score === undefined ? null : Number(result.score),
-          resultSemester: result?.semester.nameAr ?? null,
+          ...resultOf(planCourse.courseId),
         };
-      }),
+      }), ...outside],
     };
   }
 

@@ -13,6 +13,7 @@ import { findSoleAdvisorForStudent, isProgramAllowedForAdvisor } from '../adviso
 import { advisorStudentWhere } from '../affairs/advisor-scope.js';
 import { effectiveCredits, effectivePrerequisites, placedOnly } from '../study-plans/plan-course-rules.js';
 import { nameWithCode } from '../courses/course-code.js';
+import { MY_REGISTER_BLOCKED_MESSAGE, REGISTER_BLOCKED_MESSAGE, canRegisterCourses, studyEnded } from '../students/student-status.js';
 import { unpaidForRegistration } from '../finance/finance-gate.js';
 
 @Injectable()
@@ -51,7 +52,7 @@ export class StudentEnrollmentsService {
   private async getStudentForAdvisorRegistration(universityId: string, actorId: string, role = 'ADVISOR') {
     const student = await this.prisma.student.findUnique({
       where: { universityId },
-      select: { id: true, universityId: true, firstName: true, middleName: true, familyName: true, collegeId: true, departmentId: true, programId: true, studyPlanId: true, academicYearId: true, semesterId: true, advisorId: true },
+      select: { id: true, universityId: true, firstName: true, middleName: true, familyName: true, collegeId: true, departmentId: true, programId: true, studyPlanId: true, academicYearId: true, semesterId: true, advisorId: true, status: true },
     });
     if (!student) throw new NotFoundException(tr('students:noStudentWasFoundWithThisUniversity'));
     if (role === 'ADVISOR') {
@@ -131,6 +132,7 @@ export class StudentEnrollmentsService {
       student: { id: student.id, universityId: student.universityId, name: [student.firstName, student.middleName, student.familyName].filter(Boolean).join(' '), programId: student.programId },
       plan: { id: plan.id, nameAr: plan.nameAr, programName: plan.program.nameAr, departmentName: plan.program.department?.nameAr ?? null, collegeName: planCollege.nameAr },
       semesterLimits,
+      registrationBlocked: canRegisterCourses(student.status) ? null : REGISTER_BLOCKED_MESSAGE(student.status),
       unpaidInstallments: await unpaidForRegistration(this.prisma, student.id, student.semesterId),
       courses: courses.map((item) => ({ ...item, missingPrerequisites: missingFor(item.course.id, item.semesterId, effectivePrerequisites(item).map((prerequisite) => ({ prerequisiteId: prerequisite.id, prerequisite: { code: prerequisite.code ?? '', nameAr: prerequisite.nameAr } }))), course: { ...item.course, credits: effectiveCredits(item), sections: item.course.sections.filter((section) => section.semesterId === item.semesterId) } })),
     };
@@ -148,6 +150,7 @@ export class StudentEnrollmentsService {
 
   async registerDirectlyByAdvisor(universityId: string, advisorId: string, items: Array<{ courseId: string; sectionId: string }>, role = 'ADVISOR') {
     const student = await this.getStudentForAdvisorRegistration(universityId, advisorId, role);
+    if (!canRegisterCourses(student.status)) return { success: false, errors: [REGISTER_BLOCKED_MESSAGE(student.status)] };
     if (!items.length) return { success: false, errors: [tr('students:selectAtLeastOneCourse')] };
     const sections = await Promise.all(items.map(({ sectionId }) => this.prisma.courseSection.findUnique({ where: { id: sectionId }, select: { id: true, semesterId: true } })));
     if (sections.some((section) => !section)) return { success: false, errors: [tr('students:aSelectedSectionDoesNotExist')] };
@@ -426,7 +429,10 @@ export class StudentEnrollmentsService {
 
     const now = new Date();
 
+    // المتخرج والمنسحب ومن في حكمهم: لا تُعرض مقررات للتسجيل، بل سبب المنع وسجله الدراسي.
+    const registrationBlocked = canRegisterCourses(student.status) ? null : MY_REGISTER_BLOCKED_MESSAGE(student.status);
     const registrationOpen =
+      !registrationBlocked &&
       !!registrationPeriod &&
       registrationPeriod.startDateTime <= now &&
       registrationPeriod.endDateTime >= now;
@@ -444,12 +450,14 @@ export class StudentEnrollmentsService {
       studyPlan,
       academicYear,
       semester,
-      registrationPeriod,
+      registrationPeriod: registrationBlocked ? null : registrationPeriod,
       registrationOpen,
-      planCourses,
-      enrollment,
-      totalRegisteredCredits,
-      unpaidInstallments: await unpaidForRegistration(this.prisma, student.id, student.semesterId),
+      registrationBlocked,
+      planCourses: registrationBlocked ? [] : planCourses,
+      // من انتهت دراسته ليس له تسجيل ولا جدول حالي.
+      enrollment: studyEnded(student.status) ? null : enrollment,
+      totalRegisteredCredits: studyEnded(student.status) ? 0 : totalRegisteredCredits,
+      unpaidInstallments: registrationBlocked ? [] : await unpaidForRegistration(this.prisma, student.id, student.semesterId),
       registrationSettings: {
         minGpaForFutureYears: Number(
           university.minGpaForFutureYears,
@@ -474,6 +482,8 @@ export class StudentEnrollmentsService {
         errors: ['Student record not found'],
       };
     }
+
+    if (!canRegisterCourses(student.status)) return { success: false, errors: [MY_REGISTER_BLOCKED_MESSAGE(student.status)] };
 
     if (!student.semesterId) {
       return {
@@ -588,6 +598,8 @@ export class StudentEnrollmentsService {
         errors: ['Student record not found'],
       };
     }
+
+    if (!canRegisterCourses(student.status)) return { success: false, errors: [MY_REGISTER_BLOCKED_MESSAGE(student.status)] };
 
     if (!student.semesterId) {
       return {
