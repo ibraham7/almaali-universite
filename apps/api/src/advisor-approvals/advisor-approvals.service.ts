@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { LINKS, notifyAfter, notifyUsers } from '../notifications/notify.js';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service.js';
 import { UpdateAdvisorApprovalDto } from './dto/update-advisor-approval.dto.js';
+import { RegistrationValidationService } from '../registration-validation/registration-validation.service.js';
 import { nameWithCode } from '../courses/course-code.js';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class AdvisorApprovalsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly studentEnrollmentsService: StudentEnrollmentsService,
+    private readonly validation: RegistrationValidationService,
   ) {}
 
   private readonly includeDetails = {
@@ -619,6 +621,11 @@ export class AdvisorApprovalsService {
 
     if (dto.status === 'REJECTED' && !note) {
       throw new BadRequestException(tr('students:aRejectionReasonIsRequired'));
+    }
+
+    if (dto.status === 'APPROVED') {
+      const errors = await this.validation.validateBeforeApproval(approval.enrollmentId);
+      if (errors.length) throw new BadRequestException(errors);
     }
 
     await this.prisma.$transaction(async (tx) => {

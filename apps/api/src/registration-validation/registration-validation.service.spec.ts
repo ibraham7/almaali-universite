@@ -33,3 +33,28 @@ describe('section capacity during confirmation', () => {
     expect((await service.validateSection('section', 'semester', true)).valid).toBe(false);
   });
 });
+
+describe('before the advisor approves', () => {
+  const service = (paid: boolean) => {
+    const prisma = {
+      studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ studentId: 'st', semesterId: 'sem', items: [{ courseId: 'c3', sectionId: 'x', course: { code: 'C3', nameAr: 'مقرر سنة ثالثة' } }] }) },
+      semesterInstallment: { findMany: vi.fn().mockResolvedValue([{ number: 1 }]) },
+      studentPayment: { findMany: vi.fn().mockResolvedValue(paid ? [{ studentId: 'st', installmentNo: 1 }] : []) },
+    } as unknown as PrismaService;
+    return new RegistrationValidationService(prisma);
+  };
+
+  it('stops an unpaid student and names every course above the allowed level', async () => {
+    const s = service(false);
+    vi.spyOn(s, 'validateCourseEligibility').mockResolvedValue({ valid: false, errors: ['outside'] } as never);
+    const errors = await s.validateBeforeApproval('e');
+    expect(errors).toHaveLength(2);
+    expect(errors[1]).toContain('مقرر سنة ثالثة');
+  });
+
+  it('lets a paid student with allowed courses through', async () => {
+    const s = service(true);
+    vi.spyOn(s, 'validateCourseEligibility').mockResolvedValue({ valid: true, errors: [] } as never);
+    expect(await s.validateBeforeApproval('e')).toEqual([]);
+  });
+});

@@ -13,6 +13,8 @@ export interface RegistrationPeriod {
   reason?: string | null;
   // الطلاب المعنيون: الجميع، المستجدون، القدامى
   studentGroup?: 'ALL' | 'NEW' | 'CONTINUING';
+  // هل للفصل دفعة مشروطة بالتسجيل حددتها المالية
+  paymentRequired?: boolean;
 }
 
 export interface RegistrationPeriodInput {

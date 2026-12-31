@@ -532,7 +532,7 @@
   "futureLevelsAllowed": "المستويات المستقبلية المسموحة",
   "requiredElectiveHours": "الساعات الاختيارية المطلوبة",
   "currentDefaultValue2": "القيمة الافتراضية المعتمدة حاليًا: 2",
-  "numberOfFutureLevelsTheSystem": "عدد المستويات المستقبلية التي يسمح النظام بها",
+  "numberOfFutureLevelsTheSystem": "0 يعني أن الطالب يرى مقررات السنوات الأعلى ولا يستطيع تسجيلها",
   "totalRequiredElectiveHours": "إجمالي الساعات الاختيارية المطلوبة",
   "usersAndPermissions": "المستخدمون والصلاحيات",
   "userRolesAndAccountStatuses": "أدوار المستخدمين وحالات الحسابات",
@@ -1351,5 +1351,6 @@
   "moveCourses": "نقل ({{count}})",
   "selectAllCourses": "تحديد الكل",
   "allCoursesArePlaced": "كل المقررات موزَّعة على الفصول",
-  "fixBeforeApproval": "يجب إصلاح ما يلي قبل الاعتماد:"
+  "fixBeforeApproval": "يجب إصلاح ما يلي قبل الاعتماد:",
+  "noRequiredPaymentForThisSemester": "لم تحدد الشؤون المالية دفعة مشروطة بالتسجيل لهذا الفصل، فيمكن للطالب التسجيل دون سداد."
 }

@@ -16,6 +16,7 @@ import {
 import type { Request } from 'express';
 
 import { StudentEnrollmentsService } from './student-enrollments.service.js';
+import { MY_REGISTER_BLOCKED_MESSAGE, canRegisterCourses } from '../students/student-status.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 import { CreateStudentEnrollmentDto } from './dto/create-student-enrollment.dto.js';
@@ -60,6 +61,7 @@ export class StudentEnrollmentsController {
       select: {
         id: true,
         semesterId: true,
+        status: true,
       },
     });
 
@@ -69,6 +71,8 @@ export class StudentEnrollmentsController {
         errors: ['Student record not found'],
       };
     }
+
+    if (!canRegisterCourses(student.status)) return { success: false, errors: [MY_REGISTER_BLOCKED_MESSAGE(student.status)] };
 
     if (!student.semesterId) {
       return {

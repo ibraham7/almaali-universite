@@ -134,6 +134,8 @@ export async function executeRemoval(tx: Tx, plan: Plan) {
   const bare = (s: string) => s.replaceAll('"', '');
   // البرنامج يلزمه قسم أو كلية: إن رُبط بقسم تجريبي يعود إلى كليته.
   await tx.$executeRaw`UPDATE "Program" p SET "collegeId" = d."collegeId" FROM "Department" d WHERE d.id = p."departmentId" AND p."collegeId" IS NULL AND d.id = ANY(${ids}::text[])`;
+  // سنة المقرر وفصله يُفرَّغان معاً (قيد في القاعدة)، فيعود المقرر الحقيقي إلى «بلا فصل».
+  await tx.$executeRaw`UPDATE "StudyPlanCourse" SET "academicYearId" = NULL, "semesterId" = NULL WHERE "academicYearId" = ANY(${ids}::text[]) OR "semesterId" = ANY(${ids}::text[])`;
   // الحقول الاختيارية أولاً (وتشمل سجلات ستُحذف، حتى لا يعيق بعضها بعضاً).
   const optional = await tx.$queryRaw<Array<{ t: string; c: string }>>`SELECT table_name::text AS t, column_name::text AS c FROM information_schema.columns WHERE table_schema = 'public' AND is_nullable = 'YES' AND data_type = 'text' AND column_name ~ '(Id|By)$'`;
   for (const x of optional) if (!UNTOUCHED.has(x.t) && !HARD.has(refTo(x))) await tx.$executeRaw`UPDATE ${q(x.t)} SET ${q(x.c)} = NULL WHERE ${q(x.c)} = ANY(${ids}::text[])`;

@@ -161,6 +161,7 @@ export interface PlanCourse {
   semester: Semester;
   retakeStatus?: 'PASSED' | 'FAILED' | 'NOT_TAKEN' | 'CURRENT' | 'FUTURE';
   retakeAllowed?: boolean;
+  viewOnly?: boolean;
 }
 
 export interface EnrollmentItem {
@@ -192,6 +193,12 @@ export interface StudentEnrollment {
   approvals: AdvisorApproval[];
 }
 
+export interface UnpaidInstallment {
+  number: number;
+  dueDate: string;
+  overdue: boolean;
+}
+
 export interface RegistrationContext {
   success: boolean;
   errors?: string[];
@@ -203,6 +210,8 @@ export interface RegistrationContext {
 
   registrationPeriod?: RegistrationPeriod | null;
   registrationOpen?: boolean;
+  // سبب منع التسجيل بسبب حالة الطالب (متخرج، مؤجل...)
+  registrationBlocked?: string | null;
 
   registrationSettings?: RegistrationSettings;
 
@@ -211,6 +220,7 @@ export interface RegistrationContext {
   enrollment?: StudentEnrollment | null;
 
   totalRegisteredCredits?: number;
+  unpaidInstallments?: UnpaidInstallment[];
 }
 
 export interface ApiErrorResponse {

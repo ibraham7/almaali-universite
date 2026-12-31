@@ -26,6 +26,7 @@ export interface DashboardApproval {
 
 export interface StudentRegistrationContext {
     registrationOpen?: boolean;
+    registrationBlocked?: string | null;
 
     enrollment?: {
         id: string;

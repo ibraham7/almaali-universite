@@ -125,5 +125,7 @@
   "available": "{{sectionNumber}} · متاح {{v1}}{{v2}}",
   "thereIsNoOpenSection": "لا توجد شعبة مفتوحة",
   "registerCourseDirectly": "تسجيل {{count}} مادة مباشرةً",
-  "ok": "حسناً"
+  "ok": "حسناً",
+  "studentInstallmentNeeded": "لم يسدّد الطالب الدفعة رقم {{number}}، وآخر موعد لها {{date}}. لا يمكن تسجيل مقرراته قبل السداد.",
+  "studentInstallmentOverdue": "انتهى موعد الدفعة رقم {{number}} في {{date}} ولم يسدّدها الطالب. لا يمكن تسجيل مقرراته قبل أن تسجّل المالية السداد."
 }

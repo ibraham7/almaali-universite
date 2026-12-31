@@ -22,7 +22,7 @@ describe('StudentEnrollmentsController', () => {
 
   it('keeps a submitted registration unchanged after the add/drop deadline', async () => {
     const prisma = {
-      student: { findFirst: vi.fn().mockResolvedValue({ id: 'student', semesterId: 'semester' }) },
+      student: { findFirst: vi.fn().mockResolvedValue({ id: 'student', semesterId: 'semester', status: 'CONTINUING' }) },
       studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ id: 'enrollment', status: 'PENDING', revisionCount: 0 }), count: vi.fn().mockResolvedValue(1) },
       courseResult: { count: vi.fn().mockResolvedValue(0) },
       universityTermSemester: { findMany: vi.fn().mockResolvedValue([]) },
@@ -38,7 +38,7 @@ describe('StudentEnrollmentsController', () => {
 
   it('does not reopen a registration after the two allowed revisions', async () => {
     const prisma = {
-      student: { findFirst: vi.fn().mockResolvedValue({ id: 'student', semesterId: 'semester' }) },
+      student: { findFirst: vi.fn().mockResolvedValue({ id: 'student', semesterId: 'semester', status: 'CONTINUING' }) },
       studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ id: 'enrollment', status: 'PENDING', revisionCount: 2 }) },
       $transaction: vi.fn(),
     } as unknown as PrismaService;
@@ -47,5 +47,18 @@ describe('StudentEnrollmentsController', () => {
 
     await expect(controller.reopenMyEnrollment(request)).resolves.toMatchObject({ success: false });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('does not reopen a registration for a graduate', async () => {
+    const findUnique = vi.fn();
+    const prisma = {
+      student: { findFirst: vi.fn().mockResolvedValue({ id: 'student', semesterId: 'semester', status: 'GRADUATED' }) },
+      studentEnrollment: { findUnique },
+    } as unknown as PrismaService;
+    const controller = new StudentEnrollmentsController({} as StudentEnrollmentsService, prisma);
+    const request = { user: { id: 'student-user' } } as Parameters<typeof controller.reopenMyEnrollment>[0];
+
+    await expect(controller.reopenMyEnrollment(request)).resolves.toMatchObject({ success: false, errors: [expect.stringContaining('متخرج')] });
+    expect(findUnique).not.toHaveBeenCalled();
   });
 });

@@ -49,6 +49,11 @@ export function canRegisterCourses(status: string | null | undefined) {
   return status === 'CONTINUING';
 }
 
+// انتهت دراسته: يرى سجله (ما قدّمه وعلاماته ومحاولاته) لا خطته كاملة.
+export function studyEnded(status: string | null | undefined) {
+  return ['GRADUATED', 'WITHDRAWN', 'DISMISSED', 'DEREGISTERED'].includes(status ?? '');
+}
+
 // تقديم طلبات الخدمات من حساب الطالب: ممنوع للمنسحب والمفصول والمرقّن قيده (اطلاع فقط).
 export function canRequestServices(status: string | null | undefined) {
   return !['WITHDRAWN', 'DISMISSED', 'DEREGISTERED'].includes(status ?? '');
@@ -56,6 +61,10 @@ export function canRequestServices(status: string | null | undefined) {
 
 export const REGISTER_BLOCKED_MESSAGE = (status: string | null | undefined) =>
   tr('students:coursesCannotBeRegisteredForThisStudent', { label: status ? trTerm(STUDENT_STATUS_LABEL[status as StudentStatus] ?? status) : tr('students:notSet') });
+
+// النص نفسه موجّهاً إلى الطالب.
+export const MY_REGISTER_BLOCKED_MESSAGE = (status: string | null | undefined) =>
+  tr('students:courseRegistrationIsNotAvailableToYou', { label: status ? trTerm(STUDENT_STATUS_LABEL[status as StudentStatus] ?? status) : tr('students:notSet') });
 
 export const SERVICES_BLOCKED_MESSAGE = (status: string | null | undefined) =>
   tr('students:serviceRequestsCannotBeSubmittedBecauseYour', { label: status ? trTerm(STUDENT_STATUS_LABEL[status as StudentStatus] ?? status) : tr('students:notSet') });

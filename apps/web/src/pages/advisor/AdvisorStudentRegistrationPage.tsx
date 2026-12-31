@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
+import { LIST_SEPARATOR, joinList, locale, tc, tTerm } from '../../i18n';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -15,6 +15,8 @@ type Catalog = {
   student: { id: string; universityId: string; name: string; programId: string | null };
   plan: { nameAr: string; programName: string; departmentName: string; collegeName: string };
   semesterLimits?: Record<string, { maxCredits: number | null; registeredCredits: number }>;
+  registrationBlocked?: string | null;
+  unpaidInstallments?: Array<{ number: number; dueDate: string; overdue: boolean }>;
   courses: Array<{
     missingPrerequisites?: string[];
     id: string; courseId: string; academicYear: { nameAr: string; levelNumber: number }; semester: { id: string; nameAr: string };
@@ -108,7 +110,11 @@ export default function AdvisorStudentRegistrationPage() {
         <Typography variant="h6">{catalog.student.name}</Typography>
         <Typography color="text.secondary">{catalog.student.universityId} · {catalog.plan.collegeName} · {catalog.plan.departmentName} · {tTerm(catalog.plan.programName)} · {tTerm(catalog.plan.nameAr)}</Typography>
       </CardContent></Card>
-      {catalog.courses.map((placement) => {
+      {catalog.registrationBlocked && <Alert inline severity="info" sx={{ mb: 2 }}>{catalog.registrationBlocked}</Alert>}
+      {!catalog.registrationBlocked && (catalog.unpaidInstallments ?? []).length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>
+        {catalog.unpaidInstallments!.map((item) => <Box key={item.number}>{tr(item.overdue ? 'studentInstallmentOverdue' : 'studentInstallmentNeeded', { number: item.number, date: new Date(item.dueDate).toLocaleDateString(locale(), { timeZone: 'UTC' }) })}</Box>)}
+      </Alert>}
+      {!catalog.registrationBlocked && catalog.courses.map((placement) => {
         const availableSections = placement.course.sections.filter((section) => section.status === 'OPEN' && section.enrolledCount < section.maxCapacity);
         const checked = Boolean(selected[placement.course.id]);
         return <Card key={placement.id} sx={{ mb: 1.5, opacity: availableSections.length ? 1 : 0.65 }}><CardContent>

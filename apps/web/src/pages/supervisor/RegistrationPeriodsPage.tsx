@@ -616,6 +616,9 @@ export default function RegistrationPeriodsPage() {
             </Box>
           ) : (
             <Stack spacing={1.5}>
+              {periods.some((period) => period.paymentRequired === false) && (
+                <Alert severity="warning">{tr('noRequiredPaymentForThisSemester')}</Alert>
+              )}
               {periods.map((period) => (
                 <Box
                   key={period.id}
