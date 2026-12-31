@@ -44,6 +44,19 @@ describe('filling it', () => {
     expect(slots.map((s) => links[s.id]?.source)).toEqual(['college', 'level', 'status', undefined]);
     expect(plainText(fillDocument(f, data(links, { values: { college: 'كلية الهندسة', level: 'السنة الثانية', status: 'مقيّد' } })))).toBe('في كلية الهندسة السنة: السنة الثانية وحالته الدراسية: مقيّد عميد الكلية: ........');
   });
+  it('never glues a value to the words around it, and keeps the place of each title on a form line', () => {
+    const line = 'الاسم والكنية:....................الأب:..............الأم:..............'; const f = docx(p(line)); const id = byLabel(f);
+    const links: Links = { [id['الاسم والكنية']]: { source: 'studentName' }, [id['الأب']]: { source: 'fatherName' }, [id['الأم']]: { source: 'motherName' } };
+    const out = plainText(fillDocument(f, data(links, { values: { studentName: 'قدور', fatherName: 'قصي', motherName: 'ليلى' } })));
+    expect(out).toMatch(/^الاسم والكنية: قدور {5,}الأب: قصي {3,}الأم: ليلى$/); expect(out.length).toBeLessThanOrEqual(line.length);
+    const long = plainText(fillDocument(f, data(links, { values: { studentName: 'عبد الرحمن محمد نور الدين الحسيني', fatherName: 'قصي', motherName: 'ليلى' } })));
+    expect(long).toBe('الاسم والكنية: عبد الرحمن محمد نور الدين الحسيني الأب: قصي الأم: ليلى');
+  });
+  it('separates words in a sentence without leaving wide gaps, and leaves brackets and punctuation alone', () => {
+    const f = docx(p('تشهد الكلية بأن الطالب..............المولود في (..........) مسجّل لديها،..........، {{الكلية}}قسم')); const slots = readTemplate(f);
+    const links: Links = Object.fromEntries(slots.map((s, i) => [s.id, { source: 'fixed', text: `ق${i}` }]));
+    expect(plainText(fillDocument(f, data(links)))).toBe('تشهد الكلية بأن الطالب ق0 المولود في (ق1) مسجّل لديها،ق2، ق3 قسم');
+  });
   it('repeats the marks row for every course and leaves other rows alone', () => {
     const f = docx(`<w:tbl>${row('المقرر', 'العلامة')}${row('{{المقرر}}', '{{العلامة}}')}</w:tbl>${p('الاسم: {{اسم الطالب}}')}`); const links = suggestLinks(readTemplate(f));
     const out = fillDocument(f, data(links, { values: { studentName: 'سارة' }, rows: [{ 'row.name': 'رياضيات', 'row.score': '80' }, { 'row.name': 'فيزياء', 'row.score': '70' }] }));
