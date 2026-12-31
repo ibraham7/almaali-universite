@@ -177,14 +177,12 @@ export class RegistrationPeriodsService {
   async findBySemester(semesterId: string, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {
     await this.ensureSemesterExists(semesterId, actor);
 
-    return this.prisma.registrationPeriod.findMany({
-      where: {
-        semesterId,
-      },
-      orderBy: {
-        startDateTime: 'desc',
-      },
-    });
+    const [periods, required] = await Promise.all([
+      this.prisma.registrationPeriod.findMany({ where: { semesterId }, orderBy: { startDateTime: 'desc' } }),
+      this.prisma.semesterInstallment.count({ where: { semesterId, requiredForRegistration: true } }),
+    ]);
+    // فصل بلا دفعة مشروطة يفتح التسجيل لمن لم يسدّد، فتنبّه الصفحة إليه.
+    return periods.map((period) => ({ ...period, paymentRequired: required > 0 }));
   }
 
   async findOne(id: string, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {

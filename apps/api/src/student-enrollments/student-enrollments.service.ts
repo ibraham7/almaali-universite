@@ -13,6 +13,7 @@ import { findSoleAdvisorForStudent, isProgramAllowedForAdvisor } from '../adviso
 import { advisorStudentWhere } from '../affairs/advisor-scope.js';
 import { effectiveCredits, effectivePrerequisites, placedOnly } from '../study-plans/plan-course-rules.js';
 import { nameWithCode } from '../courses/course-code.js';
+import { unpaidForRegistration } from '../finance/finance-gate.js';
 
 @Injectable()
 export class StudentEnrollmentsService {
@@ -130,6 +131,7 @@ export class StudentEnrollmentsService {
       student: { id: student.id, universityId: student.universityId, name: [student.firstName, student.middleName, student.familyName].filter(Boolean).join(' '), programId: student.programId },
       plan: { id: plan.id, nameAr: plan.nameAr, programName: plan.program.nameAr, departmentName: plan.program.department?.nameAr ?? null, collegeName: planCollege.nameAr },
       semesterLimits,
+      unpaidInstallments: await unpaidForRegistration(this.prisma, student.id, student.semesterId),
       courses: courses.map((item) => ({ ...item, missingPrerequisites: missingFor(item.course.id, item.semesterId, effectivePrerequisites(item).map((prerequisite) => ({ prerequisiteId: prerequisite.id, prerequisite: { code: prerequisite.code ?? '', nameAr: prerequisite.nameAr } }))), course: { ...item.course, credits: effectiveCredits(item), sections: item.course.sections.filter((section) => section.semesterId === item.semesterId) } })),
     };
   }
@@ -342,12 +344,6 @@ export class StudentEnrollmentsService {
         where: {
           status: 'ACTIVE',
           studyPlanId: student.studyPlanId,
-          academicYear: {
-            levelNumber: {
-              gte: 1,
-              lte: maxAllowedLevelNumber,
-            },
-          },
           course: {
             status: 'ACTIVE',
           },
@@ -404,14 +400,16 @@ export class StudentEnrollmentsService {
             : (priorResultByCourse.get(planCourse.courseId)?.passed ? 'PASSED' : priorResultByCourse.get(planCourse.courseId)?.attempted ? 'FAILED' : 'NOT_TAKEN'),
           retakeAllowed: planCourse.academicYear.levelNumber < academicYear.levelNumber
             ? !!priorResultByCourse.get(planCourse.courseId)?.attempted && !priorResultByCourse.get(planCourse.courseId)?.passed
-            : true,
+            : planCourse.academicYear.levelNumber <= maxAllowedLevelNumber,
+          // مستوى أعلى من المسموح: يراه الطالب ولا يسجّله.
+          viewOnly: planCourse.academicYear.levelNumber > maxAllowedLevelNumber,
           course: {
             ...planCourse.course,
             // الساعات والمتطلبات السابقة كما هي في خطة الطالب (الخاصة بالخطة إن عُرّفت وإلا العامة)
             credits: effectiveCredits(planCourse),
             prerequisites: effectivePrerequisites(planCourse).map((prerequisite) => ({ prerequisiteId: prerequisite.id, prerequisite })),
             sections:
-              planCourse.course.sections.filter(
+              planCourse.academicYear.levelNumber > maxAllowedLevelNumber ? [] : planCourse.course.sections.filter(
                 (section) =>
                   section.semesterId === (planCourse.academicYear.levelNumber < academicYear.levelNumber ? student.semesterId : planCourse.semesterId),
               ),
@@ -451,6 +449,7 @@ export class StudentEnrollmentsService {
       planCourses,
       enrollment,
       totalRegisteredCredits,
+      unpaidInstallments: await unpaidForRegistration(this.prisma, student.id, student.semesterId),
       registrationSettings: {
         minGpaForFutureYears: Number(
           university.minGpaForFutureYears,
@@ -1129,7 +1128,7 @@ export class StudentEnrollmentsService {
       if (!eligibilityValidation.valid) {
         return {
           success: false,
-          errors: eligibilityValidation.errors,
+          errors: eligibilityValidation.errors.map((error) => `${nameWithCode(item.course)}: ${error}`),
         };
       }
 

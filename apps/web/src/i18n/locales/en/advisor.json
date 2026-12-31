@@ -132,5 +132,7 @@
   "thereIsNoOpenSection": "There is no open section",
   "registerCourseDirectly_one": "Register {{count}} course directly",
   "registerCourseDirectly_other": "Register {{count}} courses directly",
-  "ok": "OK"
+  "ok": "OK",
+  "studentInstallmentNeeded": "The student has not paid installment {{number}}, due by {{date}}. Courses cannot be registered before payment.",
+  "studentInstallmentOverdue": "Installment {{number}} was due on {{date}} and the student has not paid it. Courses cannot be registered until Financial Affairs records the payment."
 }

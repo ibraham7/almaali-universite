@@ -300,7 +300,7 @@
   "accountHasNoStudyPlan": "حسابك غير مرتبط بخطة دراسية. راجع إدارة الجامعة.",
   "accountHasNoLevel": "حسابك غير مرتبط بمستوى دراسي. راجع إدارة الجامعة.",
   "accountHasNoSemester": "حسابك غير مرتبط بفصل دراسي. راجع إدارة الجامعة.",
-  "courseOutsideYourLevels": "هذا المقرر غير متاح ضمن المستويات المسموح لك بها.",
+  "courseOutsideYourLevels": "هذا المقرر من مستوى أعلى أو خارج المستويات المسموح للطالب بالتسجيل فيها.",
   "passPrerequisitesFirst": "لا يمكن تسجيل هذا المقرر قبل اجتياز المتطلبات السابقة: {{courses}}",
   "mandatoryCoursesThisSemester": "مقررات إجبارية لازمة في هذا الفصل: {{courses}}",
   "lectureTimeConflict": "يوجد تعارض في مواعيد المحاضرات مع مقرر مسجّل لديك.",

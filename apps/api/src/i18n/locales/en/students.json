@@ -300,7 +300,7 @@
   "accountHasNoStudyPlan": "Your account is not linked to a study plan. Contact the university administration.",
   "accountHasNoLevel": "Your account is not linked to an academic level. Contact the university administration.",
   "accountHasNoSemester": "Your account is not linked to a semester. Contact the university administration.",
-  "courseOutsideYourLevels": "This course is not available in the levels you are allowed to register in.",
+  "courseOutsideYourLevels": "This course is outside the levels the student is allowed to register in.",
   "passPrerequisitesFirst": "You cannot register for this course before passing its prerequisites: {{courses}}",
   "mandatoryCoursesThisSemester": "Compulsory courses required this semester: {{courses}}",
   "lectureTimeConflict": "The lecture times conflict with a course you are registered in.",

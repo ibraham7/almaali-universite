@@ -69,6 +69,23 @@ export class RegistrationValidationService {
     };
   }
 
+  // قبل اعتماد المرشد: الدفعة المطلوبة مسدَّدة، والمقررات ما زالت ضمن المستوى المسموح (قد يتغيران بعد إرسال الطلب).
+  async validateBeforeApproval(enrollmentId: string): Promise<string[]> {
+    const enrollment = await this.prisma.studentEnrollment.findUnique({
+      where: { id: enrollmentId },
+      select: { studentId: true, semesterId: true, items: { where: { status: 'ACTIVE' }, select: { courseId: true, sectionId: true, course: { select: { code: true, nameAr: true } } } } },
+    });
+    if (!enrollment) return ['Enrollment not found'];
+    const errors: string[] = [];
+    const unpaid = (await missingRequiredInstallments(this.prisma, [enrollment.studentId], enrollment.semesterId)).get(enrollment.studentId);
+    if (unpaid) errors.push(UNPAID_MESSAGE(unpaid));
+    for (const item of enrollment.items) {
+      const result = await this.validateCourseEligibility(enrollmentId, item.courseId, item.sectionId);
+      if (!result.valid) errors.push(...result.errors.map((error) => `${nameWithCode(item.course)}: ${error}`));
+    }
+    return errors;
+  }
+
   async validateSection(
     sectionId: string,
     semesterId?: string,

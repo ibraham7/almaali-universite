@@ -18,6 +18,17 @@ export async function missingRequiredInstallments(db: Db, studentIds: string[], 
   return out;
 }
 
+export interface UnpaidInstallment { number: number; dueDate: Date; overdue: boolean }
+
+// دفعات التسجيل الناقصة مع موعدها، لتظهر للطالب والمرشد قبل بدء التسجيل (بلا مبالغ).
+export async function unpaidForRegistration(db: Db, studentId: string, semesterId: string | null | undefined, today = new Date()): Promise<UnpaidInstallment[]> {
+  const missing = (await missingRequiredInstallments(db, [studentId], semesterId)).get(studentId);
+  if (!missing) return [];
+  const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  const rows = await db.semesterInstallment.findMany({ where: { semesterId: semesterId!, number: { in: missing } }, select: { number: true, dueDate: true }, orderBy: { number: 'asc' } });
+  return rows.map((row) => ({ ...row, overdue: row.dueDate < day }));
+}
+
 export const UNPAID_MESSAGE = (nums: number[]) => tr('finance:theStudentHasNotPaidInstallmentV0', { v0: nums.join(tr('common:and')) });
 
 // دفعات انتهى موعدها ولم تُسدَّد: تمنع دخول الامتحان. فصل بلا خطة = لا منع.

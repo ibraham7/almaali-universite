@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdvisorApprovalsService } from './advisor-approvals.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RegistrationValidationService } from '../registration-validation/registration-validation.service.js';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service.js';
 
 describe('AdvisorApprovalsService', () => {
@@ -12,6 +13,7 @@ describe('AdvisorApprovalsService', () => {
         AdvisorApprovalsService,
         { provide: PrismaService, useValue: {} },
         { provide: StudentEnrollmentsService, useValue: {} },
+        { provide: RegistrationValidationService, useValue: {} },
       ],
     }).compile();
 

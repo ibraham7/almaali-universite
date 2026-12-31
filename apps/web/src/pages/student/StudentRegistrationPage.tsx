@@ -361,6 +361,10 @@ export default function StudentRegistrationPage() {
     (!enrollment ||
       enrollment.status === 'DRAFT');
 
+  // الدفعة المطلوبة أولاً: بلا سدادها لا إضافة ولا تثبيت (الحذف يبقى متاحاً).
+  const unpaid = registration?.unpaidInstallments ?? [];
+  const canRegister = canEdit && unpaid.length === 0;
+
   const canReopen =
     registration?.registrationOpen === true &&
     !!enrollment &&
@@ -658,7 +662,7 @@ export default function StudentRegistrationPage() {
               )
             }
             disabled={
-              !canEdit ||
+              !canRegister ||
               !enrollment?.items.length ||
               actionLoading !== null
             }
@@ -715,6 +719,19 @@ export default function StudentRegistrationPage() {
           sx={{ mb: 2 }}
         >
           {tr('theRegistrationPeriodIsClosedAt')}
+        </Alert>
+      )}
+
+      {unpaid.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {unpaid.map((item) => (
+            <Box key={item.number}>
+              {tr(item.overdue ? 'installmentOverdueForRegistration' : 'installmentNeededForRegistration', {
+                number: item.number,
+                date: new Date(item.dueDate).toLocaleDateString(locale(), { timeZone: 'UTC' }),
+              })}
+            </Box>
+          ))}
         </Alert>
       )}
 
@@ -1186,7 +1203,7 @@ export default function StudentRegistrationPage() {
                                       {isFutureCourse && (
                                         <Chip
                                           size="small"
-                                          label={tr('future')}
+                                          label={planCourse.viewOnly ? tr('viewOnly') : tr('future')}
                                           sx={{
                                             bgcolor:
                                               'rgba(216,170,75,0.15)',
@@ -1275,7 +1292,11 @@ export default function StudentRegistrationPage() {
                                       flexShrink: 0,
                                     }}
                                   >
-                                    {course.sections
+                                    {planCourse.viewOnly ? (
+                                      <Typography color="text.secondary" sx={{ fontSize: 13 }}>
+                                        {tr('viewOnlyHigherLevel')}
+                                      </Typography>
+                                    ) : course.sections
                                       .length === 0 ? (
                                       <Alert severity="warning">
                                         {tr('thereAreNoSectionsAvailableFor', { nameAr: tTerm(planCourse
@@ -1296,7 +1317,7 @@ export default function StudentRegistrationPage() {
                                             disabled={
                                               isRegistered ||
                                               priorCourseBlocked ||
-                                              !canEdit
+                                              !canRegister
                                             }
                                             onChange={(
                                               event,
@@ -1471,7 +1492,7 @@ export default function StudentRegistrationPage() {
                                             isRegistered ||
                                             priorCourseBlocked ||
                                             !selectedSectionId ||
-                                            !canEdit ||
+                                            !canRegister ||
                                             actionLoading !==
                                               null
                                           }
@@ -1716,7 +1737,7 @@ export default function StudentRegistrationPage() {
                 )
               }
               disabled={
-                !canEdit ||
+                !canRegister ||
                 !enrollment?.items
                   .length ||
                 actionLoading !== null

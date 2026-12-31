@@ -151,5 +151,9 @@
   "section3": "Section {{sectionNumber}}",
   "registeredCourses": "Registered courses",
   "sectionHour_one": "Section {{sectionNumber}} • {{count}} hour",
-  "sectionHour_other": "Section {{sectionNumber}} • {{count}} hours"
+  "sectionHour_other": "Section {{sectionNumber}} • {{count}} hours",
+  "installmentNeededForRegistration": "Installment {{number}} has not been paid yet; it is due by {{date}}. Pay it first, then register your courses.",
+  "installmentOverdueForRegistration": "Installment {{number}} was due on {{date}} and has not been paid. Contact Financial Affairs; registration cannot be completed before payment.",
+  "viewOnly": "View only",
+  "viewOnlyHigherLevel": "This course belongs to a year above yours: view only, it cannot be registered now."
 }

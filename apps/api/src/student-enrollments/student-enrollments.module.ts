@@ -23,6 +23,7 @@ import { AuditLogsModule } from '../audit-logs/audit-logs.module.js';
   ],
   exports: [
     StudentEnrollmentsService,
+    RegistrationValidationService,
   ],
 })
 export class StudentEnrollmentsModule {}

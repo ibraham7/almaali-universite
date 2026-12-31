@@ -548,7 +548,7 @@
   "futureLevelsAllowed": "Future levels allowed",
   "requiredElectiveHours": "Required elective hours",
   "currentDefaultValue2": "Current default value: 2",
-  "numberOfFutureLevelsTheSystem": "Number of future levels the system allows",
+  "numberOfFutureLevelsTheSystem": "0 means students can see courses of higher years but cannot register them",
   "totalRequiredElectiveHours": "Total required elective hours",
   "usersAndPermissions": "Users and Permissions",
   "userRolesAndAccountStatuses": "User roles and account statuses",
@@ -1376,5 +1376,6 @@
   "moveCourses": "Move ({{count}})",
   "selectAllCourses": "Select all",
   "allCoursesArePlaced": "All the courses are placed in semesters",
-  "fixBeforeApproval": "Fix the following before approval:"
+  "fixBeforeApproval": "Fix the following before approval:",
+  "noRequiredPaymentForThisSemester": "Financial Affairs has not set an installment required for registration in this semester, so students can register without paying."
 }
