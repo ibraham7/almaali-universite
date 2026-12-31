@@ -602,9 +602,7 @@ export default function CoursesPage() {
                             {' • '}
                             {tTerm(placement.studyPlan.program.nameAr)}
                             {' • '}
-                            {tTerm(placement.academicYear.nameAr)}
-                            {' • '}
-                            {tTerm(placement.semester.nameAr)}
+                            {placement.academicYear && placement.semester ? `${tTerm(placement.academicYear.nameAr)} • ${tTerm(placement.semester.nameAr)}` : tr('notPlacedYet')}
                           </Typography>
                         ))}
                       </Stack>

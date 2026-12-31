@@ -507,8 +507,9 @@ model Course {
 model StudyPlanCourse {
   id             String @id @default(uuid())
   studyPlanId    String
-  academicYearId String
-  semesterId     String
+  // فارغان معاً = المقرر مضاف للخطة ولم يوزَّع على فصل بعد (مسودة فقط؛ لا تُعتمد الخطة قبل توزيع كل مقرراتها).
+  academicYearId String?
+  semesterId     String?
   courseId       String
 
   priority         Int
@@ -526,8 +527,8 @@ model StudyPlanCourse {
   removeReason String?
 
   studyPlan     StudyPlan                     @relation(fields: [studyPlanId], references: [id])
-  academicYear  AcademicYear                  @relation(fields: [academicYearId], references: [id])
-  semester      Semester                      @relation(fields: [semesterId], references: [id])
+  academicYear  AcademicYear?                 @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  semester      Semester?                     @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   course        Course                        @relation(fields: [courseId], references: [id])
   prerequisites StudyPlanCoursePrerequisite[]
 
@@ -891,6 +892,14 @@ enum ReferralOutcome {
   NEEDS_INFO
 }
 
+// مجموعات الخدمات الطلابية كما تظهر للموظف والطالب.
+enum ServiceGroup {
+  PLEDGES
+  ENROLLMENT
+  DATA_CONTACT
+  ACADEMIC_DOCS
+}
+
 model AffairsService {
   id              String         @id @default(uuid())
   code            String         @unique
@@ -900,6 +909,8 @@ model AffairsService {
   expectedDays    Int            @default(5)
   specialization  String?
   // Service setup (phase 2): how it is submitted, what is required, fee, result and workflow (plain text, shown to staff and students).
+  group           ServiceGroup?
+  position        Int            @default(1000)
   channel         ServiceChannel @default(BOTH)
   outcome         ServiceOutcome @default(NONE)
   attachmentsNote String?

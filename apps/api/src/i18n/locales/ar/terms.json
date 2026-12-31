@@ -386,5 +386,11 @@
   "standard": "المعيار",
   "area": "المحور",
   "requirement": "المتطلب",
-  "itemCode": "رمز المادة"
+  "itemCode": "رمز المادة",
+  "levelNameOne": "المستوى الأول",
+  "levelNameTwo": "المستوى الثاني",
+  "levelNameThree": "المستوى الثالث",
+  "levelNameFour": "المستوى الرابع",
+  "levelNameFive": "المستوى الخامس",
+  "levelNameSix": "المستوى السادس"
 }

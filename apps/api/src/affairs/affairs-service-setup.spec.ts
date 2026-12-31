@@ -49,6 +49,9 @@ describe('service definition: mandatory and optional fields', () => {
     const b = setup({ ...active, ...complete }, 0);
     await expect(b.service.updateService('s1', { description: 'x' } as never, admin)).rejects.toThrow('موظف مسؤول');
     await expect(setup({ ...active, ...complete }, 1).service.updateService('s1', { description: 'x' } as never, admin)).resolves.toBeDefined();
+    // moving an incomplete service to another group is display order only
+    await expect(setup({ ...active, group: null }, 0).service.updateService('s1', { group: 'PLEDGES' } as never, admin)).resolves.toBeDefined();
+    await expect(setup({ ...active, group: null }, 0).service.updateService('s1', { group: 'PLEDGES', nameAr: 'اسم' } as never, admin)).rejects.toThrow('الحقول الإلزامية');
     // a stopped service can be edited incomplete, but not activated
     const stopped = { ...active, isActive: false };
     await expect(setup(stopped, 0).service.updateService('s1', { nameAr: 'اسم جديد' } as never, admin)).resolves.toBeDefined();

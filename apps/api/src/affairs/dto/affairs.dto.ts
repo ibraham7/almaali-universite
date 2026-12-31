@@ -1,5 +1,6 @@
 import { tr } from '../../i18n/index.js';
 import { STUDENT_STATUSES } from '../../students/student-status.js';
+import type { ServiceGroup } from '../../generated/prisma/client.js';
 import { Type } from 'class-transformer';
 import { ALL_COLUMN_IDS, ALL_DIMENSION_IDS, ALL_STATUS_IDS } from '../affairs-reports.catalog.js';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
@@ -8,6 +9,9 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty
 const STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'WAITING_COMPLETION', 'REFERRED', 'ACCEPTED', 'COMPLETED', 'REJECTED', 'CANCELLED'];
 
 class ServiceSetupDto {
+  @IsOptional() @IsIn(['PLEDGES', 'ENROLLMENT', 'DATA_CONTACT', 'ACADEMIC_DOCS'])
+  group?: ServiceGroup;
+
   @IsOptional() @IsIn(['ONLINE', 'IN_PERSON', 'BOTH'])
   channel?: string;
 

@@ -32,6 +32,8 @@ export interface AffairsUser {
 // ما عبّأه الطالب في نموذج الخدمة، بالأسماء التي رآها وقت التقديم.
 const answersOf = (data: unknown) => ((data as FormData | null)?.answers ?? []).map(({ label, value }) => ({ label, value }));
 
+const SERVICE_ORDER: Prisma.AffairsServiceOrderByWithRelationInput[] = [{ position: 'asc' }, { createdAt: 'asc' }];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
@@ -76,7 +78,7 @@ export class AffairsService {
   // ---------- services ----------
   // كل خدمة مع ما ينقصها من الحقول الإلزامية (missing) لتظهر علامة «ناقصة» في الجدول.
   async listServices() {
-    const services = await this.prisma.affairsService.findMany({ orderBy: { createdAt: 'asc' }, include: { staff: { where: { isActive: true, staff: { isActive: true } }, select: { staffId: true } } } });
+    const services = await this.prisma.affairsService.findMany({ orderBy: SERVICE_ORDER, include: { staff: { where: { isActive: true, staff: { isActive: true } }, select: { staffId: true } } } });
     const forms = await this.formsOf(services.map((s) => s.documentTypeId));
     return services.map(({ staff, ...service }) => ({ ...service, form: forms.get(service.documentTypeId ?? '') ?? null, missing: serviceMissing(service, (staff ?? []).length) }));
   }
@@ -99,6 +101,7 @@ export class AffairsService {
         isActive: false,
         code: dto.code, nameAr: dto.nameAr.trim(), description: dto.description?.trim() || null,
         expectedDays: dto.expectedDays ?? 5, specialization: dto.specialization?.trim() || null,
+        group: dto.group ?? null,
         channel: (dto.channel as 'ONLINE' | 'IN_PERSON' | 'BOTH' | undefined) ?? 'BOTH',
         outcome: (dto.outcome as 'NONE' | 'DOCUMENT' | 'ACTION' | 'BOTH' | undefined) ?? 'NONE',
         attachmentsNote: dto.attachmentsNote?.trim() || null, feeNote: dto.feeNote?.trim() || null, workflowNote: dto.workflowNote?.trim() || null,
@@ -119,6 +122,7 @@ export class AffairsService {
     if (dto.expectedDays !== undefined) data.expectedDays = dto.expectedDays;
     if (dto.specialization !== undefined) data.specialization = dto.specialization.trim() || null;
     if (dto.isActive !== undefined) data.isActive = dto.isActive;
+    if (dto.group !== undefined) data.group = dto.group;
     if (dto.channel !== undefined) data.channel = dto.channel;
     if (dto.outcome !== undefined) data.outcome = dto.outcome;
     if (dto.attachmentsNote !== undefined) data.attachmentsNote = dto.attachmentsNote.trim() || null;
@@ -131,7 +135,9 @@ export class AffairsService {
     }
     // الخدمة الفعّالة لا تُحفظ ناقصة: الحقول الإلزامية وموظف فعّال واحد على الأقل. الإيقاف لا يتطلب شيئًا.
     const result = { ...found, ...data } as typeof found;
-    if (result.isActive) {
+    // تغيير المجموعة وحدها ترتيب للعرض، فيُقبل ولو كانت الخدمة ناقصة.
+    const changed = Object.keys(data).filter((k) => data[k] !== found[k as keyof typeof found]);
+    if (result.isActive && !(changed.length === 1 && changed[0] === 'group')) {
       const staffCount = await this.prisma.affairsStaffService.count({ where: { serviceId: id, isActive: true, staff: { isActive: true } } });
       const missing = serviceMissing(result, staffCount);
       if (missing.length) throw new BadRequestException(tr('students:fillInTheRequiredFieldsBeforeSaving', { v0: missing.map((x) => trTerm(x)).join(tr('common:listSeparator')) }));
@@ -649,7 +655,7 @@ export class AffairsService {
   }
 
   async myServices() {
-    const list = await this.prisma.affairsService.findMany({ where: { isActive: true, channel: { not: 'IN_PERSON' } }, orderBy: { createdAt: 'asc' }, select: { id: true, code: true, nameAr: true, description: true, expectedDays: true, attachmentsNote: true, feeNote: true, requiredData: true, documentTypeId: true } }); const forms = await this.formsOf(list.map((s) => s.documentTypeId));
+    const list = await this.prisma.affairsService.findMany({ where: { isActive: true, channel: { not: 'IN_PERSON' } }, orderBy: SERVICE_ORDER, select: { id: true, code: true, nameAr: true, group: true, description: true, expectedDays: true, attachmentsNote: true, feeNote: true, requiredData: true, documentTypeId: true } }); const forms = await this.formsOf(list.map((s) => s.documentTypeId));
     return list.map(({ documentTypeId, ...s }) => ({ ...s, form: forms.get(documentTypeId ?? '') ?? null }));
   }
 

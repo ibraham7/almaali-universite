@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 
 import { missingRequiredInstallments } from '../finance/finance-gate.js';
+import { placedOnly } from '../study-plans/plan-course-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApproveRegistrationAutoDto, ApproveRegistrationDto, BulkDeleteStudentsDto, ChangeStudentStatusDto, StudentInputDto, TransferCollegeDto } from './dto/student-input.dto.js';
 import { assertSelectable } from '../academic-structure/active-structure.js';
@@ -558,6 +559,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         select: {
           nameAr: true,
           planCourses: {
+            where: { status: 'ACTIVE' },
             include: { course: true, academicYear: true, semester: true },
             orderBy: [
               { academicYear: { levelNumber: 'asc' } },
@@ -597,7 +599,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     return {
       student: { universityId: student.universityId, currentLevel: academicYear.nameAr },
       studyPlan: studyPlan.nameAr,
-      courses: studyPlan.planCourses.map((planCourse) => {
+      courses: placedOnly(studyPlan.planCourses).map((planCourse) => {
         const result = latestResultByCourse.get(planCourse.courseId);
         const status = result?.passed
           ? 'PASSED'

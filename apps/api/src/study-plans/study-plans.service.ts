@@ -15,6 +15,7 @@ import { assertPlanEditable, cohortRange, planLabel } from './plan-status.js';
 import { effectiveCredits, effectivePrerequisites } from './plan-course-rules.js';
 import { pickPlanForAdmission } from './plan-selection.js';
 import { checkDistribution } from './plan-distribution.js';
+import { checkPlan, type CreditLimits } from './plan-checks.js';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 
 @Injectable()
@@ -55,6 +56,8 @@ export class StudyPlansService {
     await assertSelectable(this.prisma, { programId: data.programId });
     const { cohortYear, cohortToYear } = this.parseCohortRange(data.cohortYear, data.cohortToYear);
     const effectiveFrom = this.parseDate(data.effectiveFrom);
+    const same = await this.prisma.studyPlan.findFirst({ where: { programId: data.programId, nameAr: data.nameAr.trim(), versionNumber: 1 }, select: { id: true } });
+    if (same) throw new ConflictException(tr('academic:planNameTaken'));
     // الخطة الجديدة تُنشأ مسودة (إصدار 1) ولا تُستعمل لربط الطلاب إلا بعد الاعتماد.
     return this.prisma.studyPlan.create({
       data: {
@@ -131,14 +134,17 @@ export class StudyPlansService {
     await this.assertPlanAccess(id, actor);
     const plan = await this.prisma.studyPlan.findUnique({
       where: { id },
-      include: { academicYears: { select: { id: true, nameAr: true, _count: { select: { semesters: true } } } }, _count: { select: { planCourses: { where: { status: 'ACTIVE' } } } } },
+      include: {
+        academicYears: { orderBy: { levelNumber: 'asc' }, include: { semesters: { orderBy: { semesterNumber: 'asc' } } } },
+        planCourses: { where: { status: 'ACTIVE' }, include: { course: { include: { prerequisites: { include: { prerequisite: true } } } }, prerequisites: { where: { isActive: true }, include: { prerequisite: true } } } },
+      },
     });
     if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
     if (plan.status !== 'DRAFT') throw new BadRequestException(tr('academic:thisPlanIsAlreadyApproved'));
-    const problems: string[] = [];
-    if (plan.academicYears.length === 0) problems.push(tr('academic:addAtLeastOneLevel'));
-    for (const level of plan.academicYears) if (level._count.semesters === 0) problems.push(tr('academic:theLevelNamearHasNoSemesters', { nameAr: level.nameAr }));
-    if (plan._count.planCourses === 0) problems.push(tr('academic:addAtLeastOneCourse'));
+    const { blocking: problems } = checkPlan({
+      graduationCredits: plan.graduationCredits, levels: plan.academicYears,
+      courses: plan.planCourses.map((row) => ({ courseId: row.courseId, nameAr: row.course.nameAr, credits: effectiveCredits(row), requirement: row.requirement, semesterId: row.semesterId, prerequisites: effectivePrerequisites(row).map((item) => ({ courseId: item.id, nameAr: item.nameAr })) })),
+    });
     if (problems.length) throw new BadRequestException(tr('academic:thePlanCannotBeApprovedV0', { v0: problems.join(tr('common:listSeparator')) }));
     if (plan.cohortYear) {
       // تداخل مدى الدفعات مع خطة معتمدة أخرى للبرنامج نفسه (النهاية الفارغة = مفتوحة). الخطة العامة لا تتعارض مع المحددة.
@@ -202,7 +208,7 @@ export class StudyPlansService {
       const planCourseIds = new Map<string, string>();
       for (const row of source.planCourses) {
         const copy = await tx.studyPlanCourse.create({ data: {
-          studyPlanId: plan.id, academicYearId: levelIds.get(row.academicYearId)!, semesterId: semesterIds.get(row.semesterId)!,
+          studyPlanId: plan.id, academicYearId: row.academicYearId ? levelIds.get(row.academicYearId)! : null, semesterId: row.semesterId ? semesterIds.get(row.semesterId)! : null,
           courseId: row.courseId, priority: row.priority, requirement: row.requirement,
           category: row.category, creditsInPlan: row.creditsInPlan, ownPrerequisites: row.ownPrerequisites,
         } });
@@ -252,7 +258,9 @@ export class StudyPlansService {
     }));
     const sum = (list: typeof rows) => list.reduce((total, row) => total + row.credits, 0);
     const byCategory = { UNIVERSITY: sum(rows.filter((row) => row.category === 'UNIVERSITY')), COLLEGE: sum(rows.filter((row) => row.category === 'COLLEGE')), PROGRAM: sum(rows.filter((row) => row.category === 'PROGRAM')), UNSPECIFIED: sum(rows.filter((row) => !row.category)) };
-    const distribution = await this.distributionFor(plan.programId, plan.program.collegeId ?? plan.program.department?.collegeId ?? null, byCategory);
+    const collegeId = plan.program.collegeId ?? plan.program.department?.collegeId ?? null;
+    const [distribution, limits] = await Promise.all([this.distributionFor(plan.programId, collegeId, byCategory), this.creditLimitsFor(plan.programId, collegeId)]);
+    const checks = checkPlan({ graduationCredits: plan.graduationCredits, levels: plan.academicYears, courses: rows, limits });
     const { academicYears, planCourses: _planCourses, ...header } = plan;
     void _planCourses;
     return {
@@ -264,6 +272,9 @@ export class StudyPlansService {
           return { id: semester.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, isActive: semester.isActive, courses, credits: sum(courses) };
         }),
       })),
+      // مقررات أضيفت إلى الخطة ولم توزَّع على فصل بعد.
+      unplaced: rows.filter((row) => row.semesterId === null),
+      checks,
       totals: {
         courses: rows.length, credits: sum(rows),
         byCategory,
@@ -283,6 +294,23 @@ export class StudyPlansService {
         settings.resolve<number>('maxCollegeRequirementsPercent', ctx),
       ]);
       return checkDistribution(byCategory, { universityMaxPercent, collegeMinPercent, collegeMaxPercent });
+    } catch {
+      return null;
+    }
+  }
+
+  // الحد الأدنى والأعلى لساعات كل فصل من الضوابط الأكاديمية (تنبيه فقط)، وأي عطل في قراءتها لا يعطّل عرض الخطة.
+  private async creditLimitsFor(programId: string, collegeId: string | null): Promise<CreditLimits | null> {
+    try {
+      const settings = new AcademicSettingsService(this.prisma);
+      const [min1, max1, min2, max2, max3] = await Promise.all([
+        settings.resolve<number>('minCreditsPerSemester', { programId, collegeId, term: 'FIRST' }),
+        settings.resolve<number>('maxCreditsPerSemester', { programId, collegeId, term: 'FIRST' }),
+        settings.resolve<number>('minCreditsPerSemester', { programId, collegeId, term: 'SECOND' }),
+        settings.resolve<number>('maxCreditsPerSemester', { programId, collegeId, term: 'SECOND' }),
+        settings.resolve<number>('maxCreditsSummer', { programId, collegeId }),
+      ]);
+      return { 1: { min: min1, max: max1 }, 2: { min: min2, max: max2 }, 3: { min: null, max: max3 } };
     } catch {
       return null;
     }

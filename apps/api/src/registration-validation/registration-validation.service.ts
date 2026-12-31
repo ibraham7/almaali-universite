@@ -3,6 +3,7 @@ import { periodGroupWhere, studentGroupOf } from '../registration-periods/studen
 import { semesterLock } from '../academic-calendar/term-lock.js';
 import { Injectable } from '@nestjs/common';
 import { REGISTER_BLOCKED_MESSAGE, canRegisterCourses } from '../students/student-status.js';
+import { placedOnly } from '../study-plans/plan-course-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UNPAID_MESSAGE, missingRequiredInstallments } from '../finance/finance-gate.js';
 import { nameWithCode } from '../courses/course-code.js';
@@ -337,7 +338,7 @@ export class RegistrationValidationService {
      * من نتائج المقررات. لا نعتمد قيمة GPA يدوية أو وهمية.
      */
     const eligiblePlanCourses =
-      await this.prisma.studyPlanCourse.findMany({
+      placedOnly(await this.prisma.studyPlanCourse.findMany({
         where: {
           status: 'ACTIVE',
           studyPlanId: student.studyPlanId,
@@ -362,7 +363,7 @@ export class RegistrationValidationService {
           academicYear: true,
           semester: true,
         },
-      });
+      }));
 
     if (eligiblePlanCourses.length === 0 && selectedSection && selectedSection.semesterId === enrollment.semesterId) {
       const [pastPlanCourses, attempts] = await Promise.all([

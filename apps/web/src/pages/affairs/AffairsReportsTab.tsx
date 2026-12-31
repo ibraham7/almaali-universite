@@ -7,6 +7,7 @@ import { exportReport, getAffairsCollegeOptions, getAffairsServices, getAffairsS
 import { BarList, ColumnSeries } from './charts';
 import ReportBuilder from './ReportBuilder';
 import ReportDrilldownDialog from './ReportDrilldownDialog';
+import { serviceOptions } from './serviceGroups';
 import { STATUS_LABEL, errorText, formatDate, saveBlob } from './affairsUi';
 
 function isoDay(d: Date) { return d.toISOString().slice(0, 10); }
@@ -76,7 +77,7 @@ function Overview({ role }: { role: string }) {
             <TextField size="small" type="date" label={tr('to')} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
           </Stack>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
-            <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}><MenuItem value="">{tr('allServices')}</MenuItem>{services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}</TextField>
+            <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}><MenuItem value="">{tr('allServices')}</MenuItem>{serviceOptions(services)}</TextField>
             <TextField select size="small" label={tr('college')} value={collegeId} onChange={(e) => setCollegeId(e.target.value)}><MenuItem value="">{tr('allColleges')}</MenuItem>{colleges.map((c) => <MenuItem key={c.id} value={c.id}>{tTerm(c.nameAr)}</MenuItem>)}</TextField>
             <TextField select size="small" label={tr('requestSource')} value={channel} onChange={(e) => setChannel(e.target.value)}><MenuItem value="">{tc('all')}</MenuItem><MenuItem value="ONLINE">{tr('online')}</MenuItem><MenuItem value="IN_PERSON">{tr('inPerson')}</MenuItem></TextField>
             {data?.scope.canSeeAll && <TextField select size="small" label={tr('employee')} value={staffId} onChange={(e) => setStaffId(e.target.value)}><MenuItem value="">{tr('allEmployees')}</MenuItem>{staff.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</TextField>}

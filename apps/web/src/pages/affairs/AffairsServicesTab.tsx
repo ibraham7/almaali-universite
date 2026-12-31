@@ -1,21 +1,23 @@
 import { tr } from './i18n';
 import { joinList, tc, tTerm } from '../../i18n';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import { createAffairsService, getAffairsServices, getDocumentSetup, updateAffairsService, uploadServiceTemplate, type AffairsServiceItem, type DocumentSetup } from '../../api/affairs';
+import { createAffairsService, getAffairsServices, getDocumentSetup, updateAffairsService, uploadServiceTemplate, type AffairsServiceItem, type DocumentSetup, type ServiceGroup } from '../../api/affairs';
 import RowActions from '../../components/RowActions';
 import TemplateDialog from './TemplateDialog';
+import { SERVICE_GROUP_LABEL, groupServices } from './serviceGroups';
 import { OUTCOME_SERVICE_LABEL, SERVICE_CHANNEL_LABEL, errorText } from './affairsUi';
 
-type Form = { id?: string; code: string; nameAr: string; description: string; expectedDays: string; specialization: string; channel: string; outcome: string; attachmentsNote: string; feeNote: string; workflowNote: string; requiredData: string; documentTypeId: string };
-const EMPTY: Form = { code: '', nameAr: '', description: '', expectedDays: '5', specialization: '', channel: 'BOTH', outcome: 'NONE', attachmentsNote: '', feeNote: '', workflowNote: '', requiredData: '', documentTypeId: '' };
+type Form = { id?: string; group: ServiceGroup | ''; code: string; nameAr: string; description: string; expectedDays: string; specialization: string; channel: string; outcome: string; attachmentsNote: string; feeNote: string; workflowNote: string; requiredData: string; documentTypeId: string };
+const EMPTY: Form = { group: '', code: '', nameAr: '', description: '', expectedDays: '5', specialization: '', channel: 'BOTH', outcome: 'NONE', attachmentsNote: '', feeNote: '', workflowNote: '', requiredData: '', documentTypeId: '' };
 
 // مدير النظام يطّلع على الخدمات فقط؛ الإضافة والتعديل والتفعيل لموظفي الوحدة ومدير الوحدة.
 export default function AffairsServicesTab({ role }: { role: string }) {
   const canEdit = role !== 'SYSTEM_ADMIN';
   const [items, setItems] = useState<AffairsServiceItem[]>([]);
   const [form, setForm] = useState<Form | null>(null);
+  const [initial, setInitial] = useState<Form | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [dialogError, setDialogError] = useState('');
@@ -36,7 +38,7 @@ export default function AffairsServicesTab({ role }: { role: string }) {
   async function save() {
     if (!form) return;
     setBusy(true); setDialogError('');
-    const body = { nameAr: form.nameAr.trim(), description: form.description.trim(), expectedDays: Number(form.expectedDays), specialization: form.specialization.trim(), channel: form.channel, outcome: form.outcome, attachmentsNote: form.attachmentsNote.trim(), feeNote: form.feeNote.trim(), workflowNote: form.workflowNote.trim(), requiredData: form.requiredData.trim(), documentTypeId: form.documentTypeId || null };
+    const body = onlyGroup ? { group: form.group } : { ...(form.group ? { group: form.group } : {}), nameAr: form.nameAr.trim(), description: form.description.trim(), expectedDays: Number(form.expectedDays), specialization: form.specialization.trim(), channel: form.channel, outcome: form.outcome, attachmentsNote: form.attachmentsNote.trim(), feeNote: form.feeNote.trim(), workflowNote: form.workflowNote.trim(), requiredData: form.requiredData.trim(), documentTypeId: form.documentTypeId || null };
     try {
       const created = !form.id;
       const saved = form.id ? await updateAffairsService(form.id, body) : await createAffairsService({ ...body, code: form.code.trim() });
@@ -50,7 +52,9 @@ export default function AffairsServicesTab({ role }: { role: string }) {
     finally { setBusy(false); }
   }
 
-  const start = (next: Form) => { setDialogError(''); setFile(null); setForm(next); };
+  const start = (next: Form) => { setDialogError(''); setFile(null); setInitial(next); setForm(next); };
+  // نقل خدمة إلى مجموعة أخرى لا يلزمه إكمال بقية الحقول.
+  const onlyGroup = Boolean(form?.id && initial && !file && form.group !== initial.group && JSON.stringify({ ...form, group: '' }) === JSON.stringify({ ...initial, group: '' }));
   const typeOf = (item?: AffairsServiceItem) => setup?.types.find((t) => t.id === item?.documentTypeId);
   const canTemplate = canEdit && Boolean(setup?.canEdit); const service = items.find((x) => x.id === open);
 
@@ -66,7 +70,9 @@ export default function AffairsServicesTab({ role }: { role: string }) {
         <Table size="small" aria-label={tr('services')}>
           <TableHead><TableRow><TableCell>{tr('service')}</TableCell><TableCell>{tr('code')}</TableCell><TableCell>{tr('submissionChannel')}</TableCell><TableCell>{tr('result')}</TableCell><TableCell>{tr('fees2')}</TableCell><TableCell>{tr('expectedTime')}</TableCell><TableCell>{tr('responsibility')}</TableCell><TableCell>{tr('template')}</TableCell><TableCell>{tr('status')}</TableCell><TableCell /></TableRow></TableHead>
           <TableBody>
-            {items.map((item) => { const templates = typeOf(item)?.templates ?? []; const active = templates.find((t) => t.status === 'ACTIVE'); return (
+            {groupServices(items).map((g) => <Fragment key={g.key}>
+              <TableRow><TableCell colSpan={10} sx={{ bgcolor: '#e6eefa', color: g.key === 'NONE' ? 'warning.dark' : 'primary.main', fontWeight: 800, fontSize: 15, py: 1.25 }}>{g.label} <Typography component="span" variant="body2" color="text.secondary">({g.items.length})</Typography></TableCell></TableRow>
+            {g.items.map((item) => { const templates = typeOf(item)?.templates ?? []; const active = templates.find((t) => t.status === 'ACTIVE'); return (
               <TableRow key={item.id}>
                 <TableCell sx={{ fontWeight: 700 }}>{tTerm(item.nameAr)}{item.missing && item.missing.length > 0 && <Chip size="small" color="warning" label={tr('incomplete')} title={tr('missing', { missing: joinList(item.missing) })} sx={{ marginInlineStart: 1 }} />}</TableCell>
                 <TableCell>{item.code}</TableCell>
@@ -86,10 +92,11 @@ export default function AffairsServicesTab({ role }: { role: string }) {
                 </TableCell>
                 <TableCell>{canEdit && <RowActions slots={[
                   ...(canTemplate ? [{ key: 'template', label: tr('serviceTemplate'), width: 108, variant: 'outlined' as const, onClick: () => setOpen(item.id) }] : []),
-                  { key: 'edit', label: tr('edit'), width: 60, onClick: () => start({ id: item.id, code: item.code, nameAr: item.nameAr, description: item.description ?? '', expectedDays: String(item.expectedDays), specialization: item.specialization ?? '', channel: item.channel, outcome: item.outcome, attachmentsNote: item.attachmentsNote ?? '', feeNote: item.feeNote ?? '', workflowNote: item.workflowNote ?? '', requiredData: item.requiredData ?? '', documentTypeId: item.documentTypeId ?? '' }) },
+                  { key: 'edit', label: tr('edit'), width: 60, onClick: () => start({ id: item.id, group: item.group ?? '', code: item.code, nameAr: item.nameAr, description: item.description ?? '', expectedDays: String(item.expectedDays), specialization: item.specialization ?? '', channel: item.channel, outcome: item.outcome, attachmentsNote: item.attachmentsNote ?? '', feeNote: item.feeNote ?? '', workflowNote: item.workflowNote ?? '', requiredData: item.requiredData ?? '', documentTypeId: item.documentTypeId ?? '' }) },
                 ]} />}</TableCell>
               </TableRow>
             ); })}
+            </Fragment>)}
           </TableBody>
         </Table>
       </TableContainer>
@@ -102,6 +109,9 @@ export default function AffairsServicesTab({ role }: { role: string }) {
             {form && (<>
               <TextField label={tr('serviceCodeUppercaseEnglishLetters')} value={form.code} disabled={Boolean(form.id)} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
               <TextField label={tr('serviceName')} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} />
+              <TextField select required label={tr('serviceGroup')} value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value as ServiceGroup })}>
+                {Object.entries(SERVICE_GROUP_LABEL).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+              </TextField>
               <TextField label={tr('description')} multiline minRows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               <TextField label={tr('expectedTimeDays')} type="number" value={form.expectedDays} onChange={(e) => setForm({ ...form, expectedDays: e.target.value })} />
               <TextField required label={tr('responsiblePartySpecialization')} value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
@@ -136,7 +146,7 @@ export default function AffairsServicesTab({ role }: { role: string }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setForm(null)} disabled={busy}>{tc('cancel')}</Button>
-          <Button variant="contained" onClick={save} disabled={busy || !form?.nameAr.trim() || (!form?.id && !form?.code.trim()) || !form?.specialization.trim() || !form?.attachmentsNote.trim() || !form?.feeNote.trim()}>{tc('save')}</Button>
+          <Button variant="contained" onClick={save} disabled={busy || !form?.group || !form.nameAr.trim() || (!form?.id && !form?.code.trim()) || (!onlyGroup && (!form.specialization.trim() || !form.attachmentsNote.trim() || !form.feeNote.trim()))}>{tc('save')}</Button>
         </DialogActions>
       </Dialog>
       {service && setup && <TemplateDialog key={service.id} title={tr('serviceTemplate2', { nameAr: tTerm(service.nameAr) })} type={typeOf(service) ?? { id: '', nameAr: service.nameAr, templates: [] }} shared={items.filter((x) => x.id !== service.id && x.documentTypeId && x.documentTypeId === service.documentTypeId).map((x) => x.nameAr)} sources={setup.sources} onUpload={(f) => uploadServiceTemplate(service.id, f)} onClose={() => setOpen(null)} onChanged={load} />}

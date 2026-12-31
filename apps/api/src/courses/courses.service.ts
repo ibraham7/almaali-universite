@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import { placedOnly } from '../study-plans/plan-course-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { getAdvisorAllowedProgramIds } from '../advisors/advisor-scope.js';
 
@@ -451,7 +452,7 @@ export class CoursesService {
       };
     }
 
-    const planCourses = await this.prisma.studyPlanCourse.findMany({
+    const planCourses = placedOnly(await this.prisma.studyPlanCourse.findMany({
       where: {
         studyPlanId: student.studyPlanId,
         academicYearId: student.academicYearId,
@@ -469,7 +470,7 @@ export class CoursesService {
         academicYear: true,
       },
       orderBy: { priority: 'asc' },
-    });
+    }));
 
     const registrationHistory = await this.prisma.enrollmentItem.findMany({
       where: {

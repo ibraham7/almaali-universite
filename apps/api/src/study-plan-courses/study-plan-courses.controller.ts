@@ -21,6 +21,8 @@ import { RemoveStudyPlanCourseDto } from './dto/remove-study-plan-course.dto.js'
 
 import { UpdateStudyPlanCourseDto } from './dto/update-study-plan-course.dto.js';
 
+import { AddPlanCoursesDto, PlacePlanCoursesDto } from './dto/plan-pool.dto.js';
+
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
@@ -52,6 +54,17 @@ export class StudyPlanCoursesController {
       dto,
       request.user,
     );
+  }
+
+  // إضافة مقررات إلى الخطة قبل توزيعها على الفصول
+  @Post('pool')
+  addToPlan(@Body() dto: AddPlanCoursesDto, @Req() request: Request & { user: { id: string; role: string } }) {
+    return this.studyPlanCoursesService.addToPlan(dto, request.user);
+  }
+
+  @Post('place')
+  place(@Body() dto: PlacePlanCoursesDto, @Req() request: Request & { user: { id: string; role: string } }) {
+    return this.studyPlanCoursesService.place(dto, request.user);
   }
 
   // تعديل خصائص المقرر داخل مسودة الخطة.

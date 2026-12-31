@@ -10,6 +10,7 @@ import AffairsNewRequestDialog from './AffairsNewRequestDialog';
 import StudentFileDialog from './StudentFileDialog';
 import { CHANNEL_LABEL, errorText, formatDate } from './affairsUi';
 import { StatusChip } from './AffairsBits';
+import { serviceOptions } from './serviceGroups';
 import { useLiveRefresh } from '../../api/liveNotifications';
 
 const VIEWS = [
@@ -75,7 +76,7 @@ export default function AffairsRequestsTab({ role }: { role: string }) {
         <TextField size="small" label={tr('searchRequestNumberUniversityIdStudent')} value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1 }} />
         <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setPage(1); }} sx={{ minWidth: 200 }}>
           <MenuItem value="">{tr('allServices')}</MenuItem>
-          {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
+          {serviceOptions(services)}
         </TextField>
         <TextField select size="small" label={tr('source')} value={channel} onChange={(e) => { setChannel(e.target.value); setPage(1); }} sx={{ minWidth: 140 }}>
           <MenuItem value="">{tc('all')}</MenuItem>

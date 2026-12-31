@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import { exportReport, getAffairsServices, getReportCatalog, runReport, type AffairsServiceItem, type CatalogSource, type RunReportResult } from '../../api/affairs';
+import { serviceOptions } from './serviceGroups';
 import { STATUS_LABEL, errorText, saveBlob } from './affairsUi';
 
 const STATUS_NAMES: Record<string, string> = { ...STATUS_LABEL, ACTIVE: tr('active'), REVOKED: tr('cancelled'), PENDING: tr('waitingForAReply'), ANSWERED: tr('answered') };
@@ -72,7 +73,7 @@ export default function ReportBuilder() {
             {sourceId === 'requests' && (
               <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
                 <MenuItem value="">{tr('allServices')}</MenuItem>
-                {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
+                {serviceOptions(services)}
               </TextField>
             )}
             {sourceId === 'requests' && (

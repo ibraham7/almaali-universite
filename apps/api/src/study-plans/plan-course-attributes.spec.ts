@@ -49,7 +49,7 @@ describe('editing a plan course', () => {
     expect(locked.studyPlanCourse.update).not.toHaveBeenCalled();
   });
 
-  it('plan prerequisites must be plan courses in an earlier semester; the list replaces the old one by switching rows off', async () => {
+  it('plan prerequisites must be plan courses without a loop; the list replaces the old one by switching rows off', async () => {
     const db = planDb();
     await new StudyPlanCoursesService(db as PrismaService).update('pc2', { prerequisiteCourseIds: ['c1'] }, admin);
     expect(db.studyPlanCourse.update).toHaveBeenCalledWith({ where: { id: 'pc2' }, data: { ownPrerequisites: true } });
@@ -60,9 +60,13 @@ describe('editing a plan course', () => {
     const notInPlan = planDb();
     notInPlan.studyPlanCourse.findMany.mockResolvedValue([]);
     await expect(new StudyPlanCoursesService(notInPlan as PrismaService).update('pc2', { prerequisiteCourseIds: ['zz'] }, admin)).rejects.toThrow('مضافًا إلى هذه الخطة');
+    // before the courses are placed (or while all sit in one semester) they can still be linked; only a loop is refused
     const same = planDb();
-    same.studyPlanCourse.findMany.mockResolvedValue([{ courseId: 'c1', course: c('c1'), academicYear: { levelNumber: 1 }, semester: { semesterNumber: 2 } }]);
-    await expect(new StudyPlanCoursesService(same as PrismaService).update('pc2', { prerequisiteCourseIds: ['c1'] }, admin)).rejects.toThrow('أبكر');
+    same.studyPlanCourse.findMany.mockResolvedValue([{ courseId: 'c1', semesterId: null, course: c('c1') }, { courseId: 'c2', semesterId: null, course: c('c2') }]);
+    await expect(new StudyPlanCoursesService(same as PrismaService).update('pc2', { prerequisiteCourseIds: ['c1'] }, admin)).resolves.toBeDefined();
+    const loop = planDb();
+    loop.studyPlanCourse.findMany.mockResolvedValue([{ courseId: 'c1', course: c('c1'), ownPrerequisites: true, prerequisites: [{ isActive: true, prerequisite: c('c3') }] }, { courseId: 'c3', course: { ...c('c3'), prerequisites: [{ prerequisite: c('c2') }] } }]);
+    await expect(new StudyPlanCoursesService(loop as PrismaService).update('pc2', { prerequisiteCourseIds: ['c1'] }, admin)).rejects.toThrow('يعتمد على هذا المقرر');
     // clearing the list: the plan then has no prerequisites for this course
     const empty = planDb();
     await new StudyPlanCoursesService(empty as PrismaService).update('pc2', { prerequisiteCourseIds: [] }, admin);

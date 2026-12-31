@@ -7,6 +7,9 @@ import { CreateStudyPlanCourseDto } from './dto/create-study-plan-course.dto.js'
 import { ReorderStudyPlanCoursesDto } from './dto/reorder-study-plan-courses.dto.js';
 import { RemoveStudyPlanCourseDto } from './dto/remove-study-plan-course.dto.js';
 import { assertPlanEditable } from '../study-plans/plan-status.js';
+import { AddPlanCoursesDto, PlacePlanCoursesDto } from './dto/plan-pool.dto.js';
+import { effectivePrerequisites } from '../study-plans/plan-course-rules.js';
+import { reachesCourse } from '../study-plans/plan-checks.js';
 import { UpdateStudyPlanCourseDto } from './dto/update-study-plan-course.dto.js';
 
 // أولويات المقررات المُزالة تبدأ من هنا نزولاً (بعيدة عن الأولويات الحقيقية وعن السالب المؤقت لإعادة الترتيب)
@@ -124,10 +127,10 @@ export class StudyPlanCoursesService {
       await this.prisma.studyPlanCourse.findFirst({
         where: {
           studyPlanId: dto.studyPlanId,
-          academicYearId: dto.academicYearId,
-          semesterId: dto.semesterId,
           courseId: dto.courseId,
           status: 'ACTIVE',
+          // في الفصل نفسه، أو مضاف إلى الخطة وينتظر التوزيع
+          OR: [{ academicYearId: dto.academicYearId, semesterId: dto.semesterId }, { semesterId: null }],
         },
       });
 
@@ -231,27 +234,78 @@ export class StudyPlanCoursesService {
     };
   }
 
-  // المتطلبات السابقة داخل الخطة: مقررات من الخطة نفسها وفي فصل أبكر. الاستبدال بتعطيل القديم لا بحذفه.
-  private async setPlanPrerequisites(planCourseId: string, courseIds: string[]) {
-    const target = await this.prisma.studyPlanCourse.findUnique({
-      where: { id: planCourseId },
-      select: { id: true, studyPlanId: true, courseId: true, academicYear: { select: { levelNumber: true } }, semester: { select: { semesterNumber: true } } },
+  // إضافة مقررات إلى الخطة دفعة واحدة قبل توزيعها على الفصول. الموجود في الخطة أصلاً يُتجاوز ولا يتكرر.
+  async addToPlan(dto: AddPlanCoursesDto, actor: { id: string; role: string }) {
+    await this.assertPlanAccess(dto.studyPlanId, actor);
+    await assertPlanEditable(this.prisma, dto.studyPlanId);
+    const ids = [...new Set(dto.courseIds)];
+    const [courses, present] = await Promise.all([
+      this.prisma.course.findMany({ where: { id: { in: ids }, status: 'ACTIVE' }, select: { id: true, requirement: true } }),
+      this.prisma.studyPlanCourse.findMany({ where: { studyPlanId: dto.studyPlanId, status: 'ACTIVE' }, select: { courseId: true, semesterId: true, priority: true } }),
+    ]);
+    const used = new Set(present.map((row) => row.courseId));
+    const byId = new Map(courses.map((course) => [course.id, course]));
+    const fresh = ids.flatMap((id) => (byId.has(id) && !used.has(id) ? [byId.get(id)!] : []));
+    if (fresh.length === 0) throw new BadRequestException(tr('academic:planCoursesAlreadyIn'));
+    const last = Math.max(0, ...present.filter((row) => row.semesterId === null).map((row) => row.priority));
+    const added = await this.prisma.studyPlanCourse.createMany({
+      data: fresh.map((course, index) => ({ studyPlanId: dto.studyPlanId, courseId: course.id, priority: last + index + 1, requirement: dto.requirement ?? course.requirement, category: dto.category ?? null })),
+      skipDuplicates: true,
     });
+    return { added: added.count, skipped: ids.length - added.count };
+  }
+
+  // توزيع مقررات الخطة على فصل، أو إعادتها إلى «غير موزَّع» (semesterId فارغ). ترتيب المتطلبات يُنبَّه إليه هنا ويمنع الاعتماد.
+  async place(dto: PlacePlanCoursesDto, actor: { id: string; role: string }) {
+    await this.assertPlanAccess(dto.studyPlanId, actor);
+    await assertPlanEditable(this.prisma, dto.studyPlanId);
+    const semester = dto.semesterId
+      ? await this.prisma.semester.findUnique({ where: { id: dto.semesterId }, select: { id: true, academicYearId: true, academicYear: { select: { studyPlanId: true } } } })
+      : null;
+    if (dto.semesterId && semester?.academicYear.studyPlanId !== dto.studyPlanId) throw new BadRequestException(tr('academic:planSemesterNotInPlan'));
+    const target = { academicYearId: semester?.academicYearId ?? null, semesterId: semester?.id ?? null };
+    const ids = [...new Set(dto.planCourseIds)];
+    const rows = await this.prisma.studyPlanCourse.findMany({ where: { id: { in: ids }, studyPlanId: dto.studyPlanId, status: 'ACTIVE' }, select: { id: true, courseId: true, semesterId: true, course: { select: { nameAr: true } } } });
+    if (rows.length !== ids.length) throw new NotFoundException(tr('academic:thePlanCourseDoesNotExist'));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const moving = ids.map((id) => byId.get(id)!).filter((row) => row.semesterId !== target.semesterId);
+    if (moving.length === 0) return { moved: 0 };
+    const courseIds = moving.map((row) => row.courseId);
+    const there = await this.prisma.studyPlanCourse.findFirst({ where: { studyPlanId: dto.studyPlanId, semesterId: target.semesterId, courseId: { in: courseIds }, status: 'ACTIVE' }, select: { course: { select: { nameAr: true } } } });
+    const repeated = moving.find((row, index) => courseIds.indexOf(row.courseId) !== index);
+    const clash = there ?? repeated;
+    if (clash) throw new ConflictException(tr('academic:planCourseAlreadyThere', { nameAr: clash.course.nameAr }));
+    await this.prisma.$transaction(async (tx) => {
+      // صف أُزيل سابقاً من الفصل نفسه يحجز مكان المقرر (قيد التفرّد)؛ يُفرَّغ مكانه ويبقى محفوظاً مع سبب إزالته.
+      if (target.semesterId) await tx.studyPlanCourse.updateMany({ where: { studyPlanId: dto.studyPlanId, semesterId: target.semesterId, courseId: { in: courseIds }, status: 'REMOVED' }, data: { academicYearId: null, semesterId: null } });
+      const top = await tx.studyPlanCourse.aggregate({ where: { studyPlanId: dto.studyPlanId, semesterId: target.semesterId, status: 'ACTIVE' }, _max: { priority: true } });
+      let priority = Math.max(0, top._max.priority ?? 0);
+      for (const row of moving) {
+        priority += 1;
+        await tx.studyPlanCourse.update({ where: { id: row.id }, data: { ...target, priority } });
+      }
+    });
+    return { moved: moving.length };
+  }
+
+  // المتطلبات السابقة داخل الخطة: مقررات من الخطة نفسها وبلا حلقة، ولو قبل توزيعها على الفصول.
+  // ترتيب الفصول (المتطلب أبكر) يُفحص بعد التوزيع ويمنع الاعتماد. الاستبدال بتعطيل القديم لا بحذفه.
+  private async setPlanPrerequisites(planCourseId: string, courseIds: string[]) {
+    const target = await this.prisma.studyPlanCourse.findUnique({ where: { id: planCourseId }, select: { id: true, studyPlanId: true, courseId: true } });
     if (!target) throw new NotFoundException(tr('academic:thePlanCourseDoesNotExist'));
     const unique = [...new Set(courseIds)];
     if (unique.includes(target.courseId)) throw new BadRequestException(tr('academic:aCourseCannotBeItsOwnPrerequisite'));
     const inPlan = unique.length
       ? await this.prisma.studyPlanCourse.findMany({
-          where: { studyPlanId: target.studyPlanId, courseId: { in: unique }, status: 'ACTIVE' },
-          select: { courseId: true, course: { select: { code: true, nameAr: true } }, academicYear: { select: { levelNumber: true } }, semester: { select: { semesterNumber: true } } },
+          where: { studyPlanId: target.studyPlanId, status: 'ACTIVE' },
+          include: { course: { include: { prerequisites: { include: { prerequisite: true } } } }, prerequisites: { where: { isActive: true }, include: { prerequisite: true } } },
         })
       : [];
+    const edges = new Map(inPlan.filter((row) => row.courseId !== target.courseId).map((row) => [row.courseId, effectivePrerequisites(row).map((item) => item.id)]));
     for (const id of unique) {
       const found = inPlan.find((item) => item.courseId === id);
       if (!found) throw new BadRequestException(tr('academic:thePrerequisiteMustBeACourseThat'));
-      const earlier = found.academicYear.levelNumber < target.academicYear.levelNumber
-        || (found.academicYear.levelNumber === target.academicYear.levelNumber && found.semester.semesterNumber < target.semester.semesterNumber);
-      if (!earlier) throw new BadRequestException(tr('academic:thePrerequisiteNamearMustBeInAn', { nameAr: found.course.nameAr }));
+      if (reachesCourse(edges, id, target.courseId)) throw new BadRequestException(tr('academic:planPrerequisiteCycle', { prerequisite: found.course.nameAr }));
     }
     await this.prisma.$transaction(async (tx) => {
       await tx.studyPlanCourse.update({ where: { id: planCourseId }, data: { ownPrerequisites: true } });
@@ -573,7 +627,7 @@ export class StudyPlanCoursesService {
       };
     }
 
-    const semesterId = planCourses[0].semesterId;
+    const semesterId = planCourses[0].semesterId!;
 
     /*
      * لدينا unique constraint على:

@@ -257,6 +257,18 @@ export async function addCourseToPlan(input: {
   return data;
 }
 
+// إضافة مقررات إلى الخطة قبل توزيعها على الفصول.
+export async function addCoursesToPlan(input: { studyPlanId: string; courseIds: string[]; category?: PlanCategory; requirement?: CourseRequirement }) {
+  const { data } = await apiClient.post<{ added: number; skipped: number }>('/study-plan-courses/pool', input);
+  return data;
+}
+
+// نقل مقررات إلى فصل، أو إعادتها إلى غير الموزَّع (semesterId = null).
+export async function placePlanCourses(input: { studyPlanId: string; planCourseIds: string[]; semesterId: string | null }) {
+  const { data } = await apiClient.post<{ moved: number }>('/study-plan-courses/place', input);
+  return data;
+}
+
 // إزالة مقرر من الخطة (حالة REMOVED بسبب إلزامي، بدون حذف نهائي)
 export async function removePlanCourse(id: string, reason: string) {
   const { data } = await apiClient.post<{ success: boolean; message: string }>(
@@ -350,9 +362,27 @@ export interface PlanStructure {
     levelNumber: number;
     semesters: Array<{ id: string; nameAr: string; semesterNumber: number; credits: number; courses: PlanStructureCourse[] }>;
   }>;
+  // مقررات في الخطة لم توزَّع على فصل بعد.
+  unplaced: PlanStructureCourse[];
+  // قيود الخادم: blocking يمنع الاعتماد، وwarnings تنبيه.
+  checks: { blocking: string[]; warnings: string[]; conflicts: Array<{ courseId: string; nameAr: string; prerequisiteId: string; prerequisiteNameAr: string }> };
   totals: { courses: number; credits: number; byCategory: Record<PlanCategory | 'UNSPECIFIED', number> };
   // ضوابط توزيع الساعات (تحذير فقط). null إن تعذّرت قراءة الإعدادات.
   distribution?: PlanDistribution | null;
+}
+
+export interface PlanRow {
+  course: PlanStructureCourse;
+  level: PlanStructure['levels'][number] | null;
+  semester: PlanStructure['levels'][number]['semesters'][number] | null;
+}
+
+// كل مقررات الخطة في قائمة واحدة: غير الموزَّعة أولاً ثم حسب الفصول.
+export function planRows(structure: PlanStructure): PlanRow[] {
+  return [
+    ...structure.unplaced.map((course) => ({ course, level: null, semester: null })),
+    ...structure.levels.flatMap((level) => level.semesters.flatMap((semester) => semester.courses.map((course) => ({ course, level, semester })))),
+  ];
 }
 
 export interface PlanDistribution {

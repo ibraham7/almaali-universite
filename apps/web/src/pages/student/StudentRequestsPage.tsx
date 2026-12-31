@@ -4,7 +4,7 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
 import {
   createMyAffairsRequest, downloadMyAttachment, getMyAffairsConfig, getMyAffairsRequest, getMyAffairsRequests, getMyAffairsServices, uploadMyAttachment,
@@ -16,6 +16,7 @@ import FormAnswers from '../affairs/FormAnswers';
 import ServiceFormFields from '../affairs/ServiceFormFields';
 import { DOCUMENT_STATUS_LABEL } from '../affairs/affairsUi';
 import { StatusChip, Timeline } from '../affairs/AffairsBits';
+import { serviceOptions } from '../affairs/serviceGroups';
 import { useLiveRefresh } from '../../api/liveNotifications';
 
 export default function StudentRequestsPage() {
@@ -112,7 +113,7 @@ export default function StudentRequestsPage() {
             {dialogError && <Alert severity="error">{dialogError}</Alert>}
             <TextField select label={tr('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setFields({}); }}
               helperText={selectedService ? tr('expectedTimeDays', { expectedDays: selectedService.expectedDays, v1: selectedService.description ? ' — ' + selectedService.description : '' }) : undefined}>
-              {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
+              {serviceOptions(services)}
             </TextField>
             {selectedService?.form && <ServiceFormFields fields={selectedService.form.fields} values={fields} onChange={setFields} />}
             <TextField label={tr('subject')} value={subject} onChange={(e) => setSubject(e.target.value)} />

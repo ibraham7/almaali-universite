@@ -386,5 +386,11 @@
   "standard": "Standard",
   "area": "Area",
   "requirement": "Requirement",
-  "itemCode": "Item code"
+  "itemCode": "Item code",
+  "levelNameOne": "Level One",
+  "levelNameTwo": "Level Two",
+  "levelNameThree": "Level Three",
+  "levelNameFour": "Level Four",
+  "levelNameFive": "Level Five",
+  "levelNameSix": "Level Six"
 }

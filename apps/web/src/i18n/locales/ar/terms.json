@@ -299,5 +299,11 @@
   "semester": "الفصل",
   "section": "شعبة",
   "sectionNumber": "الشعبة",
-  "jobDataUpdatedByDecision": "تم تحديث بياناتك الوظيفية بقرار"
+  "jobDataUpdatedByDecision": "تم تحديث بياناتك الوظيفية بقرار",
+  "levelNameOne": "المستوى الأول",
+  "levelNameTwo": "المستوى الثاني",
+  "levelNameThree": "المستوى الثالث",
+  "levelNameFour": "المستوى الرابع",
+  "levelNameFive": "المستوى الخامس",
+  "levelNameSix": "المستوى السادس"
 }
