@@ -16,6 +16,7 @@ import { effectiveCredits, effectivePrerequisites } from './plan-course-rules.js
 import { pickPlanForAdmission } from './plan-selection.js';
 import { checkDistribution } from './plan-distribution.js';
 import { checkPlan, type CreditLimits } from './plan-checks.js';
+import { parseQuotas, quotaRows, quotaTotal, type QuotaInput } from './plan-quotas.js';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 
 @Injectable()
@@ -51,11 +52,14 @@ export class StudyPlansService {
     cohortToYear?: number | null;
     effectiveFrom?: string | null;
     graduationCredits?: number | null;
+    quotas?: QuotaInput[];
   }, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {
     await this.assertProgramAccess(data.programId, actor);
     await assertSelectable(this.prisma, { programId: data.programId });
     const { cohortYear, cohortToYear } = this.parseCohortRange(data.cohortYear, data.cohortToYear);
     const effectiveFrom = this.parseDate(data.effectiveFrom);
+    const quotas = parseQuotas(data.quotas) ?? [];
+    const graduationCredits = quotaTotal(quotas) || data.graduationCredits;
     const same = await this.prisma.studyPlan.findFirst({ where: { programId: data.programId, nameAr: data.nameAr.trim(), versionNumber: 1 }, select: { id: true } });
     if (same) throw new ConflictException(tr('academic:planNameTaken'));
     // الخطة الجديدة تُنشأ مسودة (إصدار 1) ولا تُستعمل لربط الطلاب إلا بعد الاعتماد.
@@ -68,7 +72,8 @@ export class StudyPlansService {
         cohortYear,
         cohortToYear,
         effectiveFrom,
-        ...(typeof data.graduationCredits === 'number' ? { graduationCredits: data.graduationCredits } : {}),
+        ...(typeof graduationCredits === 'number' ? { graduationCredits } : {}),
+        ...(quotaTotal(quotas) ? { curriculumQuotas: { create: quotas.map((item) => ({ ...item, offeredPoolCredits: item.requiredCredits })) } } : {}),
       },
     });
   }
@@ -105,6 +110,7 @@ export class StudyPlansService {
       cohortToYear?: number | null;
       effectiveFrom?: string | null;
       graduationCredits?: number | null;
+      quotas?: QuotaInput[];
     },
     actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' },
   ) {
@@ -116,6 +122,10 @@ export class StudyPlansService {
       range = this.parseCohortRange(data.cohortYear !== undefined ? data.cohortYear : current.cohortYear, data.cohortToYear !== undefined ? data.cohortToYear : current.cohortToYear);
     }
 
+    // ساعات المتطلبات تحدد ساعات التخرج: مجموعها هو ساعات التخرج دائماً. الصفر في كل الخانات = غير محددة.
+    const quotas = parseQuotas(data.quotas);
+    const graduationCredits = (quotas && quotaTotal(quotas)) || data.graduationCredits;
+
     return this.prisma.studyPlan.update({
       where: { id },
 
@@ -124,7 +134,12 @@ export class StudyPlansService {
         ...(data.nameEn !== undefined ? { nameEn: data.nameEn.trim() || null } : {}),
         ...range,
         ...(data.effectiveFrom !== undefined ? { effectiveFrom: this.parseDate(data.effectiveFrom) } : {}),
-        ...(data.graduationCredits !== undefined ? { graduationCredits: data.graduationCredits } : {}),
+        ...(graduationCredits !== undefined ? { graduationCredits } : {}),
+        ...(quotas ? { curriculumQuotas: { upsert: quotas.map((item) => ({
+          where: { studyPlanId_category_requirement: { studyPlanId: id, category: item.category, requirement: item.requirement } },
+          update: { requiredCredits: item.requiredCredits },
+          create: { ...item, offeredPoolCredits: item.requiredCredits },
+        })) } } : {}),
       },
     });
   }
@@ -135,6 +150,7 @@ export class StudyPlansService {
     const plan = await this.prisma.studyPlan.findUnique({
       where: { id },
       include: {
+        curriculumQuotas: true,
         academicYears: { orderBy: { levelNumber: 'asc' }, include: { semesters: { orderBy: { semesterNumber: 'asc' } } } },
         planCourses: { where: { status: 'ACTIVE' }, include: { course: { include: { prerequisites: { include: { prerequisite: true } } } }, prerequisites: { where: { isActive: true }, include: { prerequisite: true } } } },
       },
@@ -142,8 +158,8 @@ export class StudyPlansService {
     if (!plan) throw new NotFoundException(tr('academic:theStudyPlanDoesNotExist'));
     if (plan.status !== 'DRAFT') throw new BadRequestException(tr('academic:thisPlanIsAlreadyApproved'));
     const { blocking: problems } = checkPlan({
-      graduationCredits: plan.graduationCredits, levels: plan.academicYears,
-      courses: plan.planCourses.map((row) => ({ courseId: row.courseId, nameAr: row.course.nameAr, credits: effectiveCredits(row), requirement: row.requirement, semesterId: row.semesterId, prerequisites: effectivePrerequisites(row).map((item) => ({ courseId: item.id, nameAr: item.nameAr })) })),
+      graduationCredits: plan.graduationCredits, levels: plan.academicYears, quotas: plan.curriculumQuotas,
+      courses: plan.planCourses.map((row) => ({ courseId: row.courseId, nameAr: row.course.nameAr, credits: effectiveCredits(row), requirement: row.requirement, category: row.category, semesterId: row.semesterId, prerequisites: effectivePrerequisites(row).map((item) => ({ courseId: item.id, nameAr: item.nameAr })) })),
     });
     if (problems.length) throw new BadRequestException(tr('academic:thePlanCannotBeApprovedV0', { v0: problems.join(tr('common:listSeparator')) }));
     if (plan.cohortYear) {
@@ -236,6 +252,7 @@ export class StudyPlansService {
     const plan = await this.prisma.studyPlan.findUnique({
       where: { id },
       include: {
+        curriculumQuotas: true,
         program: { select: { collegeId: true, nameAr: true, college: { select: { nameAr: true } }, department: { select: { nameAr: true, collegeId: true, college: { select: { nameAr: true } } } } } },
         academicYears: { orderBy: { levelNumber: 'asc' }, include: { semesters: { orderBy: { semesterNumber: 'asc' } } } },
         planCourses: {
@@ -259,22 +276,28 @@ export class StudyPlansService {
     const sum = (list: typeof rows) => list.reduce((total, row) => total + row.credits, 0);
     const byCategory = { UNIVERSITY: sum(rows.filter((row) => row.category === 'UNIVERSITY')), COLLEGE: sum(rows.filter((row) => row.category === 'COLLEGE')), PROGRAM: sum(rows.filter((row) => row.category === 'PROGRAM')), UNSPECIFIED: sum(rows.filter((row) => !row.category)) };
     const collegeId = plan.program.collegeId ?? plan.program.department?.collegeId ?? null;
-    const [distribution, limits] = await Promise.all([this.distributionFor(plan.programId, collegeId, byCategory), this.creditLimitsFor(plan.programId, collegeId)]);
-    const checks = checkPlan({ graduationCredits: plan.graduationCredits, levels: plan.academicYears, courses: rows, limits });
-    const { academicYears, planCourses: _planCourses, ...header } = plan;
-    void _planCourses;
+    // النسب تُحسب من الساعات المطلوبة من الطالب إن حُددت، لا من كل الاختياري المطروح.
+    const quotas = quotaRows(plan.curriculumQuotas, rows);
+    const required = (category: 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM') => quotas.filter((item) => item.category === category).reduce((total, item) => total + item.required, 0);
+    const shares = quotaTotal(plan.curriculumQuotas) ? { UNIVERSITY: required('UNIVERSITY'), COLLEGE: required('COLLEGE'), PROGRAM: required('PROGRAM'), UNSPECIFIED: 0 } : byCategory;
+    const [distribution, limits] = await Promise.all([this.distributionFor(plan.programId, collegeId, shares), this.creditLimitsFor(plan.programId, collegeId)]);
+    const checks = checkPlan({ graduationCredits: plan.graduationCredits, levels: plan.academicYears, courses: rows, limits, quotas: plan.curriculumQuotas });
+    const { academicYears, planCourses: _planCourses, curriculumQuotas: _quotas, ...header } = plan;
+    void _planCourses; void _quotas;
     return {
       ...header,
       levels: academicYears.map((level) => ({
         id: level.id, nameAr: level.nameAr, nameEn: level.nameEn, levelNumber: level.levelNumber,
         semesters: level.semesters.map((semester) => {
           const courses = rows.filter((row) => row.semesterId === semester.id);
-          return { id: semester.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, isActive: semester.isActive, courses, credits: sum(courses) };
+          return { id: semester.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, isActive: semester.isActive, courses, credits: sum(courses), minCredits: limits?.[Math.min(semester.semesterNumber, 3) as 1 | 2 | 3]?.min ?? null };
         }),
       })),
       // مقررات أضيفت إلى الخطة ولم توزَّع على فصل بعد.
       unplaced: rows.filter((row) => row.semesterId === null),
       checks,
+      // ساعات المتطلبات: المطلوب من الطالب مقابل المطروح في الخطة، لكل نوع.
+      quotas,
       totals: {
         courses: rows.length, credits: sum(rows),
         byCategory,

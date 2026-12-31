@@ -1,10 +1,11 @@
 import { tr } from './i18n';
 import { ARROW, joinList, tc, tTerm } from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
-import { Autocomplete, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import axios from 'axios';
 import Alert from '../../components/FeedbackAlert';
 import { PLAN_CATEGORY_LABEL, addCoursesToPlan, getCourses, placePlanCourses, planRows, removePlanCourse, updatePlanCourse, type Course, type PlanCategory, type PlanRow, type PlanStructure } from '../../api/studyPlan';
+import { CategoryChip, RequirementChip } from './planColors';
 import { courseLabel, shownCode } from '../../api/courseCode';
 
 function errorText(error: unknown) {
@@ -96,8 +97,8 @@ export function PlanCoursesStep({ planId, structure, locked, onChanged, onError 
                 <TableRow key={course.id}>
                   <TableCell>{shownCode(course.code) || '—'}</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>{tTerm(course.nameAr)}</TableCell>
-                  <TableCell>{course.category ? PLAN_CATEGORY_LABEL[course.category] : <Chip size="small" color="warning" label={tr('notSpecified')} />}</TableCell>
-                  <TableCell>{course.requirement === 'MANDATORY' ? tr('mandatory') : tr('elective')}</TableCell>
+                  <TableCell><CategoryChip category={course.category} /></TableCell>
+                  <TableCell><RequirementChip requirement={course.requirement} /></TableCell>
                   <TableCell>{course.credits}{course.creditsInPlan !== null && course.creditsInPlan !== course.courseCredits ? ` ${tr('course4', { courseCredits: course.courseCredits })}` : ''}</TableCell>
                   <TableCell>{course.prerequisites.length ? joinList(course.prerequisites.map((item) => tTerm(item.nameAr))) : '—'}</TableCell>
                   <TableCell sx={{ color: row.semester ? 'text.primary' : 'text.secondary' }}>{placeLabel(row)}</TableCell>
@@ -226,13 +227,14 @@ export function PlanDistributionStep({ planId, structure, locked, onChanged, onE
     } catch (cause) { onError(errorText(cause)); } finally { setBusy(false); }
   }
 
-  const tile = (id: string, title: string, courses: number, credits: number, warn: boolean) => (
+  const tile = (id: string, title: string, courses: number, credits: number, warn: boolean, min: number | null = null) => (
     <Paper
       key={id} component="button" type="button" variant="outlined" aria-pressed={view === id} onClick={() => open(id)}
       sx={{ p: 1.25, textAlign: 'start', cursor: 'pointer', font: 'inherit', color: 'text.primary', borderWidth: 2, borderColor: view === id ? 'primary.main' : warn ? 'warning.main' : 'divider', bgcolor: view === id ? '#e6eefa' : 'background.paper' }}
     >
       <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{title}</Typography>
       <Typography variant="body2" color="text.secondary">{tr('coursesCreditHours', { courses, credits })}</Typography>
+      {!!min && <Typography variant="caption" color={courses > 0 && credits < min ? 'error' : 'text.secondary'}>{tr('minimumOfSemester', { min })}</Typography>}
     </Paper>
   );
   const conflictAt = (semesterId: string) => rows.some((row) => row.semester?.id === semesterId && conflicts.some((item) => item.courseId === row.course.courseId));
@@ -247,7 +249,7 @@ export function PlanDistributionStep({ planId, structure, locked, onChanged, onE
         <Box key={level.id}>
           <Typography sx={{ fontWeight: 700, mb: 0.75 }}>{tTerm(level.nameAr)}</Typography>
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' } }}>
-            {level.semesters.map((semester) => tile(semester.id, tTerm(semester.nameAr), semester.courses.length, semester.credits, conflictAt(semester.id)))}
+            {level.semesters.map((semester) => tile(semester.id, tTerm(semester.nameAr), semester.courses.length, semester.credits, conflictAt(semester.id) || (semester.courses.length > 0 && semester.credits < (semester.minCredits ?? 0)), semester.minCredits))}
           </Box>
         </Box>
       ))}
@@ -267,7 +269,7 @@ export function PlanDistributionStep({ planId, structure, locked, onChanged, onE
         <Table size="small" aria-label={tr('semesterCourses')}>
           <TableHead><TableRow>
             {!locked && <TableCell padding="checkbox"><Checkbox slotProps={{ input: { 'aria-label': tr('selectAllCourses') } }} disabled={shown.length === 0} checked={shown.length > 0 && chosen.length === shown.length} indeterminate={chosen.length > 0 && chosen.length < shown.length} onChange={(event) => setPicked(event.target.checked ? shown.map((row) => row.course.id) : [])} /></TableCell>}
-            <TableCell>{tr('code')}</TableCell><TableCell>{tr('course2')}</TableCell><TableCell>{tr('mandatoryElective')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('prerequisites2')}</TableCell>
+            <TableCell>{tr('code')}</TableCell><TableCell>{tr('course2')}</TableCell><TableCell>{tr('requirementType')}</TableCell><TableCell>{tr('mandatoryElective')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('prerequisites2')}</TableCell>
           </TableRow></TableHead>
           <TableBody>
             {shown.map(({ course }) => (
@@ -275,12 +277,13 @@ export function PlanDistributionStep({ planId, structure, locked, onChanged, onE
                 {!locked && <TableCell padding="checkbox"><Checkbox slotProps={{ input: { 'aria-label': tTerm(course.nameAr) } }} checked={picked.includes(course.id)} onChange={(event) => setPicked((current) => (event.target.checked ? [...current, course.id] : current.filter((id) => id !== course.id)))} /></TableCell>}
                 <TableCell>{shownCode(course.code) || '—'}</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>{tTerm(course.nameAr)}</TableCell>
-                <TableCell>{course.requirement === 'MANDATORY' ? tr('mandatory') : tr('elective')}</TableCell>
+                <TableCell><CategoryChip category={course.category} /></TableCell>
+                <TableCell><RequirementChip requirement={course.requirement} /></TableCell>
                 <TableCell>{course.credits}</TableCell>
                 <TableCell>{course.prerequisites.length ? joinList(course.prerequisites.map((item) => tTerm(item.nameAr))) : '—'}</TableCell>
               </TableRow>
             ))}
-            {shown.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>{inView.length ? tr('noMatchingCourses') : view === UNPLACED ? (rows.length ? tr('allCoursesArePlaced') : tr('noCoursesInThePlanYet')) : tr('thereAreNoCoursesInThis2')}</TableCell></TableRow>}
+            {shown.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>{inView.length ? tr('noMatchingCourses') : view === UNPLACED ? (rows.length ? tr('allCoursesArePlaced') : tr('noCoursesInThePlanYet')) : tr('thereAreNoCoursesInThis2')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

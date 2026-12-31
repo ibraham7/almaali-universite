@@ -1,3 +1,4 @@
+import { minCreditsSetting } from './min-credits.js';
 import { tr, trTerm } from '../i18n/index.js';
 import { assertSemesterWritable, calendarManagedTerm } from '../academic-calendar/term-lock.js';
 import {
@@ -125,9 +126,10 @@ export class RegistrationPeriodsService {
         )
       : null;
 
-    this.validateCredits(dto.minCredits, dto.maxCredits);
+    const minCredits = (await minCreditsSetting(this.prisma, dto.semesterId)) ?? dto.minCredits;
+    this.validateCredits(minCredits, dto.maxCredits);
 
-    if (dto.minCredits == null || dto.maxCredits == null) {
+    if (minCredits == null || dto.maxCredits == null) {
       throw new BadRequestException(
         tr('students:theMinimumAndMaximumHoursAreRequired'),
       );
@@ -144,7 +146,7 @@ export class RegistrationPeriodsService {
         semesterId: dto.semesterId,
         startDateTime,
         endDateTime,
-        minCredits: dto.minCredits,
+        minCredits,
         maxCredits: dto.maxCredits,
         advisorApprovalRequired:
           dto.advisorApprovalRequired,
@@ -177,12 +179,19 @@ export class RegistrationPeriodsService {
   async findBySemester(semesterId: string, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {
     await this.ensureSemesterExists(semesterId, actor);
 
-    const [periods, required] = await Promise.all([
+    const [periods, required, minSetting] = await Promise.all([
       this.prisma.registrationPeriod.findMany({ where: { semesterId }, orderBy: { startDateTime: 'desc' } }),
       this.prisma.semesterInstallment.count({ where: { semesterId, requiredForRegistration: true } }),
+      minCreditsSetting(this.prisma, semesterId),
     ]);
     // فصل بلا دفعة مشروطة يفتح التسجيل لمن لم يسدّد، فتنبّه الصفحة إليه.
-    return periods.map((period) => ({ ...period, paymentRequired: required > 0 }));
+    return periods.map((period) => ({ ...period, minCredits: minSetting ?? period.minCredits, paymentRequired: required > 0 }));
+  }
+
+  // الحد الأدنى المعتمد في الإعدادات الأكاديمية لهذا الفصل. null يعني أنه يُكتب في فترة التسجيل.
+  async minCreditsOf(semesterId: string, actor: { id: string; role: string }) {
+    await this.ensureSemesterExists(semesterId, actor);
+    return { minCredits: await minCreditsSetting(this.prisma, semesterId) };
   }
 
   async findOne(id: string, actor: { id: string; role: string } = { id: '', role: 'SYSTEM_ADMIN' }) {
@@ -239,7 +248,7 @@ export class RegistrationPeriodsService {
           : null;
 
     const minCredits =
-      dto.minCredits ?? current.minCredits;
+      (await minCreditsSetting(this.prisma, semesterId)) ?? dto.minCredits ?? current.minCredits;
 
     const maxCredits =
       dto.maxCredits ?? current.maxCredits;

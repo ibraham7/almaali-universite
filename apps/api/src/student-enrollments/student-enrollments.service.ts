@@ -1,4 +1,5 @@
 import { tr, trLater } from '../i18n/index.js';
+import { cleanReason, minCreditsFor } from '../registration-periods/min-credits.js';
 import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import { assertSemesterWritable, semesterLock } from '../academic-calendar/term-lock.js';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -110,7 +111,7 @@ export class StudentEnrollmentsService {
       this.prisma.registrationPeriod.findMany({
         where: { semesterId: { in: semesterIds }, startDateTime: { lte: now }, endDateTime: { gte: now }, ...periodGroupWhere(group) },
         orderBy: { startDateTime: 'desc' },
-        select: { semesterId: true, maxCredits: true },
+        select: { semesterId: true, minCredits: true, maxCredits: true },
       }),
       this.prisma.studentEnrollment.findMany({
         where: { studentId: student.id, status: { notIn: ['CANCELLED', 'DROPPED'] } },
@@ -119,11 +120,13 @@ export class StudentEnrollmentsService {
     ]);
     // ساعات المقرر كما هي في خطة الطالب (creditsInPlan إن وُجدت)
     const creditsByCourse = new Map(courses.map((item) => [item.courseId, effectiveCredits(item)]));
-    const semesterLimits = Object.fromEntries(semesterIds.map((semesterId) => {
-      const maxCredits = periods.find((period) => period.semesterId === semesterId)?.maxCredits ?? null;
+    const semesterLimits = Object.fromEntries(await Promise.all(semesterIds.map(async (semesterId) => {
+      const period = periods.find((item) => item.semesterId === semesterId);
+      const maxCredits = period?.maxCredits ?? null;
+      const minCredits = await minCreditsFor(this.prisma, semesterId, period?.minCredits);
       const registeredCredits = enrollments.filter((e) => e.semesterId === semesterId).flatMap((e) => e.items).reduce((sum, item) => sum + (creditsByCourse.get(item.courseId) ?? item.course.credits), 0);
-      return [semesterId, { maxCredits, registeredCredits }];
-    }));
+      return [semesterId, { minCredits, maxCredits, registeredCredits }];
+    })));
     const missingFor = (courseId: string, semesterId: string, prerequisites: Array<{ prerequisiteId: string; prerequisite: { code: string; nameAr: string } }>) => {
       const previous = new Set(enrollments.filter((e) => e.semesterId !== semesterId).flatMap((e) => e.items.map((item) => item.courseId)));
       return prerequisites.filter((item) => !previous.has(item.prerequisiteId)).map((item) => item.prerequisite.nameAr);
@@ -148,7 +151,7 @@ export class StudentEnrollmentsService {
     ]);
   }
 
-  async registerDirectlyByAdvisor(universityId: string, advisorId: string, items: Array<{ courseId: string; sectionId: string }>, role = 'ADVISOR') {
+  async registerDirectlyByAdvisor(universityId: string, advisorId: string, items: Array<{ courseId: string; sectionId: string }>, role = 'ADVISOR', reason?: string) {
     const student = await this.getStudentForAdvisorRegistration(universityId, advisorId, role);
     if (!canRegisterCourses(student.status)) return { success: false, errors: [REGISTER_BLOCKED_MESSAGE(student.status)] };
     if (!items.length) return { success: false, errors: [tr('students:selectAtLeastOneCourse')] };
@@ -184,7 +187,10 @@ export class StudentEnrollmentsService {
         throw error;
       }
     }
-    return this.confirm(enrollment.id, advisorId, true);
+    const result = await this.confirm(enrollment.id, advisorId, true, undefined, reason);
+    // لم يثبت التسجيل: تُلغى المواد التي أضافتها هذه المحاولة كي يعيدها من جديد بلا تعارض.
+    if ('success' in result && result.success === false) await this.voidItems(createdItemIds);
+    return result;
   }
 
   async getMyRegistration(userId: string) {
@@ -437,12 +443,15 @@ export class StudentEnrollmentsService {
       registrationPeriod.startDateTime <= now &&
       registrationPeriod.endDateTime >= now;
 
+    // ساعات المقرر كما هي في خطة الطالب، مثل حساب الحد الأدنى والأعلى عند التثبيت.
+    const creditsInPlan = new Map(rawPlanCourses.map((row) => [row.courseId, effectiveCredits(row)]));
     const totalRegisteredCredits =
       enrollment?.items.reduce(
         (total, item) =>
-          total + item.course.credits,
+          total + (creditsInPlan.get(item.courseId) ?? item.course.credits),
         0,
       ) ?? 0;
+    const minCredits = await minCreditsFor(this.prisma, student.semesterId, registrationPeriod?.minCredits);
 
     return {
       success: true,
@@ -450,7 +459,7 @@ export class StudentEnrollmentsService {
       studyPlan,
       academicYear,
       semester,
-      registrationPeriod: registrationBlocked ? null : registrationPeriod,
+      registrationPeriod: registrationBlocked || !registrationPeriod ? null : { ...registrationPeriod, minCredits },
       registrationOpen,
       registrationBlocked,
       planCourses: registrationBlocked ? [] : planCourses,
@@ -678,7 +687,7 @@ export class StudentEnrollmentsService {
     );
   }
 
-  async confirmMyEnrollment(userId: string) {
+  async confirmMyEnrollment(userId: string, reason?: string) {
     const student = await this.getStudentByUserId(userId);
 
     if (!student) {
@@ -712,7 +721,7 @@ export class StudentEnrollmentsService {
       };
     }
 
-    return this.confirm(enrollment.id, userId);
+    return this.confirm(enrollment.id, userId, false, undefined, reason);
   }
 
   async dropMyItem(
@@ -1052,6 +1061,7 @@ export class StudentEnrollmentsService {
     userId?: string,
     bypassAdvisorApproval = false,
     actorUserId?: string,
+    reason?: string,
   ) {
     if (userId && !bypassAdvisorApproval) {
       const ownedEnrollment =
@@ -1117,15 +1127,16 @@ export class StudentEnrollmentsService {
       };
     }
 
-    const minCreditsValidation =
-      await this.validation.validateMinCredits(
-        enrollmentId,
-      );
-
-    if (!minCreditsValidation.valid) {
+    // أقل من الحد الأدنى: لا يُرفض التسجيل، بل يلزمه سبب مكتوب ويُحال إلى المشرف الأكاديمي.
+    const load = await this.validation.creditLoad(enrollmentId);
+    const belowMinReason = load.below ? cleanReason(reason) : null;
+    if (load.below && !belowMinReason) {
       return {
         success: false,
-        errors: minCreditsValidation.errors,
+        code: 'BELOW_MIN',
+        minCredits: load.min,
+        registeredCredits: load.registered,
+        errors: [tr('students:belowMinNeedsReason', { registered: load.registered, min: load.min, missing: load.min - load.registered })],
       };
     }
 
@@ -1225,7 +1236,7 @@ export class StudentEnrollmentsService {
     const registrationPeriod =
       periodValidation.registrationPeriod;
 
-    if (registrationPeriod?.advisorApprovalRequired && !bypassAdvisorApproval) {
+    if ((registrationPeriod?.advisorApprovalRequired || load.below) && !bypassAdvisorApproval) {
       let advisorId = enrollment.student.advisorId;
 
       if (!advisorId) {
@@ -1275,6 +1286,7 @@ export class StudentEnrollmentsService {
           },
           data: {
             status: 'PENDING',
+            belowMinReason,
           },
           include: {
             items: {
@@ -1300,14 +1312,16 @@ export class StudentEnrollmentsService {
         details: JSON.stringify({
           status: 'PENDING',
           advisorApprovalRequired: true,
+          ...(load.below ? { belowMin: { registered: load.registered, min: load.min, reason: belowMinReason } } : {}),
         }),
       });
 
       // المرشد صاحب الموافقة: يصله طلب التسجيل لحظة إرساله.
       await notifyAfter(this.prisma, [existingApproval?.advisorId ?? advisorId], {
         kind: 'REGISTRATION_PENDING',
-        title: trLater('students:aRegistrationRequestIsWaitingForYour'),
-        body: trLater('students:studentCoursesLength', { student: studentLabel(enrollment.student), length: enrollment.items.length }),
+        ...(load.below
+          ? { title: trLater('students:belowMinRequestWaiting'), body: trLater('students:belowMinDetails', { student: studentLabel(enrollment.student), registered: load.registered, min: load.min, reason: belowMinReason ?? '' }) }
+          : { title: trLater('students:aRegistrationRequestIsWaitingForYour'), body: trLater('students:studentCoursesLength', { student: studentLabel(enrollment.student), length: enrollment.items.length }) }),
         link: LINKS.advisorRegistrations,
       });
 
@@ -1321,6 +1335,7 @@ export class StudentEnrollmentsService {
         },
         data: {
           status: 'CONFIRMED',
+          belowMinReason,
         },
         include: {
           items: {
@@ -1357,6 +1372,16 @@ export class StudentEnrollmentsService {
         title: trLater('students:yourRegistrationHasBeenConfirmed'),
         body: trLater('students:coursesRegisteredForThisSemesterLength', { length: enrollment.items.length }),
         link: LINKS.studentRegistration,
+      });
+    }
+
+    // سجّل غيرُ المشرف للطالب بأقل من الحد الأدنى: يصل المشرفَ إشعار بالساعات والسبب.
+    if (load.below && enrollment.student.advisorId && enrollment.student.advisorId !== (actorUserId ?? userId)) {
+      await notifyAfter(this.prisma, [enrollment.student.advisorId], {
+        kind: 'REGISTRATION_BELOW_MIN',
+        title: trLater('students:belowMinRegistered'),
+        body: trLater('students:belowMinDetails', { student: studentLabel(enrollment.student), registered: load.registered, min: load.min, reason: belowMinReason ?? '' }),
+        link: LINKS.advisorRegistrations,
       });
     }
 
@@ -1521,7 +1546,7 @@ export class StudentEnrollmentsService {
         orderBy: { updatedAt: 'desc' },
         take: 300,
         select: {
-          id: true, status: true, semesterId: true, updatedAt: true,
+          id: true, status: true, semesterId: true, updatedAt: true, belowMinReason: true,
           student: { select: { universityId: true, fullName: true, firstName: true, middleName: true, familyName: true } },
           items: { select: { status: true } },
         },
@@ -1540,6 +1565,7 @@ export class StudentEnrollmentsService {
         id: row.id,
         status: row.status,
         updatedAt: row.updatedAt,
+        belowMinReason: row.belowMinReason,
         universityId: row.student.universityId,
         studentName: row.student.fullName || [row.student.firstName, row.student.middleName, row.student.familyName].filter(Boolean).join(' '),
         semester: semesterName.get(row.semesterId) ?? '—',

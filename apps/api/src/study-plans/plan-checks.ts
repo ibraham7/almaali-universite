@@ -1,8 +1,9 @@
 import { tr } from '../i18n/index.js';
+import { quotaProblems, quotaRows, type QuotaInput } from './plan-quotas.js';
 
 // قيود الخطة قبل الاعتماد. قواعد نقية بلا قاعدة بيانات: blocking يمنع الاعتماد، وwarnings تنبيه فقط.
 export interface CheckCourse {
-  courseId: string; nameAr: string; credits: number; requirement: string; semesterId: string | null;
+  courseId: string; nameAr: string; credits: number; requirement: string; category?: string | null; semesterId: string | null;
   prerequisites: Array<{ courseId: string; nameAr: string }>;
 }
 export interface CheckLevel { nameAr: string; levelNumber: number; semesters: Array<{ id: string; nameAr: string; semesterNumber: number }> }
@@ -41,7 +42,7 @@ export function reachesCourse(edges: Map<string, string[]>, start: string, goal:
   return false;
 }
 
-export function checkPlan(plan: { graduationCredits: number | null; levels: CheckLevel[]; courses: CheckCourse[]; limits?: CreditLimits | null }) {
+export function checkPlan(plan: { graduationCredits: number | null; levels: CheckLevel[]; courses: CheckCourse[]; limits?: CreditLimits | null; quotas?: QuotaInput[] }) {
   const { levels, courses, graduationCredits, limits } = plan;
   const blocking: string[] = [];
   const warnings: string[] = [];
@@ -63,6 +64,9 @@ export function checkPlan(plan: { graduationCredits: number | null; levels: Chec
     if (mandatory > graduationCredits) warnings.push(tr('academic:planMandatoryAboveGraduation', { mandatory, graduation: graduationCredits }));
   }
 
+  const typed = courses.map((course) => ({ ...course, category: course.category ?? null }));
+  if (courses.length > 0) blocking.push(...quotaProblems(quotaRows(plan.quotas ?? [], typed), graduationCredits, typed.filter((course) => !course.category).length));
+
   const inPlan = new Set(courses.map((course) => course.courseId));
   for (const course of courses) for (const item of course.prerequisites) {
     if (!inPlan.has(item.courseId)) warnings.push(tr('academic:planPrerequisiteOutside', { course: course.nameAr, prerequisite: item.nameAr }));
@@ -76,7 +80,8 @@ export function checkPlan(plan: { graduationCredits: number | null; levels: Chec
     const { min, max } = limits?.[Math.min(semester.semesterNumber, 3) as 1 | 2 | 3] ?? { min: null, max: null };
     const required = sum(rows.filter((row) => row.requirement === 'MANDATORY'));
     if (max && required > max) warnings.push(tr('academic:planSemesterAboveMax', { ...name, hours: required, max }));
-    if (min && sum(rows) < min) warnings.push(tr('academic:planSemesterBelowMin', { ...name, hours: sum(rows), min }));
+    // فصل ساعاته أقل من الحد الأدنى لا يستطيع أي طالب تحقيق الحد فيه، فيمنع الاعتماد.
+    if (min && sum(rows) < min) blocking.push(tr('academic:planSemesterBelowMin', { ...name, hours: sum(rows), min }));
   }
   return { blocking, warnings, conflicts };
 }

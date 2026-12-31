@@ -50,6 +50,8 @@ export interface AdvisorApproval {
     advisorId: string;
     status: AdvisorApprovalStatus;
     note?: string | null;
+    // ساعات الطالب مقابل الحد الأدنى المعتمد للفصل.
+    creditLoad: { registered: number; min: number; below: boolean };
     createdAt: string;
     updatedAt: string;
 
@@ -57,6 +59,7 @@ export interface AdvisorApproval {
         id: string;
         semesterId: string;
         status: string;
+        belowMinReason?: string | null;
 
         student: {
             id: string;

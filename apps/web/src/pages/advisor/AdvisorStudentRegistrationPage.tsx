@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Card, CardContent, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import BelowMinDialog from '../../components/BelowMinDialog';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { apiClient } from '../../api/client';
 import { courseLabel } from '../../api/courseCode';
@@ -14,7 +15,7 @@ type Section = { id: string; sectionNumber: string; status: string; enrolledCoun
 type Catalog = {
   student: { id: string; universityId: string; name: string; programId: string | null };
   plan: { nameAr: string; programName: string; departmentName: string; collegeName: string };
-  semesterLimits?: Record<string, { maxCredits: number | null; registeredCredits: number }>;
+  semesterLimits?: Record<string, { minCredits: number; maxCredits: number | null; registeredCredits: number }>;
   registrationBlocked?: string | null;
   unpaidInstallments?: Array<{ number: number; dueDate: string; overdue: boolean }>;
   courses: Array<{
@@ -35,6 +36,7 @@ export default function AdvisorStudentRegistrationPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [popup, setPopup] = useState('');
+  const [belowMin, setBelowMin] = useState('');
 
   const fetchCatalog = (id: string) => apiClient.get<Catalog>(`/student-enrollments/advisor/${encodeURIComponent(id.trim())}/catalog`);
   const describeError = (requestError: unknown) => {
@@ -76,16 +78,22 @@ export default function AdvisorStudentRegistrationPage() {
     return '';
   }
 
-  async function register() {
+  // ساعات المقررات المختارة مقابل حدود الفصل (يُسجَّل فصل واحد في كل مرة).
+  const chosen = (catalog?.courses ?? []).filter((item) => selected[item.course.id]);
+  const chosenLimit = chosen.length ? catalog?.semesterLimits?.[chosen[0].semester.id] : undefined;
+  const chosenHours = (chosenLimit?.registeredCredits ?? 0) + chosen.reduce((sum, item) => sum + item.course.credits, 0);
+
+  async function register(reason?: string) {
     if (!catalog) return;
     const items = Object.entries(selected).map(([courseId, sectionId]) => ({ courseId, sectionId }));
     if (!items.length) { setError(tr('chooseAtLeastOneCourse')); return; }
     setSaving(true); setError(''); setSuccess('');
     try {
-      const response = await apiClient.post('/student-enrollments/advisor/direct-register', { universityId: catalog.student.universityId, items });
-      const result = response.data as { success?: boolean; errors?: string[]; status?: string };
+      const response = await apiClient.post('/student-enrollments/advisor/direct-register', { universityId: catalog.student.universityId, items, reason });
+      const result = response.data as { success?: boolean; errors?: string[]; status?: string; code?: string };
+      if (result.code === 'BELOW_MIN') { setBelowMin(result.errors?.[0] ?? ''); return; }
       if (result.success === false) { setPopup(result.errors?.join(LIST_SEPARATOR) ?? tr('theCoursesCouldNotBeRegistered')); return; }
-      setSuccess(tr('theCoursesWereRegisteredDirectlyFor')); setSelected({});
+      setSuccess(tr('theCoursesWereRegisteredDirectlyFor')); setSelected({}); setBelowMin('');
     } catch (requestError) {
       const data = (requestError as { response?: { data?: { message?: string | string[] } } }).response?.data;
       setPopup(Array.isArray(data?.message) ? joinList(data.message) : data?.message ?? tr('theCoursesCouldNotBeRegistered2'));
@@ -145,8 +153,10 @@ export default function AdvisorStudentRegistrationPage() {
           </Stack>
         </CardContent></Card>;
       })}
+      {chosenLimit && <Alert inline severity={chosenHours < chosenLimit.minCredits ? 'warning' : 'info'} sx={{ mb: 2 }}>{tr(chosenLimit.maxCredits ? 'chosenHoursOfLimits' : 'chosenHoursOfMin', { hours: chosenHours, min: chosenLimit.minCredits, max: chosenLimit.maxCredits })}</Alert>}
       <Button variant="contained" onClick={() => void register()} disabled={saving || Object.keys(selected).length === 0}>{saving ? <CircularProgress size={20} color="inherit" /> : tr('registerCourseDirectly', { count: Object.keys(selected).length })}</Button>
     </>}
+    {belowMin && <BelowMinDialog message={belowMin} saving={saving} submitLabel={tr('registerWithTheReason')} onClose={() => setBelowMin('')} onSubmit={(reason) => void register(reason)} />}
     <Dialog open={Boolean(popup)} onClose={() => setPopup('')} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningAmberRoundedIcon color="warning" />{tc('notice')}</DialogTitle>
       <DialogContent><Typography>{popup}</Typography></DialogContent>

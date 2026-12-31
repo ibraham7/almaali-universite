@@ -5,6 +5,7 @@ import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import BelowMinDialog from '../../components/BelowMinDialog';
 
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -186,6 +187,8 @@ export default function StudentRegistrationPage() {
   const [success, setSuccess] =
     useState<string | null>(null);
 
+  const [belowMin, setBelowMin] = useState('');
+
   const [actionError, setActionError] =
     useState<string | null>(null);
 
@@ -366,6 +369,10 @@ export default function StudentRegistrationPage() {
   const unpaid = registration?.unpaidInstallments ?? [];
   const canRegister = canEdit && unpaid.length === 0;
 
+  // الحد الأدنى من الإعدادات الأكاديمية: دونه يُكتب السبب ويُحال الطلب إلى المشرف.
+  const minHours = registration?.registrationPeriod?.minCredits ?? 0;
+  const missingHours = minHours - (registration?.totalRegisteredCredits ?? 0);
+
   const canReopen =
     registration?.registrationOpen === true &&
     !!enrollment &&
@@ -488,7 +495,7 @@ export default function StudentRegistrationPage() {
     }
   }
 
-  async function handleConfirm() {
+  async function handleConfirm(reason?: string) {
     if (!enrollment?.items.length) {
       setActionError(
         tr('theRegistrationListIsEmpty'),
@@ -504,7 +511,12 @@ export default function StudentRegistrationPage() {
       setSuccess(null);
 
       const response =
-        await confirmMyEnrollment();
+        await confirmMyEnrollment(reason);
+
+      if ('code' in response && response.code === 'BELOW_MIN') {
+        setBelowMin(response.errors[0]);
+        return;
+      }
 
       const responseError =
         getResponseError(response);
@@ -514,6 +526,7 @@ export default function StudentRegistrationPage() {
         return;
       }
 
+      setBelowMin('');
       setSuccess(
         'status' in response &&
           response.status === 'PENDING'
@@ -1735,6 +1748,12 @@ export default function StudentRegistrationPage() {
               </Typography>
             </Stack>
 
+            {!!enrollment?.items.length && missingHours > 0 && (
+              <Alert inline severity="warning" sx={{ mb: 2 }}>
+                {tr('belowMinHours', { min: minHours, missing: missingHours })}
+              </Alert>
+            )}
+
             <Button
               fullWidth
               variant="contained"
@@ -1779,6 +1798,8 @@ export default function StudentRegistrationPage() {
           </CardContent>
         </Card>
       </Box>
+
+      {belowMin && <BelowMinDialog message={belowMin} saving={actionLoading === 'confirm'} submitLabel={tr('sendToTheAdvisor')} onClose={() => setBelowMin('')} onSubmit={(reason) => void handleConfirm(reason)} />}
 
       <Dialog
         open={Boolean(actionError)}

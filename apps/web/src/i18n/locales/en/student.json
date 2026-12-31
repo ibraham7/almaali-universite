@@ -161,5 +161,7 @@
   "noMarksInYourRecordYet": "There are no marks in your record yet.",
   "mark": "Mark",
   "resultDate": "Mark date",
-  "attemptLine": "Attempt {{number}}: {{mark}} — {{date}}"
+  "attemptLine": "Attempt {{number}}: {{mark}} — {{date}}",
+  "belowMinHours": "The minimum for this semester is {{min}} hours. You are {{missing}} short.",
+  "sendToTheAdvisor": "Send to the advisor"
 }

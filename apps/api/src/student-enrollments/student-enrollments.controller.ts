@@ -225,9 +225,10 @@ export class StudentEnrollmentsController {
 
   @Post('me/confirm')
   @Roles('STUDENT')
-  confirmMyEnrollment(@Req() request: AuthenticatedRequest) {
+  confirmMyEnrollment(@Req() request: AuthenticatedRequest, @Body() body?: { reason?: string }) {
     return this.studentEnrollmentsService.confirmMyEnrollment(
       request.user.id,
+      body?.reason,
     );
   }
 
@@ -252,7 +253,7 @@ export class StudentEnrollmentsController {
   @Post('advisor/direct-register')
   @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN')
   registerDirectlyByAdvisor(@Body() dto: DirectAdvisorRegistrationDto, @Req() request: AuthenticatedRequest) {
-    return this.studentEnrollmentsService.registerDirectlyByAdvisor(dto.universityId, request.user.id, dto.items, request.user.role);
+    return this.studentEnrollmentsService.registerDirectlyByAdvisor(dto.universityId, request.user.id, dto.items, request.user.role, dto.reason);
   }
 
   @Post('items/drop')
@@ -263,8 +264,8 @@ export class StudentEnrollmentsController {
 
   @Post(':enrollmentId/confirm')
   @Roles('REGISTRAR', 'SYSTEM_ADMIN')
-  confirm(@Param('enrollmentId') enrollmentId: string, @Req() request: AuthenticatedRequest) {
-    return this.studentEnrollmentsService.confirm(enrollmentId, undefined, false, request.user.id);
+  confirm(@Param('enrollmentId') enrollmentId: string, @Req() request: AuthenticatedRequest, @Body() body?: { reason?: string }) {
+    return this.studentEnrollmentsService.confirm(enrollmentId, undefined, false, request.user.id, body?.reason);
   }
 
   @Post('items')

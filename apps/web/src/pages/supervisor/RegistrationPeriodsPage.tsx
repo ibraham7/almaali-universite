@@ -22,6 +22,7 @@ import axios from 'axios';
 import {
   createRegistrationPeriod,
   getRegistrationPeriodsBySemester,
+  getSemesterMinCredits,
   updateRegistrationPeriod,
   type RegistrationPeriod,
 } from '../../api/registrationPeriods';
@@ -152,6 +153,8 @@ export default function RegistrationPeriodsPage() {
     useState<RegistrationPeriod | null>(null);
   const [form, setForm] =
     useState<PeriodForm>(emptyForm);
+  // الحد الأدنى المعتمد في الإعدادات الأكاديمية لهذا الفصل، ويغلب ما يُكتب هنا.
+  const [minSetting, setMinSetting] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -259,12 +262,13 @@ export default function RegistrationPeriodsPage() {
     setError('');
 
     try {
-      const data =
-        await getRegistrationPeriodsBySemester(
-          semesterId,
-        );
+      const [data, min] = await Promise.all([
+        getRegistrationPeriodsBySemester(semesterId),
+        getSemesterMinCredits(semesterId),
+      ]);
 
       setPeriods(data);
+      setMinSetting(min);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -278,7 +282,7 @@ export default function RegistrationPeriodsPage() {
 
   const openCreateDialog = () => {
     setEditingPeriod(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, minCredits: String(minSetting ?? emptyForm.minCredits) });
     setError('');
     setSuccess('');
     setDialogOpen(true);
@@ -619,6 +623,9 @@ export default function RegistrationPeriodsPage() {
               {periods.some((period) => period.paymentRequired === false) && (
                 <Alert severity="warning">{tr('noRequiredPaymentForThisSemester')}</Alert>
               )}
+              {periods.some((period) => period.minCredits > period.maxCredits) && (
+                <Alert severity="warning">{tr('minimumAboveMaximumOfPeriod')}</Alert>
+              )}
               {periods.map((period) => (
                 <Box
                   key={period.id}
@@ -806,6 +813,8 @@ export default function RegistrationPeriodsPage() {
                 type="number"
                 label={tr('minimumHours')}
                 value={form.minCredits}
+                disabled={minSetting !== null}
+                helperText={minSetting !== null ? tr('minimumFromAcademicSettings') : undefined}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,

@@ -314,5 +314,10 @@
   "semesterRegistrationPeriodClosed": "The registration period for this semester is closed.",
   "submittedRegistrationExists": "A registration has already been submitted for this semester. Reopen it before adding new courses.",
   "noAdvisorAssigned": "No academic advisor is assigned to your account to approve the registration. Contact the university administration to have one assigned.",
-  "actionNotEnabledForYourRole": "This action is not enabled for your role. Contact the system administrator."
+  "actionNotEnabledForYourRole": "This action is not enabled for your role. Contact the system administrator.",
+  "belowMinNeedsReason": "Registered hours are {{registered}} and the minimum for this semester is {{min}} ({{missing}} short). Add courses, or write the reason for the academic advisor to review.",
+  "belowMinRequestWaiting": "A registration below the minimum hours is waiting for you",
+  "belowMinDetails": "{{student}} — {{registered}} of {{min}} hours. Reason: {{reason}}",
+  "belowMinNeedsNote": "The student's hours are {{registered}} and the minimum for this semester is {{min}}. Write the reason for approval in the note.",
+  "belowMinRegistered": "A student was registered below the minimum hours"
 }

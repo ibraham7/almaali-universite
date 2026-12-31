@@ -134,5 +134,13 @@
   "registerCourseDirectly_other": "Register {{count}} courses directly",
   "ok": "OK",
   "studentInstallmentNeeded": "The student has not paid installment {{number}}, due by {{date}}. Courses cannot be registered before payment.",
-  "studentInstallmentOverdue": "Installment {{number}} was due on {{date}} and the student has not paid it. Courses cannot be registered until Financial Affairs records the payment."
+  "studentInstallmentOverdue": "Installment {{number}} was due on {{date}} and the student has not paid it. Courses cannot be registered until Financial Affairs records the payment.",
+  "chosenHoursOfLimits": "Student's hours with the selected courses: {{hours}} — minimum {{min}}, maximum {{max}}",
+  "chosenHoursOfMin": "Student's hours with the selected courses: {{hours}} — minimum {{min}}",
+  "registerWithTheReason": "Register with the reason",
+  "belowTheMinimum": "Below the minimum",
+  "hoursOfMinimum": "Registered {{registered}} of {{min}} hours, {{missing}} short",
+  "studentReason": "Reason: {{reason}}",
+  "noReasonWritten": "No reason was written. Add a note when approving.",
+  "approvingBelowMinimum": "You are approving {{registered}} hours. The minimum is {{min}}."
 }

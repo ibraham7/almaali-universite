@@ -264,10 +264,7 @@ export default function AdvisorRegistrationsPage() {
         <Stack spacing={2}>
           {approvals.map((approval) => {
             const student = approval.enrollment.student;
-            const totalCredits = approval.enrollment.items.reduce(
-              (total, item) => total + item.course.credits,
-              0,
-            );
+            const load = approval.creditLoad;
 
             const academicDetails = [
               { label: tr('college'), value: student.college?.nameAr },
@@ -292,7 +289,8 @@ export default function AdvisorRegistrationsPage() {
 
                     <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                       <Chip label={tr('course', { count: approval.enrollment.items.length })} />
-                      <Chip label={tr('hour', { count: totalCredits })} />
+                      <Chip label={tr('hour', { count: load.registered })} />
+                      {load.below && <Chip color="warning" variant="outlined" label={tr('belowTheMinimum')} />}
                       <Chip
                         color={
                           approval.status === 'PENDING'
@@ -333,6 +331,13 @@ export default function AdvisorRegistrationsPage() {
                         </Box>
                       ))}
                     </Box>
+                  )}
+
+                  {load.below && approval.status !== 'REJECTED' && (
+                    <Alert inline severity="warning" sx={{ mt: 2 }}>
+                      <Typography sx={{ fontWeight: 700 }}>{tr('hoursOfMinimum', { registered: load.registered, min: load.min, missing: load.min - load.registered })}</Typography>
+                      <Typography variant="body2">{approval.enrollment.belowMinReason ? tr('studentReason', { reason: approval.enrollment.belowMinReason }) : tr('noReasonWritten')}</Typography>
+                    </Alert>
                   )}
 
                   <Divider sx={{ my: 2 }} />
@@ -522,6 +527,9 @@ export default function AdvisorRegistrationsPage() {
           {decision === 'APPROVED' ? tr('confirmTheApproval') : tr('rejectTheRegistration')}
         </DialogTitle>
         <DialogContent>
+          {decision === 'APPROVED' && selected?.creditLoad.below && (
+            <Alert inline severity="warning" sx={{ mb: 1 }}>{tr('approvingBelowMinimum', { registered: selected.creditLoad.registered, min: selected.creditLoad.min })}</Alert>
+          )}
           <TextField
             fullWidth
             multiline

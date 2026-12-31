@@ -308,5 +308,16 @@
   "planCourseAlreadyThere": "The course \"{{nameAr}}\" is already there.",
   "setBothLevelAndSemester": "Set both the level and the semester, or leave both empty to add the course to the plan and place it later.",
   "notPlacedYet": "not placed yet",
-  "planNameTaken": "This program already has a plan with the same name. Open it from the list or choose another name."
+  "planNameTaken": "This program already has a plan with the same name. Open it from the list or choose another name.",
+  "planQuotasInvalid": "The requirement hours are not valid: enter whole numbers from 0 to 300",
+  "planQuotasNotGraduation": "the requirement hours total {{total}}, not the graduation hours ({{graduation}})",
+  "planQuotaUncategorized": "courses without a requirement type (university/college/specialty): {{count}}",
+  "planQuotaBelow": "{{type}}: the courses total {{offered}} hours, below the required {{required}}",
+  "planQuotaAbove": "{{type}}: the courses total {{offered}} hours, above the required {{required}}",
+  "quotaUniversityMandatory": "Mandatory university requirements",
+  "quotaUniversityElective": "Elective university requirements",
+  "quotaCollegeMandatory": "Mandatory college requirements",
+  "quotaCollegeElective": "Elective college requirements",
+  "quotaProgramMandatory": "Mandatory specialty requirements",
+  "quotaProgramElective": "Elective specialty requirements"
 }
