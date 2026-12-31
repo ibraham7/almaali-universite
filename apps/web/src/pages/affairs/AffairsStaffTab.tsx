@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -7,6 +7,7 @@ import {
   createAffairsStaff, getAffairsMe, getAffairsServices, getAffairsStaff, getStaffCandidates, updateAffairsStaff,
   type AffairsServiceItem, type AffairsStaffItem, type StaffCandidate,
 } from '../../api/affairs';
+import { groupServices } from './serviceGroups';
 import { errorText } from './affairsUi';
 
 type Form = { id?: string; userId: string; specialization: string; serviceIds: string[]; isManager: boolean };
@@ -97,10 +98,10 @@ export default function AffairsStaffTab({ role }: { role: string }) {
               )}
               <Typography variant="body2" sx={{ fontWeight: 700 }}>{tr('assignedServices')}</Typography>
               <Stack>
-                {services.map((s) => (
-                  <FormControlLabel key={s.id} label={s.nameAr + (s.isActive ? '' : ` ${tr('stopped2')}`)}
+                {groupServices(services).flatMap((g) => [<Typography key={g.key} variant="body2" color="primary" sx={{ fontWeight: 700, mt: 1 }}>{g.label}</Typography>, ...g.items.map((s) => (
+                  <FormControlLabel key={s.id} label={tTerm(s.nameAr) + (s.isActive ? '' : ` ${tr('stopped2')}`)}
                     control={<Checkbox checked={form.serviceIds.includes(s.id)} onChange={(e) => setForm({ ...form, serviceIds: e.target.checked ? [...form.serviceIds, s.id] : form.serviceIds.filter((x) => x !== s.id) })} />} />
-                ))}
+                ))])}
               </Stack>
             </>)}
           </Stack>

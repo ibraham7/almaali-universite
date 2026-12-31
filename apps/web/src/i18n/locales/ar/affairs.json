@@ -581,5 +581,11 @@
   "theFileIsLargerThan5": "حجم الملف أكبر من 5 ميغابايت.",
   "couldNotConnectToTheServer": "تعذر الاتصال بالخادم.",
   "fileTypeNotAllowedPdfJpg": "النوع غير مسموح: PDF أو JPG أو PNG فقط.",
-  "thereIsNoDataInThis": "لا توجد بيانات في هذه الفترة."
+  "thereIsNoDataInThis": "لا توجد بيانات في هذه الفترة.",
+  "serviceGroup": "المجموعة",
+  "groupPledges": "وثائق وتعهدات الطالب",
+  "groupEnrollment": "طلبات وإجراءات القيد",
+  "groupDataContact": "طلبات تعديل البيانات والتواصل",
+  "groupAcademicDocs": "الوثائق الأكاديمية والرسمية",
+  "groupNone": "بلا مجموعة"
 }

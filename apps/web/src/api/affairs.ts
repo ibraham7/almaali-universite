@@ -10,7 +10,9 @@ export type ReferralStatus = 'PENDING' | 'ANSWERED' | 'CANCELLED';
 export type DocumentStatus = 'ACTIVE' | 'REVOKED';
 export type ReferralOutcome = 'APPROVED' | 'REJECTED' | 'NOTES' | 'DONE' | 'NOT_DONE' | 'NEEDS_INFO';
 
+export type ServiceGroup = 'PLEDGES' | 'ENROLLMENT' | 'DATA_CONTACT' | 'ACADEMIC_DOCS';
 export interface AffairsServiceItem {
+  group: ServiceGroup | null;
   id: string; code: string; nameAr: string; description: string | null; isActive: boolean; expectedDays: number; specialization: string | null;
   channel: ServiceChannel; outcome: ServiceOutcome; attachmentsNote: string | null; feeNote: string | null; workflowNote: string | null;
   requiredData: string | null;
@@ -140,7 +142,7 @@ export const getReferrals = (params: object) => get<{ items: ReferralRow[]; tota
 export const getStudentFiles = (params: object) => get<{ items: StudentFileRow[]; total: number; page: number; pageSize: number }>('/affairs/students', params);
 export const getStudentFile = (id: string) => get<StudentFile>(`/affairs/students/${id}/file`);
 
-export const getMyAffairsServices = () => get<Pick<AffairsServiceItem, 'id' | 'code' | 'nameAr' | 'description' | 'expectedDays' | 'attachmentsNote' | 'feeNote' | 'requiredData' | 'form'>[]>('/affairs/my/services');
+export const getMyAffairsServices = () => get<Pick<AffairsServiceItem, 'id' | 'code' | 'nameAr' | 'group' | 'description' | 'expectedDays' | 'attachmentsNote' | 'feeNote' | 'requiredData' | 'form'>[]>('/affairs/my/services');
 export const getMyAffairsRequests = () => get<StudentMyRequest[]>('/affairs/my/requests');
 export const getMyAffairsRequest = (id: string) => get<StudentMyRequestDetails>(`/affairs/my/requests/${id}`);
 export const createMyAffairsRequest = (body: object) => post<{ id: string; number: string }>('/affairs/my/requests', body);

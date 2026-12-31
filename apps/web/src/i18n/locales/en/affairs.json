@@ -586,5 +586,11 @@
   "theFileIsLargerThan5": "The file is larger than 5 MB.",
   "couldNotConnectToTheServer": "Could not connect to the server.",
   "fileTypeNotAllowedPdfJpg": "File type not allowed: PDF, JPG or PNG only.",
-  "thereIsNoDataInThis": "There is no data in this period."
+  "thereIsNoDataInThis": "There is no data in this period.",
+  "serviceGroup": "Group",
+  "groupPledges": "Student Documents and Pledges",
+  "groupEnrollment": "Enrollment Requests and Procedures",
+  "groupDataContact": "Data Update and Communication Requests",
+  "groupAcademicDocs": "Academic and Official Documents",
+  "groupNone": "No Group"
 }

@@ -1,5 +1,5 @@
 import { NextArrowIcon } from '../../components/directionIcons';
-import { tc, tTerm } from '../../i18n';
+import { tc } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -19,6 +19,7 @@ import { TONES, type Tone } from '../../theme/theme';
 import { BoardHero, BoardPanel, CollegeShare, QuickActions, RequestStats, StudentCards, StudentTrend } from './AffairsBoard';
 import { getAffairsBoard, getAffairsServices, getAffairsSummary, type AffairsBoard, type AffairsServiceItem, type AffairsSummary } from '../../api/affairs';
 import { EVENT_LABEL, STATUS_LABEL, errorText, formatDate } from './affairsUi';
+import { serviceOptions } from './serviceGroups';
 import { safeLabel } from '../../api/safeLabel';
 
 // Each counter opens the list behind it (the requests tab with the same filters), so the number and the list always agree.
@@ -102,7 +103,7 @@ export default function AffairsHomeTab() {
           ))}
           <TextField select size="small" label={tr('service')} value={serviceId} onChange={(e) => setServiceId(e.target.value)} sx={{ minWidth: 180 }}>
             <MenuItem value="">{tr('allServices')}</MenuItem>
-            {services.map((s) => <MenuItem key={s.id} value={s.id}>{tTerm(s.nameAr)}</MenuItem>)}
+            {serviceOptions(services)}
           </TextField>
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(6, minmax(0, 1fr))' }, gap: { xs: 1.25, md: 1.5 } }}>
