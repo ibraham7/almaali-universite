@@ -663,7 +663,8 @@ export class CalendarService {
         if (min == null || max == null) {
           const ctx = { programId: s.programId, collegeId: s.collegeId, term: t.term };
           const [a, b] = await Promise.all([this.settings.resolve<number>('minCreditsPerSemester', ctx), this.settings.resolve<number>(t.term === 'SUMMER' ? 'maxCreditsSummer' : 'maxCreditsPerSemester', ctx)]);
-          min = typeof a === 'number' ? a : null;
+          // الفصل الصيفي اختياري ولا حد أدنى لساعاته.
+          min = t.term === 'SUMMER' ? 0 : typeof a === 'number' ? a : null;
           max = typeof b === 'number' ? b : null;
         }
         if (min == null || max == null || min > max) { skipped.push(`${s.label}${w.group === 'ALL' ? '' : ` (${STUDENT_GROUP_LABEL[w.group]})`}`); continue; }

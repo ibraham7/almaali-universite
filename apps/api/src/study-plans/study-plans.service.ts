@@ -290,7 +290,7 @@ export class StudyPlansService {
         id: level.id, nameAr: level.nameAr, nameEn: level.nameEn, levelNumber: level.levelNumber,
         semesters: level.semesters.map((semester) => {
           const courses = rows.filter((row) => row.semesterId === semester.id);
-          return { id: semester.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, isActive: semester.isActive, courses, credits: sum(courses) };
+          return { id: semester.id, nameAr: semester.nameAr, nameEn: semester.nameEn, semesterNumber: semester.semesterNumber, isActive: semester.isActive, courses, credits: sum(courses), minCredits: limits?.[Math.min(semester.semesterNumber, 3) as 1 | 2 | 3]?.min ?? null };
         }),
       })),
       // مقررات أضيفت إلى الخطة ولم توزَّع على فصل بعد.

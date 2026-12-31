@@ -673,6 +673,8 @@ model StudentEnrollment {
   semesterId    String
   status        EnrollmentStatus @default(DRAFT)
   revisionCount Int              @default(0)
+  // سبب التسجيل بأقل من الحد الأدنى للساعات، يراه المشرف الأكاديمي. فارغ إن تحقق الحد.
+  belowMinReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

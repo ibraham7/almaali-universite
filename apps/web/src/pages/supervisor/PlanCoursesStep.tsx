@@ -227,13 +227,14 @@ export function PlanDistributionStep({ planId, structure, locked, onChanged, onE
     } catch (cause) { onError(errorText(cause)); } finally { setBusy(false); }
   }
 
-  const tile = (id: string, title: string, courses: number, credits: number, warn: boolean) => (
+  const tile = (id: string, title: string, courses: number, credits: number, warn: boolean, min: number | null = null) => (
     <Paper
       key={id} component="button" type="button" variant="outlined" aria-pressed={view === id} onClick={() => open(id)}
       sx={{ p: 1.25, textAlign: 'start', cursor: 'pointer', font: 'inherit', color: 'text.primary', borderWidth: 2, borderColor: view === id ? 'primary.main' : warn ? 'warning.main' : 'divider', bgcolor: view === id ? '#e6eefa' : 'background.paper' }}
     >
       <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{title}</Typography>
       <Typography variant="body2" color="text.secondary">{tr('coursesCreditHours', { courses, credits })}</Typography>
+      {!!min && <Typography variant="caption" color={courses > 0 && credits < min ? 'error' : 'text.secondary'}>{tr('minimumOfSemester', { min })}</Typography>}
     </Paper>
   );
   const conflictAt = (semesterId: string) => rows.some((row) => row.semester?.id === semesterId && conflicts.some((item) => item.courseId === row.course.courseId));
@@ -248,7 +249,7 @@ export function PlanDistributionStep({ planId, structure, locked, onChanged, onE
         <Box key={level.id}>
           <Typography sx={{ fontWeight: 700, mb: 0.75 }}>{tTerm(level.nameAr)}</Typography>
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' } }}>
-            {level.semesters.map((semester) => tile(semester.id, tTerm(semester.nameAr), semester.courses.length, semester.credits, conflictAt(semester.id)))}
+            {level.semesters.map((semester) => tile(semester.id, tTerm(semester.nameAr), semester.courses.length, semester.credits, conflictAt(semester.id) || (semester.courses.length > 0 && semester.credits < (semester.minCredits ?? 0)), semester.minCredits))}
           </Box>
         </Box>
       ))}

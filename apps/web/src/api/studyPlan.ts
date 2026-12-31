@@ -368,7 +368,7 @@ export interface PlanStructure {
     id: string;
     nameAr: string;
     levelNumber: number;
-    semesters: Array<{ id: string; nameAr: string; semesterNumber: number; credits: number; courses: PlanStructureCourse[] }>;
+    semesters: Array<{ id: string; nameAr: string; semesterNumber: number; credits: number; minCredits: number | null; courses: PlanStructureCourse[] }>;
   }>;
   // مقررات في الخطة لم توزَّع على فصل بعد.
   unplaced: PlanStructureCourse[];

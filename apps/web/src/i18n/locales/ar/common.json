@@ -88,5 +88,7 @@
   "delegationCancelled": "إلغاء تفويض",
   "anUnexpectedErrorOccurred": "حدث خطأ غير متوقع.",
   "documentTitle": "جامعة المعالي | النظام الأكاديمي",
-  "almaaliPrivateUniversity": "جامعة المعالي الخاصة"
+  "almaaliPrivateUniversity": "جامعة المعالي الخاصة",
+  "belowMinTitle": "الساعات أقل من الحد الأدنى",
+  "belowMinReason": "السبب"
 }

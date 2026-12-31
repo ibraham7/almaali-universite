@@ -64,6 +64,11 @@ export class RegistrationPeriodsController {
     );
   }
 
+  @Get('semester/:semesterId/min-credits')
+  minCreditsOf(@Param('semesterId') semesterId: string, @Req() request: Request & { user: { id: string; role: string } }) {
+    return this.registrationPeriodsService.minCreditsOf(semesterId, request.user);
+  }
+
   @Get(':id')
   findOne(
     @Param('id')

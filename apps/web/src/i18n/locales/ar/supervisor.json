@@ -1417,5 +1417,9 @@
   "sheetNeeds": "المتطلب السابق:",
   "sheetOpens": "مقررات تعتمد عليه:",
   "sheetNone": "لا يوجد",
-  "clearSelection2": "إلغاء التحديد"
+  "clearSelection2": "إلغاء التحديد",
+  "belowMinWithReason": "أقل من الحد الأدنى: {{reason}}",
+  "minimumOfSemester": "الحد الأدنى {{min}} ساعة",
+  "minimumFromAcademicSettings": "من الإعدادات الأكاديمية",
+  "minimumAboveMaximumOfPeriod": "الحد الأدنى في الإعدادات الأكاديمية أكبر من الحد الأقصى لفترة التسجيل. ارفع الحد الأقصى."
 }

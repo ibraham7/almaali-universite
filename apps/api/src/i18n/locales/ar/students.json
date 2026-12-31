@@ -314,5 +314,10 @@
   "semesterRegistrationPeriodClosed": "فترة تسجيل هذا الفصل مغلقة.",
   "submittedRegistrationExists": "يوجد تسجيل مرسل لهذا الفصل. أعد فتحه قبل إضافة مواد جديدة.",
   "noAdvisorAssigned": "لا يوجد مرشد أكاديمي مسند لحسابك لاعتماد التسجيل. راجع إدارة الجامعة لتعيين مرشد لك.",
-  "actionNotEnabledForYourRole": "هذا الإجراء غير مفعّل لدورك. راجع مدير النظام."
+  "actionNotEnabledForYourRole": "هذا الإجراء غير مفعّل لدورك. راجع مدير النظام.",
+  "belowMinNeedsReason": "الساعات المسجلة {{registered}} والحد الأدنى لهذا الفصل {{min}} (ناقص {{missing}}). أضف مقررات، أو اكتب السبب ليطّلع عليه المشرف الأكاديمي.",
+  "belowMinRequestWaiting": "طلب تسجيل أقل من الحد الأدنى للساعات بانتظارك",
+  "belowMinDetails": "{{student}} — {{registered}} من {{min}} ساعة. السبب: {{reason}}",
+  "belowMinNeedsNote": "ساعات الطالب {{registered}} والحد الأدنى لهذا الفصل {{min}}. اكتب سبب الموافقة في الملاحظة.",
+  "belowMinRegistered": "تم تسجيل طالب بأقل من الحد الأدنى للساعات"
 }

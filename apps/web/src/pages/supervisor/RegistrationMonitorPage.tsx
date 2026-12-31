@@ -70,7 +70,10 @@ export default function RegistrationMonitorPage() {
                   <TableCell>{row.universityId}</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>{row.studentName}</TableCell>
                   <TableCell>{tTerm(row.semester)}</TableCell>
-                  <TableCell><Chip size="small" color={STATUS[row.status].color} label={STATUS[row.status].label} /></TableCell>
+                  <TableCell>
+                    <Chip size="small" color={STATUS[row.status].color} label={STATUS[row.status].label} />
+                    {row.belowMinReason && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, maxWidth: 280 }}>{tr('belowMinWithReason', { reason: row.belowMinReason })}</Typography>}
+                  </TableCell>
                   <TableCell>{row.activeItems}</TableCell>
                   <TableCell>{row.droppedItems}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(row.updatedAt).toLocaleDateString(locale('ar'))}</TableCell>

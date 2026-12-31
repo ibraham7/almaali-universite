@@ -80,7 +80,8 @@ export function checkPlan(plan: { graduationCredits: number | null; levels: Chec
     const { min, max } = limits?.[Math.min(semester.semesterNumber, 3) as 1 | 2 | 3] ?? { min: null, max: null };
     const required = sum(rows.filter((row) => row.requirement === 'MANDATORY'));
     if (max && required > max) warnings.push(tr('academic:planSemesterAboveMax', { ...name, hours: required, max }));
-    if (min && sum(rows) < min) warnings.push(tr('academic:planSemesterBelowMin', { ...name, hours: sum(rows), min }));
+    // فصل ساعاته أقل من الحد الأدنى لا يستطيع أي طالب تحقيق الحد فيه، فيمنع الاعتماد.
+    if (min && sum(rows) < min) blocking.push(tr('academic:planSemesterBelowMin', { ...name, hours: sum(rows), min }));
   }
   return { blocking, warnings, conflicts };
 }

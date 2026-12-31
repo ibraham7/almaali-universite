@@ -1,4 +1,5 @@
 import { tr } from '../i18n/index.js';
+import { minCreditsFor } from '../registration-periods/min-credits.js';
 import { periodGroupWhere, studentGroupOf } from '../registration-periods/student-group.js';
 import { semesterLock } from '../academic-calendar/term-lock.js';
 import { Injectable } from '@nestjs/common';
@@ -923,66 +924,24 @@ export class RegistrationValidationService {
     };
   }
 
-  async validateMinCredits(
-    enrollmentId: string,
-  ) {
-    const periodValidation =
-      await this.validateRegistrationPeriod(
-        enrollmentId,
-      );
-
-    if (!periodValidation.valid) {
-      return {
-        valid: false,
-        errors: periodValidation.errors,
-      };
-    }
-
-    const registrationPeriod =
-      periodValidation.registrationPeriod;
-
-    if (!registrationPeriod?.minCredits) {
-      return {
-        valid: true,
-        errors: [],
-      };
-    }
-
-    const registeredItems =
-      await this.prisma.enrollmentItem.findMany({
-        where: {
-          enrollmentId,
-          status: 'ACTIVE',
-        },
-        include: {
-          course: true,
-        },
-      });
-
-    const planCredits = await this.creditsInStudentPlan(enrollmentId, registeredItems.map((item) => item.course));
-
-    const currentCredits =
-      registeredItems.reduce(
-        (total, item) =>
-          total + (planCredits.get(item.course.id) ?? item.course.credits),
-        0,
-      );
-
-    if (
-      currentCredits <
-      registrationPeriod.minCredits
-    ) {
-      return {
-        valid: false,
-        errors: [
-          `Minimum credit limit not reached. Required: ${registrationPeriod.minCredits}`,
-        ],
-      };
-    }
-
-    return {
-      valid: true,
-      errors: [],
-    };
+  // ساعات التسجيل الحالية (كما هي في خطة الطالب) مقابل الحد الأدنى المعتمد للفصل.
+  async creditLoad(enrollmentId: string, date?: Date): Promise<{ registered: number; min: number; below: boolean }> {
+    const enrollment = await this.prisma.studentEnrollment.findUnique({
+      where: { id: enrollmentId },
+      select: { semesterId: true, studentId: true, items: { where: { status: 'ACTIVE' }, select: { course: { select: { id: true, credits: true } } } } },
+    });
+    if (!enrollment) return { registered: 0, min: 0, below: false };
+    const courses = enrollment.items.map((item) => item.course);
+    const [credits, period] = await Promise.all([
+      this.creditsInStudentPlan(enrollmentId, courses),
+      studentGroupOf(this.prisma, enrollment.studentId, enrollment.semesterId).then((group) => this.prisma.registrationPeriod.findFirst({
+        where: { semesterId: enrollment.semesterId, startDateTime: { lte: new Date() }, ...periodGroupWhere(group) },
+        orderBy: { startDateTime: 'desc' },
+        select: { minCredits: true },
+      })),
+    ]);
+    const registered = courses.reduce((total, course) => total + (credits.get(course.id) ?? course.credits), 0);
+    const min = await minCreditsFor(this.prisma, enrollment.semesterId, period?.minCredits, date);
+    return { registered, min, below: registered < min };
   }
 }

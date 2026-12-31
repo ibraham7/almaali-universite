@@ -91,5 +91,7 @@
   "delegationCancelled": "Delegation cancelled",
   "anUnexpectedErrorOccurred": "An unexpected error occurred.",
   "documentTitle": "Almaali University | Academic System",
-  "almaaliPrivateUniversity": "Almaali Private University"
+  "almaaliPrivateUniversity": "Almaali Private University",
+  "belowMinTitle": "Hours are below the minimum",
+  "belowMinReason": "Reason"
 }

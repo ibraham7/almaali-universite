@@ -15,11 +15,11 @@ describe('plan checks', () => {
     expect(orderConflicts(levels, [course('a', null), course('b', 'l1s1', ['a']), course('c', null, ['b'])])).toEqual([]);
   });
 
-  it('warns about semester hours, a prerequisite outside the plan and too many mandatory hours, without blocking', () => {
+  it('warns about semester hours, a prerequisite outside the plan and too many mandatory hours, and blocks a semester below the minimum', () => {
     const limits = { 1: { min: 12, max: 18 }, 2: { min: 12, max: 18 }, 3: { min: null, max: 6 } };
     const result = checkPlan({ graduationCredits: 20, levels: [levels[0]], limits, courses: [course('a', 'l1s1', [], { credits: 20 }), course('b', 'l1s2', ['z']), course('c', 'l1s3', [], { credits: 7 })] });
-    expect(result.blocking).toEqual([]);
-    expect(result.warnings.join('|')).toMatch(/الإجبارية \(30\).*«z» متطلب سابق.*الحد الأعلى المعتمد 18.*الحد الأدنى المعتمد 12.*الحد الأعلى المعتمد 6/);
+    expect(result.blocking).toEqual([expect.stringContaining('الحد الأدنى المعتمد 12')]);
+    expect(result.warnings.join('|')).toMatch(/الإجبارية \(30\).*«z» متطلب سابق.*الحد الأعلى المعتمد 18.*الحد الأعلى المعتمد 6/);
     expect(checkPlan({ graduationCredits: null, levels: [levels[0]], courses: [course('a', 'l1s1')] }).warnings[0]).toContain('ساعات التخرج غير محددة');
   });
 

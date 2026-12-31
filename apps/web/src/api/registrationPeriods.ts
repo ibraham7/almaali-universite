@@ -63,3 +63,8 @@ export async function updateRegistrationPeriod(
 
   return data;
 }
+
+// الحد الأدنى المعتمد في الإعدادات الأكاديمية للفصل. null يعني أنه يُكتب في فترة التسجيل.
+export async function getSemesterMinCredits(semesterId: string) {
+  return (await apiClient.get<{ minCredits: number | null }>(`/registration-periods/semester/${semesterId}/min-credits`)).data.minCredits;
+}

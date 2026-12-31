@@ -226,6 +226,8 @@ export interface RegistrationContext {
 export interface ApiErrorResponse {
   success: false;
   errors: string[];
+  // BELOW_MIN: الساعات أقل من الحد الأدنى، والمطلوب سبب يطّلع عليه المشرف.
+  code?: 'BELOW_MIN';
 }
 
 export async function getMyRegistration() {
@@ -287,11 +289,11 @@ export async function dropMyEnrollmentItem(
   return response.data;
 }
 
-export async function confirmMyEnrollment() {
+export async function confirmMyEnrollment(reason?: string) {
   const response =
     await apiClient.post<
       StudentEnrollment | ApiErrorResponse
-    >('/student-enrollments/me/confirm');
+    >('/student-enrollments/me/confirm', { reason });
 
   return response.data;
 }

@@ -1442,5 +1442,9 @@
   "sheetNeeds": "Prerequisite:",
   "sheetOpens": "Courses that depend on it:",
   "sheetNone": "None",
-  "clearSelection2": "Clear selection"
+  "clearSelection2": "Clear selection",
+  "belowMinWithReason": "Below the minimum: {{reason}}",
+  "minimumOfSemester": "Minimum {{min}} hours",
+  "minimumFromAcademicSettings": "From the academic settings",
+  "minimumAboveMaximumOfPeriod": "The minimum in the academic settings is higher than the maximum of this registration period. Raise the maximum."
 }

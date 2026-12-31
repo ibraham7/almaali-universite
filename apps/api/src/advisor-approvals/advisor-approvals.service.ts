@@ -13,6 +13,7 @@ import { StudentEnrollmentsService } from '../student-enrollments/student-enroll
 import { UpdateAdvisorApprovalDto } from './dto/update-advisor-approval.dto.js';
 import { RegistrationValidationService } from '../registration-validation/registration-validation.service.js';
 import { nameWithCode } from '../courses/course-code.js';
+import { cleanReason } from '../registration-periods/min-credits.js';
 
 @Injectable()
 export class AdvisorApprovalsService {
@@ -103,6 +104,9 @@ export class AdvisorApprovalsService {
   }
 
   private async enrichApproval<T extends {
+    enrollmentId: string;
+    status: string;
+    updatedAt: Date;
     enrollment: {
       student: {
         collegeId: string | null;
@@ -114,12 +118,15 @@ export class AdvisorApprovalsService {
       };
     };
   }>(approval: T) {
-    const student = await this.enrichStudent(
-      approval.enrollment.student,
-    );
+    const [student, creditLoad] = await Promise.all([
+      this.enrichStudent(approval.enrollment.student),
+      // قرار سابق يُقاس على الحد الذي كان سارياً يوم اتخاذه.
+      this.validation.creditLoad(approval.enrollmentId, approval.status === 'PENDING' ? undefined : approval.updatedAt),
+    ]);
 
     return {
       ...approval,
+      creditLoad,
       enrollment: {
         ...approval.enrollment,
         student,
@@ -628,6 +635,13 @@ export class AdvisorApprovalsService {
       if (errors.length) throw new BadRequestException(errors);
     }
 
+    const load = await this.validation.creditLoad(approval.enrollmentId);
+    // موافقة على أقل من الحد الأدنى تحتاج سبباً: ما كتبه الطالب، وإلا ملاحظة المشرف (مثلاً حذف المشرف مقرراً).
+    const belowMinReason = load.below ? approval.enrollment.belowMinReason ?? cleanReason(note) : null;
+    if (dto.status === 'APPROVED' && load.below && !belowMinReason) {
+      throw new BadRequestException(tr('students:belowMinNeedsNote', { registered: load.registered, min: load.min }));
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await tx.advisorApproval.update({
         where: { id: approvalId },
@@ -639,7 +653,7 @@ export class AdvisorApprovalsService {
 
       await tx.studentEnrollment.update({
         where: { id: approval.enrollmentId },
-        data: { status: dto.status },
+        data: { status: dto.status, ...(dto.status === 'APPROVED' ? { belowMinReason } : {}) },
       });
 
       await tx.auditLog.create({
@@ -657,6 +671,7 @@ export class AdvisorApprovalsService {
             previousStatus: approval.status,
             newStatus: dto.status,
             note,
+            ...(load.below ? { belowMin: { registered: load.registered, min: load.min, reason: belowMinReason } } : {}),
           }),
         },
       });

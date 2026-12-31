@@ -127,5 +127,13 @@
   "registerCourseDirectly": "تسجيل {{count}} مادة مباشرةً",
   "ok": "حسناً",
   "studentInstallmentNeeded": "لم يسدّد الطالب الدفعة رقم {{number}}، وآخر موعد لها {{date}}. لا يمكن تسجيل مقرراته قبل السداد.",
-  "studentInstallmentOverdue": "انتهى موعد الدفعة رقم {{number}} في {{date}} ولم يسدّدها الطالب. لا يمكن تسجيل مقرراته قبل أن تسجّل المالية السداد."
+  "studentInstallmentOverdue": "انتهى موعد الدفعة رقم {{number}} في {{date}} ولم يسدّدها الطالب. لا يمكن تسجيل مقرراته قبل أن تسجّل المالية السداد.",
+  "chosenHoursOfLimits": "ساعات الطالب مع المقررات المختارة: {{hours}} — الحد الأدنى {{min}}، والأعلى {{max}}",
+  "chosenHoursOfMin": "ساعات الطالب مع المقررات المختارة: {{hours}} — الحد الأدنى {{min}}",
+  "registerWithTheReason": "تسجيل مع السبب",
+  "belowTheMinimum": "أقل من الحد الأدنى",
+  "hoursOfMinimum": "سجّل {{registered}} من {{min}} ساعة، ناقص {{missing}}",
+  "studentReason": "السبب: {{reason}}",
+  "noReasonWritten": "لا يوجد سبب مكتوب. اكتب ملاحظة عند الموافقة.",
+  "approvingBelowMinimum": "ستوافق على {{registered}} ساعة، والحد الأدنى {{min}}."
 }
