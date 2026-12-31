@@ -14,6 +14,7 @@ import type { Request } from 'express';
 
 import { StudyPlansService } from './study-plans.service.js';
 
+import type { QuotaInput } from './plan-quotas.js';
 import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { ReadOnlyRoles, Roles } from '../auth/decorators/roles.decorator.js';
@@ -45,6 +46,7 @@ export class StudyPlansController {
       cohortToYear?: number | null;
       effectiveFrom?: string | null;
       graduationCredits?: number | null;
+      quotas?: QuotaInput[];
     },
   ) {
     return this.studyPlansService.create(body, request.user);
@@ -63,6 +65,7 @@ export class StudyPlansController {
       cohortToYear?: number | null;
       effectiveFrom?: string | null;
       graduationCredits?: number | null;
+      quotas?: QuotaInput[];
     },
     @Req() request: Request & { user: { id: string; role: string } },
   ) {

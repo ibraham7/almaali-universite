@@ -18,6 +18,8 @@ import {
   cohortRangeLabel,
 } from '../../api/studyPlan';
 import { useAuth } from '../../auth/AuthContext';
+import { QuotaBoard, QuotaEditor } from './PlanQuotas';
+import { quotaDraftFrom, quotaDraftTotal, quotaInputs, type QuotaDraft } from './quotaDraft';
 import PlanStructureTables from './PlanStructureTables';
 import { PlanCoursesStep, PlanDistributionStep } from './PlanCoursesStep';
 
@@ -64,6 +66,8 @@ export default function StudyPlanWizardPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [info, setInfo] = useState<Info>(EMPTY_INFO);
+  const [quotas, setQuotas] = useState<QuotaDraft>({});
+  const quotaTotal = quotaDraftTotal(quotas);
   const [structure, setStructure] = useState<PlanStructure | null>(null);
   const [levels, setLevels] = useState<LevelRow[]>([{ nameAr: LEVEL_NAMES[0] }]);
   const [semesters, setSemesters] = useState<Record<number, SemesterRow[]>>({ 0: SEMESTER_NAMES.slice(0, 2).map((nameAr) => ({ nameAr })) });
@@ -73,6 +77,7 @@ export default function StudyPlanWizardPage() {
   const loadStructure = useCallback(async (id: string) => {
     const data = await getPlanStructure(id);
     setStructure(data);
+    setQuotas(quotaDraftFrom(data.quotas));
     if (data.levels.length === 0) return data;
     setLevels(data.levels.map((level) => ({ id: level.id, nameAr: level.nameAr })));
     setSemesters(Object.fromEntries(data.levels.map((level, index) => [index, level.semesters.map((semester) => ({ id: semester.id, nameAr: semester.nameAr }))])));
@@ -120,12 +125,12 @@ export default function StudyPlanWizardPage() {
   async function saveInfo() {
     const cohortYear = info.cohortYear.trim() ? Number(info.cohortYear) : null;
     const cohortToYear = info.cohortToYear.trim() ? Number(info.cohortToYear) : null;
-    const graduationCredits = info.graduationCredits.trim() ? Number(info.graduationCredits) : null;
+    const graduationCredits = quotaTotal || (info.graduationCredits.trim() ? Number(info.graduationCredits) : null);
     if (planId) {
-      await updateStudyPlan(planId, { nameAr: info.nameAr.trim(), cohortYear, cohortToYear, effectiveFrom: info.effectiveFrom || null, graduationCredits });
+      await updateStudyPlan(planId, { nameAr: info.nameAr.trim(), cohortYear, cohortToYear, effectiveFrom: info.effectiveFrom || null, graduationCredits, quotas: quotaInputs(quotas) });
       return;
     }
-    const created = await createStudyPlan({ programId: info.programId, nameAr: info.nameAr.trim(), cohortYear, cohortToYear, effectiveFrom: info.effectiveFrom || null, graduationCredits });
+    const created = await createStudyPlan({ programId: info.programId, nameAr: info.nameAr.trim(), cohortYear, cohortToYear, effectiveFrom: info.effectiveFrom || null, graduationCredits, quotas: quotaInputs(quotas) });
     setPlanId(created.id);
     await loadStructure(created.id);
     navigate(`/supervisor/study-plan/${created.id}/edit`, { replace: true });
@@ -279,10 +284,16 @@ export default function StudyPlanWizardPage() {
               <Box sx={FIELD_GRID}>
                 <TextField fullWidth required label={tr('planName')} value={info.nameAr} onChange={(event) => setInfo({ ...info, nameAr: event.target.value })} disabled={locked} />
                 <TextField fullWidth label={tr('versionNumber')} value={structure?.versionNumber ?? 1} disabled />
-                <TextField fullWidth label={tr('graduationHoursOptional')} value={info.graduationCredits} disabled={locked}
+                <TextField fullWidth label={tr('graduationHoursOptional')} value={quotaTotal || info.graduationCredits} disabled={locked || quotaTotal > 0} helperText={quotaTotal > 0 ? tr('graduationFromHours') : undefined}
                   onChange={(event) => setInfo({ ...info, graduationCredits: event.target.value.replace(/\D/g, '').slice(0, 3) })} />
               </Box>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('newVersionsAreCreatedFromThe')}</Typography>
+            </Box>
+
+            <Box>
+              <Typography sx={{ fontWeight: 800, mb: 0.25 }}>{tr('requirementHours')}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.75 }}>{tr('requirementHoursHint')}</Typography>
+              <QuotaEditor draft={quotas} onChange={setQuotas} disabled={locked} />
             </Box>
 
             <Box>
@@ -302,6 +313,7 @@ export default function StudyPlanWizardPage() {
 
         {step === 1 && structure && planId && (
           <Stack spacing={2}>
+            <QuotaBoard quotas={structure.quotas} />
             <PlanCoursesStep planId={planId} structure={structure} locked={locked} onChanged={refresh} onError={setError} />
             <DistributionNotice structure={structure} />
           </Stack>
@@ -345,6 +357,7 @@ export default function StudyPlanWizardPage() {
         <Stack direction="row" spacing={1}>
           {step < STEPS.length - 1 && <Button variant="contained" onClick={() => void next()} disabled={Boolean(nextDisabled)}>{busy ? <CircularProgress size={20} color="inherit" /> : step === 0 && !planId ? tr('saveAsADraftAndContinue') : tr('next')}</Button>}
           {step === STEPS.length - 1 && (<>
+            {planId && <Button variant="outlined" onClick={() => navigate(`/supervisor/study-plan/${planId}/sheets`)}>{tr('planSheets')}</Button>}
             <Button variant="outlined" onClick={() => navigate('/supervisor/study-plan')}>{tr('saveAsADraftAndExit')}</Button>
             {canApprove && !locked && <Button variant="contained" color="success" disabled={busy || Boolean(structure?.checks.blocking.length)} onClick={() => void approve()}>{tr('approveThePlan')}</Button>}
           </>)}
@@ -388,6 +401,7 @@ function ReviewStep({ structure }: { structure: PlanStructure }) {
         <Chip variant="outlined" label={cohortRangeLabel(structure.cohortYear, structure.cohortToYear)} />
         {structure.effectiveFrom && <Chip variant="outlined" label={tr('starts', { v0: structure.effectiveFrom.slice(0, 10) })} />}
       </Stack>
+      <QuotaBoard quotas={structure.quotas} />
       <DistributionNotice structure={structure} hideWarnings />
       {structure.checks.blocking.length > 0 && <Alert inline severity="error"><strong>{tr('fixBeforeApproval')}</strong>{structure.checks.blocking.map((item) => <div key={item}>{item}</div>)}</Alert>}
       {warnings.length > 0 && <Alert severity="warning">{warnings.map((item) => <div key={item}>{item}</div>)}</Alert>}

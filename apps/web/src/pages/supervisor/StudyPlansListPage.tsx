@@ -133,40 +133,38 @@ export default function StudyPlansListPage() {
 
       {loading ? <Box sx={{ p: 6, textAlign: 'center' }}><CircularProgress /></Box> : (
         <TableContainer component={Paper} variant="outlined">
-          <Table size="small" aria-label={tr('studyPlans')}>
+          <Table size="small" aria-label={tr('studyPlans')} sx={{ '& th, & td': { px: 1 } }}>
             <TableHead>
               <TableRow>
-                <TableCell>{tr('plan')}</TableCell><TableCell>{tr('college')}</TableCell><TableCell>{tr('department')}</TableCell><TableCell>{tr('program')}</TableCell><TableCell>{tr('cohort')}</TableCell><TableCell>{tr('version4')}</TableCell>
-                <TableCell>{tr('status')}</TableCell><TableCell>{tr('startDate2')}</TableCell><TableCell>{tr('approvalDate')}</TableCell><TableCell>{tr('courses2')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('students')}</TableCell><TableCell />
+                <TableCell>{tr('plan')}</TableCell><TableCell>{tr('program')}</TableCell><TableCell>{tr('cohort')}</TableCell><TableCell>{tr('version4')}</TableCell>
+                <TableCell>{tr('status')}</TableCell><TableCell>{tr('approvalDate')}</TableCell><TableCell>{tr('courses2')}</TableCell><TableCell>{tr('hours')}</TableCell><TableCell>{tr('students')}</TableCell><TableCell />
               </TableRow>
             </TableHead>
             <TableBody>
               {rows.map((plan) => (
                 <TableRow key={plan.id} hover sx={{ opacity: plan.status === 'SUPERSEDED' ? 0.65 : 1 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{tTerm(plan.nameAr)}</TableCell>
-                  <TableCell>{tTerm(plan.program?.college?.nameAr) ?? tTerm(plan.program?.department?.college?.nameAr) ?? '—'}</TableCell>
-                  <TableCell>{tTerm(plan.program?.department?.nameAr) ?? '—'}</TableCell>
-                  <TableCell>{tTerm(plan.program?.nameAr) ?? '—'}</TableCell>
+                  <TableCell>{[plan.program?.college?.nameAr ?? plan.program?.department?.college?.nameAr, plan.program?.department?.nameAr, plan.program?.nameAr].filter(Boolean).map((name) => <Box key={name}>{tTerm(name)}</Box>)}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{cohortShortLabel(plan.cohortYear, plan.cohortToYear)}</TableCell>
                   <TableCell>{plan.versionNumber}</TableCell>
                   <TableCell><Chip size="small" color={STATUS_COLOR[plan.status]} label={STUDY_PLAN_STATUS_LABEL[plan.status]} /></TableCell>
-                  <TableCell>{date(plan.effectiveFrom)}</TableCell>
-                  <TableCell>{date(plan.approvedAt)}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{date(plan.approvedAt)}</TableCell>
                   <TableCell>{plan.coursesCount}</TableCell>
-                  <TableCell>{plan.totalCredits}{plan.graduationCredits ? ` / ${plan.graduationCredits}` : ''}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{plan.totalCredits}{plan.graduationCredits ? ` / ${plan.graduationCredits}` : ''}</TableCell>
                   <TableCell>{plan.studentsCount}</TableCell>
                   <TableCell>
                     <RowActions slots={[
                       { key: 'view', label: tc('view'), width: 44, onClick: () => void open(plan) },
+                      { key: 'sheets', label: tr('sheets'), width: 56, show: plan.coursesCount > 0, onClick: () => navigate(`/supervisor/study-plan/${plan.id}/sheets`) },
                       { key: 'continue', label: tr('continueCreating'), width: 98, show: plan.status === 'DRAFT' && !viewOnly, onClick: () => navigate(`/supervisor/study-plan/${plan.id}/edit`) },
                       { key: 'approve', label: tr('approve'), width: 50, color: 'success', show: plan.status === 'DRAFT' && canApprove, onClick: () => void act('approve', plan) },
                       { key: 'version', label: tr('newVersion'), width: 80, color: 'warning', show: plan.status === 'APPROVED' && canApprove, onClick: () => void act('version', plan) },
-                      { key: 'delete', label: tc('delete'), width: 44, color: 'error', show: canDelete && !viewOnly, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } },
+                      ...(canDelete && !viewOnly ? [{ key: 'delete', label: tc('delete'), width: 44, color: 'error' as const, onClick: () => { setDeleting(plan); setDeleteWord(''); setDeleteError(''); } }] : []),
                     ]} />
                   </TableCell>
                 </TableRow>
               ))}
-              {rows.length === 0 && <TableRow><TableCell colSpan={13} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoMatchingPlans')}</TableCell></TableRow>}
+              {rows.length === 0 && <TableRow><TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>{tr('thereAreNoMatchingPlans')}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
@@ -224,7 +222,7 @@ export default function StudyPlansListPage() {
             </Stack>
           )}
         </DialogContent>
-        <DialogActions><Button onClick={() => setViewing(null)}>{tc('close')}</Button></DialogActions>
+        <DialogActions>{viewing && viewing.coursesCount > 0 && <Button variant="contained" onClick={() => navigate(`/supervisor/study-plan/${viewing.id}/sheets`)}>{tr('planSheets')}</Button>}<Button onClick={() => setViewing(null)}>{tc('close')}</Button></DialogActions>
       </Dialog>
     </Box>
   );

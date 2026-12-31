@@ -265,6 +265,9 @@ export async function getStudyPlans() {
     return response.data;
 }
 
+// الساعات المطلوبة لكل نوع متطلب؛ الخادم يجعل مجموعها ساعات التخرج.
+export interface PlanQuotaInput { category: 'UNIVERSITY' | 'COLLEGE' | 'PROGRAM'; requirement: 'MANDATORY' | 'ELECTIVE'; requiredCredits: number }
+
 export async function createStudyPlan(
     data: {
         programId: string;
@@ -277,6 +280,7 @@ export async function createStudyPlan(
         cohortToYear?: number | null;
         effectiveFrom?: string | null;
         graduationCredits?: number | null;
+        quotas?: PlanQuotaInput[];
     },
 ) {
     const response =
@@ -297,6 +301,7 @@ export async function updateStudyPlan(
         cohortToYear?: number | null;
         effectiveFrom?: string | null;
         graduationCredits?: number | null;
+        quotas?: PlanQuotaInput[];
     },
 ) {
     const response =

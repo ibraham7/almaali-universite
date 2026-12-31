@@ -345,9 +345,17 @@ export interface PlanStructureCourse {
   prerequisites: Array<{ courseId: string; code?: string; nameAr: string }>;
 }
 
+// ساعات المتطلبات لكل نوع: المطلوب من الطالب (required) والمطروح في الخطة (offered). مجموع مطلوب = 0 يعني غير محددة.
+export interface PlanQuota { category: PlanCategory; requirement: CourseRequirement; required: number; offered: number; courses: number }
+export const quotaKey = (category: PlanCategory, requirement: string) => `${category}-${requirement}`;
+export const quotasTotal = (quotas: PlanQuota[]) => quotas.reduce((sum, item) => sum + item.required, 0);
+
 export interface PlanStructure {
   id: string;
   programId: string;
+  program: { nameAr: string; college: { nameAr: string } | null; department: { nameAr: string; college: { nameAr: string } | null } | null };
+  approvedAt: string | null;
+  quotas: PlanQuota[];
   nameAr: string;
   nameEn?: string | null;
   status: 'DRAFT' | 'APPROVED' | 'SUPERSEDED';

@@ -308,5 +308,16 @@
   "planCourseAlreadyThere": "المقرر «{{nameAr}}» موجود في هذا المكان أصلاً.",
   "setBothLevelAndSemester": "حدد المستوى والفصل معاً، أو اتركهما فارغين ليُضاف المقرر إلى الخطة ويوزَّع لاحقاً.",
   "notPlacedYet": "غير موزَّع بعد",
-  "planNameTaken": "توجد خطة بالاسم نفسه لهذا البرنامج. افتحها من القائمة أو اختر اسماً آخر."
+  "planNameTaken": "توجد خطة بالاسم نفسه لهذا البرنامج. افتحها من القائمة أو اختر اسماً آخر.",
+  "planQuotasInvalid": "ساعات المتطلبات غير صحيحة: أدخل أعداداً صحيحة بين 0 و300",
+  "planQuotasNotGraduation": "مجموع ساعات المتطلبات ({{total}}) لا يساوي ساعات التخرج ({{graduation}})",
+  "planQuotaUncategorized": "مقررات بلا نوع متطلب (جامعة/كلية/تخصص): {{count}}",
+  "planQuotaBelow": "{{type}}: ساعات المقررات {{offered}} وأقل من المطلوب {{required}}",
+  "planQuotaAbove": "{{type}}: ساعات المقررات {{offered}} وأكثر من المطلوب {{required}}",
+  "quotaUniversityMandatory": "متطلبات الجامعة الإجبارية",
+  "quotaUniversityElective": "متطلبات الجامعة الاختيارية",
+  "quotaCollegeMandatory": "متطلبات الكلية الإجبارية",
+  "quotaCollegeElective": "متطلبات الكلية الاختيارية",
+  "quotaProgramMandatory": "متطلبات التخصص الإجبارية",
+  "quotaProgramElective": "متطلبات التخصص الاختيارية"
 }
