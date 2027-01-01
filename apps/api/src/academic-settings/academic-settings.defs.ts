@@ -20,8 +20,10 @@ export interface AcademicSettingDef {
   terms?: Array<'ALL' | 'FIRST' | 'SECOND' | 'SUMMER'>;
   min?: number;
   max?: number;
-  // سلوك النظام قبل أن تُعتمد قيمة للإعداد. للمفاتيح (نعم/لا) فقط، أما الأرقام فتبقى «غير محددة».
+  // سلوك النظام قبل أن تُعتمد قيمة للإعداد. الرقم الذي لا قيمة افتراضية له يبقى «غير محدد».
   whenUnset?: boolean | number;
+  // القيمة الافتراضية تسري على الخطط التي عدد سنواتها هذا الرقم فقط.
+  whenUnsetYears?: number;
 }
 
 export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string; description: string }> = [
@@ -30,7 +32,7 @@ export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string;
   { id: 'attendance', label: 'الحضور والغياب', description: 'ساعات الدوام الأسبوعية ونسب الحضور والغياب المسموح بها.' },
   { id: 'registration', label: 'التسجيل والحذف والانسحاب', description: 'فترات الحذف والإضافة والانسحاب وحدودها.' },
   { id: 'retake', label: 'إعادة المقررات', description: 'شروط إعادة المقرر وأثرها على المعدل.' },
-  { id: 'promotion', label: 'الترفيع بين السنوات', description: 'ساعات النجاح التراكمية المطلوبة للانتقال إلى كل سنة. السنة التي لا يُحدَّد لها رقم لا يُرفَّع إليها أحد. لكلية عدد سنواتها مختلف حدّد قيماً خاصة بها من «النطاق».' },
+  { id: 'promotion', label: 'الترفيع بين السنوات', description: 'ساعات النجاح التراكمية المطلوبة للانتقال إلى كل سنة. القيم الافتراضية تسري على الخطط التي مدتها أربع سنوات فقط، وما تعتمده يحل محلها. لكلية عدد سنواتها مختلف حدّد قيماً خاصة بها من «النطاق»، وقبلها لا يُرفَّع طلابها.' },
   { id: 'suspension', label: 'إيقاف القيد والانقطاع', description: 'حدود الإيقاف ومتى يُعدّ الطالب منقطعاً. الفصول تُحتسب بالإلزامية فقط (الأول والثاني) والصيفي الاختياري مستثنى، ولا يُشترط تتابع فصول الانقطاع.' },
   { id: 'graduation', label: 'التخرج ومدة الدراسة', description: 'الساعات اللازمة للتخرج والحدود الدنيا والعليا لمدة الدراسة.' },
   { id: 'planDistribution', label: 'ضوابط توزيع الساعات المعتمدة', description: 'نسب متطلبات الجامعة والكلية والتخصص من مجموع ساعات الخطة الدراسية. نسبة التخصص تُحسب من الباقي. المخالفة تظهر تحذيراً عند إنشاء الخطة أو تعديلها.' },
@@ -70,9 +72,9 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'allowRetakeOfPassed', group: 'retake', type: 'boolean', label: 'السماح بإعادة مقرر ناجح', description: 'عند التفعيل يعيد الطالب مقرراً نجح فيه لتحسين المعدل.' },
 
   { key: 'automaticPromotion', group: 'promotion', type: 'boolean', whenUnset: true, label: 'الترفيع التلقائي', description: 'يُرفَّع الطالب المستمر وحده إلى السنة التي حقق ساعاتها بعد صدور علامات مقرراته، ويصله إشعار. عند إيقافه يرفّع الموظف الطلاب من صفحة «ترفيع الطلاب».' },
-  { key: 'promotionHoursYear2', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثانية', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثانية.' },
-  { key: 'promotionHoursYear3', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثالثة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثالثة.' },
-  { key: 'promotionHoursYear4', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الرابعة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الرابعة.' },
+  { key: 'promotionHoursYear2', group: 'promotion', type: 'int', whenUnset: 24, whenUnsetYears: 4, min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثانية', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثانية.' },
+  { key: 'promotionHoursYear3', group: 'promotion', type: 'int', whenUnset: 56, whenUnsetYears: 4, min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثالثة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثالثة.' },
+  { key: 'promotionHoursYear4', group: 'promotion', type: 'int', whenUnset: 88, whenUnsetYears: 4, min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الرابعة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الرابعة.' },
   { key: 'promotionHoursYear5', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الخامسة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الخامسة.' },
   { key: 'promotionHoursYear6', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة السادسة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة السادسة.' },
 

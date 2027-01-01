@@ -6,8 +6,9 @@ export type AcademicValue = number | boolean;
 
 export interface AcademicSettingDef {
   key: string; group: string; type: 'int' | 'decimal' | 'boolean'; label: string; description: string; unit?: string; termAware?: boolean; terms?: AcademicTerm[]; termType?: 'MANDATORY' | 'OPTIONAL'; min?: number; max?: number;
-  // السلوك المعمول به قبل اعتماد قيمة (للمفاتيح نعم/لا).
+  // المعمول به قبل اعتماد قيمة، وعدد سنوات الخطة التي يسري عليها إن كان محدوداً.
   whenUnset?: boolean | number;
+  whenUnsetYears?: number;
 }
 export interface AcademicSettingVersion { value: AcademicValue; scope: AcademicScope; scopeId: string | null; term: AcademicTerm; effectiveFrom: string; reason: string }
 export interface AcademicSettingsView {

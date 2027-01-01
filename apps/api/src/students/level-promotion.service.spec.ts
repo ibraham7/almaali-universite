@@ -2,18 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { LevelPromotionService } from './level-promotion.service.js';
 
-const levels = [1, 2, 3, 4].map((n) => ({ id: `y${n}`, levelNumber: n, nameAr: `سنة ${n}`, semesters: [1, 2].map((m) => ({ id: `y${n}s${m}`, semesterNumber: m, nameAr: `فصل ${m}` })) }));
+const levels = [1, 2, 3, 4, 5].map((n) => ({ id: `y${n}`, levelNumber: n, nameAr: `سنة ${n}`, semesters: [1, 2].map((m) => ({ id: `y${n}s${m}`, semesterNumber: m, nameAr: `فصل ${m}` })) }));
 const student = (id: string, level: number, over = {}) => ({ id, universityId: id, firstName: id, middleName: null, familyName: 'ع', status: 'CONTINUING', userId: `u-${id}`, studyPlanId: 'p', academicYearId: `y${level}`, semesterId: `y${level}s2`, collegeId: 'c', levelExceptionReason: null, ...over });
 const RULES = [[2, 24], [3, 56], [4, 88]].map(([n, value]) => ({ key: `promotionHoursYear${n}`, scope: 'UNIVERSITY', scopeId: '', term: 'ALL', value, effectiveFrom: new Date('2026-01-01'), createdAt: new Date('2026-01-01') }));
 
 // كل مقرر بثماني ساعات: passed = عدد المقررات الناجحة لكل طالب.
-function setup(students: Array<ReturnType<typeof student>>, passed: Record<string, number>, studying: string[] = [], auto: { off?: boolean; rules?: boolean; finished?: Array<{ studentId: string; createdAt: string }>; terms?: string[] } = {}) {
+function setup(students: Array<ReturnType<typeof student>>, passed: Record<string, number>, studying: string[] = [], auto: { off?: boolean; rules?: boolean; years?: number; finished?: Array<{ studentId: string; createdAt: string }>; terms?: string[] } = {}) {
   const updateManyAndReturn = vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.map((id) => ({ id })));
   const tx = { student: { updateManyAndReturn }, studentDataChange: { createMany: vi.fn() }, auditLog: { create: vi.fn() } };
   const prisma = {
     student: { findMany: vi.fn().mockResolvedValue(students) },
-    studyPlan: { findMany: vi.fn().mockResolvedValue([{ id: 'p', program: { id: 'pr', collegeId: 'c', department: null }, academicYears: levels }]) },
-    academicSettingValue: { count: vi.fn().mockResolvedValue(auto.rules === false ? 0 : 3), findMany: vi.fn().mockResolvedValue([...RULES, ...(auto.off ? [{ ...RULES[0], key: 'automaticPromotion', value: false }] : [])]) },
+    studyPlan: { findMany: vi.fn().mockResolvedValue([{ id: 'p', program: { id: 'pr', collegeId: 'c', department: null }, academicYears: levels.slice(0, auto.years ?? 4) }]) },
+    academicSettingValue: { findMany: vi.fn().mockResolvedValue([...(auto.rules === false ? [] : RULES), ...(auto.off ? [{ ...RULES[0], key: 'automaticPromotion', value: false }] : [])]) },
     universityTerm: { findMany: vi.fn().mockResolvedValue((auto.terms ?? []).map((term) => ({ term, semesters: [{ semesterId: 'y1s1' }] }))) },
     universityTermSemester: { findMany: vi.fn(async ({ where }: { where: { term?: unknown } }) => (where.term ? [{ semesterId: 'y1s1', term: { closedAt: new Date('2026-02-15') } }] : [])) },
     studyPlanCourse: { findMany: vi.fn().mockResolvedValue(Array.from({ length: 12 }, (_, i) => ({ studyPlanId: 'p', courseId: `c${i}`, creditsInPlan: null, course: { credits: 8 } }))) },
@@ -42,9 +42,13 @@ describe('الترفيع التلقائي', () => {
     expect(table.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
-  it('لا يعمل إذا أُوقف من الإعدادات، ولا قبل اعتماد الساعات', async () => {
+  it('لا يعمل إذا أُوقف من الإعدادات', async () => {
     expect(await setup([student('a', 1)], { a: 3 }, [], { off: true }).service.promoteDue()).toBe(0);
-    expect(await setup([student('a', 1)], { a: 3 }, [], { rules: false }).service.promoteDue()).toBe(0);
+  });
+
+  it('قبل اعتماد الساعات: يعمل بالافتراضي لخطة الأربع سنوات فقط', async () => {
+    expect(await setup([student('a', 1)], { a: 3 }, [], { rules: false }).service.promoteDue()).toBe(1);
+    expect(await setup([student('a', 1)], { a: 3 }, [], { rules: false, years: 5 }).service.promoteDue()).toBe(0);
   });
 
   it('يبدأ بالفصل الجاري، ومن أنهى مقرراته يبدأ بالذي يليه، وتسجيل سنة ماضية لا يُحسب', async () => {

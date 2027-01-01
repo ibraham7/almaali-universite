@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aboveEarned, earnedLevel, levelState } from './level-rules.js';
+import { aboveEarned, earnedLevel, levelState, withDefaultHours } from './level-rules.js';
 
 const RULE = { 2: 24, 3: 56, 4: 88, 5: null, 6: null };
 
@@ -16,6 +16,15 @@ describe('ترفيع السنوات حسب ساعات النجاح التراك�
     expect(none).toEqual({ level: 1, next: null });
     expect(levelState(3, none)).toBe('OK');
     expect(levelState(5, earnedLevel(100, RULE, 5))).toBe('OK');
+  });
+
+  it('قبل الاعتماد: 24 و56 و88 لخطة الأربع سنوات فقط، والمعتمد يغلبها', () => {
+    const unset = { 2: null, 3: null, 4: null, 5: null, 6: null };
+    expect(withDefaultHours(unset, 4)).toEqual(RULE);
+    for (const years of [1, 2, 3, 5, 6]) expect(withDefaultHours(unset, years)).toEqual(unset);
+    expect(withDefaultHours({ ...unset, 2: 30 }, 4)).toEqual({ ...RULE, 2: 30 });
+    // افتراضي الثالثة (56) أقل من المعتمد للثانية (60): يُترك فلا يقفز الطالب سنتين.
+    expect(withDefaultHours({ ...unset, 2: 60 }, 4)).toEqual({ ...unset, 2: 60, 4: 88 });
   });
 
   it('حالة الطالب: مستحق، أعلى من ساعاته، سليم', () => {

@@ -5,7 +5,7 @@ import { tr, trLater, trTerm, trTermLater, type Message } from '../i18n/index.js
 import { LINKS, notifyAfter } from '../notifications/notify.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { cleanReason } from '../registration-periods/min-credits.js';
-import { automaticPrograms, LEVEL_SETTING, levelFacts, levelState, type LevelFacts, type LevelRule, type LevelState } from './level-rules.js';
+import { automaticPrograms, levelFacts, levelState, type LevelFacts, type LevelRule, type LevelState } from './level-rules.js';
 import { canRegisterCourses, STUDENT_STATUS_LABEL, type StudentStatus } from './student-status.js';
 
 // ترفيع الطلاب بين السنوات حسب ساعات النجاح، وإعادة من وُضع في سنة أعلى من ساعاته إلى سنته المستحقة.
@@ -49,8 +49,6 @@ export class LevelPromotionService implements OnModuleInit, OnModuleDestroy {
     if (this.running) return 0;
     this.running = true;
     try {
-      // قبل اعتماد ساعات الترفيع لا مستحقين، فلا حاجة لقراءة الطلاب.
-      if (!(await this.prisma.academicSettingValue.count({ where: { key: { in: Object.values(LEVEL_SETTING) }, effectiveFrom: { lte: new Date() } } }))) return 0;
       const ready = (await this.entries({ status: 'CONTINUING' })).found.filter((entry) => entry.state === 'READY' && !entry.blocked);
       if (!ready.length) return 0;
       const automatic = await automaticPrograms(this.prisma, ready.map((entry) => entry.fact.plan));
