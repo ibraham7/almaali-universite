@@ -604,7 +604,7 @@ export default function StudentRegistrationPage() {
 
   return (
     <Box>
-      <PageHeader icon={<MenuBookRoundedIcon />} tone="blue">
+      <PageHeader icon={<MenuBookRoundedIcon />} tone="blue" sx={{ gridTemplateColumns: { md: 'auto minmax(240px, 1fr) auto' } }}>
         <Box>
           <Typography
             variant="h4"
@@ -643,6 +643,8 @@ export default function StudentRegistrationPage() {
             sm: 'row',
           }}
           spacing={1}
+          useFlexGap
+          sx={{ flexWrap: 'wrap', alignItems: { sm: 'center' }, justifyContent: { md: 'flex-end' } }}
         >
           <Chip
             label={enrollmentStatusLabel(
