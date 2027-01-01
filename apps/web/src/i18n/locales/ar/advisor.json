@@ -135,5 +135,14 @@
   "hoursOfMinimum": "سجّل {{registered}} من {{min}} ساعة، ناقص {{missing}}",
   "studentReason": "السبب: {{reason}}",
   "noReasonWritten": "لا يوجد سبب مكتوب. اكتب ملاحظة عند الموافقة.",
-  "approvingBelowMinimum": "ستوافق على {{registered}} ساعة، والحد الأدنى {{min}}."
+  "approvingBelowMinimum": "ستوافق على {{registered}} ساعة، والحد الأدنى {{min}}.",
+  "specialCase": "حالة خاصة",
+  "feesNotSettled": "الطالب حالة خاصة بموافقة المالية: يمكن تسجيله، لكن رسومه غير مسددة بعد.",
+  "exceptionWaiting": "طلب الاستثناء بانتظار قرار المالية.",
+  "exceptionRejected": "رفضت المالية طلب الاستثناء. السبب: {{note}}",
+  "exceptionUsed": "استفاد الطالب من الاستثناء سابقاً، ولا يُمنح إلا مرة واحدة.",
+  "exceptionSent": "أُرسل طلب الاستثناء إلى المالية.",
+  "requestException": "طلب استثناء من الدفعة الأولى",
+  "exceptionRules": "يستفيد الطالب من الاستثناء مرة واحدة طوال دراسته، ولا يشمل الدفعات التالية. يصل الطلب إلى المالية لتوافق أو ترفض.",
+  "sendToFinance": "إرسال إلى المالية"
 }

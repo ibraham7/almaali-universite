@@ -12,7 +12,7 @@ export const STUDENT_IMPORT_HEADERS = [
   'الجنس', 'تاريخ الميلاد', 'الجنسية', 'رقم الهوية أو جواز السفر',
   'البريد الجامعي', 'رقم الهاتف', 'الكلية', 'القسم', 'البرنامج',
   'الخطة الدراسية', 'المستوى الأكاديمي', 'الفصل الدراسي', 'حالة الطالب',
-  'بريد المرشد', 'تاريخ القبول', 'اسم الأم', 'الرقم الوطني', 'رقم الاكتتاب', 'مكان الولادة',
+  'بريد المشرف', 'تاريخ القبول', 'اسم الأم', 'الرقم الوطني', 'رقم الاكتتاب', 'مكان الولادة',
 ] as const;
 
 const SILENT = '\u0000silent';
@@ -44,7 +44,7 @@ const IMPORT_LABEL: Record<string, string> = {
   gender: 'الجنس', dateOfBirth: 'تاريخ الميلاد', nationality: 'الجنسية', idOrPassport: 'رقم الهوية أو جواز السفر',
   universityEmail: 'البريد الجامعي', phone: 'رقم الهاتف', collegeId: 'الكلية', departmentId: 'القسم', programId: 'البرنامج',
   studyPlanId: 'الخطة الدراسية', academicYearId: 'المستوى الأكاديمي', semesterId: 'الفصل الدراسي', status: 'حالة الطالب',
-  advisorId: 'المرشد', admissionDate: 'تاريخ القبول', motherName: 'اسم الأم', nationalId: 'الرقم الوطني',
+  advisorId: 'المشرف', admissionDate: 'تاريخ القبول', motherName: 'اسم الأم', nationalId: 'الرقم الوطني',
   applicationNumber: 'رقم الاكتتاب', birthPlace: 'مكان الولادة', meritNumber: 'رقم المفاضلة',
 };
 // أقصى عدد طلاب تُسجَّل تفاصيل تغييراتهم بسجل التدقيق (الباقي يُسجَّل عدده فقط)

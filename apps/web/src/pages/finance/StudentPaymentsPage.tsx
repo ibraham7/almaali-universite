@@ -26,7 +26,9 @@ export default function StudentPaymentsPage() {
       </PageHeader>
       {err && <Alert severity="error">{err}</Alert>}
       {data && !data.hasPlan && <Alert severity="info">{tr('thereAreNoPaymentsSetFor')}</Alert>}
-      {data?.hasPlan && (data.registrationCleared
+      {data?.hasPlan && (data.installments.some((i) => i.excepted)
+        ? <Alert severity="warning">{tr('specialCaseStillDue')}</Alert>
+        : data.registrationCleared
         ? <Alert severity="success">{tr('theRequiredPaymentIsCompleteAnd')}</Alert>
         : <Alert severity="warning">{tr('youCannotRegisterForCoursesBefore', { message: data.message })}</Alert>)}
       <Box sx={{ display: 'grid', gap: 1.5, mt: 2 }}>
@@ -34,6 +36,7 @@ export default function StudentPaymentsPage() {
           <Card key={i.number} sx={{ p: 2, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 800 }}>{tr('payment5', { number: i.number })}</Typography>
             <Chip size="small" color={STATE[i.state][0]} label={STATE[i.state][1]} />
+            {i.excepted && <Chip size="small" color="warning" variant="outlined" label={tr('specialCase')} />}
             {i.requiredForRegistration && <Chip size="small" variant="outlined" label={tr('requiredToConfirmRegistration2')} />}
             <Typography variant="body2" color="text.secondary">{tr('amountBetweenAndDeadline', { minAmount: i.minAmount, maxAmount: i.maxAmount, dueDate: i.dueDate })}</Typography>
             {i.paid && <Typography variant="body2">{tr('paid7', { paidAmount: i.paidAmount, v1: i.receiptNo ? ` ${tr('receipt3', { receiptNo: i.receiptNo })}` : '' })}</Typography>}

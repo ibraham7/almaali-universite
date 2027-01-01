@@ -557,7 +557,7 @@ export class AdvisorApprovalsService {
           status: 'REJECTED',
           note:
             note?.trim() ||
-            'تم إلغاء التسجيل بواسطة المرشد الأكاديمي',
+            'تم إلغاء التسجيل بواسطة المشرف الأكاديمي',
         },
       });
 

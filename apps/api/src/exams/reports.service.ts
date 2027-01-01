@@ -3,6 +3,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService } from '../access-control/access-control.service.js';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
+import { hiddenMarkSemesters } from '../finance/finance-gate.js';
 import { EligibilityService } from './eligibility.service.js';
 import { latestPerCourse, standingOf, summarize, type ResultRow, type Standing, type Thresholds } from './standing-calc.js';
 
@@ -84,25 +85,30 @@ export class ReportsService {
     return { semesterName: sc.semesterName, thresholdsSet: th.probationGpa != null, rows };
   }
 
-  private async buildTranscript(studentId: string) {
+  // own: يراه الطالب نفسه، فلا تظهر له علامات فصل عليه فيه دفعة مستحقة، ولا معدل أو ساعات تدل عليها.
+  private async buildTranscript(studentId: string, own = false) {
     const st = await this.prisma.student.findUnique({ where: { id: studentId }, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, programId: true, collegeId: true } });
     if (!st) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     const program = st.programId ? await this.prisma.program.findUnique({ where: { id: st.programId }, select: { nameAr: true } }) : null;
     const results = await this.prisma.courseResult.findMany({ where: { studentId }, include: { course: { select: { code: true, nameAr: true, credits: true } }, semester: { select: { nameAr: true, semesterNumber: true, academicYear: { select: { nameAr: true, levelNumber: true } } } } } });
-    const rows = this.rowsOf(results);
+    const hidden = own ? await hiddenMarkSemesters(this.prisma, studentId) : new Set<string>();
+    const visible = results.filter((r) => !hidden.has(r.semesterId));
+    const marksHidden = visible.length < results.length;
+    const rows = this.rowsOf(visible);
     const sums = summarize(rows);
     const th = st.programId ? await this.thresholds(st.programId, st.collegeId) : { minGpaGood: null, probationGpa: null, maxProbationSemesters: null };
     const stand = standingOf(sums, th);
     const latest = latestPerCourse(rows);
     const semesters = sums.map((s) => {
-      const items = results.filter((r) => r.semesterId === s.semesterId).sort((a, b) => a.course.code.localeCompare(b.course.code));
+      const items = visible.filter((r) => r.semesterId === s.semesterId).sort((a, b) => a.course.code.localeCompare(b.course.code));
       const sem = items[0]?.semester;
       return { semesterId: s.semesterId, name: sem ? `${sem.academicYear.nameAr} - ${sem.nameAr}` : '', gpa: s.gpa, cumGpa: s.cumGpa, credits: s.credits, earned: s.earned, courses: items.map((r) => ({ code: r.course.code, name: r.course.nameAr, credits: r.course.credits, score: num(r.score), label: r.gradeLabel, gradePoint: num(r.gradePoint), passed: r.passed })) };
     });
     return {
       student: { id: st.id, universityId: st.universityId, name: st.fullName ?? [st.firstName, st.middleName, st.familyName].filter(Boolean).join(' '), program: program?.nameAr ?? null },
-      semesters, cumGpa: sums.length ? sums[sums.length - 1].cumGpa : null, earnedCredits: latest.filter((x) => x.passed).reduce((a, x) => a + x.credits, 0),
-      standing: stand.standing, probationStreak: stand.probationStreak, generatedAt: new Date().toISOString(),
+      marksHidden: marksHidden ? tr('students:marksHiddenUnpaid') : null,
+      semesters, cumGpa: marksHidden ? null : sums.length ? sums[sums.length - 1].cumGpa : null, earnedCredits: marksHidden ? null : latest.filter((x) => x.passed).reduce((a, x) => a + x.credits, 0),
+      standing: marksHidden ? null : stand.standing, probationStreak: marksHidden ? 0 : stand.probationStreak, generatedAt: new Date().toISOString(),
     };
   }
 
@@ -116,7 +122,7 @@ export class ReportsService {
     const plan = st.studyPlanId ? await this.prisma.studyPlan.findUnique({ where: { id: st.studyPlanId }, select: { nameAr: true } }) : null;
     const level = st.academicYearId ? await this.prisma.academicYear.findUnique({ where: { id: st.academicYearId }, select: { nameAr: true } }) : null;
     const advisor = st.advisorId ? await this.prisma.user.findUnique({ where: { id: st.advisorId }, select: { displayName: true, email: true } }) : null;
-    const transcript = await this.buildTranscript(studentId);
+    const transcript = await this.buildTranscript(studentId, own);
     const items = await this.prisma.enrollmentItem.findMany({
       where: { status: 'ACTIVE', enrollment: { studentId, status: { in: ['APPROVED', 'CONFIRMED'] } }, result: null },
       select: { course: { select: { code: true, nameAr: true, credits: true } }, section: { select: { sectionNumber: true, semesterId: true, teacher: { select: { name: true } } } } },
@@ -161,7 +167,7 @@ export class ReportsService {
   async transcriptMine(userId: string) {
     const st = await this.prisma.student.findFirst({ where: { userId }, select: { id: true } });
     if (!st) throw new ForbiddenException(tr('common:noStudentFileIsLinkedToYour'));
-    return this.buildTranscript(st.id);
+    return this.buildTranscript(st.id, true);
   }
 
   async searchStudents(actor: Actor, q: string) {

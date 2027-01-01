@@ -31,7 +31,7 @@ const LABEL: Record<string, string> = { User: 'حسابات', QaCycle: 'دورا
 const label = (t: string) => (LABEL[t] ? `${LABEL[t]} (${t})` : t);
 const show = (plan: Plan) => { for (const [t, ids] of [...plan.rows].sort((a, b) => b[1].size - a[1].size)) if (ids.size) say(`  - ${label(t)}: ${ids.size}`); };
 
-const STATE: Record<string, string> = { CONFIRMED: 'مسجّل بالفصل الحالي', APPROVED: 'وافق المرشد وبقي تأكيده', PENDING: 'بانتظار المرشد', REJECTED: 'أعاده المرشد للتعديل', NONE: 'لم يسجّل بعد', GRADUATED: 'متخرج', PENDING_REGISTRATION: 'قيد استكمال التسجيل', DEFERRED: 'مؤجل', WITHDRAWN: 'منسحب', DISMISSED: 'مفصول', DEREGISTERED: 'ترقين قيد' };
+const STATE: Record<string, string> = { CONFIRMED: 'مسجّل بالفصل الحالي', APPROVED: 'وافق المشرف وبقي تأكيده', PENDING: 'بانتظار المشرف', REJECTED: 'أعاده المشرف للتعديل', NONE: 'لم يسجّل بعد', GRADUATED: 'متخرج', PENDING_REGISTRATION: 'قيد استكمال التسجيل', DEFERRED: 'مؤجل', WITHDRAWN: 'منسحب', DISMISSED: 'مفصول', DEREGISTERED: 'ترقين قيد' };
 async function accountSeeds(tx: Tx) {
   const users = await tx.user.findMany({ select: { id: true } }); // الملف الوظيفي بلا حساب دخول (كملفات المدرّسين) لا يُحذف.
   const employees = await tx.hrEmployee.findMany({ where: { userId: { not: null } }, select: { id: true, partyId: true } });

@@ -9,7 +9,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 
-import { missingRequiredInstallments } from '../finance/finance-gate.js';
+import { hiddenMarkSemesters, missingRequiredInstallments } from '../finance/finance-gate.js';
 import { cleanReason } from '../registration-periods/min-credits.js';
 import { aboveEarned, levelFacts } from './level-rules.js';
 import { placedOnly } from '../study-plans/plan-course-rules.js';
@@ -300,7 +300,8 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
 
   // اعتماد التسجيل تلقائيًا: يُربط كل طالب بالخطة (والإصدار) المعتمدة المناسبة لبرنامجه ودفعة قبوله، في أول مستوى وأول فصل منها.
   // من لا يُحدَّد له ربط مناسب يُتخطى مع السبب. dryRun: معاينة بلا كتابة. الإصدارات الجديدة لاحقًا لا تنقل من رُبط سابقًا.
-  async approveRegistrationAuto(dto: ApproveRegistrationAutoDto, actingUserId: string) {
+  // ignorePayment: لمعرفة فصل الطالب الأول قبل أن يسدّد (طلب الاستثناء)، مع المعاينة فقط.
+  async approveRegistrationAuto(dto: ApproveRegistrationAutoDto, actingUserId: string, ignorePayment = false) {
     const students = await this.prisma.student.findMany({
       where: { id: { in: dto.studentIds } },
       select: { id: true, universityId: true, firstName: true, middleName: true, familyName: true, admissionDate: true, collegeId: true, departmentId: true, programId: true, studyPlanId: true, status: true },
@@ -317,7 +318,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         },
       }),
     ]);
-    type Row = { studentId: string; universityId: string; name: string; admissionYear: number | null; plan: { id: string; nameAr: string; versionNumber: number; cohortYear: number | null; cohortToYear: number | null } | null; level: string | null; semester: string | null; reason: string | null };
+    type Row = { studentId: string; universityId: string; name: string; admissionYear: number | null; plan: { id: string; nameAr: string; versionNumber: number; cohortYear: number | null; cohortToYear: number | null } | null; level: string | null; semester: string | null; semesterId?: string; reason: string | null };
     const rows: Row[] = [];
     const placements: Array<{ studentId: string; collegeId: string | null; departmentId: string | null; programId: string; studyPlanId: string; academicYearId: string; semesterId: string; status: string }> = [];
     for (const id of dto.studentIds) {
@@ -335,9 +336,9 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       const level = plan.academicYears[0];
       const semester = level?.semesters[0];
       if (!level || !semester) { rows.push({ ...base, reason: tr('students:theSelectedPlanHasNoLevelsOr') }); continue; }
-      const missing = (await missingRequiredInstallments(this.prisma, [id], semester.id)).get(id);
+      const missing = ignorePayment && dto.dryRun ? undefined : (await missingRequiredInstallments(this.prisma, [id], semester.id)).get(id);
       if (missing) { rows.push({ ...base, reason: tr('students:installmentV0WhichIsRequiredForConfirmation', { v0: missing.join(tr('common:and')) }) }); continue; }
-      rows.push({ ...base, plan: { id: plan.id, nameAr: plan.nameAr, versionNumber: plan.versionNumber, cohortYear: plan.cohortYear, cohortToYear: plan.cohortToYear }, level: level.nameAr, semester: semester.nameAr, reason: null });
+      rows.push({ ...base, plan: { id: plan.id, nameAr: plan.nameAr, versionNumber: plan.versionNumber, cohortYear: plan.cohortYear, cohortToYear: plan.cohortToYear }, level: level.nameAr, semester: semester.nameAr, semesterId: semester.id, reason: null });
       placements.push({
         studentId: id, collegeId: student.collegeId ?? program.collegeId ?? program.department?.collegeId ?? null, departmentId: student.departmentId ?? program.departmentId ?? null,
         programId: program.id, studyPlanId: plan.id, academicYearId: level.id, semesterId: semester.id, status: student.status,
@@ -578,15 +579,24 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         universityId: true,
         studyPlanId: true,
         academicYearId: true,
+        semesterId: true,
         status: true,
       },
     });
 
     if (!student) throw new NotFoundException('No student profile is linked to this user account');
+    // قبل تسديد الدفعة الأولى لا تظهر الخطة ولا العلامات، بل سبب حجبها.
+    if (student.status === 'PENDING_REGISTRATION') {
+      return { student: { universityId: student.universityId, currentLevel: '', status: student.status }, progress: null, studyPlan: '', recordOnly: false, locked: tr('students:planLockedPending'), marksHidden: null, courses: [] };
+    }
     if (!student.studyPlanId) throw new BadRequestException(tr('students:theStudentIsNotLinkedToA2'));
     if (!student.academicYearId) throw new BadRequestException(tr('students:theStudentsStudyYearIsNotSet'));
+    const [hidden, unpaid] = await Promise.all([
+      hiddenMarkSemesters(this.prisma, student.id),
+      studyEnded(student.status) ? undefined : missingRequiredInstallments(this.prisma, [student.id], student.semesterId).then((map) => map.get(student.id)),
+    ]);
 
-    const [studyPlan, academicYear, results, enrollments] = await Promise.all([
+    const [studyPlan, academicYear, allResults, enrollments] = await Promise.all([
       this.prisma.studyPlan.findUnique({
         where: { id: student.studyPlanId },
         select: {
@@ -610,7 +620,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         where: { studentId: student.id },
         orderBy: { createdAt: 'desc' },
         select: {
-          id: true, courseId: true, score: true, gradeLabel: true, passed: true, createdAt: true,
+          id: true, courseId: true, semesterId: true, score: true, gradeLabel: true, passed: true, createdAt: true,
           course: { select: { code: true, nameAr: true, nameEn: true, credits: true } },
           semester: { select: { nameAr: true, academicYear: { select: { nameAr: true, levelNumber: true } } } },
         },
@@ -624,6 +634,9 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     if (!studyPlan) throw new BadRequestException(tr('students:theStudentsStudyPlanDoesNotExist'));
     if (!academicYear || academicYear.studyPlanId !== student.studyPlanId) throw new BadRequestException(tr('students:theStudentsStudyYearIsNotValid'));
 
+    // علامات الفصل غير المسدَّد محجوبة، وعلامات الفصول المسدَّدة تبقى ظاهرة.
+    const results = allResults.filter((result) => !hidden.has(result.semesterId));
+    const marksHidden = results.length < allResults.length;
     // كل محاولات الطالب في المقرر، الأحدث أولاً.
     const attemptsByCourse = new Map<string, typeof results>();
     for (const result of results) attemptsByCourse.set(result.courseId, [...(attemptsByCourse.get(result.courseId) ?? []), result]);
@@ -644,7 +657,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         .flatMap((enrollment) => enrollment.items.map((item) => item.courseId)),
     );
 
-    const recordOnly = studyEnded(student.status);
+    const recordOnly = studyEnded(student.status) || Boolean(unpaid);
     const planRows = placedOnly(studyPlan.planCourses);
     const inPlan = new Set(planRows.map((row) => row.courseId));
     // ما قدّمه الطالب خارج خطته الحالية (معادلة أو تغيير خطة) يبقى في سجله.
@@ -660,9 +673,11 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
 
     return {
       student: { universityId: student.universityId, currentLevel: academicYear.nameAr, status: student.status },
-      progress: fact && !recordOnly ? { hours: fact.hours, next: following && required !== null ? { level: following.nameAr, hours: required } : null } : null,
+      progress: fact && !recordOnly && !marksHidden ? { hours: fact.hours, next: following && required !== null ? { level: following.nameAr, hours: required } : null } : null,
       studyPlan: studyPlan.nameAr,
       recordOnly,
+      locked: unpaid ? tr('students:planLockedUnpaid', { numbers: unpaid.join(tr('common:and')) }) : null,
+      marksHidden: marksHidden ? tr('students:marksHiddenUnpaid') : null,
       courses: [...planRows.filter((row) => !recordOnly || attemptsByCourse.has(row.courseId)).map((planCourse) => {
         const result = attemptsByCourse.get(planCourse.courseId)?.[0];
         const status = result?.passed

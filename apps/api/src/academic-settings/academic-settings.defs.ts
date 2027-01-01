@@ -21,7 +21,7 @@ export interface AcademicSettingDef {
   min?: number;
   max?: number;
   // سلوك النظام قبل أن تُعتمد قيمة للإعداد. للمفاتيح (نعم/لا) فقط، أما الأرقام فتبقى «غير محددة».
-  whenUnset?: boolean;
+  whenUnset?: boolean | number;
 }
 
 export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string; description: string }> = [
@@ -63,6 +63,10 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'allowFullSemesterWithdrawal', group: 'registration', type: 'boolean', label: 'السماح بالانسحاب من الفصل كاملاً', description: 'عند التفعيل يستطيع الطالب تقديم طلب انسحاب من الفصل كله.' },
 
   { key: 'retakeBestGradeCounts', group: 'retake', type: 'boolean', label: 'احتساب أفضل علامة عند الإعادة', description: 'عند التفعيل تُحتسب أفضل علامة في المعدل، وعند الإيقاف تُحتسب الأحدث.' },
+  { key: 'registrationReminderFirst', group: 'registration', type: 'int', whenUnset: 7, min: 0, max: 60, unit: 'يوم', label: 'التذكير الأول قبل نهاية التسجيل', description: 'عدد الأيام قبل نهاية التسجيل التي يُذكَّر فيها الطالب الذي لم يُثبَّت تسجيله ومشرفه. الصفر يوقف هذا التذكير.' },
+  { key: 'registrationReminderSecond', group: 'registration', type: 'int', whenUnset: 3, min: 0, max: 60, unit: 'يوم', label: 'التذكير الثاني قبل نهاية التسجيل', description: 'عدد الأيام قبل نهاية التسجيل للتذكير الثاني. الصفر يوقف هذا التذكير.' },
+  { key: 'registrationReminderLast', group: 'registration', type: 'int', whenUnset: 1, min: 0, max: 60, unit: 'يوم', label: 'التذكير الأخير قبل نهاية التسجيل', description: 'عدد الأيام قبل نهاية التسجيل للتذكير الأخير. الصفر يوقف هذا التذكير.' },
+
   { key: 'allowRetakeOfPassed', group: 'retake', type: 'boolean', label: 'السماح بإعادة مقرر ناجح', description: 'عند التفعيل يعيد الطالب مقرراً نجح فيه لتحسين المعدل.' },
 
   { key: 'automaticPromotion', group: 'promotion', type: 'boolean', whenUnset: true, label: 'الترفيع التلقائي', description: 'يُرفَّع الطالب المستمر وحده إلى السنة التي حقق ساعاتها بعد صدور علامات مقرراته، ويصله إشعار. عند إيقافه يرفّع الموظف الطلاب من صفحة «ترفيع الطلاب».' },

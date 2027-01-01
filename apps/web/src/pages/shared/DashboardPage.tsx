@@ -325,7 +325,7 @@ function StudentDashboard() {
   );
 }
 
-/* ---------------- المرشد الأكاديمي ---------------- */
+/* ---------------- المشرف الأكاديمي ---------------- */
 
 function AdvisorDashboard({ userId }: { userId?: string }) {
   const navigate = useNavigate();

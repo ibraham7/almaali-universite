@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { LIST_SEPARATOR, joinList, locale, tc, tTerm } from '../../i18n';
+import { LIST_SEPARATOR, joinList, tc, tTerm } from '../../i18n';
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -9,6 +9,8 @@ import Alert from '../../components/FeedbackAlert';
 import ReasonDialog from '../../components/ReasonDialog';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { apiClient } from '../../api/client';
+import { paymentExceptionsApi, type StudentPaymentState } from '../../api/paymentExceptions';
+import PaymentStateCard from './PaymentStateCard';
 import { courseLabel } from '../../api/courseCode';
 
 type Section = { id: string; sectionNumber: string; status: string; enrolledCount: number; maxCapacity: number; teacher?: { name: string } | null };
@@ -17,7 +19,6 @@ type Catalog = {
   plan: { nameAr: string; programName: string; departmentName: string; collegeName: string };
   semesterLimits?: Record<string, { minCredits: number; maxCredits: number | null; registeredCredits: number }>;
   registrationBlocked?: string | null;
-  unpaidInstallments?: Array<{ number: number; dueDate: string; overdue: boolean }>;
   courses: Array<{
     missingPrerequisites?: string[];
     id: string; courseId: string; academicYear: { nameAr: string; levelNumber: number }; semester: { id: string; nameAr: string };
@@ -30,6 +31,7 @@ export default function AdvisorStudentRegistrationPage() {
   const initialUniversityId = searchParams.get('universityId')?.trim() ?? '';
   const [universityId, setUniversityId] = useState(initialUniversityId);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [payment, setPayment] = useState<StudentPaymentState | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(Boolean(initialUniversityId));
   const [saving, setSaving] = useState(false);
@@ -44,23 +46,29 @@ export default function AdvisorStudentRegistrationPage() {
     return Array.isArray(data?.message) ? joinList(data.message) : data?.message ?? tr('theStudentWasNotFoundOr');
   };
 
+  // المستجد الذي لم يُربط بخطة بعد لا مقررات له، لكن وضعه المالي يظهر ليُطلب له الاستثناء.
+  const findStudent = async (id: string) => {
+    const [found, state] = await Promise.allSettled([fetchCatalog(id), paymentExceptionsApi.student(id)]);
+    return {
+      catalog: found.status === 'fulfilled' ? found.value.data : null,
+      payment: state.status === 'fulfilled' ? state.value : null,
+      error: found.status === 'rejected' && !(state.status === 'fulfilled' && state.value.student.status === 'PENDING_REGISTRATION') ? describeError(found.reason) : '',
+    };
+  };
+  const show = (found: Awaited<ReturnType<typeof findStudent>>) => { setCatalog(found.catalog); setPayment(found.payment); setError(found.error); };
+
   function searchStudent(event: FormEvent) {
     event.preventDefault();
-    setLoading(true); setError(''); setSuccess(''); setCatalog(null); setSelected({});
-    fetchCatalog(universityId)
-      .then((response) => setCatalog(response.data))
-      .catch((requestError) => setError(describeError(requestError)))
-      .finally(() => setLoading(false));
+    setLoading(true); setError(''); setSuccess(''); setCatalog(null); setPayment(null); setSelected({});
+    void findStudent(universityId).then(show).finally(() => setLoading(false));
   }
 
   useEffect(() => {
     if (!initialUniversityId) return;
     let active = true;
-    apiClient.get<Catalog>(`/student-enrollments/advisor/${encodeURIComponent(initialUniversityId)}/catalog`)
-      .then((response) => { if (active) setCatalog(response.data); })
-      .catch((requestError) => { if (active) setError(describeError(requestError)); })
-      .finally(() => { if (active) setLoading(false); });
+    void findStudent(initialUniversityId).then((found) => { if (active) show(found); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialUniversityId]);
 
   function checkSelection(placement: Catalog['courses'][number]) {
@@ -113,15 +121,13 @@ export default function AdvisorStudentRegistrationPage() {
     </CardContent></Card>
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+    {payment && <PaymentStateCard key={payment.student.universityId} state={payment} onChanged={() => void findStudent(payment.student.universityId).then(show)} />}
     {catalog && <>
       <Card sx={{ mb: 2 }}><CardContent>
         <Typography variant="h6">{catalog.student.name}</Typography>
         <Typography color="text.secondary">{catalog.student.universityId} · {catalog.plan.collegeName} · {catalog.plan.departmentName} · {tTerm(catalog.plan.programName)} · {tTerm(catalog.plan.nameAr)}</Typography>
       </CardContent></Card>
       {catalog.registrationBlocked && <Alert inline severity="info" sx={{ mb: 2 }}>{catalog.registrationBlocked}</Alert>}
-      {!catalog.registrationBlocked && (catalog.unpaidInstallments ?? []).length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>
-        {catalog.unpaidInstallments!.map((item) => <Box key={item.number}>{tr(item.overdue ? 'studentInstallmentOverdue' : 'studentInstallmentNeeded', { number: item.number, date: new Date(item.dueDate).toLocaleDateString(locale(), { timeZone: 'UTC' }) })}</Box>)}
-      </Alert>}
       {!catalog.registrationBlocked && catalog.courses.map((placement) => {
         const availableSections = placement.course.sections.filter((section) => section.status === 'OPEN' && section.enrolledCount < section.maxCapacity);
         const checked = Boolean(selected[placement.course.id]);

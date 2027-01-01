@@ -39,6 +39,7 @@ describe('before the advisor approves', () => {
     const prisma = {
       studentEnrollment: { findUnique: vi.fn().mockResolvedValue({ studentId: 'st', semesterId: 'sem', items: [{ courseId: 'c3', sectionId: 'x', course: { code: 'C3', nameAr: 'مقرر سنة ثالثة' } }] }) },
       semesterInstallment: { findMany: vi.fn().mockResolvedValue([{ number: 1 }]) },
+      studentPaymentException: { findMany: vi.fn().mockResolvedValue([]) },
       studentPayment: { findMany: vi.fn().mockResolvedValue(paid ? [{ studentId: 'st', installmentNo: 1 }] : []) },
     } as unknown as PrismaService;
     return new RegistrationValidationService(prisma);

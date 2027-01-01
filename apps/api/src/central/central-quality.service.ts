@@ -40,7 +40,7 @@ export class CentralQualityService implements OnModuleInit, OnModuleDestroy {
     const section = { status: 'OPEN' as const, teacherId: null }; const plan = { isActive: true, studyPlans: { none: { status: 'APPROVED' as const } } };
     const contract = { endDate: null, contracts: { none: { OR: [{ endDate: null }, { endDate: { gte: today } }] } } };
     return {
-      studentProgram: student('طلاب بلا برنامج دراسي', { programId: null }), studentAdvisor: student('طلاب بلا مرشد أكاديمي', { advisorId: null }),
+      studentProgram: student('طلاب بلا برنامج دراسي', { programId: null }), studentAdvisor: student('طلاب بلا مشرف أكاديمي', { advisorId: null }),
       studentPhone: student('طلاب بلا رقم هاتف', { OR: [{ phone: null }, { phone: '' }] }), studentAccount: student('طلاب بلا حساب دخول', { userId: null }),
       sectionTeacher: { title: 'شعب مفتوحة بلا مدرّس', total: () => p.courseSection.count({ where: { status: 'OPEN' } }), missing: () => p.courseSection.count({ where: section }), list: async (skip, take) => (await p.courseSection.findMany({ where: section, orderBy: [{ course: { nameAr: 'asc' } }, { id: 'asc' }], skip, take, select: { id: true, sectionNumber: true, course: { select: { nameAr: true, code: true } } } })).map((s) => ({ id: s.id, number: s.course.code, name: s.course.nameAr, extra: `شعبة ${s.sectionNumber}` })) },
       teacherAccount: { title: 'مدرّسون بلا حساب دخول', total: () => p.teacher.count(), missing: () => p.teacher.count({ where: { userId: null } }), list: async (skip, take) => (await p.teacher.findMany({ where: { userId: null }, orderBy: [{ name: 'asc' }, { id: 'asc' }], skip, take, select: { id: true, name: true } })).map((x) => ({ id: x.id, number: '', name: x.name, extra: '' })) },

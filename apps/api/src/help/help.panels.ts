@@ -12,7 +12,7 @@ export const CATEGORIES = [
 // admin: false = لا يعني مدير النظام (لوحات أصحابها فقط، أو المالية التي لا يرى منها إلا المؤشرات).
 export const PANELS: PanelDef[] = [
   { key: 'student', label: 'لوحة الطالب', category: 'cat-students', modules: [], roles: ['STUDENT'], admin: false },
-  { key: 'advisor', label: 'المرشد الأكاديمي', category: 'cat-students', modules: [], roles: ['ADVISOR'], admin: false },
+  { key: 'advisor', label: 'المشرف الأكاديمي', category: 'cat-students', modules: [], roles: ['ADVISOR'], admin: false },
   { key: 'affairs', label: 'شؤون الطلاب', category: 'cat-students', modules: ['students'], roles: ['AFFAIRS_STAFF', 'REGISTRAR'] },
   { key: 'registry', label: 'الإدارة الأكاديمية والتسجيل', category: 'cat-academic', modules: ['academic', 'registration'], roles: ['REGISTRAR'] },
   { key: 'academic', label: 'الشؤون العلمية', category: 'cat-academic', modules: [], roles: ['ACADEMIC_AFFAIRS'] },

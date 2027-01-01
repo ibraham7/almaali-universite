@@ -52,7 +52,7 @@ export const staffPageOf = (pathname: string): StaffPage | null => {
 };
 
 // perms = null: الصلاحيات قيد التحميل. isTeacher: الحساب مربوط باسم مدرّس.
-// المرشد الأكاديمي نوع حسابه «عضو هيئة تدريسية»، لكنه لا يدرّس ما لم يُربط بمدرّس أو يُمنح صلاحية التدريس.
+// المشرف الأكاديمي نوع حسابه «عضو هيئة تدريسية»، لكنه لا يدرّس ما لم يُربط بمدرّس أو يُمنح صلاحية التدريس.
 export function canOpenStaffPage(user: AuthUser | null | undefined, page: StaffPage, perms: Set<string> | null, isTeacher: boolean) {
   const roles = user?.roles?.length ? user.roles : [user?.role ?? ''];
   if (page.central) return user?.accountType === 'SUPER_ADMIN' || (!roles.includes('SYSTEM_ADMIN') && Boolean(perms && page.perms.some((k) => perms.has(k))));

@@ -14,7 +14,7 @@ type Db = {
 };
 
 // فصول الخطط التابعة لنفس الفصل الأكاديمي المفتوح (الطالب قد يسجّل من أكثر من مستوى في الفصل نفسه).
-async function sameTermSemesters(prisma: Db, semesterId: string): Promise<string[]> {
+export async function sameTermSemesters(prisma: Db, semesterId: string): Promise<string[]> {
   const rows = await prisma.universityTermSemester.findMany({
     where: { term: { status: { notIn: ['CLOSED', 'ARCHIVED'] }, semesters: { some: { semesterId } } } },
     select: { semesterId: true },

@@ -2,7 +2,28 @@ import { tr } from '../i18n/index.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { registrationCleared } from './finance-calc.js';
 
-type Db = Pick<PrismaService, 'semesterInstallment' | 'studentPayment'>;
+type Db = Pick<PrismaService, 'semesterInstallment' | 'studentPayment' | 'studentPaymentException'>;
+
+// الدفعة الأولى هي أول دفعة مشروطة للتسجيل، وهي وحدها التي يشملها الاستثناء. لا استثناء لما بعدها.
+export const firstRequired = (plan: Array<{ number: number; requiredForRegistration: boolean }>): number | null =>
+  plan.filter((row) => row.requiredForRegistration).reduce<number | null>((low, row) => (low === null || row.number < low ? row.number : low), null);
+
+// من وافقت المالية على استثنائه في الفصل («حالة خاصة»).
+export async function exceptedStudents(db: Pick<Db, 'studentPaymentException'>, studentIds: string[], semesterId: string): Promise<Set<string>> {
+  const rows = await db.studentPaymentException.findMany({ where: { semesterId, studentId: { in: studentIds }, status: 'APPROVED' }, select: { studentId: true } });
+  return new Set(rows.map((row) => row.studentId));
+}
+
+// المستثنى يُعامل كمن سدّد الدفعة الأولى.
+async function withoutExcepted(db: Db, missing: Map<string, number[]>, first: number | null, semesterId: string) {
+  const waiting = [...missing].filter(([, numbers]) => first !== null && numbers.includes(first)).map(([id]) => id);
+  if (!waiting.length) return missing;
+  for (const id of await exceptedStudents(db, waiting, semesterId)) {
+    const rest = missing.get(id)!.filter((number) => number !== first);
+    if (rest.length) missing.set(id, rest); else missing.delete(id);
+  }
+  return missing;
+}
 
 // شرط الدفعة لتثبيت التسجيل. فصل بلا خطة دفعات (أو بلا دفعة مشروطة) = لا قيد. تُرجع رقم الدفعات الناقصة.
 export async function missingRequiredInstallments(db: Db, studentIds: string[], semesterId: string | null | undefined): Promise<Map<string, number[]>> {
@@ -15,12 +36,12 @@ export async function missingRequiredInstallments(db: Db, studentIds: string[], 
     const miss = required.filter((r) => !paid.some((p) => p.studentId === id && p.installmentNo === r.number)).map((r) => r.number);
     if (!registrationCleared(miss.length ? [{ requiredForRegistration: true, paid: false }] : [])) out.set(id, miss);
   }
-  return out;
+  return withoutExcepted(db, out, firstRequired(required.map((row) => ({ ...row, requiredForRegistration: true }))), semesterId);
 }
 
 export interface UnpaidInstallment { number: number; dueDate: Date; overdue: boolean }
 
-// دفعات التسجيل الناقصة مع موعدها، لتظهر للطالب والمرشد قبل بدء التسجيل (بلا مبالغ).
+// دفعات التسجيل الناقصة مع موعدها، لتظهر للطالب والمشرف قبل بدء التسجيل (بلا مبالغ).
 export async function unpaidForRegistration(db: Db, studentId: string, semesterId: string | null | undefined, today = new Date()): Promise<UnpaidInstallment[]> {
   const missing = (await missingRequiredInstallments(db, [studentId], semesterId)).get(studentId);
   if (!missing) return [];
@@ -44,5 +65,22 @@ export async function overdueInstallments(db: Db, studentIds: string[], semester
     const miss = due.filter((d) => !paid.some((p) => p.studentId === id && p.installmentNo === d.number)).map((d) => d.number);
     if (miss.length) out.set(id, miss);
   }
-  return out;
+  return withoutExcepted(db, out, firstRequired(plan), semesterId);
+}
+
+// الفصول التي تُحجب علاماتها عن الطالب: عليه فيها دفعة مستحقة لم يسدّدها.
+// فصل الخطة نفسه يتكرر كل سنة، فلا تُحجب فصول درسها قبل أن توضع خطة دفعاتها (لا سداد مسجلاً لها أصلاً).
+export async function hiddenMarkSemesters(db: Db & Pick<PrismaService, 'student' | 'studentEnrollment'>, studentId: string): Promise<Set<string>> {
+  const [student, enrollments] = await Promise.all([
+    db.student.findUnique({ where: { id: studentId }, select: { semesterId: true } }),
+    db.studentEnrollment.findMany({ where: { studentId, status: { not: 'CANCELLED' } }, select: { semesterId: true, createdAt: true } }),
+  ]);
+  const ids = [...new Set([...(student?.semesterId ? [student.semesterId] : []), ...enrollments.map((row) => row.semesterId)])];
+  const plans = ids.length ? await db.semesterInstallment.findMany({ where: { semesterId: { in: ids } }, select: { semesterId: true, createdAt: true } }) : [];
+  const due = ids.filter((id) => {
+    const since = plans.filter((row) => row.semesterId === id).map((row) => row.createdAt.getTime());
+    return since.length > 0 && (id === student?.semesterId || enrollments.some((row) => row.semesterId === id && row.createdAt.getTime() >= Math.min(...since)));
+  });
+  const unpaid = await Promise.all(due.map(async (id) => ((await overdueInstallments(db, [studentId], id)).has(studentId) ? id : null)));
+  return new Set(unpaid.filter((id): id is string => id !== null));
 }

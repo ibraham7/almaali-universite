@@ -28,7 +28,8 @@ export const IMPORT_FIELDS: ImportField[] = [
   { key: 'year', label: 'المستوى الأكاديمي', required: false, group: 'academic', aliases: ['المستوى الأكاديمي', 'المستوى', 'السنة الدراسية', 'السنة', 'level', 'year'] },
   { key: 'semester', label: 'الفصل الدراسي', required: false, group: 'academic', aliases: ['الفصل الدراسي', 'الفصل', 'semester', 'term'] },
   { key: 'status', label: 'حالة الطالب', required: false, group: 'academic', aliases: ['حالة الطالب', 'الحالة', 'status'] },
-  { key: 'advisorEmail', label: 'بريد المرشد', required: false, group: 'academic', aliases: ['بريد المرشد', 'المرشد', 'المشرف', 'advisor email', 'advisor'] },
+  // i18n-data: التسمية القديمة تبقى مقبولة في ملفات الاستيراد السابقة.
+  { key: 'advisorEmail', label: 'بريد المشرف', required: false, group: 'academic', aliases: ['بريد المشرف', 'المشرف', 'المشرف الأكاديمي', 'بريد المرشد', 'المرشد', 'advisor email', 'advisor'] },
   { key: 'admissionDate', label: 'تاريخ القبول', required: false, group: 'academic', aliases: ['تاريخ القبول', 'تاريخ التسجيل', 'تاريخ الانتساب', 'admission date'] },
   { key: 'motherName', label: 'اسم الأم', required: true, group: 'identity', aliases: ['اسم الأم', 'اسم الام', 'الأم', 'الام', 'mother name', 'mother'] },
   { key: 'nationalId', label: 'الرقم الوطني', required: false, group: 'identity', aliases: ['الرقم الوطني', 'رقم وطني', 'الرقم القومي', 'national id', 'national number', 'nid'] },

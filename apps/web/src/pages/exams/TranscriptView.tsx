@@ -1,6 +1,7 @@
 import { tr } from './i18n';
 import { locale, tTerm } from '../../i18n';
 import { Box, Chip, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import Alert from '../../components/FeedbackAlert';
 import { Panel } from '../../components/dashboard/DashboardKit';
 import { TONES, universityColors } from '../../theme/theme';
 import { STANDING_LABELS, type Transcript } from '../../api/exams';
@@ -16,11 +17,12 @@ export default function TranscriptView({ t }: { t: Transcript }) {
         <Box sx={{ p: 2, display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
           <Typography>{tr('program')} <b>{tTerm(t.student.program) ?? '—'}</b></Typography>
           <Typography>{tr('cumulativeGpa2')} <b>{fmt(t.cumGpa)}</b></Typography>
-          <Typography>{tr('completedHours2')} <b>{t.earnedCredits}</b></Typography>
-          <Chip size="small" label={STANDING_LABELS[t.standing]} sx={{ fontWeight: 700, bgcolor: tone.soft, color: tone.main }} />
+          <Typography>{tr('completedHours2')} <b>{t.earnedCredits ?? '—'}</b></Typography>
+          {t.standing && <Chip size="small" label={STANDING_LABELS[t.standing]} sx={{ fontWeight: 700, bgcolor: tone.soft, color: tone.main }} />}
         </Box>
       </Panel>
-      {t.semesters.length === 0 && <Typography sx={{ p: 2, color: universityColors.textSecondary }}>{tr('thereAreNoPublishedResultsYet')}</Typography>}
+      {t.marksHidden && <Alert inline severity="warning" sx={{ mt: 2 }}>{t.marksHidden}</Alert>}
+      {!t.marksHidden && t.semesters.length === 0 && <Typography sx={{ p: 2, color: universityColors.textSecondary }}>{tr('thereAreNoPublishedResultsYet')}</Typography>}
       {t.semesters.map((s) => (
         <Box key={s.semesterId} sx={{ mt: 2, breakInside: 'avoid' }}>
           <Panel title={tr('semesterGpaCumulative', { name: tTerm(s.name), gpa: fmt(s.gpa), cumGpa: fmt(s.cumGpa) })}>
