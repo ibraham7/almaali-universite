@@ -145,6 +145,9 @@ export interface StudentAcademicStatus {
   // انتهت دراسته: السجل يعرض ما قدّمه فقط
   progress?: { hours: number; next: { level: string; hours: number } | null } | null;
   recordOnly: boolean;
+  // سبب حجب الخطة أو علامات الفصل غير المسدَّد، فارغ إن لم يُحجب شيء
+  locked?: string | null;
+  marksHidden?: string | null;
   courses: Array<{
     id: string;
     courseId: string;

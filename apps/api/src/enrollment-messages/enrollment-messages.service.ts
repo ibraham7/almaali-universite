@@ -121,7 +121,7 @@ export class EnrollmentMessagesService {
       },
     });
 
-    // المرشد صاحب طلب التسجيل يصله إشعار بالرسالة.
+    // المشرف صاحب طلب التسجيل يصله إشعار بالرسالة.
     const approval = await this.prisma.advisorApproval.findFirst({ where: { enrollmentId: enrollment.id }, orderBy: { createdAt: 'desc' }, select: { advisorId: true } });
     await notifyAfter(this.prisma, [approval?.advisorId], async () => {
       const student = await this.prisma.student.findFirst({ where: { userId }, select: { fullName: true, firstName: true, middleName: true, familyName: true, universityId: true } });
@@ -169,7 +169,7 @@ export class EnrollmentMessagesService {
       },
     });
 
-    // الطالب صاحب التسجيل يصله إشعار برسالة مرشده.
+    // الطالب صاحب التسجيل يصله إشعار برسالة مشرفه.
     const enrollment = await this.prisma.studentEnrollment.findUnique({ where: { id: enrollmentId }, select: { student: { select: { userId: true } } } });
     await notifyAfter(this.prisma, [enrollment?.student.userId], { kind: 'ENROLLMENT_MESSAGE', title: trLater('students:newMessageFromYourAcademicAdvisor'), body: preview(created.message), link: LINKS.studentRegistration });
 

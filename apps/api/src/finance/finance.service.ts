@@ -2,6 +2,8 @@ import { tr } from '../i18n/index.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
+import { RegistrationActivationService, type Activation } from '../students/registration-activation.service.js';
+import { exceptedStudents, firstRequired } from './finance-gate.js';
 import { amountInRange, installmentState, registrationCleared, validatePlan, type InstallmentDef } from './finance-calc.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -13,7 +15,7 @@ const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD'];
 
 @Injectable()
 export class FinanceService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessControlService, private readonly activation: RegistrationActivationService) {}
 
   private async audit(userId: string, action: string, entityId: string, details: unknown) {
     await this.prisma.auditLog.create({ data: { action, entity: 'Finance', entityId, userId, details: JSON.stringify(details) } });
@@ -40,6 +42,7 @@ export class FinanceService {
     if (err) throw new BadRequestException(err);
     const found = await this.prisma.semester.count({ where: { id: { in: semesterIds } } });
     if (found !== new Set(semesterIds).size) throw new NotFoundException(tr('finance:aSemesterDoesNotExist'));
+    await this.assertBeforeRegistrationEnds([...new Set(semesterIds)], installments);
     const keep = installments.map((i) => i.number);
     const blocked = await this.prisma.studentPayment.findMany({ where: { semesterId: { in: semesterIds }, status: 'ACTIVE', installmentNo: { notIn: keep } }, select: { semesterId: true }, take: 1 });
     if (blocked.length) throw new ConflictException(tr('finance:anInstallmentWithPaymentsCannotBeDeleted'));
@@ -56,21 +59,34 @@ export class FinanceService {
     return { semesters: new Set(semesterIds).size };
   }
 
+  // موعد الدفعة الأولى لا يتجاوز نهاية التسجيل المفتوح أو القادم للفصل، وإلا فات التسجيل من دفع في موعده.
+  private async assertBeforeRegistrationEnds(semesterIds: string[], installments: InstallmentDef[]) {
+    const first = installments.find((i) => i.number === firstRequired(installments));
+    if (!first) return;
+    const periods = await this.prisma.registrationPeriod.findMany({ where: { semesterId: { in: semesterIds }, endDateTime: { gte: new Date() } }, select: { semesterId: true, endDateTime: true } });
+    const last = new Map<string, string>();
+    for (const period of periods) if ((last.get(period.semesterId) ?? '') < iso(period.endDateTime)) last.set(period.semesterId, iso(period.endDateTime));
+    const ends = [...last.values()].sort()[0];
+    if (ends && first.dueDate > ends) throw new BadRequestException(tr('finance:dueDateAfterRegistrationEnds', { number: first.number, date: ends }));
+  }
+
   /* ---------- حالة الطالب ---------- */
 
   // حالة دفعات طالب في فصل، وهل يُسمح له بتثبيت التسجيل. فصل بلا خطة دفعات = لا شرط مالي.
   async clearance(studentId: string, semesterId: string) {
-    const [plan, payments] = await Promise.all([
+    const [plan, payments, excepted] = await Promise.all([
       this.plan(semesterId),
       this.prisma.studentPayment.findMany({ where: { studentId, semesterId, status: 'ACTIVE' }, orderBy: { paidAt: 'asc' } }),
+      exceptedStudents(this.prisma, [studentId], semesterId),
     ]);
+    const first = excepted.size ? firstRequired(plan) : null;
     const today = iso(new Date());
     const installments = plan.map((p) => {
       const paid = payments.find((x) => x.installmentNo === p.number);
-      return { ...p, paid: Boolean(paid), paidAmount: paid ? num(paid.amount) : null, paidAt: paid ? paid.paidAt.toISOString() : null, late: paid?.late ?? false, paymentId: paid?.id ?? null, receiptNo: paid?.receiptNo ?? null, state: installmentState(Boolean(paid), p.dueDate, today) };
+      return { ...p, paid: Boolean(paid), excepted: !paid && p.number === first, paidAmount: paid ? num(paid.amount) : null, paidAt: paid ? paid.paidAt.toISOString() : null, late: paid?.late ?? false, paymentId: paid?.id ?? null, receiptNo: paid?.receiptNo ?? null, state: installmentState(Boolean(paid), p.dueDate, today) };
     });
-    const cleared = registrationCleared(installments);
-    const missing = installments.filter((i) => i.requiredForRegistration && !i.paid);
+    const cleared = registrationCleared(installments.map((i) => ({ ...i, paid: i.paid || i.excepted })));
+    const missing = installments.filter((i) => i.requiredForRegistration && !i.paid && !i.excepted);
     return { hasPlan: plan.length > 0, installments, registrationCleared: cleared, message: cleared ? null : tr('finance:installmentV0WhichIsRequiredToConfirm', { v0: missing.map((m) => m.number).join(tr('common:and')) }) };
   }
 
@@ -123,7 +139,9 @@ export class FinanceService {
     }
     const row = await this.prisma.studentPayment.create({ data: { studentId: student.id, semesterId, installmentNo, amount, paidAt, receiptNo: body.receiptNo?.trim() || await this.nextReceiptNo(paidAt), note: body.note?.trim() || null, late, method, channel: 'DIRECT', cashboxId: body.cashboxId || null, recordedById: actor.id } });
     await this.audit(actor.id, 'FINANCE_PAYMENT_RECORDED', row.id, { studentId: student.id, semesterId, installmentNo, amount, late, method });
-    return { id: row.id, late };
+    // الدفعة الأولى تُفعّل الطالب فوراً. تعذّر التفعيل لا يُلغي الدفعة، بل يعود سببه لموظف المالية.
+    const activation: Activation = installmentNo > 0 ? await this.activation.activate(student.id, actor.id) : { activated: false, reason: null };
+    return { id: row.id, late, ...activation };
   }
 
   // رقم وصل تلقائي متسلسل لكل سنة: YYYY-000001
@@ -171,12 +189,14 @@ export class FinanceService {
     };
     const students = await this.prisma.student.findMany({ where, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, status: true }, orderBy: { universityId: 'asc' }, take: 2000 });
     const payments = await this.prisma.studentPayment.findMany({ where: { semesterId: q.semesterId, status: 'ACTIVE', studentId: { in: students.map((s) => s.id) } } });
+    const excepted = await exceptedStudents(this.prisma, students.map((s) => s.id), q.semesterId);
+    const first = firstRequired(plan);
     const byStudent = new Map<string, typeof payments>();
     for (const p of payments) byStudent.set(p.studentId, [...(byStudent.get(p.studentId) ?? []), p]);
     let rows = students.map((s) => {
       const mine = byStudent.get(s.id) ?? [];
-      const cells = plan.map((p) => { const hit = mine.find((x) => x.installmentNo === p.number); return { number: p.number, paid: Boolean(hit), amount: hit ? num(hit.amount) : null, late: hit?.late ?? false, paymentId: hit?.id ?? null }; });
-      return { id: s.id, universityId: s.universityId, name: studentName(s), status: s.status, installments: cells, cleared: registrationCleared(plan.map((p, i) => ({ requiredForRegistration: p.requiredForRegistration, paid: cells[i].paid }))) };
+      const cells = plan.map((p) => { const hit = mine.find((x) => x.installmentNo === p.number); return { number: p.number, paid: Boolean(hit), excepted: !hit && p.number === first && excepted.has(s.id), amount: hit ? num(hit.amount) : null, late: hit?.late ?? false, paymentId: hit?.id ?? null }; });
+      return { id: s.id, universityId: s.universityId, name: studentName(s), status: s.status, installments: cells, cleared: registrationCleared(plan.map((p, i) => ({ requiredForRegistration: p.requiredForRegistration, paid: cells[i].paid || cells[i].excepted }))) };
     });
     if (q.installmentNo && (q.status === 'paid' || q.status === 'unpaid')) rows = rows.filter((r) => r.installments.find((c) => c.number === q.installmentNo)?.paid === (q.status === 'paid'));
     const page = Math.max(0, q.page ?? 0);

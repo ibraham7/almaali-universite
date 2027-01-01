@@ -58,6 +58,15 @@ export default function StudentAcademicStatusPage() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return null;
 
+  const notices = [data.locked, data.marksHidden].filter((text): text is string => Boolean(text));
+  const locks = notices.map((text) => <Alert key={text} inline severity="warning" sx={{ mb: 2 }}>{text}</Alert>);
+  if (data.locked && !data.courses.length) return (
+    <Box>
+      <PageHeader icon={<SchoolRoundedIcon />} tone="green" sx={{ mb: 2 }}><Typography variant="h4">{tr('academicStatus')}</Typography></PageHeader>
+      {locks}
+    </Box>
+  );
+
   return (
     <Box>
       <Box sx={{ position: { md: 'sticky' }, top: { md: 70 }, zIndex: 5, bgcolor: 'background.default', pt: 1, pb: 2, mb: 1 }}>
@@ -71,6 +80,7 @@ export default function StudentAcademicStatusPage() {
         </Typography>}
       </Box></PageHeader>
 
+      {locks}
       <Card>
         <CardContent>
           <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 700 }}>{tr('showTheCoursesOfTheYears')}</Typography>

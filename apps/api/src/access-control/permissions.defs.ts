@@ -99,7 +99,7 @@ export const PERMISSIONS: PermissionDef[] = [
   d('registration', 'sections', 'MANAGE', 'إدارة الشعب والجداول', 'إدارة الشعب الدراسية وجداولها.'),
   d('registration', 'enrollments', 'VIEW', 'عرض تسجيلات الطلاب', 'استعراض تسجيلات الطلاب ومتابعتها.'),
   d('registration', 'enrollments', 'CREATE', 'تسجيل الطالب لمقرراته', 'تسجيل الطالب بنفسه ضمن فترات التسجيل.'),
-  d('registration', 'enrollments', 'APPROVE', 'اعتماد التسجيل (الإرشاد)', 'اعتماد أو رفض تسجيلات الطلاب المرشَدين.'),
+  d('registration', 'enrollments', 'APPROVE', 'اعتماد التسجيل (الإرشاد)', 'اعتماد أو رفض تسجيلات الطلاب التابعين له.'),
   d('registration', 'monitor', 'VIEW', 'متابعة التسجيل الأكاديمي', 'متابعة التسجيل على مستوى الجامعة.'),
 
   // --- شؤون الطلاب ---
@@ -260,7 +260,7 @@ export const PERMISSIONS: PermissionDef[] = [
   d('oversight', 'reports', 'VIEW', 'عرض التقارير والإحصائيات', 'استعراض تقارير النظام وإحصاءاته.'),
   d('oversight', 'reports', 'EXPORT', 'تصدير التقارير', 'تصدير التقارير إلى ملفات.'),
   d('oversight', 'kpi', 'VIEW', 'مؤشرات الأداء والإنذارات المبكرة', 'نسب النجاح والحضور وسير الشعب والكشوف، والطلاب المحتاجون للمتابعة، ضمن النطاق ودون بيانات مالية.', { enforced: true }),
-  d('oversight', 'early_warning', 'UPDATE', 'إرسال التنبيه المبكر', 'تنبيه الطالب ومرشده الأكاديمي بأسباب الإنذار.', { enforced: true }),
+  d('oversight', 'early_warning', 'UPDATE', 'إرسال التنبيه المبكر', 'تنبيه الطالب ومشرفه الأكاديمي بأسباب الإنذار.', { enforced: true }),
   d('oversight', 'support', 'MANAGE', 'إدارة الدعم والتذاكر', 'الرد على تذاكر الدعم ومتابعتها.'),
 
   // --- الإدارة المركزية: اطلاع فقط، ولا تمنح أي منها تعديلاً أو اعتماداً في الوحدات ---
@@ -290,7 +290,7 @@ export const SYSTEM_ROLES: Array<{ legacy: RoleCode; code: string; nameAr: strin
   { legacy: 'ACADEMIC_AFFAIRS', code: 'ACADEMIC_AFFAIRS', nameAr: 'الشؤون العلمية والأكاديمية', description: 'اقتراح الإعدادات الأكاديمية واعتمادها ومتابعة التسجيل الأكاديمي.', keys: [
     ...keysOf('academic', 'calendar', 'registration.periods', 'registration.enrollments.view', 'registration.monitor', 'settings.academic', 'settings.university.view', 'oversight.reports', 'oversight.audit', 'oversight.kpi', 'oversight.early_warning'),
   ] },
-  { legacy: 'ADVISOR', code: 'ADVISOR', nameAr: 'مرشد أكاديمي', description: 'اعتماد تسجيلات الطلاب المرشَدين ومتابعتهم.', keys: ['registration.enrollments.approve', 'registration.enrollments.view', 'students.records.view'] },
+  { legacy: 'ADVISOR', code: 'ADVISOR', nameAr: 'مشرف أكاديمي', description: 'اعتماد تسجيلات الطلاب التابعين له ومتابعتهم.', keys: ['registration.enrollments.approve', 'registration.enrollments.view', 'students.records.view'] },
   { legacy: 'STUDENT', code: 'STUDENT', nameAr: 'طالب', description: 'التسجيل لمقرراته وعرض نتائجه وطلب خدمات الشؤون.', keys: ['registration.enrollments.create'] },
   { legacy: 'AFFAIRS_STAFF', code: 'AFFAIRS_STAFF', nameAr: 'موظف شؤون طلاب', description: 'معالجة طلبات الطلاب ضمن الخدمات المسندة إليه.', keys: ['students.requests.view', 'students.requests.update', 'students.records.view'] },
   { legacy: 'SITE_EDITOR', code: 'SITE_EDITOR', nameAr: 'محرر الموقع', description: 'تحرير محتوى الموقع الإلكتروني ووسائطه.', keys: ['site.content.manage', 'site.media.manage'] },

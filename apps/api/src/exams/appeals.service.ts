@@ -1,5 +1,6 @@
 import { tr } from '../i18n/index.js';
 import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
+import { hiddenMarkSemesters } from '../finance/finance-gate.js';
 import { EligibilityService } from './eligibility.service.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -42,16 +43,19 @@ export class AppealsService {
 
   async mine(userId: string) {
     const st = await this.studentOf(userId);
-    const [results, appeals] = await Promise.all([
+    const [all, appeals] = await Promise.all([
       this.prisma.courseResult.findMany({ where: { studentId: st.id }, include: { course: { select: { code: true, nameAr: true } }, semester: { select: { nameAr: true } } }, orderBy: { createdAt: 'desc' } }),
       this.prisma.gradeAppeal.findMany({ where: { studentId: st.id }, orderBy: { createdAt: 'desc' } }),
     ]);
+    const hidden = await hiddenMarkSemesters(this.prisma, st.id);
+    const results = all.filter((r) => !hidden.has(r.semesterId));
     const sheetIds = [...new Set(results.map((r) => r.sourceSheetId).filter((x): x is string => Boolean(x)))];
     const sheets = await this.prisma.gradeSheet.findMany({ where: { id: { in: sheetIds } }, select: { id: true, publishedAt: true } });
     const published = new Map(sheets.map((s) => [s.id, s.publishedAt]));
-    const courses = new Map(results.map((r) => [r.courseId, r.course.nameAr]));
+    const courses = new Map(all.map((r) => [r.courseId, r.course.nameAr]));
     return {
       windowDays: APPEAL_WINDOW_DAYS,
+      marksHidden: results.length < all.length ? tr('students:marksHiddenUnpaid') : null,
       results: results.filter((r) => r.sourceSheetId).map((r) => {
         const at = published.get(r.sourceSheetId as string) ?? null;
         const open = appeals.find((a) => a.courseResultId === r.id && (OPEN as readonly string[]).includes(a.status));
@@ -59,7 +63,7 @@ export class AppealsService {
         const done = appeals.some((a) => a.courseResultId === r.id && (a.status === 'ACCEPTED' || a.status === 'REJECTED'));
         return { id: r.id, courseCode: r.course.code, courseName: r.course.nameAr, semester: r.semester.nameAr, score: Number(r.score), gradeLabel: r.gradeLabel, passed: r.passed, publishedAt: at, canAppeal: !open && !expired && !done, openAppealId: open?.id ?? null, deadline: at ? new Date(at.getTime() + APPEAL_WINDOW_DAYS * 86400000) : null };
       }),
-      appeals: appeals.map((a) => ({ id: a.id, courseName: courses.get(a.courseId) ?? '—', status: a.status, reason: a.reason, oldScore: Number(a.oldScore), newScore: a.newScore == null ? null : Number(a.newScore), response: a.response, createdAt: a.createdAt, decidedAt: a.decidedAt })),
+      appeals: appeals.filter((a) => !hidden.has(a.semesterId)).map((a) => ({ id: a.id, courseName: courses.get(a.courseId) ?? '—', status: a.status, reason: a.reason, oldScore: Number(a.oldScore), newScore: a.newScore == null ? null : Number(a.newScore), response: a.response, createdAt: a.createdAt, decidedAt: a.decidedAt })),
     };
   }
 
@@ -70,6 +74,7 @@ export class AppealsService {
     if (reason.length > 1000) throw new BadRequestException(tr('exams:theAppealReasonIsTooLongLimit'));
     const result = await this.prisma.courseResult.findFirst({ where: { id: body.courseResultId ?? '', studentId: st.id } });
     if (!result || !result.sourceSheetId) throw new NotFoundException(tr('exams:theResultDoesNotExist'));
+    if ((await hiddenMarkSemesters(this.prisma, st.id)).has(result.semesterId)) throw new ForbiddenException(tr('students:marksHiddenUnpaid'));
     await assertSemesterWritable(this.prisma, result.semesterId, result.createdAt);
     const sheet = await this.prisma.gradeSheet.findUnique({ where: { id: result.sourceSheetId }, select: { publishedAt: true } });
     if (!sheet?.publishedAt || Date.now() > sheet.publishedAt.getTime() + APPEAL_WINDOW_DAYS * 86400000) throw new ConflictException(tr('exams:theAppealPeriodHasEndedV0Days', { v0: APPEAL_WINDOW_DAYS }));

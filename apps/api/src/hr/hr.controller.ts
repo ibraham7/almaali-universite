@@ -44,7 +44,7 @@ export class HrController {
   @Get('me') async me(@Req() r: AuthRequest) {
     const e = await this.self(r); const inbox = await this.leaves.inbox(r.user); if (!e) return { profile: null, inbox: inbox.length };
     const { note: _n, ...profile } = await this.employees.profile(e.id); void _n; const types = (await this.settings.leaveTypes()).filter((t) => t.isActive && (!t.category || t.category === e.category) && (!t.gender || t.gender === e.gender));
-    // العبء التدريسي للأكاديمي؛ والمرشد لا يظهر له إلا إن كان مدرّساً فعلاً (مربوط باسم مدرّس أو له عبء مسجّل).
+    // العبء التدريسي للأكاديمي؛ والمشرف لا يظهر له إلا إن كان مدرّساً فعلاً (مربوط باسم مدرّس أو له عبء مسجّل).
     const advisorOnly = (r.user.roles ?? [r.user.role]).includes('ADVISOR') && !e.teacherId && !(await this.prisma.teacher.count({ where: { userId: r.user.id } })) && !(await this.prisma.hrLoadAssignment.count({ where: { employeeId: e.id } }));
     return { profile, teaches: e.category === 'ACADEMIC' && !advisorOnly, inbox: inbox.length, balances: await this.leaves.balancesOf(e, new Date().getFullYear()), requests: await this.leaves.mine(e.id), types };
   }

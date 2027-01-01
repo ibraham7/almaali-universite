@@ -46,7 +46,7 @@ export const TIMING_LABEL: Record<NotifyTiming, string> = {
 };
 
 export const AUDIENCES: Audience[] = ['STUDENTS', 'ADVISORS', 'TEACHERS', 'STAFF'];
-export const AUDIENCE_LABEL: Record<Audience, string> = { STUDENTS: 'الطلاب', ADVISORS: 'المرشدون الأكاديميون', TEACHERS: 'المدرّسون', STAFF: 'الإداريون (التسجيل والشؤون)' };
+export const AUDIENCE_LABEL: Record<Audience, string> = { STUDENTS: 'الطلاب', ADVISORS: 'المشرفون الأكاديميون', TEACHERS: 'المدرّسون', STAFF: 'الإداريون (التسجيل والشؤون)' };
 
 // الحالات التي تُعدّ فيها بيانات الفصل مقفلة للتعديل.
 export const LOCKED: TermStatus[] = ['CLOSED', 'ARCHIVED'];
@@ -193,7 +193,7 @@ export function closingChecklist(c: ClosingInput): Check[] {
   return [
     { key: 'status', label: 'الفصل في مرحلة رصد العلامات واعتمادها', ok: c.status === 'GRADING', detail: STATUS_LABEL[c.status] },
     { key: 'teaching', label: 'انتهاء فترة التدريس', ok: teaching },
-    { key: 'registrations', label: 'البتّ في كل طلبات التسجيل (لا تسجيل بانتظار المرشد)', ok: c.pendingEnrollments === 0, detail: c.pendingEnrollments ? `${c.pendingEnrollments} تسجيل بانتظار الموافقة` : undefined },
+    { key: 'registrations', label: 'البتّ في كل طلبات التسجيل (لا تسجيل بانتظار المشرف)', ok: c.pendingEnrollments === 0, detail: c.pendingEnrollments ? `${c.pendingEnrollments} تسجيل بانتظار الموافقة` : undefined },
     { key: 'exams', label: 'انتهاء فترة الامتحانات', ok: exams, detail: c.upcomingExamSessions ? `${c.upcomingExamSessions} امتحان منشور لم يُعقد بعد` : undefined },
     { key: 'grades', label: 'استكمال إدخال العلامات لكل الشعب', ok: entered, detail: entered ? `${c.sectionsWithStudents} شعبة` : `${c.sheetsMissing} شعبة بلا كشف، ${c.sheetsInEntry} كشف قيد الإدخال` },
     { key: 'results', label: 'اعتماد العلامات والنتائج النهائية ونشرها', ok: approved, detail: approved ? undefined : [c.sheetsInReview ? `${c.sheetsInReview} كشف قيد الاعتماد` : '', c.openAppeals ? `${c.openAppeals} تظلّم مفتوح` : '', c.sheetsPublished < c.sectionsWithStudents ? `${c.sheetsPublished} من ${c.sectionsWithStudents} منشور` : ''].filter(Boolean).join('، ') },

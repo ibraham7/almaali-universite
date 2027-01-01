@@ -2039,6 +2039,31 @@ model StudentPayment {
   @@index([semesterId, installmentNo, status])
 }
 
+enum PaymentExceptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// استثناء من شرط الدفعة الأولى لفصل واحد: يطلبه المشرف الأكاديمي وتبتّ فيه المالية.
+// مرة واحدة لكل طالب: فهرس فريد جزئي في الترحيل على غير المرفوض (StudentPaymentException_once_per_student).
+model StudentPaymentException {
+  id            String                 @id @default(uuid())
+  studentId     String
+  semesterId    String
+  reason        String
+  status        PaymentExceptionStatus @default(PENDING)
+  requestedById String
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([studentId])
+  @@index([semesterId, status])
+}
+
 // ===== الملف المالي: أسعار الساعات، الحساب المالي للطالب، الإعفاءات، الصناديق =====
 
 enum PriceScope {

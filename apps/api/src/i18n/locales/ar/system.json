@@ -98,7 +98,7 @@
   "theCheckDoesNotExist": "الفحص غير موجود.",
   "chooseTheStudents": "اختر الطلاب.",
   "academicAlert": "تنبيه أكاديمي",
-  "risksContactYourAcademicAdvisorOrYour": "{{risks}}. راجع مرشدك الأكاديمي أو كليتك.",
+  "risksContactYourAcademicAdvisorOrYour": "{{risks}}. راجع مشرفك الأكاديمي أو كليتك.",
   "earlyWarningStudentUniversityid": "تنبيه مبكر: {{student}} ({{universityId}})",
   "theTicketDoesNotExist": "التذكرة غير موجودة.",
   "theImageMustBeASmallPng": "الصورة يجب أن تكون PNG أو JPEG أو WebP وبحجم صغير.",

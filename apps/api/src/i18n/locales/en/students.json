@@ -330,5 +330,14 @@
   "levelCorrectedBody": "Based on your recorded passed hours. For questions, contact Student Affairs.",
   "levelAboveHours": "The student has {{hours}} passed hours and “{{level}}” needs {{required}}. Choose a lower year or enter the reason for the exception.",
   "levelImportNote": "Students whose year in the file is higher than their recorded passed hours: {{count}}. You can review them in “Student promotion”.",
-  "placementInvalid": "The college, plan, year and advisor do not match. Check the selections."
+  "placementInvalid": "The college, plan, year and advisor do not match. Check the selections.",
+  "planLockedPending": "Your registration is not complete yet. Your plan and marks will appear, and registration will open, once the first installment is paid.",
+  "planLockedUnpaid": "Your plan is hidden because installment {{numbers}}, required for registration, has not been paid. It will appear as soon as it is paid.",
+  "marksHiddenUnpaid": "Marks of the unpaid semester are hidden. They will appear as soon as the due installment is paid.",
+  "registrationActivatedTitle": "Your registration is active",
+  "registrationActivatedBody": "You are now a continuing student and can see your study plan. You can register your courses now if the registration period is open.",
+  "registrationEndsSoonTitle": "Days left until registration ends: {{days}}",
+  "registrationEndsSoonBody": "Registration ends on {{date}} and yours is not confirmed yet. Registering is not possible after this date.",
+  "unconfirmedStudents": "Registration ends on {{date}}. Students whose registration is not confirmed: {{count}} ({{names}}).",
+  "unconfirmedStudentsMore": "Registration ends on {{date}}. Students whose registration is not confirmed: {{count}} ({{names}} and {{more}} more)."
 }

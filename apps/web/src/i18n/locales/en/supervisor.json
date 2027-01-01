@@ -1492,5 +1492,9 @@
   "levelAboveHoursTitle": "Year higher than the passed hours",
   "saveAsAnException": "Save as an exception",
   "levelExceptionReason": "Reason for the exception",
-  "levelExceptionHint": "For example: an equivalence or an earlier record outside the system. Enter it, then approve again."
+  "levelExceptionHint": "For example: an equivalence or an earlier record outside the system. Enter it, then approve again.",
+  "activateStudentAfterPayment": "Activate a student after the first installment",
+  "requestPaymentException": "Request a first installment exception",
+  "approvePaymentException": "Approve a first installment exception",
+  "rejectPaymentException": "Reject a first installment exception"
 }

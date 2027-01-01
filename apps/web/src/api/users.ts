@@ -79,7 +79,7 @@ export interface SystemUser {
 
     lastLoginAt?: string | null;
     hasAvatar?: boolean;
-    // الأدوار الوظيفية السارية المسندة للحساب (مسجّل، مرشد أكاديمي...).
+    // الأدوار الوظيفية السارية المسندة للحساب (مسجّل، مشرف أكاديمي...).
     jobRoles?: Array<{ nameAr: string; legacyRole: string | null }>;
 }
 

@@ -725,7 +725,7 @@ export default function StudentRegistrationPage() {
         </Alert>
       )}
 
-      <Card sx={{ mb: 2.5 }}>
+      {planCourses.length > 0 && <Card sx={{ mb: 2.5 }}>
         <CardContent sx={{ py: '16px !important' }}>
           <Typography variant="subtitle2" sx={{ mb: 1.25, fontWeight: 700 }}>{tr('showTheCoursesOfAnyStudy')}</Typography>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
@@ -737,7 +737,7 @@ export default function StudentRegistrationPage() {
             ))}
           </Stack>
         </CardContent>
-      </Card>
+      </Card>}
 
       {!registration.registrationOpen && (
         <Alert
@@ -1045,7 +1045,7 @@ export default function StudentRegistrationPage() {
                     color="text.secondary"
                     sx={{ fontSize: 13 }}
                   >
-                    {tr('noCoursesMatchYourSearchWithin')}
+                    {tr(unpaid.length > 0 ? 'planHiddenUntilPaid' : 'noCoursesMatchYourSearchWithin')}
                   </Typography>
                 </Box>
               </CardContent>

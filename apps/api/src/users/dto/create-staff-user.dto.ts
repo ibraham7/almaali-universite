@@ -19,7 +19,7 @@ export class CreateStaffUserDto {
   @MaxLength(128)
   password!: string;
 
-  // نوع الحساب الأساسي فقط؛ الدور الوظيفي (مسجّل، مرشد، مالية...) يُسند بعد الإنشاء.
+  // نوع الحساب الأساسي فقط؛ الدور الوظيفي (مسجّل، مشرف، مالية...) يُسند بعد الإنشاء.
   @IsIn(STAFF_ACCOUNT_TYPES, { message: () => tr('system:chooseAValidAccountType') })
   roleCode!: AccountType;
 }

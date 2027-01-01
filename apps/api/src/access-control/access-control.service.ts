@@ -356,7 +356,7 @@ export class AccessControlService implements OnModuleInit {
     if (!role) throw new NotFoundException(tr('system:theRoleDoesNotExist'));
     if (!role.isActive) throw new BadRequestException(tr('system:theRoleIsDeactivated'));
     if (role.legacyRole && isAccountType(role.legacyRole)) throw new BadRequestException(tr('system:thisIsAnAccountTypeNotA'));
-    // الأدوار الوظيفية النظامية (مسجّل، مرشد...) تفتح صفحات كاملة، فهي على مستوى الجامعة ولموظفي الجامعة لا للطلاب.
+    // الأدوار الوظيفية النظامية (مسجّل، مشرف...) تفتح صفحات كاملة، فهي على مستوى الجامعة ولموظفي الجامعة لا للطلاب.
     if (role.legacyRole && user.role.code === 'STUDENT') throw new BadRequestException(tr('system:thisRoleCannotBeAssignedToA'));
     const scope = role.legacyRole ? this.normalizeScope('UNIVERSITY', undefined) : this.normalizeScope(body.scopeType, body.scopeId);
     await this.assertScopeExists(scope);

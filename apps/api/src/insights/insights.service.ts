@@ -102,7 +102,7 @@ export class InsightsService {
     return { canNotify, total: rows.length, rows: rows.slice(0, 500) };
   }
 
-  // تنبيه الطالب ومرشده. تُحسب الأسباب من جديد على الخادم، ومن هو خارج النطاق أو بلا سبب لا يُنبَّه.
+  // تنبيه الطالب ومشرفه. تُحسب الأسباب من جديد على الخادم، ومن هو خارج النطاق أو بلا سبب لا يُنبَّه.
   async notify(actor: Actor, body: { studentIds?: string[]; absence?: string | number }) {
     if (!Array.isArray(body.studentIds) || !body.studentIds.length) throw new BadRequestException(tr('system:chooseTheStudents'));
     const wanted = new Set(body.studentIds.slice(0, 300)); const c = await this.collect(actor, WARN, { absence: String(body.absence ?? '') });

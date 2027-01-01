@@ -3,6 +3,7 @@ import { assertSemesterWritable } from '../academic-calendar/term-lock.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
+import { hiddenMarkSemesters } from '../finance/finance-gate.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { DEPT_LABEL, DEPT_PERMISSION, TYPES, TYPE_KEYS, VIEW_ALL_PERMISSION, type Dept, type ReqType } from './requests-defs.js';
 
@@ -26,7 +27,8 @@ export class RequestsService {
   // المقررات التي يحق للطالب اختيارها لكل نوع (راسبة / مأخوذة / مسجّلة حالياً).
   async options(userId: string) {
     const st = await this.studentOf(userId);
-    const results = await this.prisma.courseResult.findMany({ where: { studentId: st.id }, include: { course: { select: { id: true, code: true, nameAr: true } }, semester: { select: { nameAr: true } } }, orderBy: { createdAt: 'desc' } });
+    const hidden = await hiddenMarkSemesters(this.prisma, st.id);
+    const results = (await this.prisma.courseResult.findMany({ where: { studentId: st.id }, include: { course: { select: { id: true, code: true, nameAr: true } }, semester: { select: { nameAr: true } } }, orderBy: { createdAt: 'desc' } })).filter((r) => !hidden.has(r.semesterId));
     const row = (r: (typeof results)[number]) => ({ id: r.courseId, code: r.course.code, name: r.course.nameAr, semester: r.semester.nameAr, score: Number(r.score), passed: r.passed });
     const latest = new Map<string, (typeof results)[number]>();
     for (const r of results) if (!latest.has(r.courseId)) latest.set(r.courseId, r);

@@ -20,7 +20,9 @@ export interface StandingRow { studentId: string; universityId: string; name: st
 export interface Transcript {
   student: { id: string; universityId: string; name: string; program: string | null };
   semesters: Array<{ semesterId: string; name: string; gpa: number | null; cumGpa: number | null; credits: number; earned: number; courses: Array<{ code: string; name: string; credits: number; score: number; label: string; gradePoint: number; passed: boolean }> }>;
-  cumGpa: number | null; earnedCredits: number; standing: StandingKind; probationStreak: number; generatedAt: string;
+  cumGpa: number | null; earnedCredits: number | null; standing: StandingKind | null; probationStreak: number; generatedAt: string;
+  // للطالب نفسه: سبب حجب علامات الفصل غير المسدَّد، ومعه يُحجب المعدل والساعات
+  marksHidden?: string | null;
 }
 
 export interface StudentProfile {
@@ -106,7 +108,7 @@ export const examsApi = {
   setHold: async (itemId: string, active: boolean, reason?: string) => (await apiClient.put(`/exams/eligibility/${itemId}/hold`, { active, reason })).data,
   applyEligibility: async (sheetId: string) => (await apiClient.post<{ applied: number }>(`/exams/sheets/${sheetId}/apply-eligibility`)).data,
   examCard: async () => (await apiClient.get<ExamCard>('/student/exam-card')).data,
-  myAppeals: async () => (await apiClient.get<{ windowDays: number; results: MyResult[]; appeals: MyAppeal[] }>('/student/appeals')).data,
+  myAppeals: async () => (await apiClient.get<{ windowDays: number; marksHidden?: string | null; results: MyResult[]; appeals: MyAppeal[] }>('/student/appeals')).data,
   submitAppeal: async (courseResultId: string, reason: string) => (await apiClient.post('/student/appeals', { courseResultId, reason })).data,
   withdrawAppeal: async (id: string) => (await apiClient.post(`/student/appeals/${id}/withdraw`)).data,
   appeals: async (status?: string) => (await apiClient.get<AppealRow[]>('/exams/appeals', { params: status ? { status } : {} })).data,

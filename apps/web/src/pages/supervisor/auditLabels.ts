@@ -12,6 +12,7 @@ const EXACT: Record<string, string> = {
   ADVISOR_APPROVE_REGISTRATION: tr('advisorApproval'), ADVISOR_REJECT_REGISTRATION: tr('advisorRejection'),
   STUDENT_CREATED: tr('addAStudent'), STUDENT_UPDATED: tr('editAStudentsData'), STUDENT_STATUS_CHANGED: tr('changeAStudentsStatus'), STUDENT_COLLEGE_TRANSFER: tr('transferAStudentBetweenColleges'),
   STUDENT_SIGNUP: tr('createAStudentAccount'), STUDENT_SIGNUP_RESET: tr('resetAStudentsRegistration'), STUDENT_DEFERRAL_ENDED: tr('studentDeferralEndedAndStudentReturned'), STUDENT_ADVISOR_AUTO_ASSIGNED: tr('assignAnAdvisorToAStudent'),
+  STUDENT_ACTIVATED_BY_PAYMENT: tr('activateStudentAfterPayment'), PAYMENT_EXCEPTION_REQUESTED: tr('requestPaymentException'), PAYMENT_EXCEPTION_APPROVED: tr('approvePaymentException'), PAYMENT_EXCEPTION_REJECTED: tr('rejectPaymentException'),
   STUDENTS_PROMOTED: tr('promoteStudents'), STUDENTS_PROMOTED_AUTO: tr('promoteStudentsAutomatically'), STUDENTS_LEVEL_CORRECTED: tr('correctStudentYears'),
   STUDENTS_IMPORTED: tr('importStudents'), STUDENTS_REGISTRATION_APPROVED: tr('approveStudentRegistration'), STUDENTS_REGISTRATION_APPROVED_AUTO: tr('approveStudentRegistrationAutomatically'),
   COURSES_IMPORTED: tr('importCourses'), COURSE_RESULTS_IMPORTED: tr('importCourseResults'), SECTIONS_BULK_CREATED: tr('createCourseSectionsInBulk'),

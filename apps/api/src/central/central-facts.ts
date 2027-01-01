@@ -61,7 +61,7 @@ export const SOURCES: Record<FactModule, Source[]> = {
       (p, where) => p.issuedDocument.findMany({ where, select: { id: true, number: true, status: true, createdAt: true, issuedAt: true, type: { select: { nameAr: true } }, student: S } }), (r) => ({ number: r.number, title: r.type.nameAr, person: nameOf(r.student), closedAt: r.issuedAt }), false),
   ],
   academic: [
-    make('enrollment', 'studentEnrollment', 'تسجيلات الطلاب', { DRAFT: 'مسودة', PENDING: 'بانتظار المرشد', APPROVED: 'بانتظار تأكيد الطالب', REJECTED: 'معاد من المرشد', CONFIRMED: 'مؤكَّد', DROPPED: 'منسحب', CANCELLED: 'ملغى' }, ['CONFIRMED', 'DROPPED'],
+    make('enrollment', 'studentEnrollment', 'تسجيلات الطلاب', { DRAFT: 'مسودة', PENDING: 'بانتظار المشرف', APPROVED: 'بانتظار تأكيد الطالب', REJECTED: 'معاد من المشرف', CONFIRMED: 'مؤكَّد', DROPPED: 'منسحب', CANCELLED: 'ملغى' }, ['CONFIRMED', 'DROPPED'],
       (p, where) => p.studentEnrollment.findMany({ where, select: { id: true, status: true, createdAt: true, updatedAt: true, student: { select: { universityId: true, ...S.select } } } }), (r) => ({ number: r.student.universityId, title: 'تسجيل مقررات الفصل', person: nameOf(r.student), closedAt: r.updatedAt })),
   ],
   hr: [

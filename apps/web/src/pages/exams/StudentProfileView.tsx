@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import Alert from '../../components/FeedbackAlert';
 import { locale, tTerm } from '../../i18n';
 import { useState } from 'react';
 import { Box, Chip, IconButton, LinearProgress, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -114,6 +115,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
 
       <Box sx={{ mt: 2 }}>
         <Panel title={tr('studyRecord')} icon={<BarChartRoundedIcon />} variant="navy">
+          {t.marksHidden && <Alert inline severity="warning" sx={{ mb: 2 }}>{t.marksHidden}</Alert>}
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '260px minmax(0, 1fr)' }, alignItems: 'start' }}>
             <Box sx={{ display: 'grid', gap: 1.5 }}>
               {[[tr('semesterGpa2'), last?.gpa ?? null], [tr('cumulativeGpa'), t.cumGpa]].map(([label, v]) => (
@@ -122,7 +124,7 @@ export default function StudentProfileView({ p }: { p: StudentProfile }) {
                   <Typography sx={{ fontSize: 32, fontWeight: 800, color: universityColors.navyDark }}>{fmt(v as number | null)}</Typography>
                 </Box>
               ))}
-              <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('completedHours2')} <b>{t.earnedCredits}</b>{tr('whenACourseIsRepeatedThe')}</Typography>
+              <Typography sx={{ fontSize: 12, color: universityColors.textSecondary }}>{tr('completedHours2')} <b>{t.earnedCredits ?? '—'}</b>{tr('whenACourseIsRepeatedThe')}</Typography>
             </Box>
             <Box>
               <TextField select size="small" value={sem} onChange={(e) => setSem(e.target.value)} sx={{ mb: 1.5, minWidth: 240 }}>

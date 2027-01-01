@@ -72,7 +72,7 @@ export class StudyPlansController {
     return this.studyPlansService.update(id, body, request.user);
   }
 
-  // الاعتماد وإنشاء إصدار جديد: للمسجّل ومدير النظام. المرشد يجهّز المسودات فقط.
+  // الاعتماد وإنشاء إصدار جديد: للمسجّل ومدير النظام. المشرف يجهّز المسودات فقط.
   @Post(':id/approve')
   @Roles('SYSTEM_ADMIN')
   approve(

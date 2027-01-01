@@ -1180,5 +1180,11 @@
   "promotionHoursYear3Hint": "The total hours of the courses the student has passed since starting, needed to move to the third year.",
   "promotionHoursYear4Hint": "The total hours of the courses the student has passed since starting, needed to move to the fourth year.",
   "promotionHoursYear5Hint": "The total hours of the courses the student has passed since starting, needed to move to the fifth year.",
-  "promotionHoursYear6Hint": "The total hours of the courses the student has passed since starting, needed to move to the sixth year."
+  "promotionHoursYear6Hint": "The total hours of the courses the student has passed since starting, needed to move to the sixth year.",
+  "registrationReminderFirst": "First reminder before registration ends",
+  "registrationReminderFirstHint": "Days before registration ends when a student whose registration is not confirmed, and their advisor, are reminded. Zero turns this reminder off.",
+  "registrationReminderSecond": "Second reminder before registration ends",
+  "registrationReminderSecondHint": "Days before registration ends for the second reminder. Zero turns this reminder off.",
+  "registrationReminderLast": "Last reminder before registration ends",
+  "registrationReminderLastHint": "Days before registration ends for the last reminder. Zero turns this reminder off."
 }

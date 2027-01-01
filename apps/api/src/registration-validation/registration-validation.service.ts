@@ -70,7 +70,7 @@ export class RegistrationValidationService {
     };
   }
 
-  // قبل اعتماد المرشد: الدفعة المطلوبة مسدَّدة، والمقررات ما زالت ضمن المستوى المسموح (قد يتغيران بعد إرسال الطلب).
+  // قبل اعتماد المشرف: الدفعة المطلوبة مسدَّدة، والمقررات ما زالت ضمن المستوى المسموح (قد يتغيران بعد إرسال الطلب).
   async validateBeforeApproval(enrollmentId: string): Promise<string[]> {
     const enrollment = await this.prisma.studentEnrollment.findUnique({
       where: { id: enrollmentId },

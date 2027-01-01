@@ -13,7 +13,7 @@ import { fmtDate } from '../access/accessFormat';
 const tone = (s: AppealStatus) => (s === 'ACCEPTED' ? TONES.green : s === 'REJECTED' ? TONES.red : s === 'WITHDRAWN' ? TONES.navy : TONES.gold);
 
 export default function StudentAppealsPage() {
-  const [data, setData] = useState<{ windowDays: number; results: MyResult[]; appeals: MyAppeal[] } | null>(null);
+  const [data, setData] = useState<{ windowDays: number; marksHidden?: string | null; results: MyResult[]; appeals: MyAppeal[] } | null>(null);
   const [tick, setTick] = useState(0);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
@@ -46,6 +46,7 @@ export default function StudentAppealsPage() {
         </Box>
       </PageHeader>
       {err && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErr('')}>{err}</Alert>}
+      {data?.marksHidden && <Alert inline severity="warning" sx={{ mb: 2 }}>{data.marksHidden}</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMsg('')}>{msg}</Alert>}
       {!data && !err ? <Box sx={{ py: 6, textAlign: 'center' }}><CircularProgress /></Box> : data && (
         <Stack spacing={2}>

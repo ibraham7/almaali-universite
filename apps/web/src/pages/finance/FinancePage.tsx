@@ -18,6 +18,7 @@ import { canOpenDashboard, useFinanceAccess } from './useFinanceAccess';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { printReceipt } from './receipt';
+import PaymentExceptionsPanel from './PaymentExceptionsPanel';
 import PricesTab from './PricesTab';
 import AccountTab from './AccountTab';
 import AdjustmentsTab from './AdjustmentsTab';
@@ -120,7 +121,8 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
     if (!dlg) return;
     try {
       const r = await financeApi.record({ studentId: dlg.row.id, semesterId, installmentNo: dlg.no, amount: Number(form.amount), receiptNo: form.receiptNo, note: form.note, allowLate: form.allowLate, method: form.method, cashboxId: form.cashboxId || undefined });
-      setOk(r.late ? tr('thePaymentWasRecordedLate') : tr('thePaymentWasRecorded')); setDlg(null); await reprint(r.id); setErr(''); await load();
+      const recorded = r.late ? tr('thePaymentWasRecordedLate') : tr('thePaymentWasRecorded');
+      setOk(r.activated ? `${recorded} ${tr('studentActivated')}` : r.reason ? `${recorded} ${tr('studentNotActivated', { reason: r.reason })}` : recorded); setDlg(null); await reprint(r.id); setErr(''); await load();
     } catch (e) { setErr(accessError(e)); }
   };
   const reprint = async (id: string) => { try { if (!printReceipt(await financeApi.receipt(id))) setErr(tr('theBrowserBlockedThePrintWindow')); } catch (e) { setErr(accessError(e)); } };
@@ -133,6 +135,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
     <Box sx={{ display: 'grid', gap: 2 }}>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
       {ok && <Alert severity="success" onClose={() => setOk('')}>{ok}</Alert>}
+      <PaymentExceptionsPanel onDecided={() => void load()} />
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField select size="small" label={tr('semester')} value={semesterId} onChange={(e) => setSemesterId(e.target.value)} sx={{ minWidth: 280 }}>
           {withPlan.map((s) => <MenuItem key={s.id} value={s.id}>{semLabel(s)}</MenuItem>)}
@@ -165,6 +168,7 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
                       {c.paid
                         ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ` ${tr('late2')}` : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: tr('payment6', { name: r.name, number: c.number }) }) : undefined} />
                         : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>{tr('recordAPayment')}</Button>}
+                      {c.excepted && <Chip size="small" color="warning" variant="outlined" label={tr('specialCase')} />}
                     </td>
                   ))}
                   <td>{r.cleared ? <Chip size="small" color="success" label={tr('financiallyConfirmed')} /> : <Chip size="small" color="error" label={tr('notConfirmedNotPaid')} />}</td>

@@ -206,7 +206,7 @@ export class StudentEnrollmentsService {
     if (!student.studyPlanId) {
       return {
         success: false,
-        errors: [tr('students:accountHasNoStudyPlan')],
+        errors: [tr(student.status === 'PENDING_REGISTRATION' ? 'students:planLockedPending' : 'students:accountHasNoStudyPlan')],
       };
     }
 
@@ -452,6 +452,7 @@ export class StudentEnrollmentsService {
         0,
       ) ?? 0;
     const minCredits = await minCreditsFor(this.prisma, student.semesterId, registrationPeriod?.minCredits);
+    const unpaidInstallments = registrationBlocked ? [] : await unpaidForRegistration(this.prisma, student.id, student.semesterId);
 
     return {
       success: true,
@@ -461,12 +462,13 @@ export class StudentEnrollmentsService {
       semester,
       registrationPeriod: registrationBlocked || !registrationPeriod ? null : { ...registrationPeriod, minCredits },
       registrationOpen,
-      registrationBlocked,
-      planCourses: registrationBlocked ? [] : planCourses,
+      registrationBlocked: student.status === 'PENDING_REGISTRATION' ? tr('students:planLockedPending') : registrationBlocked,
+      // الخطة محجوبة عمّن لم يسدّد الدفعة المطلوبة للتسجيل.
+      planCourses: registrationBlocked || unpaidInstallments.length ? [] : planCourses,
       // من انتهت دراسته ليس له تسجيل ولا جدول حالي.
       enrollment: studyEnded(student.status) ? null : enrollment,
       totalRegisteredCredits: studyEnded(student.status) ? 0 : totalRegisteredCredits,
-      unpaidInstallments: registrationBlocked ? [] : await unpaidForRegistration(this.prisma, student.id, student.semesterId),
+      unpaidInstallments,
       registrationSettings: {
         minGpaForFutureYears: Number(
           university.minGpaForFutureYears,
@@ -1316,7 +1318,7 @@ export class StudentEnrollmentsService {
         }),
       });
 
-      // المرشد صاحب الموافقة: يصله طلب التسجيل لحظة إرساله.
+      // المشرف صاحب الموافقة: يصله طلب التسجيل لحظة إرساله.
       await notifyAfter(this.prisma, [existingApproval?.advisorId ?? advisorId], {
         kind: 'REGISTRATION_PENDING',
         ...(load.below
@@ -1364,7 +1366,7 @@ export class StudentEnrollmentsService {
       }),
     });
 
-    // ثبّته غير الطالب (المرشد بالتسجيل المباشر أو المسجّل): نُعلم الطالب.
+    // ثبّته غير الطالب (المشرف بالتسجيل المباشر أو المسجّل): نُعلم الطالب.
     const confirmedBy = actorUserId ?? userId;
     if (confirmedBy && confirmedBy !== enrollment.student.userId) {
       await notifyAfter(this.prisma, [enrollment.student.userId], {
@@ -1514,7 +1516,7 @@ export class StudentEnrollmentsService {
       }),
     });
 
-    // حذفها المرشد أو المسجّل نيابة عن الطالب: نُعلم الطالب.
+    // حذفها المشرف أو المسجّل نيابة عن الطالب: نُعلم الطالب.
     const droppedBy = actorUserId ?? userId;
     if (droppedBy && droppedBy !== item.enrollment.student.userId) {
       await notifyAfter(this.prisma, [item.enrollment.student.userId], async () => {

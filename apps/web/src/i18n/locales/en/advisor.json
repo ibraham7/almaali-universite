@@ -142,5 +142,14 @@
   "hoursOfMinimum": "Registered {{registered}} of {{min}} hours, {{missing}} short",
   "studentReason": "Reason: {{reason}}",
   "noReasonWritten": "No reason was written. Add a note when approving.",
-  "approvingBelowMinimum": "You are approving {{registered}} hours. The minimum is {{min}}."
+  "approvingBelowMinimum": "You are approving {{registered}} hours. The minimum is {{min}}.",
+  "specialCase": "Special case",
+  "feesNotSettled": "The student is a special case approved by Finance: they can be registered, but their fees are not settled yet.",
+  "exceptionWaiting": "The exception request is waiting for the Finance decision.",
+  "exceptionRejected": "Finance rejected the exception request. Reason: {{note}}",
+  "exceptionUsed": "The student has already used the exception, which is granted only once.",
+  "exceptionSent": "The exception request was sent to Finance.",
+  "requestException": "Request a first installment exception",
+  "exceptionRules": "A student can use the exception once during their studies, and it does not cover later installments. The request goes to Finance to approve or reject.",
+  "sendToFinance": "Send to Finance"
 }
