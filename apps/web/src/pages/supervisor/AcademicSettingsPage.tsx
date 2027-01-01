@@ -173,7 +173,7 @@ export default function AcademicSettingsPage({ section = 'settings' }: { section
                     {!!item?.pending && <Box><Chip size="small" color="warning" variant="outlined" sx={{ mt: 0.5 }} label={tr('proposalWaitingForApproval', { count: item.pending })} /></Box>}
                     {upcoming && <Box><Chip size="small" color="info" sx={{ mt: 0.5 }} label={tr('upcomingFrom', { v0: show(def, upcoming.value), effectiveFrom: upcoming.effectiveFrom, upcoming: scopeName(upcoming) })} /></Box>}
                   </Box>
-                  {current ? <Chip color="primary" label={show(def, current.value)} sx={{ fontWeight: 700, fontSize: 15, px: 0.5 }} /> : def.whenUnset !== undefined ? <Chip variant="outlined" color="primary" label={tr('byDefault', { value: show(def, def.whenUnset) })} sx={{ fontWeight: 700 }} /> : <Chip variant="outlined" color="warning" label={tr('notSetYet')} />}
+                  {current ? <Chip color="primary" label={show(def, current.value)} sx={{ fontWeight: 700, fontSize: 15, px: 0.5 }} /> : def.whenUnset !== undefined ? <Chip variant="outlined" color="primary" label={def.whenUnsetYears ? tr('byDefaultForYears', { value: show(def, def.whenUnset), years: def.whenUnsetYears }) : tr('byDefault', { value: show(def, def.whenUnset) })} sx={{ fontWeight: 700 }} /> : <Chip variant="outlined" color="warning" label={tr('notSetYet')} />}
                   <Stack direction="row" spacing={1}>
                     <Button size="small" startIcon={<HistoryRoundedIcon />} onClick={() => setHistoryFor(rawDef)}>{tr('log')}</Button>
                     {canEdit && <Button size="small" variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setEditing(rawDef)}>{current ? tr('proposeAChange') : tr('proposeAValue')}</Button>}

@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 import { effectiveCredits } from '../study-plans/plan-course-rules.js';
 
 // سنة الطالب تُستحق بساعات النجاح التراكمية: لكل سنة حدّ في الإعدادات الأكاديمية (مثال: 24 للثانية، 56 للثالثة، 88 للرابعة).
+// قبل اعتماد حدّ يسري الافتراضي على الخطط التي مدتها مدة الافتراضي فقط (أربع سنوات).
 // سنة بلا حدّ محدد لا تُحسب: لا يُرفَّع إليها أحد تلقائياً، ولا يُعدّ من فيها مخالفاً.
 
 export const LEVEL_SETTING: Record<number, string> = { 2: 'promotionHoursYear2', 3: 'promotionHoursYear3', 4: 'promotionHoursYear4', 5: 'promotionHoursYear5', 6: 'promotionHoursYear6' };
@@ -22,6 +23,19 @@ export type LevelState = 'READY' | 'ABOVE' | 'OK';
 export function levelState(current: number, earned: LevelStanding): LevelState {
   if (current < earned.level) return 'READY';
   return current > earned.level && earned.next ? 'ABOVE' : 'OK';
+}
+
+// الحدود المعتمدة، ومعها الافتراضي لما لم يُعتمد. الافتراضي الذي يخالف ترتيب الحدود المعتمدة يُترك، فلا يقفز طالب سنة.
+export function withDefaultHours(rule: LevelRule, planYears: number): LevelRule {
+  const out = { ...rule };
+  for (const [level, key] of Object.entries(LEVEL_SETTING).map(([number, key]) => [Number(number), key] as const)) {
+    const def = defOf(key);
+    if (out[level] != null || typeof def?.whenUnset !== 'number' || def.whenUnsetYears !== planYears) continue;
+    const value = def.whenUnset;
+    const fits = Object.entries(rule).every(([other, hours]) => hours == null || (Number(other) < level ? hours <= value : hours >= value));
+    if (fits) out[level] = value;
+  }
+  return out;
 }
 
 export interface ProgramRef { programId: string; collegeId: string | null }
@@ -80,8 +94,9 @@ export async function levelFacts(prisma: PrismaService, students: PlanStudent[])
   for (const student of students) {
     const plan = plans.get(student.studyPlanId);
     if (!plan?.levels.length) continue;
-    const rule = rules.get(plan.programId) ?? {}; const own = hours.get(student.id) ?? 0;
-    facts.set(student.id, { hours: own, rule, plan, earned: earnedLevel(own, rule, plan.levels[plan.levels.length - 1].levelNumber) });
+    const last = plan.levels[plan.levels.length - 1].levelNumber;
+    const rule = withDefaultHours(rules.get(plan.programId) ?? {}, last); const own = hours.get(student.id) ?? 0;
+    facts.set(student.id, { hours: own, rule, plan, earned: earnedLevel(own, rule, last) });
   }
   return facts;
 }

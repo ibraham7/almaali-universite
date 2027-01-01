@@ -1471,5 +1471,6 @@
   "activateStudentAfterPayment": "تفعيل طالب بعد الدفعة الأولى",
   "requestPaymentException": "طلب استثناء من الدفعة الأولى",
   "approvePaymentException": "موافقة على استثناء الدفعة الأولى",
-  "rejectPaymentException": "رفض استثناء الدفعة الأولى"
+  "rejectPaymentException": "رفض استثناء الدفعة الأولى",
+  "byDefaultForYears": "{{value}} (افتراضياً لخطط {{years}} سنوات)"
 }

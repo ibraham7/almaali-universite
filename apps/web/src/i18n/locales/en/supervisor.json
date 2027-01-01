@@ -1496,5 +1496,6 @@
   "activateStudentAfterPayment": "Activate a student after the first installment",
   "requestPaymentException": "Request a first installment exception",
   "approvePaymentException": "Approve a first installment exception",
-  "rejectPaymentException": "Reject a first installment exception"
+  "rejectPaymentException": "Reject a first installment exception",
+  "byDefaultForYears": "{{value}} (default for {{years}}-year plans)"
 }
