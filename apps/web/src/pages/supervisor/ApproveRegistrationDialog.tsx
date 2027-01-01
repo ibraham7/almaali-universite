@@ -32,7 +32,8 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
   const [catalog, setCatalog] = useState<{ colleges: College[]; departments: Department[]; programs: Program[]; plans: StudyPlan[]; years: AcademicLevel[]; semesters: Semester[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [skipped, setSkipped] = useState<Array<{ universityId: string; reason: string }>>([]);
+  const [skipped, setSkipped] = useState<Array<{ universityId: string; reason: string; code?: string }>>([]);
+  const [levelReason, setLevelReason] = useState('');
   const [mode, setMode] = useState<'auto' | 'manual'>('auto');
   const [preview, setPreview] = useState<AutoApprovalRow[] | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -58,6 +59,7 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
     return () => { active = false; };
   }, [open, mode, students]);
 
+  const needsReason = skipped.some((item) => item.code === 'LEVEL_ABOVE');
   const matched = preview?.filter((row) => !row.reason).length ?? 0;
 
   async function approveAuto() {
@@ -83,12 +85,12 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
   );
 
   async function approve() {
-    setBusy(true); setError(''); setSkipped([]);
+    setBusy(true); setError('');
     try {
-      const result = await approveStudentRegistration({ studentIds: students.map((student) => student.id), ...placement });
-      if (result.skipped.length) setSkipped(result.skipped);
+      const result = await approveStudentRegistration({ studentIds: students.map((student) => student.id), ...placement, ...(needsReason && levelReason.trim() && { levelReason: levelReason.trim() }) });
+      setSkipped(result.skipped);
       onDone(tr('i0TheRegistrationOfStudent2', { count: result.approved, v1: result.skipped.length ? ` ${tr('skipped', { skipped: result.skipped.length })}` : '' }));
-      if (!result.skipped.length) { setPlacement(emptyPlacement); onClose(); }
+      if (!result.skipped.length) { setPlacement(emptyPlacement); setLevelReason(''); onClose(); }
     } catch (cause) { setError(errorText(cause)); }
     finally { setBusy(false); }
   }
@@ -143,6 +145,7 @@ export default function ApproveRegistrationDialog({ open, students, onClose, onD
         {mode === 'manual' && skipped.length > 0 && <Alert severity="warning">
           {tr('skipped3', { v0: joinList(skipped.slice(0, 10).map((item) => `${item.universityId || tr('text')} (${item.reason})`)), v1: skipped.length > 10 ? ` ${tr('andOthers', { v0: skipped.length - 10 })}` : '' })}
         </Alert>}
+        {mode === 'manual' && needsReason && <TextField fullWidth size="small" label={tr('levelExceptionReason')} helperText={tr('levelExceptionHint')} value={levelReason} onChange={(event) => setLevelReason(event.target.value.slice(0, 500))} />}
       </Stack>
     </DialogContent>
     <DialogActions>

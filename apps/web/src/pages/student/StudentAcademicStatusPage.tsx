@@ -66,6 +66,9 @@ export default function StudentAcademicStatusPage() {
         <Typography color="text.secondary">
           {tr('universityIdCurrentLevel', { universityId: data.student.universityId, currentLevel: tTerm(data.student.currentLevel), studyPlan: data.studyPlan })}
         </Typography>
+        {data.progress && <Typography sx={{ mt: 0.5, fontWeight: 700 }}>
+          {tr('passedHoursSoFar', { hours: data.progress.hours })}{data.progress.next && ` · ${tr(data.progress.next.hours > data.progress.hours ? 'hoursLeftForYear' : 'hoursReachedForYear', { year: tTerm(data.progress.next.level), required: data.progress.next.hours, left: data.progress.next.hours - data.progress.hours })}`}
+        </Typography>}
       </Box></PageHeader>
 
       <Card>

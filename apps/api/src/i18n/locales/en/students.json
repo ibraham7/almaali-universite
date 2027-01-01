@@ -319,5 +319,16 @@
   "belowMinRequestWaiting": "A registration below the minimum hours is waiting for you",
   "belowMinDetails": "{{student}} — {{registered}} of {{min}} hours. Reason: {{reason}}",
   "belowMinNeedsNote": "The student's hours are {{registered}} and the minimum for this semester is {{min}}. Write the reason for approval in the note.",
-  "belowMinRegistered": "A student was registered below the minimum hours"
+  "belowMinRegistered": "A student was registered below the minimum hours",
+  "levelHasOpenCourses": "Has registered courses whose marks are not out yet",
+  "levelOnlyContinuing": "Only continuing students can be promoted. Current status: {{status}}",
+  "levelHasNoSemesters": "“{{level}}” has no semesters in the plan",
+  "levelReasonRequired": "Enter the reason for the change (at least 3 characters).",
+  "levelPromotedTitle": "You have been promoted to {{level}}",
+  "levelPromotedBody": "You can register your new year’s courses when registration opens.",
+  "levelCorrectedTitle": "Your study year was changed to {{level}}",
+  "levelCorrectedBody": "Based on your recorded passed hours. For questions, contact Student Affairs.",
+  "levelAboveHours": "The student has {{hours}} passed hours and “{{level}}” needs {{required}}. Choose a lower year or enter the reason for the exception.",
+  "levelImportNote": "Students whose year in the file is higher than their recorded passed hours: {{count}}. You can review them in “Student promotion”.",
+  "placementInvalid": "The college, plan, year and advisor do not match. Check the selections."
 }

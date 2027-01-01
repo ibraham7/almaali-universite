@@ -3,7 +3,7 @@ import { tr, trTerm } from '../i18n/index.js';
 // الأرقام min/max حدود إدخال فقط لمنع الخطأ، وليست قيماً أكاديمية.
 
 export type AcademicSettingType = 'int' | 'decimal' | 'boolean';
-export type AcademicSettingGroupId = 'grades' | 'load' | 'attendance' | 'registration' | 'retake' | 'suspension' | 'graduation' | 'calendar' | 'planDistribution';
+export type AcademicSettingGroupId = 'grades' | 'load' | 'attendance' | 'registration' | 'retake' | 'promotion' | 'suspension' | 'graduation' | 'calendar' | 'planDistribution';
 
 export interface AcademicSettingDef {
   key: string;
@@ -28,6 +28,7 @@ export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string;
   { id: 'attendance', label: 'الحضور والغياب', description: 'ساعات الدوام الأسبوعية ونسب الحضور والغياب المسموح بها.' },
   { id: 'registration', label: 'التسجيل والحذف والانسحاب', description: 'فترات الحذف والإضافة والانسحاب وحدودها.' },
   { id: 'retake', label: 'إعادة المقررات', description: 'شروط إعادة المقرر وأثرها على المعدل.' },
+  { id: 'promotion', label: 'الترفيع بين السنوات', description: 'ساعات النجاح التراكمية المطلوبة للانتقال إلى كل سنة. السنة التي لا يُحدَّد لها رقم لا يُرفَّع إليها أحد. لكلية عدد سنواتها مختلف حدّد قيماً خاصة بها من «النطاق».' },
   { id: 'suspension', label: 'إيقاف القيد والانقطاع', description: 'حدود الإيقاف ومتى يُعدّ الطالب منقطعاً. الفصول تُحتسب بالإلزامية فقط (الأول والثاني) والصيفي الاختياري مستثنى، ولا يُشترط تتابع فصول الانقطاع.' },
   { id: 'graduation', label: 'التخرج ومدة الدراسة', description: 'الساعات اللازمة للتخرج والحدود الدنيا والعليا لمدة الدراسة.' },
   { id: 'planDistribution', label: 'ضوابط توزيع الساعات المعتمدة', description: 'نسب متطلبات الجامعة والكلية والتخصص من مجموع ساعات الخطة الدراسية. نسبة التخصص تُحسب من الباقي. المخالفة تظهر تحذيراً عند إنشاء الخطة أو تعديلها.' },
@@ -61,6 +62,12 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
 
   { key: 'retakeBestGradeCounts', group: 'retake', type: 'boolean', label: 'احتساب أفضل علامة عند الإعادة', description: 'عند التفعيل تُحتسب أفضل علامة في المعدل، وعند الإيقاف تُحتسب الأحدث.' },
   { key: 'allowRetakeOfPassed', group: 'retake', type: 'boolean', label: 'السماح بإعادة مقرر ناجح', description: 'عند التفعيل يعيد الطالب مقرراً نجح فيه لتحسين المعدل.' },
+
+  { key: 'promotionHoursYear2', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثانية', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثانية.' },
+  { key: 'promotionHoursYear3', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثالثة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثالثة.' },
+  { key: 'promotionHoursYear4', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الرابعة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الرابعة.' },
+  { key: 'promotionHoursYear5', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الخامسة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الخامسة.' },
+  { key: 'promotionHoursYear6', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة السادسة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة السادسة.' },
 
   { key: 'maxSuspensionSemestersEach', group: 'suspension', type: 'int', min: 0, max: 20, unit: 'فصل', label: 'أقصى مدة للإيقاف الواحد', description: 'أكبر عدد فصول في طلب إيقاف قيد واحد. يُحتسب بالفصول الإلزامية فقط (الأول والثاني) سواء كانت متصلة أو متقطعة، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
   { key: 'maxSuspensionSemestersTotal', group: 'suspension', type: 'int', min: 0, max: 40, unit: 'فصل', label: 'أقصى مجموع فصول الإيقاف', description: 'أكبر مجموع فصول إيقاف طوال الدراسة. يُحتسب بالفصول الإلزامية فقط (الأول والثاني)، ويُستثنى الفصل الاختياري (الصيفي) تلقائياً.' },
@@ -107,6 +114,10 @@ export function crossCheck(values: Record<string, AcademicSettingValueType | nul
     ['maxCreditsSummer', 'maxCreditsSummerGraduating', 'الحد الأعلى للصيفي يجب ألا يتجاوز حد الصيفي عند ضرورة التخرج.'],
     ['minCollegeRequirementsPercent', 'maxCollegeRequirementsPercent', 'الحد الأدنى لنسبة متطلبات الكلية يجب ألا يتجاوز الحد الأعلى.'],
     ['minGraduationCreditHours', 'maxGraduationCreditHours', 'الحد الأدنى لساعات التخرج يجب ألا يتجاوز الحد الأعلى.'],
+    ['promotionHoursYear2', 'promotionHoursYear3', 'ساعات الترفيع إلى كل سنة يجب ألا تتجاوز ساعات السنة التي بعدها.'],
+    ['promotionHoursYear3', 'promotionHoursYear4', 'ساعات الترفيع إلى كل سنة يجب ألا تتجاوز ساعات السنة التي بعدها.'],
+    ['promotionHoursYear4', 'promotionHoursYear5', 'ساعات الترفيع إلى كل سنة يجب ألا تتجاوز ساعات السنة التي بعدها.'],
+    ['promotionHoursYear5', 'promotionHoursYear6', 'ساعات الترفيع إلى كل سنة يجب ألا تتجاوز ساعات السنة التي بعدها.'],
     ['probationGpa', 'minGpaGood', 'معدل الإنذار يجب ألا يتجاوز الحد الأدنى للمعدل التراكمي.'],
     ['excusedAbsenceMaxPercent', 'deprivationAbsencePercent', 'الغياب بعذر المقبول يجب ألا يتجاوز نسبة الحرمان.'],
     ['minStudyYears', 'maxStudyYears', 'الحد الأدنى لمدة الدراسة يجب ألا يتجاوز الحد الأعلى.'],

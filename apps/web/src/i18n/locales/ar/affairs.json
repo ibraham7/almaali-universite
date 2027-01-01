@@ -587,5 +587,8 @@
   "groupEnrollment": "طلبات وإجراءات القيد",
   "groupDataContact": "طلبات تعديل البيانات والتواصل",
   "groupAcademicDocs": "الوثائق الأكاديمية والرسمية",
-  "groupNone": "بلا مجموعة"
+  "groupNone": "بلا مجموعة",
+  "studyYear": "السنة الدراسية",
+  "studyPlan": "الخطة الدراسية",
+  "semester": "الفصل"
 }

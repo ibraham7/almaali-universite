@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TRANSFER_ACTION } from './affairs-board.service.js';
 
 const PAGE_SIZE = 20;
+const PLACEMENT_FIELDS = new Set(['collegeId', 'departmentId', 'programId', 'studyPlanId', 'academicYearId', 'semesterId', 'advisorId']);
 
 function displayName(s: { fullName: string | null; firstName: string; middleName: string | null; familyName: string }) {
   return s.fullName || [s.firstName, s.middleName, s.familyName].filter(Boolean).join(' ');
@@ -88,6 +89,8 @@ export class AffairsFilesService {
       this.actorNames([...s.dataChanges.map((c) => c.changedByUserId), ...s.numberHistory.map((h) => h.changedById)]),
     ]);
     const collegeName = new Map(colleges.map((c) => [c.id, c.nameAr]));
+    const placeName = await this.placementNames(s.dataChanges);
+    const shown = (field: string, value: string | null) => (value && PLACEMENT_FIELDS.has(field) ? placeName.get(value) ?? '—' : value);
 
     return {
       id: s.id,
@@ -113,8 +116,20 @@ export class AffairsFilesService {
       })),
       attachments: s.affairsRequests.flatMap((r) => r.attachments.map((a) => ({ ...a, requestId: r.id, requestNumber: r.number }))),
       documents: s.documents.map((d) => ({ id: d.id, number: d.number, status: d.status, issuedAt: d.issuedAt, revokedAt: d.revokedAt, revokedReason: d.revokedReason, typeName: d.type.nameAr })),
-      dataChanges: s.dataChanges.map((c) => ({ id: c.id, field: c.field, oldValue: c.oldValue, newValue: c.newValue, createdAt: c.createdAt, changedBy: c.changedByUserId ? actors.get(c.changedByUserId) ?? null : null })),
+      dataChanges: s.dataChanges.map((c) => ({ id: c.id, field: c.field, oldValue: shown(c.field, c.oldValue), newValue: shown(c.field, c.newValue), createdAt: c.createdAt, changedBy: c.changedByUserId ? actors.get(c.changedByUserId) ?? null : null })),
     };
+  }
+
+  // تغييرات الكلية والخطة والسنة تُحفظ بمعرّفاتها، وتُعرض بأسمائها.
+  private async placementNames(changes: Array<{ field: string; oldValue: string | null; newValue: string | null }>) {
+    const ids = [...new Set(changes.filter((c) => PLACEMENT_FIELDS.has(c.field)).flatMap((c) => [c.oldValue, c.newValue]).filter((x): x is string => !!x))];
+    if (!ids.length) return new Map<string, string>();
+    const query = { where: { id: { in: ids } }, select: { id: true, nameAr: true } };
+    const [lists, advisors] = await Promise.all([
+      Promise.all([this.prisma.college.findMany(query), this.prisma.department.findMany(query), this.prisma.program.findMany(query), this.prisma.studyPlan.findMany(query), this.prisma.academicYear.findMany(query), this.prisma.semester.findMany(query)]),
+      this.actorNames(ids),
+    ]);
+    return new Map([...lists.flat().map((item) => [item.id, item.nameAr] as const), ...advisors]);
   }
 
   private async actorNames(ids: (string | null)[]) {

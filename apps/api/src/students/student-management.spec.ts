@@ -2,6 +2,9 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { StudentsService } from './students.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
+// قواعد الترفيع لها اختباراتها الخاصة (level-rules.spec).
+vi.mock('./level-rules.js', () => ({ aboveEarned: vi.fn().mockResolvedValue(new Map()), levelFacts: vi.fn().mockResolvedValue(new Map()) }));
+
 describe('Student management', () => {
   const data = {
     universityId: '2026001', firstName: 'سارة', middleName: 'عمر', familyName: 'علي',

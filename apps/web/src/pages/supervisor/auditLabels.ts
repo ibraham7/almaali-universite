@@ -12,6 +12,7 @@ const EXACT: Record<string, string> = {
   ADVISOR_APPROVE_REGISTRATION: tr('advisorApproval'), ADVISOR_REJECT_REGISTRATION: tr('advisorRejection'),
   STUDENT_CREATED: tr('addAStudent'), STUDENT_UPDATED: tr('editAStudentsData'), STUDENT_STATUS_CHANGED: tr('changeAStudentsStatus'), STUDENT_COLLEGE_TRANSFER: tr('transferAStudentBetweenColleges'),
   STUDENT_SIGNUP: tr('createAStudentAccount'), STUDENT_SIGNUP_RESET: tr('resetAStudentsRegistration'), STUDENT_DEFERRAL_ENDED: tr('studentDeferralEndedAndStudentReturned'), STUDENT_ADVISOR_AUTO_ASSIGNED: tr('assignAnAdvisorToAStudent'),
+  STUDENTS_PROMOTED: tr('promoteStudents'), STUDENTS_LEVEL_CORRECTED: tr('correctStudentYears'),
   STUDENTS_IMPORTED: tr('importStudents'), STUDENTS_REGISTRATION_APPROVED: tr('approveStudentRegistration'), STUDENTS_REGISTRATION_APPROVED_AUTO: tr('approveStudentRegistrationAutomatically'),
   COURSES_IMPORTED: tr('importCourses'), COURSE_RESULTS_IMPORTED: tr('importCourseResults'), SECTIONS_BULK_CREATED: tr('createCourseSectionsInBulk'),
   STAFF_USER_CREATED: tr('createAnEmployeeAccount'), USER_ROLE_UPDATED: tr('changeAUsersPermission'), USER_STATUS_UPDATED: tr('changeAUserAccountStatus'), USER_NAME_UPDATED: tr('editAnAccountOwnersName'), USER_DELETED: tr('deleteAUserAccount'),

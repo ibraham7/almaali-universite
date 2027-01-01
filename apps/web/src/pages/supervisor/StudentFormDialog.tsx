@@ -3,6 +3,7 @@ import { joinList, tTerm, tc } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
+import ReasonDialog from '../../components/ReasonDialog';
 import axios from 'axios';
 import {
   getColleges, getDepartments, getPrograms, getStudyPlans, getAcademicLevels, getSemesters, selectableStructure, assignablePlans,
@@ -89,6 +90,7 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [aboveLevel, setAboveLevel] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -180,7 +182,7 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
     </TextField>;
   }
 
-  async function save() {
+  async function save(levelReason?: string) {
     setSubmitted(true);
     setError('');
     const requiredKeys: Array<keyof StudentInput> = [
@@ -212,12 +214,16 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
         universityEmail: form.universityEmail?.trim() || null,
         dateOfBirth: form.dateOfBirth || null,
         admissionDate: form.admissionDate || null,
+        ...(levelReason && { levelReason }),
       };
       if (student) await updateStudent(student.id, payload);
       else await createStudent(payload);
+      setAboveLevel('');
       onSaved();
       onClose();
     } catch (cause) {
+      if (axios.isAxiosError(cause) && cause.response?.data?.code === 'LEVEL_ABOVE') { setAboveLevel(cause.response.data.message); return; }
+      setAboveLevel('');
       const message = axios.isAxiosError(cause) ? cause.response?.data?.message : null;
       setError(cause && axios.isAxiosError(cause) && cause.response?.status === 409
         ? tr('theUniversityIdIsAlreadyRegistered')
@@ -273,5 +279,6 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }: {
         {busy ? tr('saving2') : tc('save')}
       </Button>
     </DialogActions>
+    {aboveLevel && <ReasonDialog title={tr('levelAboveHoursTitle')} message={aboveLevel} saving={busy} submitLabel={tr('saveAsAnException')} onClose={() => setAboveLevel('')} onSubmit={(reason) => void save(reason)} />}
   </Dialog>;
 }

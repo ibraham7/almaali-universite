@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { StudentsService } from './students.service.js';
 
+// قواعد الترفيع لها اختباراتها الخاصة (level-rules.spec).
+vi.mock('./level-rules.js', () => ({ aboveEarned: vi.fn().mockResolvedValue(new Map()), levelFacts: vi.fn().mockResolvedValue(new Map()) }));
+
 const level = (n: number) => ({ nameAr: `سنة ${n}`, levelNumber: n });
 const planCourse = (id: string, n: number) => ({ id: `pc-${id}`, courseId: id, course: { code: id, nameAr: id, nameEn: null, credits: 3 }, academicYearId: `y${n}`, semesterId: `s${n}`, academicYear: level(n), semester: { nameAr: 'الفصل الأول' } });
 const result = (id: string, courseId: string, score: number, date: string) => ({ id, courseId, score, gradeLabel: score >= 60 ? 'مقبول' : 'راسب', passed: score >= 60, createdAt: new Date(date), course: { code: courseId, nameAr: courseId, nameEn: null, credits: 3 }, semester: { nameAr: 'الفصل الأول', academicYear: level(1) } });

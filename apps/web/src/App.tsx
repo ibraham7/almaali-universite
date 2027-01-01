@@ -61,6 +61,7 @@ const TermDetailPage = lazy(() => import('./pages/calendar/TermDetailPage'));
 const HrQueuePage = lazy(() => import('./pages/hr/HrQueuePage'));
 const StudentPaymentsPage = lazy(() => import('./pages/finance/StudentPaymentsPage'));
 const StudentSchedulePage = lazy(() => import('./pages/student/StudentSchedulePage'));
+const StudentPromotionPage = lazy(() => import('./pages/supervisor/StudentPromotionPage'));
 const StudentAcademicStatusPage = lazy(() => import('./pages/student/StudentAcademicStatusPage'));
 const StudentRequestsPage = lazy(() => import('./pages/student/StudentRequestsPage'));
 const PlanSheetsPage = lazy(() => import('./pages/supervisor/plan-sheets/PlanSheetsPage'));
@@ -359,6 +360,9 @@ function App() {
             <Route path="/supervisor/study-plan/:planId/sheets" element={<PlanSheetsPage />} />
             <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN']} />}>
               <Route path="/students" element={<StudentsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['REGISTRAR', 'SYSTEM_ADMIN']} />}>
+              <Route path="/students/promotion" element={<StudentPromotionPage />} />
             </Route>
             {/* إنشاء الخطط وتعديلها وإدارة مقرراتها: المسجّل اطلاع فقط (يرى القائمة وتفاصيل الخطة) */}
             <Route element={<ProtectedRoute allowedRoles={['ADVISOR', 'SYSTEM_ADMIN']} />}>

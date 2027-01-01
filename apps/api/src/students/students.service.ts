@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 
 import { missingRequiredInstallments } from '../finance/finance-gate.js';
+import { cleanReason } from '../registration-periods/min-credits.js';
+import { aboveEarned, levelFacts } from './level-rules.js';
 import { placedOnly } from '../study-plans/plan-course-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApproveRegistrationAutoDto, ApproveRegistrationDto, BulkDeleteStudentsDto, ChangeStudentStatusDto, StudentInputDto, TransferCollegeDto } from './dto/student-input.dto.js';
@@ -48,7 +50,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
   // current: القيم الحالية عند تعديل طالب موجود (التعطيل يمنع الاختيار الجديد فقط، ولا يمنع تعديل طالب بقي في كلية معطّلة).
   private async validateStructure(data: StudentInputDto, current: { collegeId?: string | null; departmentId?: string | null; programId?: string | null; studyPlanId?: string | null } = {}) {
     const { collegeId, departmentId, programId, studyPlanId, academicYearId, semesterId, advisorId } = data;
-    const invalid = () => { throw new BadRequestException('Invalid academic structure or advisor'); };
+    const invalid = () => { throw new BadRequestException(tr('students:placementInvalid')); };
 
     if (collegeId && !await this.prisma.college.findUnique({ where: { id: collegeId } })) invalid();
     await assertSelectable(this.prisma, { collegeId, departmentId, programId }, current);
@@ -164,15 +166,19 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       select: { id: true, universityId: true, studyPlanId: true },
     });
     const found = new Map(students.map((student) => [student.id, student]));
-    const skipped: Array<{ studentId: string; universityId: string; reason: string }> = [];
+    const skipped: Array<{ studentId: string; universityId: string; reason: string; code?: 'LEVEL_ABOVE' }> = [];
     const approvable: string[] = [];
     // الدفعة المطلوبة للتثبيت: من لم يسدّدها لا يُربط بخطة ولا يصبح مثبّتاً.
     const unpaid = await missingRequiredInstallments(this.prisma, students.map((x) => x.id), dto.semesterId);
+    // سنة أعلى من ساعات النجاح: تُقبل بسبب مكتوب فقط.
+    const levelReason = cleanReason(dto.levelReason);
+    const above = await aboveEarned(this.prisma, students.map((x) => ({ id: x.id, studyPlanId: dto.studyPlanId })), dto.academicYearId);
     for (const id of dto.studentIds) {
       const student = found.get(id);
       if (!student) skipped.push({ studentId: id, universityId: '', reason: tr('students:theStudentDoesNotExist') });
       else if (student.studyPlanId) skipped.push({ studentId: id, universityId: student.universityId, reason: tr('students:alreadyLinkedToAStudyPlan') });
       else if (unpaid.has(id)) skipped.push({ studentId: id, universityId: student.universityId, reason: tr('students:installmentV0WhichIsRequiredForConfirmation', { v0: unpaid.get(id)!.join(tr('common:and')) }) });
+      else if (above.has(id) && !levelReason) skipped.push({ studentId: id, universityId: student.universityId, reason: this.levelMessage(above.get(id)!), code: 'LEVEL_ABOVE' });
       else approvable.push(id);
     }
     if (approvable.length) {
@@ -184,6 +190,8 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
             studyPlanId: dto.studyPlanId, academicYearId: dto.academicYearId, semesterId: dto.semesterId,
           },
         });
+        const exceptions = approvable.filter((id) => above.has(id));
+        if (exceptions.length) await tx.student.updateMany({ where: { id: { in: exceptions } }, data: { levelExceptionReason: levelReason } });
         // اعتماد التسجيل يحوّل «قيد استكمال التسجيل» إلى «مستمر» (يدويًا الآن؛ سيصبح تلقائيًا بعد الوثائق والقسط الأول).
         const moved = await tx.student.findMany({ where: { id: { in: approvable }, status: 'PENDING_REGISTRATION' }, select: { id: true } });
         if (moved.length) {
@@ -193,7 +201,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         await tx.auditLog.create({ data: {
           action: 'STUDENTS_REGISTRATION_APPROVED', entity: 'Student', userId: actingUserId,
           details: JSON.stringify({
-            count: approvable.length, studentIds: approvable,
+            count: approvable.length, studentIds: approvable, ...(levelReason && above.size ? { levelReason } : {}),
             collegeId: dto.collegeId, departmentId: dto.departmentId, programId: dto.programId,
             studyPlanId: dto.studyPlanId, academicYearId: dto.academicYearId, semesterId: dto.semesterId,
           }),
@@ -201,6 +209,27 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       });
     }
     return { approved: approvable.length, skipped };
+  }
+
+  private levelMessage(item: { level: string; hours: number; required: number }) {
+    return tr('students:levelAboveHours', { level: trTerm(item.level), hours: item.hours, required: item.required });
+  }
+
+  // سبب الاستثناء الذي يُحفظ مع الطالب: يُطلب عند رفعه إلى سنة أعلى من ساعات نجاحه، ويُمحى إذا صارت سنته مستحقة.
+  private async levelException(data: StudentInputDto, current?: { id: string; studyPlanId: string | null; academicYearId: string | null; levelExceptionReason: string | null }): Promise<string | null> {
+    if (!data.studyPlanId || !data.academicYearId) return null;
+    if (current && current.studyPlanId === data.studyPlanId && current.academicYearId === data.academicYearId) return current.levelExceptionReason;
+    const id = current?.id ?? 'new';
+    const above = (await aboveEarned(this.prisma, [{ id, studyPlanId: data.studyPlanId }], data.academicYearId)).get(id);
+    if (!above) return null;
+    const reason = cleanReason(data.levelReason);
+    if (reason) return reason;
+    // إنزاله إلى سنة أدنى من سنته الحالية تصحيح لا ترفيع، فلا يحتاج سبباً.
+    const levels = current?.academicYearId && current.studyPlanId === data.studyPlanId
+      ? await this.prisma.academicYear.findMany({ where: { id: { in: [current.academicYearId, data.academicYearId] } }, select: { id: true, levelNumber: true } }) : [];
+    const number = (yearId: string) => levels.find((item) => item.id === yearId)?.levelNumber ?? 0;
+    if (levels.length === 2 && number(data.academicYearId) < number(current!.academicYearId!)) return current!.levelExceptionReason;
+    throw new BadRequestException({ statusCode: 400, code: 'LEVEL_ABOVE', message: this.levelMessage(above) });
   }
 
   // تغيير حالة الطالب الأكاديمية/الإدارية: انتقالات محددة، والسبب مطلوب، ويُسجَّل في سجل الطالب وسجل العمليات.
@@ -382,7 +411,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
         } });
         await tx.student.update({ where: { id }, data: {
           universityId: newNumber, collegeId: dto.collegeId,
-          departmentId: null, programId: null, studyPlanId: null, academicYearId: null, semesterId: null, advisorId: null,
+          departmentId: null, programId: null, studyPlanId: null, academicYearId: null, semesterId: null, advisorId: null, levelExceptionReason: null,
         } });
         if (student.userId) {
           const account = await tx.user.findUnique({ where: { id: student.userId }, select: { email: true } });
@@ -468,10 +497,11 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     const normalized = this.normalize(data);
     await this.validateStructure(data);
     await this.ensureUniqueNationalId(normalized.nationalId);
+    const levelExceptionReason = await this.levelException(data);
     try {
       return await this.prisma.$transaction(async (tx) => {
         // الطالب الجديد يبدأ «قيد استكمال التسجيل» (حالته لا تتغير من نموذج التعديل بل من «تغيير الحالة»).
-        const student = await tx.student.create({ data: { ...normalized, status: parseStudentStatus(data.status) ?? 'PENDING_REGISTRATION' } });
+        const student = await tx.student.create({ data: { ...normalized, levelExceptionReason, status: parseStudentStatus(data.status) ?? 'PENDING_REGISTRATION' } });
         await tx.auditLog.create({ data: {
           action: 'STUDENT_CREATED', entity: 'Student', entityId: student.id,
           userId: actingUserId, details: JSON.stringify({ universityId: student.universityId }),
@@ -487,9 +517,10 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
     if (!existing) throw new NotFoundException('Student not found');
     await this.validateStructure(data, existing);
     await this.ensureUniqueNationalId(normalized.nationalId, id);
+    const levelExceptionReason = await this.levelException(data, existing);
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const student = await tx.student.update({ where: { id }, data: normalized });
+        const student = await tx.student.update({ where: { id }, data: { ...normalized, levelExceptionReason } });
         // Who changed which field, from what to what (shown in the affairs student file).
         const asText = (value: unknown) => (value === null || value === undefined || value === '' ? null : value instanceof Date ? value.toISOString().slice(0, 10) : String(value));
         const changes = Object.keys(normalized)
@@ -504,6 +535,7 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
             changedFields: Object.keys(normalized).filter((key) =>
               String(existing[key as keyof typeof existing] ?? '') !== String(student[key as keyof typeof student] ?? ''),
             ),
+            ...(levelExceptionReason && levelExceptionReason !== existing.levelExceptionReason ? { levelReason: levelExceptionReason } : {}),
           }),
         } });
         return student;
@@ -621,8 +653,14 @@ export class StudentsService implements OnModuleInit, OnModuleDestroy {
       semester: latest.semester.nameAr, status: latest.passed ? 'PASSED' : enrolledCourseIds.has(courseId) ? 'REGISTERED' : 'FAILED', ...resultOf(courseId),
     }));
 
+    // ساعات النجاح المنجزة والمطلوب للسنة التالية (إن حُدّد في الإعدادات الأكاديمية).
+    const fact = (await levelFacts(this.prisma, [{ id: student.id, studyPlanId: student.studyPlanId }])).get(student.id);
+    const following = fact?.plan.levels.find((level) => level.levelNumber === academicYear.levelNumber + 1);
+    const required = following ? fact?.rule[following.levelNumber] ?? null : null;
+
     return {
       student: { universityId: student.universityId, currentLevel: academicYear.nameAr, status: student.status },
+      progress: fact && !recordOnly ? { hours: fact.hours, next: following && required !== null ? { level: following.nameAr, hours: required } : null } : null,
       studyPlan: studyPlan.nameAr,
       recordOnly,
       courses: [...planRows.filter((row) => !recordOnly || attemptsByCourse.has(row.courseId)).map((planCourse) => {

@@ -1165,5 +1165,18 @@
   "fileRecordAddedNamed": "{{v0}} added: {{v1}}",
   "fileRecordEditedNamed": "{{v0}} edited: {{v1}}",
   "fileRecordDeletedNamed": "{{v0}} deleted: {{v1}}",
-  "withTheYear": "With the year"
+  "withTheYear": "With the year",
+  "promotionBetweenYears": "Promotion between years",
+  "promotionBetweenYearsHint": "The cumulative passed hours needed to move to each year. No one is promoted to a year without a number. For a college with a different number of years, set its own values from “Scope”.",
+  "promotionHoursOrder": "The promotion hours of each year must not exceed those of the following year.",
+  "promotionHoursYear2": "Hours for promotion to the second year",
+  "promotionHoursYear3": "Hours for promotion to the third year",
+  "promotionHoursYear4": "Hours for promotion to the fourth year",
+  "promotionHoursYear5": "Hours for promotion to the fifth year",
+  "promotionHoursYear6": "Hours for promotion to the sixth year",
+  "promotionHoursYear2Hint": "The total hours of the courses the student has passed since starting, needed to move to the second year.",
+  "promotionHoursYear3Hint": "The total hours of the courses the student has passed since starting, needed to move to the third year.",
+  "promotionHoursYear4Hint": "The total hours of the courses the student has passed since starting, needed to move to the fourth year.",
+  "promotionHoursYear5Hint": "The total hours of the courses the student has passed since starting, needed to move to the fifth year.",
+  "promotionHoursYear6Hint": "The total hours of the courses the student has passed since starting, needed to move to the sixth year."
 }

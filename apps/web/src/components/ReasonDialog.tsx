@@ -5,12 +5,12 @@ import { tc } from '../i18n';
 
 const MIN_REASON = 3;
 
-// ساعات أقل من الحد الأدنى للفصل: يُكتب السبب ليطّلع عليه المشرف الأكاديمي. تظهر عندما يعيد الخادم الرمز BELOW_MIN.
-export default function BelowMinDialog({ message, saving, submitLabel, onClose, onSubmit }: { message: string; saving: boolean; submitLabel: string; onClose: () => void; onSubmit: (reason: string) => void }) {
+// إجراء يتجاوز قاعدة جامعية ولا يُقبل إلا بسبب مكتوب (ساعات أقل من الحد الأدنى، سنة أعلى من ساعات النجاح).
+export default function ReasonDialog({ title, message, saving, submitLabel, onClose, onSubmit }: { title: string; message: string; saving: boolean; submitLabel: string; onClose: () => void; onSubmit: (reason: string) => void }) {
   const [reason, setReason] = useState('');
   return (
     <Dialog open={Boolean(message)} onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningAmberRoundedIcon color="warning" />{tc('belowMinTitle')}</DialogTitle>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningAmberRoundedIcon color="warning" />{title}</DialogTitle>
       <DialogContent>
         <Typography sx={{ mb: 2 }}>{message}</Typography>
         <TextField fullWidth multiline minRows={3} label={tc('belowMinReason')} value={reason} onChange={(event) => setReason(event.target.value.slice(0, 500))} />

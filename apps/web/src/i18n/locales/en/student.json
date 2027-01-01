@@ -163,5 +163,8 @@
   "resultDate": "Mark date",
   "attemptLine": "Attempt {{number}}: {{mark}} — {{date}}",
   "belowMinHours": "The minimum for this semester is {{min}} hours. You are {{missing}} short.",
-  "sendToTheAdvisor": "Send to the advisor"
+  "sendToTheAdvisor": "Send to the advisor",
+  "passedHoursSoFar": "Passed hours: {{hours}}",
+  "hoursLeftForYear": "{{year}} needs {{required}} hours, {{left}} left",
+  "hoursReachedForYear": "You have reached the hours needed for {{year}}"
 }

@@ -1,4 +1,4 @@
-import { tc } from '../../i18n';
+import { tc, tTerm } from '../../i18n';
 import { tr } from './i18n';
 import { useEffect, useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
@@ -14,7 +14,7 @@ const PERSONAL_LABELS: [string, string][] = [
   ['nationalId', tr('nationalIdNumber')], ['idOrPassport', tr('idPassport')], ['meritNumber', tr('admissionApplicationNumber')], ['applicationNumber', tr('subscriptionNumber')],
 ];
 
-const FIELD_LABEL: Record<string, string> = Object.fromEntries([...PERSONAL_LABELS, ['phone', tr('phone')], ['universityEmail', tr('universityEmail')], ['status', tr('status')], ['collegeId', tr('college')], ['departmentId', tr('department')], ['programId', tr('program')], ['advisorId', tr('supervisor')], ['admissionDate', tr('admissionDate')], ['universityId', tr('universityId')]]);
+const FIELD_LABEL: Record<string, string> = Object.fromEntries([...PERSONAL_LABELS, ['phone', tr('phone')], ['universityEmail', tr('universityEmail')], ['status', tr('status')], ['collegeId', tr('college')], ['departmentId', tr('department')], ['programId', tr('program')], ['studyPlanId', tr('studyPlan')], ['academicYearId', tr('studyYear')], ['semesterId', tr('semester')], ['advisorId', tr('supervisor')], ['admissionDate', tr('admissionDate')], ['universityId', tr('universityId')]]);
 
 function Rows({ rows }: { rows: [string, string | null | undefined][] }) {
   return (
@@ -115,7 +115,7 @@ export default function StudentFileDialog({ studentId, onClose, loader = getStud
                   <TableHead><TableRow><TableCell>{tr('time')}</TableCell><TableCell>{tr('field')}</TableCell><TableCell>{tr('previousValue')}</TableCell><TableCell>{tr('newValue')}</TableCell><TableCell>{tr('by')}</TableCell></TableRow></TableHead>
                   <TableBody>
                     {file.dataChanges.map((c) => (
-                      <TableRow key={c.id}><TableCell>{formatDate(c.createdAt, true)}</TableCell><TableCell>{FIELD_LABEL[c.field] ?? c.field}</TableCell><TableCell>{c.oldValue ?? '—'}</TableCell><TableCell>{c.newValue ?? '—'}</TableCell><TableCell>{c.changedBy ?? '—'}</TableCell></TableRow>
+                      <TableRow key={c.id}><TableCell>{formatDate(c.createdAt, true)}</TableCell><TableCell>{FIELD_LABEL[c.field] ?? c.field}</TableCell><TableCell>{tTerm(c.oldValue) || '—'}</TableCell><TableCell>{tTerm(c.newValue) || '—'}</TableCell><TableCell>{c.changedBy ?? '—'}</TableCell></TableRow>
                     ))}
                     {file.dataChanges.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>{tr('thereAreNoRecordedChangesChanges')}</TableCell></TableRow>}
                   </TableBody>
