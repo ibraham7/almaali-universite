@@ -102,7 +102,7 @@ export default function AcademicSettingsPage({ section = 'settings' }: { section
   const group = view.groups[tab] ?? view.groups[0];
   const defs = view.definitions.filter((d) => d.group === group.id && (group.id !== 'load' || d.termType === termType));
   const itemOf = (key: string) => view.items.find((i) => i.key === key);
-  const pending = view.items.filter((i) => !i.current).length;
+  const pending = view.items.filter((i) => !i.current && view.definitions.find((d) => d.key === i.key)?.whenUnset === undefined).length;
 
   return (
     <Stack spacing={2}>
@@ -173,7 +173,7 @@ export default function AcademicSettingsPage({ section = 'settings' }: { section
                     {!!item?.pending && <Box><Chip size="small" color="warning" variant="outlined" sx={{ mt: 0.5 }} label={tr('proposalWaitingForApproval', { count: item.pending })} /></Box>}
                     {upcoming && <Box><Chip size="small" color="info" sx={{ mt: 0.5 }} label={tr('upcomingFrom', { v0: show(def, upcoming.value), effectiveFrom: upcoming.effectiveFrom, upcoming: scopeName(upcoming) })} /></Box>}
                   </Box>
-                  {current ? <Chip color="primary" label={show(def, current.value)} sx={{ fontWeight: 700, fontSize: 15, px: 0.5 }} /> : <Chip variant="outlined" color="warning" label={tr('notSetYet')} />}
+                  {current ? <Chip color="primary" label={show(def, current.value)} sx={{ fontWeight: 700, fontSize: 15, px: 0.5 }} /> : def.whenUnset !== undefined ? <Chip variant="outlined" color="primary" label={tr('byDefault', { value: show(def, def.whenUnset) })} sx={{ fontWeight: 700 }} /> : <Chip variant="outlined" color="warning" label={tr('notSetYet')} />}
                   <Stack direction="row" spacing={1}>
                     <Button size="small" startIcon={<HistoryRoundedIcon />} onClick={() => setHistoryFor(rawDef)}>{tr('log')}</Button>
                     {canEdit && <Button size="small" variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setEditing(rawDef)}>{current ? tr('proposeAChange') : tr('proposeAValue')}</Button>}
@@ -188,7 +188,7 @@ export default function AcademicSettingsPage({ section = 'settings' }: { section
       {editing && (
         <EditDialog
           def={editing} colleges={colleges} departments={departments} programs={programs}
-          initialScope={scope} initialScopeId={scopeId} initialTerm={term} initialValue={itemOf(editing.key)?.current?.value}
+          initialScope={scope} initialScopeId={scopeId} initialTerm={term} initialValue={itemOf(editing.key)?.current?.value ?? editing.whenUnset}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); setMessage(tr('theProposalWasSentForApproval')); load(); }}
         />
