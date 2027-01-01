@@ -1,3 +1,4 @@
+import { defOf } from '../academic-settings/academic-settings.defs.js';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { effectiveCredits } from '../study-plans/plan-course-rules.js';
@@ -29,6 +30,13 @@ export interface ProgramRef { programId: string; collegeId: string | null }
 export async function levelRules(prisma: PrismaService, programs: ProgramRef[]): Promise<Map<string, LevelRule>> {
   const values = await new AcademicSettingsService(prisma).resolveMany<number>(Object.values(LEVEL_SETTING), programs);
   return new Map(programs.map((program, index) => [program.programId, Object.fromEntries(Object.entries(LEVEL_SETTING).map(([level, key]) => [level, values[index][key] ?? null]))]));
+}
+
+// البرامج التي يُرفَّع طلابها تلقائياً. التلقائي هو الأصل ما لم يُعتمد إيقافه من الإعدادات الأكاديمية.
+export const AUTOMATIC_SETTING = 'automaticPromotion';
+export async function automaticPrograms(prisma: PrismaService, programs: ProgramRef[]): Promise<Set<string>> {
+  const values = await new AcademicSettingsService(prisma).resolveMany<boolean>([AUTOMATIC_SETTING], programs);
+  return new Set(programs.filter((_, index) => values[index][AUTOMATIC_SETTING] ?? defOf(AUTOMATIC_SETTING)!.whenUnset).map((program) => program.programId));
 }
 
 export interface PlanStudent { id: string; studyPlanId: string }

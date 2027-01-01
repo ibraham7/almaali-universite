@@ -7,20 +7,54 @@ const student = (id: string, level: number, over = {}) => ({ id, universityId: i
 const RULES = [[2, 24], [3, 56], [4, 88]].map(([n, value]) => ({ key: `promotionHoursYear${n}`, scope: 'UNIVERSITY', scopeId: '', term: 'ALL', value, effectiveFrom: new Date('2026-01-01'), createdAt: new Date('2026-01-01') }));
 
 // كل مقرر بثماني ساعات: passed = عدد المقررات الناجحة لكل طالب.
-function setup(students: Array<ReturnType<typeof student>>, passed: Record<string, number>, studying: string[] = []) {
+function setup(students: Array<ReturnType<typeof student>>, passed: Record<string, number>, studying: string[] = [], auto: { off?: boolean; rules?: boolean; finished?: Array<{ studentId: string; createdAt: string }>; terms?: string[] } = {}) {
   const updateManyAndReturn = vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.map((id) => ({ id })));
   const tx = { student: { updateManyAndReturn }, studentDataChange: { createMany: vi.fn() }, auditLog: { create: vi.fn() } };
   const prisma = {
     student: { findMany: vi.fn().mockResolvedValue(students) },
     studyPlan: { findMany: vi.fn().mockResolvedValue([{ id: 'p', program: { id: 'pr', collegeId: 'c', department: null }, academicYears: levels }]) },
-    academicSettingValue: { findMany: vi.fn().mockResolvedValue(RULES) },
+    academicSettingValue: { count: vi.fn().mockResolvedValue(auto.rules === false ? 0 : 3), findMany: vi.fn().mockResolvedValue([...RULES, ...(auto.off ? [{ ...RULES[0], key: 'automaticPromotion', value: false }] : [])]) },
+    universityTerm: { findMany: vi.fn().mockResolvedValue((auto.terms ?? []).map((term) => ({ term, semesters: [{ semesterId: 'y1s1' }] }))) },
+    universityTermSemester: { findMany: vi.fn(async ({ where }: { where: { term?: unknown } }) => (where.term ? [{ semesterId: 'y1s1', term: { closedAt: new Date('2026-02-15') } }] : [])) },
     studyPlanCourse: { findMany: vi.fn().mockResolvedValue(Array.from({ length: 12 }, (_, i) => ({ studyPlanId: 'p', courseId: `c${i}`, creditsInPlan: null, course: { credits: 8 } }))) },
     courseResult: { findMany: vi.fn().mockResolvedValue(Object.entries(passed).flatMap(([studentId, n]) => Array.from({ length: n }, (_, i) => ({ studentId, courseId: `c${i}` })))) },
-    studentEnrollment: { findMany: vi.fn().mockResolvedValue(studying.map((studentId) => ({ studentId, semesterId: students.find((x) => x.id === studentId)!.semesterId }))) },
+    studentEnrollment: { findMany: vi.fn(async ({ where }: { where: { status: unknown } }) => (where.status === 'CONFIRMED'
+      ? (auto.finished ?? []).map((row) => ({ studentId: row.studentId, semesterId: 'y1s1', createdAt: new Date(row.createdAt) }))
+      : studying.map((studentId) => ({ studentId, semesterId: students.find((x) => x.id === studentId)!.semesterId })))) },
     $transaction: (run: (client: typeof tx) => unknown) => run(tx),
   } as unknown as PrismaService;
   return { service: new LevelPromotionService(prisma), ...tx };
 }
+
+describe('الترفيع التلقائي', () => {
+  it('يرفّع المستحق وحده بلا موظف، ويترك من له مقررات بلا علامات ومن لا يستحق', async () => {
+    const { service, student: table, studentDataChange, auditLog } = setup([student('a', 1), student('b', 1), student('d', 2)], { a: 3, b: 3, d: 3 }, ['b']);
+    expect(await service.promoteDue()).toBe(1);
+    expect(table.updateManyAndReturn).toHaveBeenCalledTimes(1);
+    expect(table.updateManyAndReturn).toHaveBeenCalledWith(expect.objectContaining({ where: { id: { in: ['a'] }, academicYearId: 'y1' }, data: { academicYearId: 'y2', semesterId: 'y2s1', levelExceptionReason: null } }));
+    expect(studentDataChange.createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({ studentId: 'a', changedByUserId: null })] });
+    expect(auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: 'STUDENTS_PROMOTED_AUTO', userId: null }) });
+  });
+
+  it('لا يُنزل أحداً إلى سنة أدنى', async () => {
+    const { service, student: table } = setup([student('a', 3)], {});
+    expect(await service.promoteDue()).toBe(0);
+    expect(table.updateManyAndReturn).not.toHaveBeenCalled();
+  });
+
+  it('لا يعمل إذا أُوقف من الإعدادات، ولا قبل اعتماد الساعات', async () => {
+    expect(await setup([student('a', 1)], { a: 3 }, [], { off: true }).service.promoteDue()).toBe(0);
+    expect(await setup([student('a', 1)], { a: 3 }, [], { rules: false }).service.promoteDue()).toBe(0);
+  });
+
+  it('يبدأ بالفصل الجاري، ومن أنهى مقرراته يبدأ بالذي يليه، وتسجيل سنة ماضية لا يُحسب', async () => {
+    const people = ['a', 'b', 'd'].map((id) => student(id, 1, { semesterId: 'y1s1' }));
+    const { service, student: table } = setup(people, { a: 3, b: 3, d: 3 }, [], { terms: ['FIRST', 'SECOND'], finished: [{ studentId: 'b', createdAt: '2026-10-10' }, { studentId: 'd', createdAt: '2025-10-10' }] });
+    expect(await service.promoteDue()).toBe(3);
+    const target = Object.fromEntries(table.updateManyAndReturn.mock.calls.flatMap(([call]) => call.where.id.in.map((id) => [id, (call as unknown as { data: { semesterId: string } }).data.semesterId])));
+    expect(target).toEqual({ a: 'y2s1', b: 'y2s2', d: 'y2s1' });
+  });
+});
 
 describe('ترفيع الطلاب', () => {
   it('يرفّع المستحق إلى سنته في الفصل المختار، ويتجاوز من له مقررات بلا علامات ومن لا يستحق', async () => {

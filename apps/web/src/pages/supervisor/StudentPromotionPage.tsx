@@ -23,7 +23,7 @@ function errorText(error: unknown) {
   return Array.isArray(message) ? joinList(message) : typeof message === 'string' ? message : tr('theOperationCouldNotBeCompleted');
 }
 
-// ترفيع الطلاب بين السنوات حسب ساعات النجاح. الخادم يحسب المستحقين، والموظف يراجع وينفّذ.
+// ترفيع الطلاب بين السنوات حسب ساعات النجاح. الخادم يرفّع المستحقين تلقائياً، وهنا من بقي له مانع أو من أُوقف الترفيع التلقائي لبرنامجه.
 export default function StudentPromotionPage() {
   const navigate = useNavigate();
   const [data, setData] = useState<StudentLevels | null>(null);
@@ -105,6 +105,7 @@ export default function StudentPromotionPage() {
               <Box key={joinList(rule.programs)}>
                 {data.rules.length > 1 && <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>{joinList(rule.programs.map((name) => name.split(' — ').map((part) => tTerm(part)).join(' — ')))}</Typography>}
                 <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+                  <Chip color={rule.automatic ? 'success' : 'default'} label={tr(rule.automatic ? 'automaticPromotion' : 'manualPromotion')} />
                   {Object.entries(rule.hours).map(([year, hours]) => <Chip key={year} variant="outlined" color={hours === null ? 'warning' : 'default'} label={hours === null ? tr('promotionYearNotSet', { year: YEAR[year] }) : tr('promotionYearHours', { year: YEAR[year], hours })} />)}
                 </Stack>
               </Box>
@@ -118,7 +119,7 @@ export default function StudentPromotionPage() {
             <Tab value="ABOVE" label={tr('yearAboveHours', { count: count('ABOVE') })} />
           </Tabs>
           <CardContent>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr(state === 'READY' ? 'readyHint' : 'aboveHint')}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr(state === 'ABOVE' ? 'aboveHint' : rules.every((rule) => rule.automatic) ? 'readyHintAutomatic' : 'readyHint')}</Typography>
             {!rows.length ? <Alert severity="info" inline>{tr(state === 'READY' ? 'noOneReady' : 'noOneAbove')}</Alert> : <>
               <Box sx={{ display: 'grid', gap: 1.5, mb: 2, alignItems: 'center', gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 1fr auto' } }}>
                 <TextField size="small" placeholder={tr('searchNameOrNumber')} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }}

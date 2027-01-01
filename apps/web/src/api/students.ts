@@ -332,7 +332,7 @@ export interface StudentLevelRow {
   id: string; universityId: string; name: string; status: string; collegeId: string | null; college: string | null; program: string | null;
   state: StudentLevelState; hours: number; required: number; currentLevel: string; targetLevel: string; exceptionReason: string | null; blocked: string | null;
 }
-export interface StudentLevels { rules: Array<{ hours: Record<string, number | null>; programs: string[] }>; rows: StudentLevelRow[] }
+export interface StudentLevels { rules: Array<{ hours: Record<string, number | null>; automatic: boolean; programs: string[] }>; rows: StudentLevelRow[] }
 export interface StudentLevelsMoved { moved: number; outdated: number; skipped: Array<{ universityId: string; reason: string }> }
 
 // ترفيع الطلاب حسب ساعات النجاح التراكمية، وتصحيح سنة من وُضع أعلى من ساعاته.

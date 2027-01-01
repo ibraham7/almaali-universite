@@ -1168,6 +1168,8 @@
   "withTheYear": "With the year",
   "promotionBetweenYears": "Promotion between years",
   "promotionBetweenYearsHint": "The cumulative passed hours needed to move to each year. No one is promoted to a year without a number. For a college with a different number of years, set its own values from “Scope”.",
+  "automaticPromotion": "Automatic promotion",
+  "automaticPromotionHint": "A continuing student moves on their own to the year whose hours they have reached once the marks of their courses are out, and is notified. When it is off, staff promote students from the “Student promotion” page.",
   "promotionHoursOrder": "The promotion hours of each year must not exceed those of the following year.",
   "promotionHoursYear2": "Hours for promotion to the second year",
   "promotionHoursYear3": "Hours for promotion to the third year",

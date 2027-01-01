@@ -20,6 +20,8 @@ export interface AcademicSettingDef {
   terms?: Array<'ALL' | 'FIRST' | 'SECOND' | 'SUMMER'>;
   min?: number;
   max?: number;
+  // سلوك النظام قبل أن تُعتمد قيمة للإعداد. للمفاتيح (نعم/لا) فقط، أما الأرقام فتبقى «غير محددة».
+  whenUnset?: boolean;
 }
 
 export const ACADEMIC_GROUPS: Array<{ id: AcademicSettingGroupId; label: string; description: string }> = [
@@ -63,6 +65,7 @@ export const ACADEMIC_SETTING_DEFS: AcademicSettingDef[] = [
   { key: 'retakeBestGradeCounts', group: 'retake', type: 'boolean', label: 'احتساب أفضل علامة عند الإعادة', description: 'عند التفعيل تُحتسب أفضل علامة في المعدل، وعند الإيقاف تُحتسب الأحدث.' },
   { key: 'allowRetakeOfPassed', group: 'retake', type: 'boolean', label: 'السماح بإعادة مقرر ناجح', description: 'عند التفعيل يعيد الطالب مقرراً نجح فيه لتحسين المعدل.' },
 
+  { key: 'automaticPromotion', group: 'promotion', type: 'boolean', whenUnset: true, label: 'الترفيع التلقائي', description: 'يُرفَّع الطالب المستمر وحده إلى السنة التي حقق ساعاتها بعد صدور علامات مقرراته، ويصله إشعار. عند إيقافه يرفّع الموظف الطلاب من صفحة «ترفيع الطلاب».' },
   { key: 'promotionHoursYear2', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثانية', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثانية.' },
   { key: 'promotionHoursYear3', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الثالثة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الثالثة.' },
   { key: 'promotionHoursYear4', group: 'promotion', type: 'int', min: 1, max: 400, unit: 'ساعة', label: 'ساعات الترفيع إلى السنة الرابعة', description: 'مجموع ساعات المقررات التي نجح فيها الطالب منذ بداية دراسته حتى ينتقل إلى السنة الرابعة.' },
