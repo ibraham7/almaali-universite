@@ -11,6 +11,7 @@ import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 
 import {
@@ -357,7 +358,7 @@ export default function StudentsPage() {
         }
     }
 
-    if (loading) {
+    if (loading && !students.length) {
         return (
             <Box
                 sx={{
@@ -410,6 +411,7 @@ export default function StudentsPage() {
               </Box>
               {canManage && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                 <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={() => exportStudentsCsv(filteredStudents)}>{tr('exportCsv')}</Button>
+                <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" startIcon={<TrendingUpRoundedIcon />} onClick={() => navigate('/students/promotion')}>{tr('studentPromotion')}</Button>
                 <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="outlined" onClick={() => setImportOpen(true)}>{tr('importExcel')}</Button>
                 <Button fullWidth sx={{ width: { sm: 'auto' } }} variant="contained" onClick={() => { setEditingStudent(null); setFormOpen(true); }}>{tr('addAStudent')}</Button>
               </Stack>}

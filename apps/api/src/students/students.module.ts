@@ -7,6 +7,8 @@ import { StudentsController } from './students.controller.js';
 import { StudentsService } from './students.service.js';
 import { StudentImportsController } from './student-imports.controller.js';
 import { StudentImportsService } from './student-imports.service.js';
+import { LevelPromotionController } from './level-promotion.controller.js';
+import { LevelPromotionService } from './level-promotion.service.js';
 
 @Module({
   imports: [
@@ -17,11 +19,13 @@ import { StudentImportsService } from './student-imports.service.js';
   controllers: [
     StudentsController,
     StudentImportsController,
+    LevelPromotionController,
   ],
 
   providers: [
     StudentsService,
     StudentImportsService,
+    LevelPromotionService,
   ],
 
   exports: [

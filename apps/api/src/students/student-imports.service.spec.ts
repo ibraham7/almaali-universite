@@ -4,6 +4,9 @@ import * as XLSX from 'xlsx';
 import { StudentImportsService, STUDENT_IMPORT_HEADERS } from './student-imports.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
+// قواعد الترفيع لها اختباراتها الخاصة (level-rules.spec).
+vi.mock('./level-rules.js', () => ({ aboveEarned: vi.fn().mockResolvedValue(new Map()), levelFacts: vi.fn().mockResolvedValue(new Map()) }));
+
 function file(rows: string[][]) {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([STUDENT_IMPORT_HEADERS, ...rows]), 'الطلاب');

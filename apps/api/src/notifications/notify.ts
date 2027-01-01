@@ -55,6 +55,7 @@ export function studentLabel(student: { fullName?: string | null; firstName?: st
 // روابط صفحات الإشعار حسب الجهة المستلمة.
 export const LINKS = {
   studentRegistration: '/student/registration',
+  studentAcademicStatus: '/student/academic-status',
   advisorRegistrations: '/advisor/registrations',
   supportTickets: '/support-tickets',
   academicDecisions: '/academic-decisions',

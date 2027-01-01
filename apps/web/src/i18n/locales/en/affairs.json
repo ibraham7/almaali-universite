@@ -592,5 +592,8 @@
   "groupEnrollment": "Enrollment Requests and Procedures",
   "groupDataContact": "Data Update and Communication Requests",
   "groupAcademicDocs": "Academic and Official Documents",
-  "groupNone": "No Group"
+  "groupNone": "No Group",
+  "studyYear": "Study year",
+  "studyPlan": "Study plan",
+  "semester": "Semester"
 }

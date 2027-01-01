@@ -319,5 +319,16 @@
   "belowMinRequestWaiting": "طلب تسجيل أقل من الحد الأدنى للساعات بانتظارك",
   "belowMinDetails": "{{student}} — {{registered}} من {{min}} ساعة. السبب: {{reason}}",
   "belowMinNeedsNote": "ساعات الطالب {{registered}} والحد الأدنى لهذا الفصل {{min}}. اكتب سبب الموافقة في الملاحظة.",
-  "belowMinRegistered": "تم تسجيل طالب بأقل من الحد الأدنى للساعات"
+  "belowMinRegistered": "تم تسجيل طالب بأقل من الحد الأدنى للساعات",
+  "levelHasOpenCourses": "له مقررات مسجلة لم تصدر علاماتها بعد",
+  "levelOnlyContinuing": "الترفيع للطالب المستمر فقط، وحالته الآن: {{status}}",
+  "levelHasNoSemesters": "«{{level}}» بلا فصول في خطته",
+  "levelReasonRequired": "اكتب سبب التعديل (3 أحرف على الأقل).",
+  "levelPromotedTitle": "تم ترفيعك إلى {{level}}",
+  "levelPromotedBody": "يمكنك تسجيل مقررات سنتك الجديدة عند فتح التسجيل.",
+  "levelCorrectedTitle": "عُدّلت سنتك الدراسية إلى {{level}}",
+  "levelCorrectedBody": "حسب ساعات النجاح المسجلة لك. للاستفسار راجع شؤون الطلاب.",
+  "levelAboveHours": "ساعات نجاح الطالب {{hours}} و«{{level}}» تحتاج {{required}}. اختر سنة أدنى أو اكتب سبب الاستثناء.",
+  "levelImportNote": "عدد الطلاب الذين سنتهم في الملف أعلى من ساعات نجاحهم المسجلة: {{count}}. يمكن مراجعتهم من «ترفيع الطلاب».",
+  "placementInvalid": "بيانات الكلية والخطة والسنة والمشرف غير متوافقة. راجع الاختيارات."
 }

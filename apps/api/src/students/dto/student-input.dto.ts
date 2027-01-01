@@ -75,6 +75,10 @@ export class StudentInputDto {
 
   @IsOptional() @IsDateString()
   admissionDate?: string | null;
+
+  // سبب وضعه في سنة أعلى من ساعات نجاحه (استثناء)
+  @IsOptional() @IsString() @MaxLength(500)
+  levelReason?: string | null;
 }
 
 // An edit is submitted as a complete form, so the same validation applies.
@@ -102,6 +106,10 @@ export class ApproveRegistrationDto {
 
   @IsString() @IsNotEmpty()
   semesterId!: string;
+
+  // سبب وضعهم في سنة أعلى من ساعات نجاحهم (استثناء)
+  @IsOptional() @IsString() @MaxLength(500)
+  levelReason?: string;
 }
 
 // اعتماد التسجيل تلقائيًا: لكل طالب الخطة المعتمدة المناسبة لبرنامجه ودفعة قبوله، في أول مستوى وفصل منها.

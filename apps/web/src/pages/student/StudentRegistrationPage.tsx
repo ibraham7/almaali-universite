@@ -5,7 +5,7 @@ import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, InputAdornment, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import BelowMinDialog from '../../components/BelowMinDialog';
+import ReasonDialog from '../../components/ReasonDialog';
 
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -1799,7 +1799,7 @@ export default function StudentRegistrationPage() {
         </Card>
       </Box>
 
-      {belowMin && <BelowMinDialog message={belowMin} saving={actionLoading === 'confirm'} submitLabel={tr('sendToTheAdvisor')} onClose={() => setBelowMin('')} onSubmit={(reason) => void handleConfirm(reason)} />}
+      {belowMin && <ReasonDialog title={tc('belowMinTitle')} message={belowMin} saving={actionLoading === 'confirm'} submitLabel={tr('sendToTheAdvisor')} onClose={() => setBelowMin('')} onSubmit={(reason) => void handleConfirm(reason)} />}
 
       <Dialog
         open={Boolean(actionError)}

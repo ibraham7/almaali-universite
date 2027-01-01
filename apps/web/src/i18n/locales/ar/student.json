@@ -158,5 +158,8 @@
   "resultDate": "تاريخ العلامة",
   "attemptLine": "المحاولة {{number}}: {{mark}} — {{date}}",
   "belowMinHours": "الحد الأدنى لهذا الفصل {{min}} ساعة، وينقصك {{missing}}.",
-  "sendToTheAdvisor": "إرسال إلى المشرف"
+  "sendToTheAdvisor": "إرسال إلى المشرف",
+  "passedHoursSoFar": "ساعات النجاح: {{hours}}",
+  "hoursLeftForYear": "الانتقال إلى {{year}} يحتاج {{required}} ساعة، باقي {{left}}",
+  "hoursReachedForYear": "حققت الساعات المطلوبة للانتقال إلى {{year}}"
 }

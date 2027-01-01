@@ -39,6 +39,15 @@ export class AcademicSettingsService {
     return best ? (best.value as T) : null;
   }
 
+  // عدة إعدادات لعدة نطاقات بقراءة واحدة للقيم.
+  async resolveMany<T extends AcademicSettingValueType>(keys: string[], contexts: SettingContext[]): Promise<Array<Record<string, T | null>>> {
+    const rows = await this.prisma.academicSettingValue.findMany({ where: { key: { in: keys }, effectiveFrom: { lte: todayUtc() } } });
+    return Promise.all(contexts.map(async (context) => {
+      const ctx = await this.withType(context, rows);
+      return Object.fromEntries(keys.map((key) => [key, (this.pick(rows.filter((row) => row.key === key), ctx, null)?.value ?? null) as T | null]));
+    }));
+  }
+
   // تصنيف الكلية يُقرأ من قاعدة البيانات عند الحاجة فقط (إن وُجدت قيم بنطاق التصنيف)، ولا استعلام إضافي غير ذلك.
   private async withType(ctx: SettingContext, rows: Array<{ scope: AcademicSettingScope }>): Promise<SettingContext> {
     if (ctx.collegeType !== undefined || !ctx.collegeId || !rows.some((r) => r.scope === 'COLLEGE_TYPE')) return ctx;

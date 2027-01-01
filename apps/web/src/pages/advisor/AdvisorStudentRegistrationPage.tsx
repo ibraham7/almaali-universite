@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Card, CardContent, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
 import Alert from '../../components/FeedbackAlert';
-import BelowMinDialog from '../../components/BelowMinDialog';
+import ReasonDialog from '../../components/ReasonDialog';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { apiClient } from '../../api/client';
 import { courseLabel } from '../../api/courseCode';
@@ -156,7 +156,7 @@ export default function AdvisorStudentRegistrationPage() {
       {chosenLimit && <Alert inline severity={chosenHours < chosenLimit.minCredits ? 'warning' : 'info'} sx={{ mb: 2 }}>{tr(chosenLimit.maxCredits ? 'chosenHoursOfLimits' : 'chosenHoursOfMin', { hours: chosenHours, min: chosenLimit.minCredits, max: chosenLimit.maxCredits })}</Alert>}
       <Button variant="contained" onClick={() => void register()} disabled={saving || Object.keys(selected).length === 0}>{saving ? <CircularProgress size={20} color="inherit" /> : tr('registerCourseDirectly', { count: Object.keys(selected).length })}</Button>
     </>}
-    {belowMin && <BelowMinDialog message={belowMin} saving={saving} submitLabel={tr('registerWithTheReason')} onClose={() => setBelowMin('')} onSubmit={(reason) => void register(reason)} />}
+    {belowMin && <ReasonDialog title={tc('belowMinTitle')} message={belowMin} saving={saving} submitLabel={tr('registerWithTheReason')} onClose={() => setBelowMin('')} onSubmit={(reason) => void register(reason)} />}
     <Dialog open={Boolean(popup)} onClose={() => setPopup('')} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningAmberRoundedIcon color="warning" />{tc('notice')}</DialogTitle>
       <DialogContent><Typography>{popup}</Typography></DialogContent>

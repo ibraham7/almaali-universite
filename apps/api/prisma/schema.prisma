@@ -388,6 +388,8 @@ model Student {
   studyPlanId    String?
   academicYearId String?
   semesterId     String?
+  // سبب بقائه في سنة أعلى مما تسمح به ساعات نجاحه. فارغ إن كانت سنته مستحقة.
+  levelExceptionReason String?
 
   status        String
   advisorId     String?

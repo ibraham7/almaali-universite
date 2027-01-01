@@ -143,6 +143,7 @@ export interface StudentAcademicStatus {
   student: { universityId: string; currentLevel: string; status: string };
   studyPlan: string;
   // انتهت دراسته: السجل يعرض ما قدّمه فقط
+  progress?: { hours: number; next: { level: string; hours: number } | null } | null;
   recordOnly: boolean;
   courses: Array<{
     id: string;
@@ -220,6 +221,7 @@ export interface StudentInput {
   semesterId?: string | null;
   advisorId?: string | null;
   admissionDate?: string | null;
+  levelReason?: string;
 }
 
 export async function createStudent(data: StudentInput) {
@@ -245,10 +247,11 @@ export interface ApproveRegistrationInput {
   studyPlanId: string;
   academicYearId: string;
   semesterId: string;
+  levelReason?: string;
 }
 
 export async function approveStudentRegistration(data: ApproveRegistrationInput) {
-  const response = await apiClient.post<{ approved: number; skipped: Array<{ studentId: string; universityId: string; reason: string }> }>('/students/approve-registration', data);
+  const response = await apiClient.post<{ approved: number; skipped: Array<{ studentId: string; universityId: string; reason: string; code?: 'LEVEL_ABOVE' }> }>('/students/approve-registration', data);
   return response.data;
 }
 
@@ -321,5 +324,29 @@ export interface AutoApprovalRow {
 export async function approveStudentRegistrationAuto(studentIds: string[], dryRun: boolean) {
   const response = await apiClient.post<{ dryRun: boolean; approved: number; matched: number; rows: AutoApprovalRow[]; skipped: Array<{ studentId: string; universityId: string; reason: string }> }>(
     '/students/approve-registration-auto', { studentIds, dryRun });
+  return response.data;
+}
+
+export type StudentLevelState = 'READY' | 'ABOVE';
+export interface StudentLevelRow {
+  id: string; universityId: string; name: string; status: string; collegeId: string | null; college: string | null; program: string | null;
+  state: StudentLevelState; hours: number; required: number; currentLevel: string; targetLevel: string; exceptionReason: string | null; blocked: string | null;
+}
+export interface StudentLevels { rules: Array<{ hours: Record<string, number | null>; programs: string[] }>; rows: StudentLevelRow[] }
+export interface StudentLevelsMoved { moved: number; outdated: number; skipped: Array<{ universityId: string; reason: string }> }
+
+// ترفيع الطلاب حسب ساعات النجاح التراكمية، وتصحيح سنة من وُضع أعلى من ساعاته.
+export async function getStudentLevels() {
+  const response = await apiClient.get<StudentLevels>('/student-levels');
+  return response.data;
+}
+
+export async function promoteStudents(studentIds: string[], semesterNumber: number) {
+  const response = await apiClient.post<StudentLevelsMoved>('/student-levels/promote', { studentIds, semesterNumber });
+  return response.data;
+}
+
+export async function correctStudentLevels(studentIds: string[], reason: string) {
+  const response = await apiClient.post<StudentLevelsMoved>('/student-levels/correct', { studentIds, reason });
   return response.data;
 }

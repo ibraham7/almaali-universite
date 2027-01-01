@@ -2,6 +2,7 @@ import { tr, trTerm } from '../i18n/index.js';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { aboveEarned } from './level-rules.js';
 import { IMPORT_FIELDS, IMPORT_LIMITS, IMPORT_RULES_AR } from './student-import-fields.js';
 import { digitVariants, isDigitsOnly, isPersonName, isPlaceName, isSyrianMobile, isSyrianNationalId, normalizeDigits, normalizeGender, normalizeText } from './student-data-validation.js';
 import { withRoles } from '../access-control/account-types.js';
@@ -561,6 +562,8 @@ export class StudentImportsService {
     if (options.ignoreInvalidNationalId && invalidNationalIdCount) {
       notes.push(tr('students:rowsInWhichTheNationalIdNumber', { invalidNationalIdCount }));
     }
+    const above = await this.aboveHours(valid);
+    if (above) notes.push(tr('students:levelImportNote', { count: above }));
     const globalErrors = errors.filter((item) => item.rowNumber === 0).length;
     const actionOf = (item: (typeof valid)[number]) => !item.isUpdate ? 'إضافة' : item.changes.length ? 'تحديث' : 'مطابق';
     return {
@@ -575,6 +578,18 @@ export class StudentImportsService {
         college: item.college, program: item.program, action: actionOf(item), changes: item.changes })),
       valid,
     };
+  }
+
+  // من يضعه الملف في سنة أعلى من ساعات نجاحه المسجلة: تنبيه فقط، فقد يكون سجله السابق خارج النظام.
+  private async aboveHours(valid: Array<{ isUpdate: boolean; changes: ImportChange[]; data: { universityId: string; studyPlanId: string | null; academicYearId: string | null } }>) {
+    const placed = valid.filter((item) => item.data.studyPlanId && item.data.academicYearId && (!item.isUpdate || item.changes.some((change) => change.field === 'academicYearId')));
+    if (!placed.length) return 0;
+    const ids = new Map((await this.prisma.student.findMany({ where: { universityId: { in: placed.map((item) => item.data.universityId) } }, select: { id: true, universityId: true } })).map((item) => [item.universityId, item.id]));
+    const byLevel = new Map<string, typeof placed>();
+    for (const item of placed) byLevel.set(item.data.academicYearId!, [...(byLevel.get(item.data.academicYearId!) ?? []), item]);
+    let count = 0;
+    for (const [levelId, items] of byLevel) count += (await aboveEarned(this.prisma, items.map((item) => ({ id: ids.get(item.data.universityId) ?? item.data.universityId, studyPlanId: item.data.studyPlanId! })), levelId)).size;
+    return count;
   }
 
   async preview(file?: ImportFile, options: ImportOptions = {}) {
