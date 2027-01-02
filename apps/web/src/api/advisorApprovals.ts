@@ -15,6 +15,8 @@ export interface AdvisorAvailableCourse {
     id: string;
     code: string;
     nameAr: string;
+    // سبب منع التسجيل (متطلب سابق غير محقق)، أو null إن كان المقرر متاحاً.
+    blockedReason: string | null;
     credits: number;
     academicYear: AcademicEntity & {
         levelNumber: number;

@@ -15,6 +15,12 @@ import { RegistrationValidationService } from '../registration-validation/regist
 import { nameWithCode } from '../courses/course-code.js';
 import { cleanReason } from '../registration-periods/min-credits.js';
 
+// خدمة التسجيل تُرجع الرفض كقيمة { success: false }. هنا يصبح خطأً صريحاً كي لا تعرضه الواجهة كنجاح.
+function assertAccepted(result: unknown) {
+  const refusal = result as { success?: boolean; errors?: string[] } | null;
+  if (refusal?.success === false) throw new BadRequestException(refusal.errors);
+}
+
 @Injectable()
 export class AdvisorApprovalsService {
   constructor(
@@ -347,7 +353,7 @@ export class AdvisorApprovalsService {
       ],
     });
 
-    return planCourses
+    const courses = planCourses
       .filter(
         (planCourse) =>
           !existingCourseIds.has(planCourse.courseId),
@@ -366,6 +372,12 @@ export class AdvisorApprovalsService {
         ),
       }))
       .filter((course) => course.sections.length > 0);
+
+    // سبب المنع يظهر فور اختيار المقرر، بالفحص نفسه الذي يُطبَّق عند الإضافة.
+    return Promise.all(courses.map(async (course) => ({
+      ...course,
+      blockedReason: (await this.validation.validatePrerequisites(approval.enrollmentId, course.id)).errors[0] ?? null,
+    })));
   }
 
   async addCourse(
@@ -393,14 +405,7 @@ export class AdvisorApprovalsService {
         },
       );
 
-      if (
-        typeof result === 'object' &&
-        result !== null &&
-        'success' in result &&
-        result.success === false
-      ) {
-        return result;
-      }
+      assertAccepted(result);
 
       await this.prisma.studentEnrollment.update({
         where: { id: approval.enrollmentId },
@@ -470,14 +475,7 @@ export class AdvisorApprovalsService {
         advisorId,
       );
 
-      if (
-        typeof result === 'object' &&
-        result !== null &&
-        'success' in result &&
-        result.success === false
-      ) {
-        return result;
-      }
+      assertAccepted(result);
 
       await this.prisma.studentEnrollment.update({
         where: { id: approval.enrollmentId },
