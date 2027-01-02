@@ -100,8 +100,6 @@
   "theNumberOfInstallmentsMustBeFrom": "عدد الدفعات من 1 إلى 4 (المعتاد دفعتان).",
   "theInstallmentNumberMustBeFrom1": "رقم الدفعة من 1 إلى 4.",
   "installmentNumberNumberIsRepeated": "الدفعة رقم {{number}} مكررة.",
-  "installmentNumberTheAmountLimitsMustBe": "الدفعة {{number}}: حدّا المبلغ يجب أن يكونا موجبين.",
-  "installmentNumberTheMinimumIsGreaterThan": "الدفعة {{number}}: الحد الأدنى أكبر من الحد الأقصى.",
   "installmentNumberTheDeadlineIsRequiredYyyy": "الدفعة {{number}}: الموعد الأقصى مطلوب (YYYY-MM-DD).",
   "installmentNumberItsDeadlineIsBeforeThe": "الدفعة {{number}}: موعدها الأقصى قبل موعد الدفعة السابقة.",
   "theContractTitleIsRequiredUpTo": "عنوان العقد مطلوب (حتى 150 حرفاً).",
@@ -263,5 +261,11 @@
   "exceptionGrantedBody": "يمكنك تسجيل مقرراتك الآن. الدفعة ما زالت مستحقة عليك، ولا استثناء للدفعات التالية.",
   "firstPaymentUnpaidTitle": "طلاب لم يسدّدوا الدفعة الأولى",
   "firstPaymentUnpaidBody": "عددهم {{count}}: {{names}}. يمكنك طلب استثناء لهم من صفحة تسجيل المواد.",
-  "firstPaymentUnpaidBodyMore": "عددهم {{count}}: {{names}} و{{more}} غيرهم. يمكنك طلب استثناء لهم من صفحة تسجيل المواد."
+  "firstPaymentUnpaidBodyMore": "عددهم {{count}}: {{names}} و{{more}} غيرهم. يمكنك طلب استثناء لهم من صفحة تسجيل المواد.",
+  "installmentNumberTheMinimumIsRequired": "الدفعة {{number}}: اكتب الحد الأدنى للمبلغ.",
+  "nothingLeftToPay": "لم يبقَ على الطالب شيء من رسوم هذا الفصل.",
+  "recordTheEarlierInstallmentFirst": "سجّل الدفعة السابقة أولاً، فالدفعة الأخيرة هي ما يتبقى بعدها.",
+  "semesterFeesNotKnownYet": "لا يُعرف المتبقي بعد، لأن رسوم الفصل تُحسب من ساعات الطالب. يلزم أن يُعتمد تسجيله وأن يوجد سعر ساعة سارٍ.",
+  "theInstallmentAmountMustBeAtLeast": "مبلغ الدفعة يجب ألا يقل عن {{minAmount}}.",
+  "theInstallmentIsTheRemainingAmount": "هذه الدفعة هي المتبقي من رسوم الفصل: {{amount}}."
 }

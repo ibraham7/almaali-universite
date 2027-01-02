@@ -13,7 +13,10 @@ function setup(students: ReturnType<typeof student>[], paid: string[] = [], exce
     user: { findMany: vi.fn(async () => [{ id: 'adv' }]) },
     student: { findMany: vi.fn(async () => students) },
     semesterInstallment: { findMany: vi.fn(async () => [{ semesterId: 's', number: 1, dueDate: new Date('2026-10-26'), requiredForRegistration: false }, { semesterId: 's', number: 2, dueDate: new Date('2026-12-15'), requiredForRegistration: false }]) },
-    studentPayment: { findMany: vi.fn(async () => paid.map((studentId) => ({ studentId, installmentNo: 1 }))) },
+    studentCharge: { findMany: vi.fn(async () => []) },
+    financialAdjustment: { findMany: vi.fn(async () => []) },
+    studentEnrollment: { findMany: vi.fn(async () => []) },
+    studentPayment: { findMany: vi.fn(async () => paid.map((studentId) => ({ studentId, installmentNo: 1, amount: 100 }))) },
     studentPaymentException: { findMany: vi.fn(async ({ where }: { where: { status?: string } }) => exceptions.filter((row) => !where.status || row.status === where.status)) },
     affairsNotification: {
       findMany: vi.fn(async () => sent),

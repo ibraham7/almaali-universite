@@ -1,8 +1,9 @@
 import { tr } from '../i18n/index.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
-import { registrationCleared, withFirstRequired } from './finance-calc.js';
+import { registrationCleared, withRegistrationRule } from './finance-calc.js';
+import { semesterMoney, type TotalsDb } from './finance-totals.js';
 
-type Db = Pick<PrismaService, 'semesterInstallment' | 'studentPayment' | 'studentPaymentException'>;
+type Db = Pick<PrismaService, 'semesterInstallment' | 'studentPaymentException'> & TotalsDb;
 
 // الدفعة الأولى وحدها يشملها الاستثناء. لا استثناء لما بعدها.
 export const firstInstallment = (plan: Array<{ number: number }>): number | null => (plan.length ? Math.min(...plan.map((row) => row.number)) : null);
@@ -11,6 +12,12 @@ export const firstInstallment = (plan: Array<{ number: number }>): number | null
 export async function exceptedStudents(db: Pick<Db, 'studentPaymentException'>, studentIds: string[], semesterId: string): Promise<Set<string>> {
   const rows = await db.studentPaymentException.findMany({ where: { semesterId, studentId: { in: studentIds }, status: 'APPROVED' }, select: { studentId: true } });
   return new Set(rows.map((row) => row.studentId));
+}
+
+// من سدّد كل رسوم الفصل (ولو بدفعة واحدة) أو أُعفي منها لا تنقصه دفعة.
+async function withoutSettled(db: Db, missing: Map<string, number[]>, semesterId: string) {
+  for (const [id, { total, paid }] of await semesterMoney(db, [...missing.keys()], semesterId)) if (total !== null && paid >= total) missing.delete(id);
+  return missing;
 }
 
 // المستثنى يُعامل كمن سدّد الدفعة الأولى.
@@ -30,13 +37,13 @@ export async function missingRequiredInstallments(db: Db, studentIds: string[], 
   if (!semesterId || !studentIds.length) return out;
   const plan = await db.semesterInstallment.findMany({ where: { semesterId }, select: { number: true, requiredForRegistration: true } });
   if (!plan.length) return out;
-  const required = withFirstRequired(plan).filter((row) => row.requiredForRegistration);
+  const required = withRegistrationRule(plan).filter((row) => row.requiredForRegistration);
   const paid = await db.studentPayment.findMany({ where: { semesterId, studentId: { in: studentIds }, status: 'ACTIVE' }, select: { studentId: true, installmentNo: true } });
   for (const id of studentIds) {
     const miss = required.filter((r) => !paid.some((p) => p.studentId === id && p.installmentNo === r.number)).map((r) => r.number);
     if (!registrationCleared(miss.length ? [{ requiredForRegistration: true, paid: false }] : [])) out.set(id, miss);
   }
-  return withoutExcepted(db, out, firstInstallment(plan), semesterId);
+  return withoutExcepted(db, await withoutSettled(db, out, semesterId), firstInstallment(plan), semesterId);
 }
 
 export interface UnpaidInstallment { number: number; dueDate: Date; overdue: boolean }
@@ -57,7 +64,7 @@ export async function overdueInstallments(db: Db, studentIds: string[], semester
   const out = new Map<string, number[]>();
   if (!studentIds.length) return out;
   const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-  const plan = withFirstRequired(await db.semesterInstallment.findMany({ where: { semesterId }, select: { number: true, dueDate: true, requiredForRegistration: true } }));
+  const plan = withRegistrationRule(await db.semesterInstallment.findMany({ where: { semesterId }, select: { number: true, dueDate: true, requiredForRegistration: true } }));
   const due = plan.filter((p) => p.requiredForRegistration || p.dueDate < day);
   if (!due.length) return out;
   const paid = await db.studentPayment.findMany({ where: { semesterId, studentId: { in: studentIds }, status: 'ACTIVE' }, select: { studentId: true, installmentNo: true } });
@@ -65,7 +72,7 @@ export async function overdueInstallments(db: Db, studentIds: string[], semester
     const miss = due.filter((d) => !paid.some((p) => p.studentId === id && p.installmentNo === d.number)).map((d) => d.number);
     if (miss.length) out.set(id, miss);
   }
-  return withoutExcepted(db, out, firstInstallment(plan), semesterId);
+  return withoutExcepted(db, await withoutSettled(db, out, semesterId), firstInstallment(plan), semesterId);
 }
 
 // الفصول التي تُحجب علاماتها عن الطالب: عليه فيها دفعة مستحقة لم يسدّدها.

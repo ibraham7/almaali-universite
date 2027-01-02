@@ -34,7 +34,7 @@ export function AccountView({ account, staff, reload, setErr, setOk }: { account
             {staff && <Button size="small" onClick={() => { setCf({ description: '', amount: '' }); setCharge(s); }}>{tr('addAFee')}</Button>}
             {staff && <Button size="small" onClick={() => setAdj(s)}>{tr('recordAnExemptionReduction')}</Button>}
           </Box>
-          {s.installments.length > 0 && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>{s.installments.map((i) => <Chip key={i.number} size="small" variant="outlined" color={i.paid ? 'success' : i.state === 'OVERDUE' ? 'error' : 'default'} label={tr('payment', { number: i.number, v1: i.paid ? tr('paid3') : i.state === 'OVERDUE' ? tr('overdue') : tr('until', { dueDate: i.dueDate }) })} />)}</Box>}
+          {s.installments.length > 0 && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>{s.installments.map((i) => <Chip key={i.number} size="small" variant="outlined" color={i.paid || i.settled ? 'success' : i.state === 'OVERDUE' ? 'error' : 'default'} label={tr('payment', { number: i.number, v1: i.paid || i.settled ? tr('paid3') : i.state === 'OVERDUE' ? tr('overdue') : tr('until', { dueDate: i.dueDate }) })} />)}</Box>}
           <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { p: 0.75, textAlign: start, borderBottom: '1px solid', borderColor: 'divider', fontSize: 13 } }}>
             <tbody>
               {s.charges.map((c) => <tr key={c.id} style={{ opacity: c.status === 'VOIDED' ? 0.5 : 1 }}><td>{tr('due')}</td><td>{c.description}{c.status === 'VOIDED' ? ` ${tr('cancelled', { v0: c.voidReason ?? '' })}` : ''}</td><td>{new Date(c.createdAt).toLocaleDateString('en-GB')}</td><td>{c.amount}</td>

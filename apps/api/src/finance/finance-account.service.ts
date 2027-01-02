@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FinanceService } from './finance.service.js';
 import { notifyUsers } from '../notifications/notify.js';
+import { priceRow, priceSemester, priceTarget } from './finance-totals.js';
 import { AGE_BUCKETS, adjustmentAmount, balanceOf, receivableAge, resolvePrice, round2, type PriceRow, type PriceScopeType } from './finance-account-calc.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -86,19 +87,17 @@ export class FinanceAccountService {
   }
 
   private async priceRows(): Promise<PriceRow[]> {
-    const rows = await this.prisma.creditHourPrice.findMany();
-    return rows.map((r) => ({ id: r.id, scopeType: r.scopeType, scopeId: r.scopeId, levelNumber: r.levelNumber, pricePerHour: num(r.pricePerHour), effectiveFrom: iso(r.effectiveFrom), cancelled: r.cancelled }));
+    return (await this.prisma.creditHourPrice.findMany()).map(priceRow);
   }
 
   private async targetOf(studentId: string, semesterId: string) {
     const [student, sem] = await Promise.all([
       this.prisma.student.findUnique({ where: { id: studentId }, select: { collegeId: true, departmentId: true, programId: true } }),
-      this.prisma.semester.findUnique({ where: { id: semesterId }, select: { academicYear: { select: { levelNumber: true, studyPlan: { select: { programId: true, program: { select: { departmentId: true, collegeId: true, department: { select: { collegeId: true } } } } } } } } } }),
+      this.prisma.semester.findUnique({ where: { id: semesterId }, select: priceSemester }),
     ]);
     if (!student) throw new NotFoundException(tr('common:theStudentDoesNotExist'));
     if (!sem) throw new NotFoundException(tr('common:theSemesterDoesNotExist'));
-    const prog = sem.academicYear.studyPlan.program;
-    return { collegeId: student.collegeId ?? prog.collegeId ?? prog.department?.collegeId ?? null, departmentId: student.departmentId ?? prog.departmentId, programId: student.programId ?? sem.academicYear.studyPlan.programId, levelNumber: sem.academicYear.levelNumber };
+    return priceTarget(student, sem);
   }
 
   /* ---------- الاستحقاقات ---------- */

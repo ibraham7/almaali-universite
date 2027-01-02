@@ -35,11 +35,12 @@ import SuppliersTab from './SuppliersTab';
 import ContractsTab from './ContractsTab';
 import ExpensesTab from './ExpensesTab';
 import CustodyTab from './CustodyTab';
+import { limitsText } from './payLimits';
 import { financeApi, financeFileApi, PAY_METHODS, semLabel, type Cashbox, type FinSemester, type Installment, type PayList, type PayRow } from '../../api/finance';
 
 const DEFAULT_PLAN: Installment[] = [
-  { number: 1, minAmount: 0, maxAmount: 0, dueDate: '', requiredForRegistration: true },
-  { number: 2, minAmount: 0, maxAmount: 0, dueDate: '', requiredForRegistration: false },
+  { number: 1, minAmount: 0, dueDate: '', requiredForRegistration: true },
+  { number: 2, minAmount: 0, dueDate: '', requiredForRegistration: false },
 ];
 
 function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () => void }) {
@@ -68,12 +69,14 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
         {plan.map((p, i) => (
           <Box key={p.number} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <Chip label={tr('payment5', { number: p.number })} color="primary" />
-            <TextField size="small" type="number" label={tr('minimum')} value={p.minAmount} onChange={(e) => set(i, { minAmount: Number(e.target.value) })} />
-            <TextField size="small" type="number" label={tr('maximum')} value={p.maxAmount} onChange={(e) => set(i, { maxAmount: Number(e.target.value) })} />
+            {i === 0 || i < plan.length - 1
+              ? <TextField size="small" type="number" label={tr('minimum')} value={p.minAmount || ''} onChange={(e) => set(i, { minAmount: Number(e.target.value) })} sx={{ width: 220 }} />
+              : <Typography sx={{ width: 220, fontWeight: 700 }}>{tr('allThatRemains')}</Typography>}
             <TextField size="small" type="date" label={tr('paymentDeadline')} slotProps={{ inputLabel: { shrink: true } }} value={p.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />
-            <FormControlLabel control={<Checkbox checked={i === 0 || p.requiredForRegistration} disabled={i === 0} onChange={(e) => set(i, { requiredForRegistration: e.target.checked })} />} label={tr('requiredToConfirmRegistration')} />
+            {(i === 0 || i < plan.length - 1) && <FormControlLabel control={<Checkbox checked={i === 0 || p.requiredForRegistration} disabled={i === 0} onChange={(e) => set(i, { requiredForRegistration: e.target.checked })} />} label={tr('requiredToConfirmRegistration')} />}
           </Box>
         ))}
+        <Typography variant="body2" color="text.secondary">{tr('installmentAmountsRule')}</Typography>
         <Typography variant="body2" color="text.secondary">{tr('studentsWhoHaveNotPaidA')}</Typography>
       </Card>
       <Card sx={{ p: 2, display: 'grid', gap: 1 }}>
@@ -131,6 +134,8 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
     try { await financeApi.voidPayment(voidFor.id, reason); setVoidFor(null); setReason(''); setOk(tr('thePaymentWasCancelled')); await load(); } catch (e) { setErr(accessError(e)); }
   };
   const planOf = (n: number) => data?.plan.find((p) => p.number === n);
+  const limits = dlg?.row.installments.find((c) => c.number === dlg.no)?.limits;
+  const exact = Boolean(limits && limits.max !== null && limits.min === limits.max);
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       {err && <Alert severity="error" onClose={() => setErr('')}>{err}</Alert>}
@@ -167,7 +172,8 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
                     <td key={c.number}>
                       {c.paid
                         ? <Chip size="small" color={c.late ? 'warning' : 'success'} label={`${c.amount}${c.late ? ` ${tr('late2')}` : ''} 🖨`} onClick={c.paymentId ? () => void reprint(c.paymentId!) : undefined} onDelete={c.paymentId ? () => setVoidFor({ id: c.paymentId!, label: tr('payment6', { name: r.name, number: c.number }) }) : undefined} />
-                        : <Button size="small" onClick={() => { setForm({ amount: '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>{tr('recordAPayment')}</Button>}
+                        : c.settled ? <Chip size="small" color="success" variant="outlined" label={tr('nothingLeftToPay')} />
+                        : <Button size="small" onClick={() => { setForm({ amount: !c.limits.blocked && c.limits.max !== null && c.limits.min === c.limits.max ? String(c.limits.max) : '', receiptNo: '', note: '', allowLate: false, method: 'CASH', cashboxId: '' }); setDlg({ row: r, no: c.number }); }}>{tr('recordAPayment')}</Button>}
                       {c.excepted && <Chip size="small" color="warning" variant="outlined" label={tr('specialCase')} />}
                     </td>
                   ))}
@@ -184,15 +190,16 @@ function PaymentsTab({ semesters }: { semesters: FinSemester[] }) {
         <DialogTitle>{tr('recordAPaymentPayment', { no: dlg?.no })}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
           <Typography variant="body2">{dlg?.row.name} ({dlg?.row.universityId})</Typography>
-          {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">{tr('amountBetweenAndDeadline', { minAmount: planOf(dlg.no)!.minAmount, maxAmount: planOf(dlg.no)!.maxAmount, dueDate: planOf(dlg.no)!.dueDate })}</Typography>}
-          <TextField label={tr('amount')} type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} autoFocus />
+          {limits && <Typography variant="body2" color={limits.blocked ? 'error' : 'text.secondary'}>{limitsText(limits)}</Typography>}
+          {dlg && planOf(dlg.no) && <Typography variant="body2" color="text.secondary">{tr('deadlineIs', { dueDate: planOf(dlg.no)!.dueDate })}</Typography>}
+          <TextField label={tr('amount')} type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} disabled={exact || Boolean(limits?.blocked)} autoFocus />
           <TextField select label={tr('paymentMethod2')} value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>{Object.entries(PAY_METHODS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}</TextField>
           {boxes.length > 0 && <TextField select label={tr('cashbox')} value={form.cashboxId} onChange={(e) => setForm({ ...form, cashboxId: e.target.value })}><MenuItem value="">{tr('none')}</MenuItem>{boxes.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>}
           <TextField label={tr('receiptNumberLeaveItEmptyTo')} value={form.receiptNo} onChange={(e) => setForm({ ...form, receiptNo: e.target.value })} />
           <TextField label={tr('note')} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           <FormControlLabel control={<Checkbox checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} />} label={tr('acceptAfterTheDeadlineNeedsA')} />
         </DialogContent>
-        <DialogActions><Button onClick={() => setDlg(null)}>{tc('cancel')}</Button><Button variant="contained" disabled={!form.amount} onClick={pay}>{tr('recordAndPrintTheReceipt')}</Button></DialogActions>
+        <DialogActions><Button onClick={() => setDlg(null)}>{tc('cancel')}</Button><Button variant="contained" disabled={!form.amount || Boolean(limits?.blocked)} onClick={pay}>{tr('recordAndPrintTheReceipt')}</Button></DialogActions>
       </Dialog>
       <Dialog open={Boolean(voidFor)} onClose={() => setVoidFor(null)} fullWidth maxWidth="xs">
         <DialogTitle>{tr('cancelAPayment')}</DialogTitle>

@@ -465,7 +465,7 @@
   "quickAccess": "Quick access",
   "thePaymentPlanWasSavedFor_one": "The payment plan was saved for {{count}} semester.",
   "thePaymentPlanWasSavedFor_other": "The payment plan was saved for {{count}} semesters.",
-  "paymentsMinimumAndMaximumAmountAnd": "Payments (minimum and maximum amount, and payment deadline)",
+  "paymentsMinimumAndMaximumAmountAnd": "Payments (minimum of the first payment, and payment deadlines)",
   "payment5": "Payment {{number}}",
   "minimum": "Minimum",
   "maximum": "Maximum",
@@ -501,7 +501,6 @@
   "i0Student_other": "{{count}} students{{v1}}",
   "firstNarrowTheSearch": "(first {{rows}}, narrow the search)",
   "recordAPaymentPayment": "Record a payment — Payment {{no}}",
-  "amountBetweenAndDeadline": "Amount between {{minAmount}} and {{maxAmount}} — deadline {{dueDate}}",
   "paymentMethod2": "Payment method",
   "none": "None",
   "receiptNumberLeaveItEmptyTo": "Receipt number (leave it empty to generate it automatically)",
@@ -830,5 +829,14 @@
   "exceptionWasApproved": "Approved. {{name}} is now a special case.",
   "exceptionWasRejected": "The exception was rejected.",
   "exceptionApprovedNotActivated": "Approved, but the student was not activated: {{reason}}",
-  "exceptionNeedsManager": "The decision belongs to whoever may accept a payment after its deadline (Finance Manager)."
+  "exceptionNeedsManager": "The decision belongs to whoever may accept a payment after its deadline (Finance Manager).",
+  "allThatRemains": "All that remains",
+  "installmentAmountsRule": "Set only the minimum of the first payment. Students can pay more, up to the full semester fees, and the last payment is what remains. Students who have paid in full are not asked for another payment.",
+  "nothingLeftToPay": "Nothing left to pay",
+  "lastInstallmentAfterEarlier": "This payment is what remains after the earlier one, so record the earlier one first.",
+  "lastInstallmentFeesUnknown": "The remaining amount is calculated from the student's hours once their registration is approved.",
+  "amountFromFeesUnknown": "Amount: {{min}} or more. The semester fees are not calculated yet.",
+  "amountIsTheRemaining": "Remaining amount: {{amount}}.",
+  "amountFromToTotal": "Amount: from {{min}} up to {{max}}, all that remains of the semester fees.",
+  "deadlineIs": "Deadline {{dueDate}}."
 }
