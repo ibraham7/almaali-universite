@@ -11,6 +11,7 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { apiClient } from '../../api/client';
 import { paymentExceptionsApi, type StudentPaymentState } from '../../api/paymentExceptions';
 import PaymentStateCard from './PaymentStateCard';
+import UnpaidStudentsCard from './UnpaidStudentsCard';
 import { courseLabel } from '../../api/courseCode';
 
 type Section = { id: string; sectionNumber: string; status: string; enrolledCount: number; maxCapacity: number; teacher?: { name: string } | null };
@@ -57,10 +58,14 @@ export default function AdvisorStudentRegistrationPage() {
   };
   const show = (found: Awaited<ReturnType<typeof findStudent>>) => { setCatalog(found.catalog); setPayment(found.payment); setError(found.error); };
 
+  const reset = () => { setError(''); setSuccess(''); setCatalog(null); setPayment(null); setSelected({}); };
+  function open(id: string) {
+    setUniversityId(id); setLoading(true); reset();
+    void findStudent(id).then(show).finally(() => setLoading(false));
+  }
   function searchStudent(event: FormEvent) {
     event.preventDefault();
-    setLoading(true); setError(''); setSuccess(''); setCatalog(null); setPayment(null); setSelected({});
-    void findStudent(universityId).then(show).finally(() => setLoading(false));
+    open(universityId);
   }
 
   useEffect(() => {
@@ -121,6 +126,8 @@ export default function AdvisorStudentRegistrationPage() {
     </CardContent></Card>
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+    {!loading && !payment && !catalog && <UnpaidStudentsCard onOpen={open} />}
+    {(payment || catalog) && <Button size="small" sx={{ mb: 1.5 }} onClick={() => { setUniversityId(''); reset(); }}>{tr('backToUnpaidStudents')}</Button>}
     {payment && <PaymentStateCard key={payment.student.universityId} state={payment} onChanged={() => void findStudent(payment.student.universityId).then(show)} />}
     {catalog && <>
       <Card sx={{ mb: 2 }}><CardContent>

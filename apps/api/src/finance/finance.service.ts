@@ -3,8 +3,9 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
 import { RegistrationActivationService, type Activation } from '../students/registration-activation.service.js';
-import { exceptedStudents, firstRequired } from './finance-gate.js';
-import { amountInRange, installmentState, registrationCleared, validatePlan, type InstallmentDef } from './finance-calc.js';
+import { exceptedStudents, firstInstallment } from './finance-gate.js';
+import { semesterMoney } from './finance-totals.js';
+import { amountInRange, installmentLimits, installmentState, registrationCleared, withRegistrationRule, validatePlan, type InstallmentDef } from './finance-calc.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const num = (v: unknown) => Number(v);
@@ -25,7 +26,7 @@ export class FinanceService {
 
   async plan(semesterId: string) {
     const rows = await this.prisma.semesterInstallment.findMany({ where: { semesterId }, orderBy: { number: 'asc' } });
-    return rows.map((r) => ({ number: r.number, minAmount: num(r.minAmount), maxAmount: num(r.maxAmount), dueDate: iso(r.dueDate), requiredForRegistration: r.requiredForRegistration }));
+    return withRegistrationRule(rows.map((r) => ({ number: r.number, minAmount: num(r.minAmount), dueDate: iso(r.dueDate), requiredForRegistration: r.requiredForRegistration })));
   }
 
   semesters() {
@@ -49,8 +50,9 @@ export class FinanceService {
     await this.prisma.$transaction(async (tx) => {
       for (const semesterId of new Set(semesterIds)) {
         await tx.semesterInstallment.deleteMany({ where: { semesterId, number: { notIn: keep } } });
-        for (const i of installments) {
-          const data = { minAmount: i.minAmount, maxAmount: i.maxAmount, dueDate: new Date(`${i.dueDate}T00:00:00.000Z`), requiredForRegistration: Boolean(i.requiredForRegistration) };
+        for (const i of withRegistrationRule(installments)) {
+          // الحد الأعلى يُحسب لكل طالب من رسومه، فلا يُحفظ في الخطة.
+          const data = { minAmount: Number(i.minAmount) || 0, maxAmount: 0, dueDate: new Date(`${i.dueDate}T00:00:00.000Z`), requiredForRegistration: Boolean(i.requiredForRegistration) };
           await tx.semesterInstallment.upsert({ where: { semesterId_number: { semesterId, number: i.number } }, update: data, create: { semesterId, number: i.number, ...data } });
         }
       }
@@ -61,7 +63,7 @@ export class FinanceService {
 
   // موعد الدفعة الأولى لا يتجاوز نهاية التسجيل المفتوح أو القادم للفصل، وإلا فات التسجيل من دفع في موعده.
   private async assertBeforeRegistrationEnds(semesterIds: string[], installments: InstallmentDef[]) {
-    const first = installments.find((i) => i.number === firstRequired(installments));
+    const first = installments.find((i) => i.number === firstInstallment(installments));
     if (!first) return;
     const periods = await this.prisma.registrationPeriod.findMany({ where: { semesterId: { in: semesterIds }, endDateTime: { gte: new Date() } }, select: { semesterId: true, endDateTime: true } });
     const last = new Map<string, string>();
@@ -74,19 +76,23 @@ export class FinanceService {
 
   // حالة دفعات طالب في فصل، وهل يُسمح له بتثبيت التسجيل. فصل بلا خطة دفعات = لا شرط مالي.
   async clearance(studentId: string, semesterId: string) {
-    const [plan, payments, excepted] = await Promise.all([
+    const [plan, payments, excepted, money] = await Promise.all([
       this.plan(semesterId),
       this.prisma.studentPayment.findMany({ where: { studentId, semesterId, status: 'ACTIVE' }, orderBy: { paidAt: 'asc' } }),
       exceptedStudents(this.prisma, [studentId], semesterId),
+      semesterMoney(this.prisma, [studentId], semesterId),
     ]);
-    const first = excepted.size ? firstRequired(plan) : null;
+    const paidNumbers = new Set(payments.map((x) => x.installmentNo));
+    const first = excepted.size ? firstInstallment(plan) : null;
     const today = iso(new Date());
     const installments = plan.map((p) => {
       const paid = payments.find((x) => x.installmentNo === p.number);
-      return { ...p, paid: Boolean(paid), excepted: !paid && p.number === first, paidAmount: paid ? num(paid.amount) : null, paidAt: paid ? paid.paidAt.toISOString() : null, late: paid?.late ?? false, paymentId: paid?.id ?? null, receiptNo: paid?.receiptNo ?? null, state: installmentState(Boolean(paid), p.dueDate, today) };
+      const limits = installmentLimits(plan, p.number, paidNumbers, money.get(studentId)!);
+      const settled = !paid && limits.settled;
+      return { ...p, limits, paid: Boolean(paid), settled, excepted: !paid && !settled && p.number === first, paidAmount: paid ? num(paid.amount) : null, paidAt: paid ? paid.paidAt.toISOString() : null, late: paid?.late ?? false, paymentId: paid?.id ?? null, receiptNo: paid?.receiptNo ?? null, state: installmentState(Boolean(paid) || settled, p.dueDate, today) };
     });
-    const cleared = registrationCleared(installments.map((i) => ({ ...i, paid: i.paid || i.excepted })));
-    const missing = installments.filter((i) => i.requiredForRegistration && !i.paid && !i.excepted);
+    const cleared = registrationCleared(installments.map((i) => ({ ...i, paid: i.paid || i.settled || i.excepted })));
+    const missing = installments.filter((i) => i.requiredForRegistration && !i.paid && !i.settled && !i.excepted);
     return { hasPlan: plan.length > 0, installments, registrationCleared: cleared, message: cleared ? null : tr('finance:installmentV0WhichIsRequiredToConfirm', { v0: missing.map((m) => m.number).join(tr('common:and')) }) };
   }
 
@@ -124,11 +130,10 @@ export class FinanceService {
     const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
     if (Number.isNaN(paidAt.getTime())) throw new BadRequestException(tr('finance:thePaymentDateIsNotValid'));
     let late = false;
-    // دفعة على الحساب (0) لا تخضع لحدود دفعات الخطة. أما دفعات الخطة فلها حدّ أدنى/أقصى وموعد.
+    // دفعة على الحساب (0) لا تخضع لحدود دفعات الخطة. أما دفعات الخطة فلها حدود تُحسب لهذا الطالب وموعد.
     if (installmentNo > 0) {
       const inst = await this.prisma.semesterInstallment.findUnique({ where: { semesterId_number: { semesterId, number: installmentNo } } });
       if (!inst) throw new BadRequestException(tr('finance:thisInstallmentIsNotDefinedForThis'));
-      if (!amountInRange(amount, num(inst.minAmount), num(inst.maxAmount))) throw new BadRequestException(tr('finance:theInstallmentAmountMustBeBetweenMinamount', { minAmount: num(inst.minAmount), maxAmount: num(inst.maxAmount) }));
       late = iso(paidAt) > iso(inst.dueDate);
       if (late) {
         const may = body.allowLate ? await this.access.has(actor, ['finance.late_payment.approve']) : false;
@@ -136,12 +141,22 @@ export class FinanceService {
       }
       const dup = await this.prisma.studentPayment.findFirst({ where: { studentId: student.id, semesterId, installmentNo, status: 'ACTIVE' } });
       if (dup) throw new ConflictException(tr('finance:thisInstallmentHasAlreadyBeenRecordedAs'));
+      await this.assertAmount(student.id, semesterId, installmentNo, amount);
     }
     const row = await this.prisma.studentPayment.create({ data: { studentId: student.id, semesterId, installmentNo, amount, paidAt, receiptNo: body.receiptNo?.trim() || await this.nextReceiptNo(paidAt), note: body.note?.trim() || null, late, method, channel: 'DIRECT', cashboxId: body.cashboxId || null, recordedById: actor.id } });
     await this.audit(actor.id, 'FINANCE_PAYMENT_RECORDED', row.id, { studentId: student.id, semesterId, installmentNo, amount, late, method });
     // الدفعة الأولى تُفعّل الطالب فوراً. تعذّر التفعيل لا يُلغي الدفعة، بل يعود سببه لموظف المالية.
     const activation: Activation = installmentNo > 0 ? await this.activation.activate(student.id, actor.id) : { activated: false, reason: null };
     return { id: row.id, late, ...activation };
+  }
+
+  private async assertAmount(studentId: string, semesterId: string, number: number, amount: number) {
+    const { limits } = (await this.clearance(studentId, semesterId)).installments.find((i) => i.number === number)!;
+    if (limits.settled) throw new ConflictException(tr('finance:nothingLeftToPay'));
+    if (limits.blocked) throw new BadRequestException(tr(limits.blocked === 'EARLIER_FIRST' ? 'finance:recordTheEarlierInstallmentFirst' : 'finance:semesterFeesNotKnownYet'));
+    if (amountInRange(amount, limits.min, limits.max)) return;
+    if (limits.max === null) throw new BadRequestException(tr('finance:theInstallmentAmountMustBeAtLeast', { minAmount: limits.min }));
+    throw new BadRequestException(limits.min === limits.max ? tr('finance:theInstallmentIsTheRemainingAmount', { amount: limits.max }) : tr('finance:theInstallmentAmountMustBeBetweenMinamount', { minAmount: limits.min, maxAmount: limits.max }));
   }
 
   // رقم وصل تلقائي متسلسل لكل سنة: YYYY-000001
@@ -189,18 +204,21 @@ export class FinanceService {
     };
     const students = await this.prisma.student.findMany({ where, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, status: true }, orderBy: { universityId: 'asc' }, take: 2000 });
     const payments = await this.prisma.studentPayment.findMany({ where: { semesterId: q.semesterId, status: 'ACTIVE', studentId: { in: students.map((s) => s.id) } } });
-    const excepted = await exceptedStudents(this.prisma, students.map((s) => s.id), q.semesterId);
-    const first = firstRequired(plan);
+    const [excepted, money] = await Promise.all([exceptedStudents(this.prisma, students.map((s) => s.id), q.semesterId), semesterMoney(this.prisma, students.map((s) => s.id), q.semesterId)]);
+    const first = firstInstallment(plan);
     const byStudent = new Map<string, typeof payments>();
     for (const p of payments) byStudent.set(p.studentId, [...(byStudent.get(p.studentId) ?? []), p]);
     let rows = students.map((s) => {
       const mine = byStudent.get(s.id) ?? [];
-      const cells = plan.map((p) => { const hit = mine.find((x) => x.installmentNo === p.number); return { number: p.number, paid: Boolean(hit), excepted: !hit && p.number === first && excepted.has(s.id), amount: hit ? num(hit.amount) : null, late: hit?.late ?? false, paymentId: hit?.id ?? null }; });
-      return { id: s.id, universityId: s.universityId, name: studentName(s), status: s.status, installments: cells, cleared: registrationCleared(plan.map((p, i) => ({ requiredForRegistration: p.requiredForRegistration, paid: cells[i].paid || cells[i].excepted }))) };
+      const paidNumbers = new Set(mine.map((x) => x.installmentNo));
+      const cells = plan.map((p) => { const hit = mine.find((x) => x.installmentNo === p.number); const limits = installmentLimits(plan, p.number, paidNumbers, money.get(s.id)!); const settled = !hit && limits.settled; return { number: p.number, limits, paid: Boolean(hit), settled, excepted: !hit && !settled && p.number === first && excepted.has(s.id), amount: hit ? num(hit.amount) : null, late: hit?.late ?? false, paymentId: hit?.id ?? null }; });
+      return { id: s.id, universityId: s.universityId, name: studentName(s), status: s.status, installments: cells, cleared: registrationCleared(plan.map((p, i) => ({ requiredForRegistration: p.requiredForRegistration, paid: cells[i].paid || cells[i].settled || cells[i].excepted }))) };
     });
-    if (q.installmentNo && (q.status === 'paid' || q.status === 'unpaid')) rows = rows.filter((r) => r.installments.find((c) => c.number === q.installmentNo)?.paid === (q.status === 'paid'));
+    const done = (row: (typeof rows)[number], number: number | undefined) => row.installments.some((c) => c.number === number && (c.paid || c.settled));
+    const summary = plan.map((p) => ({ number: p.number, paid: rows.filter((r) => done(r, p.number)).length, total: students.length }));
+    if (q.installmentNo && (q.status === 'paid' || q.status === 'unpaid')) rows = rows.filter((r) => done(r, q.installmentNo) === (q.status === 'paid'));
     const page = Math.max(0, q.page ?? 0);
-    return { plan, total: rows.length, rows: rows.slice(page * 50, page * 50 + 50), summary: plan.map((p) => ({ number: p.number, paid: students.filter((s) => byStudent.get(s.id)?.some((x) => x.installmentNo === p.number)).length, total: students.length })) };
+    return { plan, total: rows.length, rows: rows.slice(page * 50, page * 50 + 50), summary };
   }
 
   async findStudents(search: string) {

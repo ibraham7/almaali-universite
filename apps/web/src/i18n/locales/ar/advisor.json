@@ -144,5 +144,16 @@
   "exceptionSent": "أُرسل طلب الاستثناء إلى المالية.",
   "requestException": "طلب استثناء من الدفعة الأولى",
   "exceptionRules": "يستفيد الطالب من الاستثناء مرة واحدة طوال دراسته، ولا يشمل الدفعات التالية. يصل الطلب إلى المالية لتوافق أو ترفض.",
-  "sendToFinance": "إرسال إلى المالية"
+  "sendToFinance": "إرسال إلى المالية",
+  "unpaidStudentsTitle": "طلاب لم يسدّدوا الدفعة الأولى ({{count}})",
+  "unpaidStudentsHint": "لا يمكن تسجيل مقرراتهم قبل السداد أو موافقة المالية على استثناء. افتح الطالب لطلب الاستثناء.",
+  "dueBy": "آخر موعد {{date}}",
+  "dueOn": "انتهى الموعد في {{date}}",
+  "waitingForFinance": "بانتظار المالية",
+  "rejectedByFinance": "رفضت المالية الاستثناء",
+  "exceptionAlreadyUsed": "استُخدم الاستثناء",
+  "openStudent": "فتح",
+  "backToUnpaidStudents": "رجوع",
+  "shownOfTotal": "يظهر {{shown}} من {{total}}. ابحث بالرقم الجامعي للوصول إلى غيرهم.",
+  "unpaidStudentsFailed": "تعذر تحميل قائمة غير المسددين."
 }

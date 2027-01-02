@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/dashboard/DashboardKit';
 import { accessError } from '../../api/access';
 import { financeApi, financeFileApi, type Account, type Clearance } from '../../api/finance';
 import { AccountView } from './AccountTab';
+import { limitsText } from './payLimits';
 
 const STATE = { PAID: ['success', tr('paid3')], DUE: ['info', tr('due3')], OVERDUE: ['error', tr('overdue')] } as const;
 
@@ -38,7 +39,7 @@ export default function StudentPaymentsPage() {
             <Chip size="small" color={STATE[i.state][0]} label={STATE[i.state][1]} />
             {i.excepted && <Chip size="small" color="warning" variant="outlined" label={tr('specialCase')} />}
             {i.requiredForRegistration && <Chip size="small" variant="outlined" label={tr('requiredToConfirmRegistration2')} />}
-            <Typography variant="body2" color="text.secondary">{tr('amountBetweenAndDeadline', { minAmount: i.minAmount, maxAmount: i.maxAmount, dueDate: i.dueDate })}</Typography>
+            <Typography variant="body2" color="text.secondary">{i.paid || i.settled ? null : `${limitsText(i.limits)} `}{tr('deadlineIs', { dueDate: i.dueDate })}</Typography>
             {i.paid && <Typography variant="body2">{tr('paid7', { paidAmount: i.paidAmount, v1: i.receiptNo ? ` ${tr('receipt3', { receiptNo: i.receiptNo })}` : '' })}</Typography>}
           </Card>
         ))}

@@ -13,7 +13,11 @@ export interface ExceptionRow {
   universityId: string; name: string; year: string; semester: string; requestedBy: string; decidedBy: string | null;
 }
 
+export interface UnpaidStudent { universityId: string; name: string; status: string; number: number; dueDate: string; overdue: boolean; exception: ExceptionStatus | null }
+
 export const paymentExceptionsApi = {
+  // طلاب المشرف الذين لم يسدّدوا الدفعة الأولى.
+  unpaid: async () => (await apiClient.get<{ total: number; rows: UnpaidStudent[] }>('/payment-exceptions/unpaid')).data,
   student: async (universityId: string) => (await apiClient.get<StudentPaymentState>(`/payment-exceptions/student/${encodeURIComponent(universityId.trim())}`)).data,
   request: async (universityId: string, reason: string) => (await apiClient.post<{ id: string }>('/payment-exceptions', { universityId, reason })).data,
   list: async (status?: ExceptionStatus) => (await apiClient.get<{ canDecide: boolean; rows: ExceptionRow[] }>('/payment-exceptions', { params: { status } })).data,

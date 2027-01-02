@@ -2,6 +2,8 @@ import { storeTexts, type Text } from '../i18n/index.js';
 import { Logger } from '@nestjs/common';
 import { publishLive } from './live-notifications.js';
 import { withRoles } from '../access-control/account-types.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
 
 // إشعارات داخل النظام لكل الأدوار. تُكتب الصفوف ثم يُبث الإشعار لحظيًا (pg_notify) في نفس المعاملة،
 // فلا يصل إشعار عن إجراء لم يكتمل. `tx` هو عميل Prisma أو عميل المعاملة.
@@ -43,6 +45,18 @@ export async function notifyAfter(tx: any, userIds: (string | null | undefined)[
   } catch (error) {
     logger.warn(`تعذر إرسال إشعار ${typeof input === 'function' ? '' : input.kind}: ${error instanceof Error ? error.message : String(error)}`);
   }
+}
+
+// إشعار يصل المستخدم مرة واحدة لكل مفتاح مهما تكرر الإرسال. يعيد عدد من وصلهم الآن.
+export async function notifyOnce(prisma: PrismaService, userIds: string[], input: NotificationInput & { dedupeKey: string }): Promise<number> {
+  if (!userIds.length) return 0;
+  const texts = storeTexts(input.title, input.body);
+  const row = { kind: input.kind, ...texts, link: input.link ?? null, dedupeKey: input.dedupeKey };
+  return prisma.$transaction(async (tx) => {
+    const made = await tx.affairsNotification.createManyAndReturn({ data: [...new Set(userIds)].map((userId) => ({ userId, ...row, i18n: texts.i18n as unknown as Prisma.InputJsonValue })), skipDuplicates: true, select: { userId: true } });
+    if (made.length) await publishLive(tx, made.map((item) => item.userId), { ...row, requestId: null });
+    return made.length;
+  });
 }
 
 // اسم الطالب للعرض في نص الإشعار: «الاسم (الرقم الجامعي)».

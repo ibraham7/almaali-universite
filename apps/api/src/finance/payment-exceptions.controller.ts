@@ -5,6 +5,7 @@ import { JwtGuard } from '../auth/guards/jwt/jwt.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { FinanceStaffGuard } from './finance-staff.guard.js';
+import { FirstPaymentAlertsService } from './first-payment-alerts.service.js';
 import { PaymentExceptionsService } from './payment-exceptions.service.js';
 
 interface AuthRequest { user: Actor }
@@ -13,7 +14,10 @@ interface AuthRequest { user: Actor }
 @Controller('payment-exceptions')
 @UseGuards(JwtGuard, RolesGuard, PermissionGuard, FinanceStaffGuard)
 export class PaymentExceptionsController {
-  constructor(private readonly exceptions: PaymentExceptionsService) {}
+  constructor(private readonly exceptions: PaymentExceptionsService, private readonly alerts: FirstPaymentAlertsService) {}
+
+  @Get('unpaid') @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN')
+  unpaid(@Req() req: AuthRequest) { return this.alerts.mine(req.user); }
 
   @Get('student/:universityId') @Roles('ADVISOR', 'REGISTRAR', 'SYSTEM_ADMIN')
   student(@Param('universityId') universityId: string, @Req() req: AuthRequest) { return this.exceptions.studentState(req.user, universityId); }

@@ -1,11 +1,10 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { AcademicSettingsService } from '../academic-settings/academic-settings.service.js';
 import { defOf } from '../academic-settings/academic-settings.defs.js';
-import { withRoles } from '../access-control/account-types.js';
+import { groupByAdvisor } from '../advisors/advisor-scope.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { storeTexts, trLater } from '../i18n/index.js';
-import { publishLive } from '../notifications/live-notifications.js';
-import { LINKS, studentLabel } from '../notifications/notify.js';
+import { trLater } from '../i18n/index.js';
+import { LINKS, notifyOnce, studentLabel } from '../notifications/notify.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { sameTermSemesters, studentGroupWhere } from '../registration-periods/student-group.js';
 
@@ -101,44 +100,17 @@ export class RegistrationRemindersService implements OnModuleInit, OnModuleDestr
     const entries = [...batch.students.values()];
     // من أرسل تسجيله وينتظر موافقة المشرف أنهى ما عليه: يُذكَّر مشرفه فقط.
     const students = entries.filter((entry) => !entry.waiting).map((entry) => entry.student.userId).filter((id): id is string => Boolean(id));
-    let sent = await this.deliver(students, { title: trLater('students:registrationEndsSoonTitle', { days }), body: trLater('students:registrationEndsSoonBody', { date }), link: LINKS.studentRegistration, dedupeKey });
-    for (const [advisorId, mine] of await this.byAdvisor(entries.map((entry) => entry.student))) {
+    let sent = await notifyOnce(this.prisma, students, { kind: 'REGISTRATION_REMINDER', title: trLater('students:registrationEndsSoonTitle', { days }), body: trLater('students:registrationEndsSoonBody', { date }), link: LINKS.studentRegistration, dedupeKey });
+    for (const [advisorId, mine] of await groupByAdvisor(this.prisma, entries.map((entry) => entry.student))) {
       const names = mine.slice(0, NAMES_SHOWN).map((student) => studentLabel(student));
       const params = { date, count: mine.length, names };
-      sent += await this.deliver([advisorId], {
+      sent += await notifyOnce(this.prisma, [advisorId], {
+        kind: 'REGISTRATION_REMINDER',
         title: trLater('students:registrationEndsSoonTitle', { days }),
         body: mine.length > NAMES_SHOWN ? trLater('students:unconfirmedStudentsMore', { ...params, more: mine.length - NAMES_SHOWN }) : trLater('students:unconfirmedStudents', params),
         link: '/advisor/student-registration', dedupeKey,
       });
     }
     return sent;
-  }
-
-  // مشرف الطالب المسند إليه، وإلا فالمشرفون المسؤولون عن برنامجه أو كليته.
-  private async byAdvisor(students: Student[]): Promise<Map<string, Student[]>> {
-    const [programs, colleges, active] = await Promise.all([
-      this.prisma.advisorProgramAssignment.findMany({ select: { advisorId: true, programId: true } }),
-      this.prisma.advisorCollegeAssignment.findMany({ select: { advisorId: true, collegeId: true } }),
-      this.prisma.user.findMany({ where: { status: 'ACTIVE', ...withRoles(['ADVISOR']) }, select: { id: true } }),
-    ]);
-    const valid = new Set(active.map((user) => user.id));
-    const out = new Map<string, Student[]>();
-    for (const student of students) {
-      const covering = [...programs.filter((row) => row.programId === student.programId), ...colleges.filter((row) => row.collegeId === student.collegeId)].map((row) => row.advisorId);
-      const advisors = student.advisorId && valid.has(student.advisorId) ? [student.advisorId] : [...new Set(covering)].filter((id) => valid.has(id));
-      for (const id of advisors) out.set(id, [...(out.get(id) ?? []), student]);
-    }
-    return out;
-  }
-
-  private async deliver(userIds: string[], input: { title: ReturnType<typeof trLater>; body: ReturnType<typeof trLater>; link: string; dedupeKey: string }): Promise<number> {
-    if (!userIds.length) return 0;
-    const texts = storeTexts(input.title, input.body);
-    const row = { kind: 'REGISTRATION_REMINDER', ...texts, link: input.link, dedupeKey: input.dedupeKey };
-    return this.prisma.$transaction(async (tx) => {
-      const made = await tx.affairsNotification.createManyAndReturn({ data: [...new Set(userIds)].map((userId) => ({ userId, ...row, i18n: texts.i18n as unknown as Prisma.InputJsonValue })), skipDuplicates: true, select: { userId: true } });
-      if (made.length) await publishLive(tx, made.map((item) => item.userId), { ...row, requestId: null });
-      return made.length;
-    });
   }
 }

@@ -100,8 +100,6 @@
   "theNumberOfInstallmentsMustBeFrom": "The number of installments must be from 1 to 4 (usually two).",
   "theInstallmentNumberMustBeFrom1": "The installment number must be from 1 to 4.",
   "installmentNumberNumberIsRepeated": "Installment number {{number}} is repeated.",
-  "installmentNumberTheAmountLimitsMustBe": "Installment {{number}}: the amount limits must be greater than zero.",
-  "installmentNumberTheMinimumIsGreaterThan": "Installment {{number}}: the minimum is greater than the maximum.",
   "installmentNumberTheDeadlineIsRequiredYyyy": "Installment {{number}}: the deadline is required (YYYY-MM-DD).",
   "installmentNumberItsDeadlineIsBeforeThe": "Installment {{number}}: its deadline is before the previous installment's.",
   "theContractTitleIsRequiredUpTo": "The contract title is required (up to 150 characters).",
@@ -260,5 +258,14 @@
   "exceptionRejectedTitle": "Finance rejected the exception",
   "exceptionRejectedBody": "{{student}}. Reason: {{note}}",
   "exceptionGrantedTitle": "Your first installment exception was approved",
-  "exceptionGrantedBody": "You can register your courses now. The installment is still due, and later installments have no exception."
+  "exceptionGrantedBody": "You can register your courses now. The installment is still due, and later installments have no exception.",
+  "firstPaymentUnpaidTitle": "Students who have not paid the first installment",
+  "firstPaymentUnpaidBody": "{{count}} in total: {{names}}. You can request an exception for them from the course registration page.",
+  "firstPaymentUnpaidBodyMore": "{{count}} in total: {{names}} and {{more}} more. You can request an exception for them from the course registration page.",
+  "installmentNumberTheMinimumIsRequired": "Installment {{number}}: enter the minimum amount.",
+  "nothingLeftToPay": "The student has nothing left to pay for this semester.",
+  "recordTheEarlierInstallmentFirst": "Record the earlier installment first. The last installment is what remains after it.",
+  "semesterFeesNotKnownYet": "The remaining amount is not known yet, because semester fees are calculated from the student's hours. Their registration must be approved and an hour price must be in effect.",
+  "theInstallmentAmountMustBeAtLeast": "The installment amount must be at least {{minAmount}}.",
+  "theInstallmentIsTheRemainingAmount": "This installment is the remaining semester fees: {{amount}}."
 }
