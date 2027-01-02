@@ -490,6 +490,10 @@ export default function AdvisorRegistrationsPage() {
                 </Select>
               </FormControl>
 
+              {selectedAvailableCourse?.blockedReason && (
+                <Alert inline severity="warning">{selectedAvailableCourse.blockedReason}</Alert>
+              )}
+
               {selectedAvailableCourse && (
                 <Alert severity="info">
                   {tr('hour2', { nameAr: tTerm(selectedAvailableCourse.academicYear.nameAr), nameAr1: tTerm(selectedAvailableCourse.semester.nameAr), count: selectedAvailableCourse.credits })}
@@ -508,7 +512,8 @@ export default function AdvisorRegistrationsPage() {
               saving ||
               availableLoading ||
               !selectedCourseId ||
-              !selectedSectionId
+              !selectedSectionId ||
+              Boolean(selectedAvailableCourse?.blockedReason)
             }
             onClick={() => void addCourse()}
           >
