@@ -84,3 +84,21 @@ export async function findSoleAdvisorForStudent(
 
   return advisor?.id ?? null;
 }
+
+// طلاب كل مشرف: المشرف المسند إلى الطالب، وإلا فالمشرفون المسؤولون عن برنامجه أو كليته. الحسابات الموقوفة لا تُحسب.
+export async function groupByAdvisor<T extends { advisorId: string | null; programId: string | null; collegeId: string | null }>(prisma: PrismaService, students: T[]): Promise<Map<string, T[]>> {
+  const out = new Map<string, T[]>();
+  if (!students.length) return out;
+  const [programs, colleges, active] = await Promise.all([
+    prisma.advisorProgramAssignment.findMany({ select: { advisorId: true, programId: true } }),
+    prisma.advisorCollegeAssignment.findMany({ select: { advisorId: true, collegeId: true } }),
+    prisma.user.findMany({ where: { status: 'ACTIVE', ...withRoles(['ADVISOR']) }, select: { id: true } }),
+  ]);
+  const valid = new Set(active.map((user) => user.id));
+  for (const student of students) {
+    const covering = [...programs.filter((row) => row.programId === student.programId), ...colleges.filter((row) => row.collegeId === student.collegeId)].map((row) => row.advisorId);
+    const advisors = student.advisorId && valid.has(student.advisorId) ? [student.advisorId] : [...new Set(covering)].filter((id) => valid.has(id));
+    for (const id of advisors) out.set(id, [...(out.get(id) ?? []), student]);
+  }
+  return out;
+}

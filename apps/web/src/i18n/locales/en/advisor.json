@@ -151,5 +151,16 @@
   "exceptionSent": "The exception request was sent to Finance.",
   "requestException": "Request a first installment exception",
   "exceptionRules": "A student can use the exception once during their studies, and it does not cover later installments. The request goes to Finance to approve or reject.",
-  "sendToFinance": "Send to Finance"
+  "sendToFinance": "Send to Finance",
+  "unpaidStudentsTitle": "Students who have not paid the first installment ({{count}})",
+  "unpaidStudentsHint": "Their courses cannot be registered until they pay or Finance approves an exception. Open a student to request one.",
+  "dueBy": "Due by {{date}}",
+  "dueOn": "Was due on {{date}}",
+  "waitingForFinance": "Waiting for Finance",
+  "rejectedByFinance": "Exception rejected by Finance",
+  "exceptionAlreadyUsed": "Exception already used",
+  "openStudent": "Open",
+  "backToUnpaidStudents": "Back",
+  "shownOfTotal": "Showing {{shown}} of {{total}}. Search by university ID to reach the others.",
+  "unpaidStudentsFailed": "The list of unpaid students could not be loaded."
 }

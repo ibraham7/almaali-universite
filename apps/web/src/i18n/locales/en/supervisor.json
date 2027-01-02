@@ -1376,7 +1376,7 @@
   "selectAllCourses": "Select all",
   "allCoursesArePlaced": "All the courses are placed in semesters",
   "fixBeforeApproval": "Fix the following before approval:",
-  "noRequiredPaymentForThisSemester": "Financial Affairs has not set an installment required for registration in this semester, so students can register without paying.",
+  "noRequiredPaymentForThisSemester": "Financial Affairs has not set a payment plan for this semester, so students can register without paying.",
   "newVersionToEdit": "Create a new version to edit",
   "distributeTheCourses": "Distribute the courses",
   "moveCoursesBetweenSemestersHint": "To move many courses between semesters at once, or edit their hours and type, open the plan wizard. What you entered is saved and will not be lost.",

@@ -3,8 +3,8 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessControlService, type Actor } from '../access-control/access-control.service.js';
 import { RegistrationActivationService, type Activation } from '../students/registration-activation.service.js';
-import { exceptedStudents, firstRequired } from './finance-gate.js';
-import { amountInRange, installmentState, registrationCleared, validatePlan, type InstallmentDef } from './finance-calc.js';
+import { exceptedStudents, firstInstallment } from './finance-gate.js';
+import { amountInRange, installmentState, registrationCleared, withFirstRequired, validatePlan, type InstallmentDef } from './finance-calc.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const num = (v: unknown) => Number(v);
@@ -25,7 +25,7 @@ export class FinanceService {
 
   async plan(semesterId: string) {
     const rows = await this.prisma.semesterInstallment.findMany({ where: { semesterId }, orderBy: { number: 'asc' } });
-    return rows.map((r) => ({ number: r.number, minAmount: num(r.minAmount), maxAmount: num(r.maxAmount), dueDate: iso(r.dueDate), requiredForRegistration: r.requiredForRegistration }));
+    return withFirstRequired(rows.map((r) => ({ number: r.number, minAmount: num(r.minAmount), maxAmount: num(r.maxAmount), dueDate: iso(r.dueDate), requiredForRegistration: r.requiredForRegistration })));
   }
 
   semesters() {
@@ -49,7 +49,7 @@ export class FinanceService {
     await this.prisma.$transaction(async (tx) => {
       for (const semesterId of new Set(semesterIds)) {
         await tx.semesterInstallment.deleteMany({ where: { semesterId, number: { notIn: keep } } });
-        for (const i of installments) {
+        for (const i of withFirstRequired(installments)) {
           const data = { minAmount: i.minAmount, maxAmount: i.maxAmount, dueDate: new Date(`${i.dueDate}T00:00:00.000Z`), requiredForRegistration: Boolean(i.requiredForRegistration) };
           await tx.semesterInstallment.upsert({ where: { semesterId_number: { semesterId, number: i.number } }, update: data, create: { semesterId, number: i.number, ...data } });
         }
@@ -61,7 +61,7 @@ export class FinanceService {
 
   // موعد الدفعة الأولى لا يتجاوز نهاية التسجيل المفتوح أو القادم للفصل، وإلا فات التسجيل من دفع في موعده.
   private async assertBeforeRegistrationEnds(semesterIds: string[], installments: InstallmentDef[]) {
-    const first = installments.find((i) => i.number === firstRequired(installments));
+    const first = installments.find((i) => i.number === firstInstallment(installments));
     if (!first) return;
     const periods = await this.prisma.registrationPeriod.findMany({ where: { semesterId: { in: semesterIds }, endDateTime: { gte: new Date() } }, select: { semesterId: true, endDateTime: true } });
     const last = new Map<string, string>();
@@ -79,7 +79,7 @@ export class FinanceService {
       this.prisma.studentPayment.findMany({ where: { studentId, semesterId, status: 'ACTIVE' }, orderBy: { paidAt: 'asc' } }),
       exceptedStudents(this.prisma, [studentId], semesterId),
     ]);
-    const first = excepted.size ? firstRequired(plan) : null;
+    const first = excepted.size ? firstInstallment(plan) : null;
     const today = iso(new Date());
     const installments = plan.map((p) => {
       const paid = payments.find((x) => x.installmentNo === p.number);
@@ -190,7 +190,7 @@ export class FinanceService {
     const students = await this.prisma.student.findMany({ where, select: { id: true, universityId: true, fullName: true, firstName: true, middleName: true, familyName: true, status: true }, orderBy: { universityId: 'asc' }, take: 2000 });
     const payments = await this.prisma.studentPayment.findMany({ where: { semesterId: q.semesterId, status: 'ACTIVE', studentId: { in: students.map((s) => s.id) } } });
     const excepted = await exceptedStudents(this.prisma, students.map((s) => s.id), q.semesterId);
-    const first = firstRequired(plan);
+    const first = firstInstallment(plan);
     const byStudent = new Map<string, typeof payments>();
     for (const p of payments) byStudent.set(p.studentId, [...(byStudent.get(p.studentId) ?? []), p]);
     let rows = students.map((s) => {

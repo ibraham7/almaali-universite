@@ -28,6 +28,13 @@ describe('finance gates', () => {
     expect((await overdueInstallments(db(plan, [], ['a']), ['a', 'b'], 's', now)).get('b')).toEqual([1, 2]);
     expect((await overdueInstallments(db(plan, [], ['a']), ['a'], 's', new Date('2026-12-15'))).has('a')).toBe(false);
   });
+  it('the first installment is always required, even when the plan does not mark any', async () => {
+    const unmarked = plan.map((p) => ({ ...p, requiredForRegistration: false }));
+    expect((await missingRequiredInstallments(db(unmarked, []), ['a'], 's')).get('a')).toEqual([1]);
+    expect((await missingRequiredInstallments(db(unmarked, [{ studentId: 'a', installmentNo: 1 }]), ['a'], 's')).has('a')).toBe(false);
+    expect((await missingRequiredInstallments(db(unmarked, [], ['a']), ['a'], 's')).has('a')).toBe(false);
+    expect((await missingRequiredInstallments(db([], []), ['a'], 's')).has('a')).toBe(false);
+  });
   it('a second required installment is not covered by the exception', async () => {
     const both = plan.map((p) => ({ ...p, requiredForRegistration: true }));
     expect((await missingRequiredInstallments(db(both, [], ['a']), ['a'], 's')).get('a')).toEqual([2]);

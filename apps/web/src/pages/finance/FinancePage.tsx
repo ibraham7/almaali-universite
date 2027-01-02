@@ -71,7 +71,7 @@ function PlanTab({ semesters, reload }: { semesters: FinSemester[]; reload: () =
             <TextField size="small" type="number" label={tr('minimum')} value={p.minAmount} onChange={(e) => set(i, { minAmount: Number(e.target.value) })} />
             <TextField size="small" type="number" label={tr('maximum')} value={p.maxAmount} onChange={(e) => set(i, { maxAmount: Number(e.target.value) })} />
             <TextField size="small" type="date" label={tr('paymentDeadline')} slotProps={{ inputLabel: { shrink: true } }} value={p.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />
-            <FormControlLabel control={<Checkbox checked={p.requiredForRegistration} onChange={(e) => set(i, { requiredForRegistration: e.target.checked })} />} label={tr('requiredToConfirmRegistration')} />
+            <FormControlLabel control={<Checkbox checked={i === 0 || p.requiredForRegistration} disabled={i === 0} onChange={(e) => set(i, { requiredForRegistration: e.target.checked })} />} label={tr('requiredToConfirmRegistration')} />
           </Box>
         ))}
         <Typography variant="body2" color="text.secondary">{tr('studentsWhoHaveNotPaidA')}</Typography>

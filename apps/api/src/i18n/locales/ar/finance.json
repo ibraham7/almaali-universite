@@ -260,5 +260,8 @@
   "exceptionRejectedTitle": "رفضت المالية الاستثناء",
   "exceptionRejectedBody": "{{student}}. السبب: {{note}}",
   "exceptionGrantedTitle": "تمت الموافقة على استثنائك من موعد الدفعة الأولى",
-  "exceptionGrantedBody": "يمكنك تسجيل مقرراتك الآن. الدفعة ما زالت مستحقة عليك، ولا استثناء للدفعات التالية."
+  "exceptionGrantedBody": "يمكنك تسجيل مقرراتك الآن. الدفعة ما زالت مستحقة عليك، ولا استثناء للدفعات التالية.",
+  "firstPaymentUnpaidTitle": "طلاب لم يسدّدوا الدفعة الأولى",
+  "firstPaymentUnpaidBody": "عددهم {{count}}: {{names}}. يمكنك طلب استثناء لهم من صفحة تسجيل المواد.",
+  "firstPaymentUnpaidBodyMore": "عددهم {{count}}: {{names}} و{{more}} غيرهم. يمكنك طلب استثناء لهم من صفحة تسجيل المواد."
 }

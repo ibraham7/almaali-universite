@@ -59,6 +59,7 @@ import {
 import { getSemesters } from '../../api/academicStructure';
 import { getRegistrationMonitor } from '../../api/academicAffairs';
 import { getAcademicProposals } from '../../api/academicSettings';
+import { paymentExceptionsApi } from '../../api/paymentExceptions';
 import { ModuleCard, ModuleGrid, Panel, PanelGrid, StatRow, StatTile, WelcomeBanner } from '../../components/dashboard/DashboardKit';
 import { AnnouncementsPanel, RecentActivityPanel } from '../../components/dashboard/DashboardPanels';
 
@@ -331,6 +332,7 @@ function AdvisorDashboard({ userId }: { userId?: string }) {
   const navigate = useNavigate();
   const [students, setStudents] = useState<DashboardStudent[]>([]);
   const [approvals, setApprovals] = useState<DashboardApproval[]>([]);
+  const [unpaid, setUnpaid] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -339,9 +341,10 @@ function AdvisorDashboard({ userId }: { userId?: string }) {
       try {
         setLoading(true);
         setError('');
-        const [studentsData, approvalsData] = await Promise.all([getDashboardStudents(), getMyAdvisorApprovals()]);
+        const [studentsData, approvalsData, unpaidData] = await Promise.all([getDashboardStudents(), getMyAdvisorApprovals(), paymentExceptionsApi.unpaid()]);
         setStudents(studentsData);
         setApprovals(approvalsData);
+        setUnpaid(unpaidData.total);
       } catch {
         setError(tr('someOfTheAdvisorDataCould'));
       } finally {
@@ -360,6 +363,7 @@ function AdvisorDashboard({ userId }: { userId?: string }) {
   return (
     <>
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
+      {unpaid > 0 && <Alert inline severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => navigate('/advisor/student-registration')}>{tr('showUnpaidStudents')}</Button>}>{tr('unpaidStudentsOnHome', { count: unpaid })}</Alert>}
 
       <StatRow>
         <StatTile label={tr('requestsWaitingForReview')} value={num(pending)} icon={<AssignmentTurnedInRoundedIcon />} tone="blue" to="/advisor/registrations" />

@@ -471,7 +471,7 @@
   "maximum": "Maximum",
   "paymentDeadline": "Payment deadline",
   "requiredToConfirmRegistration": "Required to confirm registration",
-  "studentsWhoHaveNotPaidA": "Students who have not paid a \"required to confirm\" payment are not linked to a plan and cannot register for courses. A semester with no payment plan has no such limit.",
+  "studentsWhoHaveNotPaidA": "The first installment is always required for registration: until it is paid, the student cannot see their plan or register for courses, unless Finance approves an exception. A semester with no payment plan has no such limit.",
   "applyToSemestersSelectedPaymentsDiffer": "Apply to semesters ({{count}} selected) — payments differ from one major to another",
   "major": "Major",
   "allMajors": "All majors",

@@ -260,5 +260,8 @@
   "exceptionRejectedTitle": "Finance rejected the exception",
   "exceptionRejectedBody": "{{student}}. Reason: {{note}}",
   "exceptionGrantedTitle": "Your first installment exception was approved",
-  "exceptionGrantedBody": "You can register your courses now. The installment is still due, and later installments have no exception."
+  "exceptionGrantedBody": "You can register your courses now. The installment is still due, and later installments have no exception.",
+  "firstPaymentUnpaidTitle": "Students who have not paid the first installment",
+  "firstPaymentUnpaidBody": "{{count}} in total: {{names}}. You can request an exception for them from the course registration page.",
+  "firstPaymentUnpaidBodyMore": "{{count}} in total: {{names}} and {{more}} more. You can request an exception for them from the course registration page."
 }

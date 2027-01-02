@@ -10,7 +10,7 @@ import { cleanReason } from '../registration-periods/min-credits.js';
 import { RegistrationActivationService } from '../students/registration-activation.service.js';
 import { StudentsService } from '../students/students.service.js';
 import { financeAccess } from './finance-staff.guard.js';
-import { firstRequired, unpaidForRegistration } from './finance-gate.js';
+import { firstInstallment, unpaidForRegistration } from './finance-gate.js';
 
 const DECIDE = 'finance.late_payment.approve';
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
@@ -51,10 +51,10 @@ export class PaymentExceptionsService {
     const semesterId = await this.semesterOf(student, actor.id);
     const [unpaid, plan, exceptions] = await Promise.all([
       unpaidForRegistration(this.prisma, student.id, semesterId),
-      semesterId ? this.prisma.semesterInstallment.findMany({ where: { semesterId }, select: { number: true, requiredForRegistration: true } }) : [],
+      semesterId ? this.prisma.semesterInstallment.findMany({ where: { semesterId }, select: { number: true } }) : [],
       this.prisma.studentPaymentException.findMany({ where: { studentId: student.id }, orderBy: { createdAt: 'desc' } }),
     ]);
-    const first = firstRequired(plan);
+    const first = firstInstallment(plan);
     const used = exceptions.find((row) => row.status !== 'REJECTED');
     const paidFirst = first !== null && used?.semesterId === semesterId && used.status === 'APPROVED'
       ? (await this.prisma.studentPayment.count({ where: { studentId: student.id, semesterId: semesterId!, installmentNo: first, status: 'ACTIVE' } })) > 0 : false;

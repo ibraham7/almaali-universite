@@ -181,10 +181,10 @@ export class RegistrationPeriodsService {
 
     const [periods, required, minSetting] = await Promise.all([
       this.prisma.registrationPeriod.findMany({ where: { semesterId }, orderBy: { startDateTime: 'desc' } }),
-      this.prisma.semesterInstallment.count({ where: { semesterId, requiredForRegistration: true } }),
+      this.prisma.semesterInstallment.count({ where: { semesterId } }),
       minCreditsSetting(this.prisma, semesterId),
     ]);
-    // فصل بلا دفعة مشروطة يفتح التسجيل لمن لم يسدّد، فتنبّه الصفحة إليه.
+    // فصل بلا خطة دفعات يفتح التسجيل لمن لم يسدّد، فتنبّه الصفحة إليه.
     return periods.map((period) => ({ ...period, minCredits: minSetting ?? period.minCredits, paymentRequired: required > 0 }));
   }
 

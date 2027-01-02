@@ -31,6 +31,12 @@ export function installmentState(paid: boolean, dueDate: string, today: string):
 export const amountInRange = (amount: number, min: number, max: number) => amount >= min && amount <= max;
 
 // التثبيت: كل الدفعات المشروطة بالتسجيل مسدّدة. لا خطة أو لا دفعة مشروطة = لا قيد (متوافق مع الوضع قبل تفعيل الدفعات).
+// الدفعة الأولى شرط للتسجيل دائماً، سواء عُلّمت في الخطة أو لا. ما بعدها تحدده المالية.
+export function withFirstRequired<T extends { number: number; requiredForRegistration: boolean }>(plan: T[]): T[] {
+  const first = Math.min(...plan.map((row) => row.number));
+  return plan.map((row) => (row.number === first ? { ...row, requiredForRegistration: true } : row));
+}
+
 export function registrationCleared(installments: Array<{ requiredForRegistration: boolean; paid: boolean }>): boolean {
   return installments.filter((i) => i.requiredForRegistration).every((i) => i.paid);
 }
